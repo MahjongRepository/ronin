@@ -47,7 +47,6 @@
         height: calc(var(--board-tile-w) * var(--slot-down-share, 1));
     }
 
-    /* An added kan's added tile lies on its called tile on the centre-facing side, the two one column. */
     .meld-tile-stacked {
         width: calc(var(--board-tile-h) * var(--slot-across-share, 1));
         height: calc(var(--board-tile-w) * var(--slot-down-share, 1) * 2);

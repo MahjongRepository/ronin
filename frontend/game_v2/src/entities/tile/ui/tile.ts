@@ -130,6 +130,8 @@ interface TileLayout {
     readonly lay?: TileLay;
     readonly sideways?: boolean;
     readonly turn?: SeatTurn;
+    /** The face lies head to foot, its body and edge as they are: an added kan's added tile. */
+    readonly upended?: boolean;
 }
 
 interface TileOptions extends TileLayout {
@@ -137,7 +139,7 @@ interface TileOptions extends TileLayout {
 }
 
 function bodyOf(material: "back" | "face", layout: TileLayout): TileBody {
-    return tileBody({
+    const body = tileBody({
         end: layout.end ?? "shown",
         joined: layout.joined === true,
         lay: layout.lay ?? "lying",
@@ -145,7 +147,10 @@ function bodyOf(material: "back" | "face", layout: TileLayout): TileBody {
         sideways: layout.sideways === true,
         turn: layout.turn ?? 0,
     });
+    return layout.upended === true ? { ...body, artTurn: UPENDED[body.artTurn] } : body;
 }
+
+const UPENDED: Readonly<Record<SeatTurn, SeatTurn>> = { 0: 180, 180: 0, 270: 90, 90: 270 };
 
 function bodyStyle(body: TileBody, layout: TileLayout): string {
     return [

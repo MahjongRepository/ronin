@@ -13,7 +13,7 @@ import {
     PHONE_OWN_GIVEN_FOR_RIVER,
     PHONE_OWN_TAP_FLOOR,
     type PhoneChrome,
-    SIDEWAYS_UNITS,
+    RESERVED_MELD_UNITS,
     TABLE_COLUMN_TILES,
     TILE_ASPECT,
     TILE_EDGE_SHARE,
@@ -60,7 +60,7 @@ import {
     STRIP_CONTROL_CLEAR,
     coreLengths,
     fullReach,
-    kansLineReach,
+    meldsLineReach,
     ownRow,
     phoneLatestDrop,
     phoneLatestGap,
@@ -72,7 +72,7 @@ import {
     riverRows,
     sideLane,
     sideRiverReach,
-    tightKansReach,
+    tightMeldsReach,
 } from "./board-geometry-table";
 import { type MeldShape, ownMeldTile as fitOwnMelds } from "./strip-layout";
 
@@ -80,22 +80,20 @@ import { type MeldShape, ownMeldTile as fitOwnMelds } from "./strip-layout";
 const PHONE_MAX_RIVER_SHARE = 10;
 const PHONE_SMALLEST_RIVER = 2;
 
-/** The densest own melds a row holds: four open kans. */
-const FOUR_OPEN_KANS: readonly MeldShape[] = Array.from({ length: 4 }, () => ({
+/** The own melds a row reserves its length for. */
+const FOUR_RESERVED_MELDS: readonly MeldShape[] = Array.from({ length: 4 }, () => ({
     depth: UPRIGHT_DEPTH,
-    units: 3 + SIDEWAYS_UNITS,
+    units: RESERVED_MELD_UNITS,
 }));
 
-function fourKansOwnMeldTile(
-    row: Readonly<Record<"cap" | "gap" | "ow" | "width", number>>,
-): number {
-    return fitOwnMelds(row, FOUR_OPEN_KANS);
+function fourMeldsOwnTile(row: Readonly<Record<"cap" | "gap" | "ow" | "width", number>>): number {
+    return fitOwnMelds(row, FOUR_RESERVED_MELDS);
 }
 
 /**
  * A phone's table column, centred: `TABLE_COLUMN_TILES` river tiles wide, wider where the core and both side lanes need
  * more (a centre at its least width over a small river tile), as far as the bars keep `barLeast` wide enough that
- * the top strip's line holds four kans at the face floor beside its centred hand, and with both side lanes `beside` the
+ * the top strip's line holds four reserved melds at the face floor beside its centred hand, and with both side lanes `beside` the
  * own row where they run down past it. Its edges (px).
  */
 function phoneColumn(
@@ -108,12 +106,12 @@ function phoneColumn(
 ): Readonly<Record<"left" | "right", number>> {
     const lane = sideLane(rw);
     const core = centreWidth + 2 * sideRiverReach(rw, riverGap(rw));
-    const topKans =
-        2 * (kansLineReach(rw, { share: LYING_X_SHARE }) - fullReach(rw, "top") / 2 + lane);
+    const topMelds =
+        2 * (meldsLineReach(rw, { share: LYING_X_SHARE }) - fullReach(rw, "top") / 2 + lane);
     const columnWidth = Math.max(
         TABLE_COLUMN_TILES * rw,
         core + 2 * (lane + PLATE_GAP),
-        Math.min(width - 2 * barLeast, topKans),
+        Math.min(width - 2 * barLeast, topMelds),
         beside ? FULL_HAND * ow + 2 * (lane + STEP_IN_GAP) : 0,
     );
     const left = (width - columnWidth) / 2;
@@ -209,7 +207,7 @@ function phoneLayout(
 ): {
     readonly band: BoardRect;
     readonly fits: boolean;
-    readonly holdsKans: boolean;
+    readonly holdsMelds: boolean;
     readonly holdsPrompt: boolean;
     readonly holdsReplay: boolean;
     readonly lanesFit: boolean;
@@ -239,7 +237,7 @@ function phoneLayout(
         margin: m,
         meldsLiftedOverFoot: true,
         ow,
-        ownMeldTile: fourKansOwnMeldTile({
+        ownMeldTile: fourMeldsOwnTile({
             cap: ow,
             gap,
             ow,
@@ -341,7 +339,7 @@ function phoneLayout(
     return {
         band,
         fits: lanesFit && handInFelt,
-        holdsKans: tightKansReach(rw, frame.faceFloor) <= line + STRIP_CONTROL_CLEAR,
+        holdsMelds: tightMeldsReach(rw, frame.faceFloor) <= line + STRIP_CONTROL_CLEAR,
         holdsPrompt: bandHoldsPrompt(band, decisionH),
         holdsReplay: replay.block.height <= replay.room.bottom - replay.room.top,
         lanesFit,
@@ -352,7 +350,7 @@ function phoneLayout(
 
 /**
  * A phone's layout at a river and own tile: its side lanes at the table column's edges above the own row, or beside the
- * own row, the lanes and bars running down past it, where above it they do not fit, or do not hold `PHONE_LINE_KANS`
+ * own row, the lanes and bars running down past it, where above it they do not fit, or do not hold `PHONE_LINE_MELDS`
  * or the decisions' band `call_prompt` or a replay's controls, and beside it they fit. Lanes that stand above it are
  * never moved beside it for an own tile larger than the felt holds: that own tile does not fit.
  */
@@ -373,7 +371,7 @@ function phoneLaid(
 
 /** Whether a phone's lanes stand above its own row at a layout's tiles, all they hold held, the felt aside. */
 function holdsAbove(laid: ReturnType<typeof phoneLayout>): boolean {
-    return laid.lanesFit && laid.holdsKans && laid.holdsPrompt && laid.holdsReplay;
+    return laid.lanesFit && laid.holdsMelds && laid.holdsPrompt && laid.holdsReplay;
 }
 
 /** How far the decisions' band may move for the top river's edge room and still count as kept (px). */
@@ -390,7 +388,7 @@ function phoneLaidWithEdgeRoom(
 ): ReturnType<typeof phoneLayout> {
     const plain = phoneLaid(frame, tiles);
     const roomy = phoneLaid({ ...frame, topEdgeRoom: true }, tiles);
-    const keeps = (["fits", "holdsKans", "holdsPrompt", "holdsReplay"] as const).every(
+    const keeps = (["fits", "holdsMelds", "holdsPrompt", "holdsReplay"] as const).every(
         (check) => !plain[check] || roomy[check],
     );
     const bandKept =

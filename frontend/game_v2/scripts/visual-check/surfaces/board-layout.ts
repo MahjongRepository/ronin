@@ -47,9 +47,11 @@ export const MIN_RIVER_GAP = 3;
 export const SHOWN_FACE_SLACK = 0.25;
 /**
  * The least gap between an opponent's strip and any river, so neither reads as a row of the other: 8px drawn on a 2x
- * screen, which a browser-boxed phone's top strip keeps from an added kan's stack (more would cost its river tile).
+ * screen.
  */
 const MIN_STRIP_GAP = 4;
+/** A top seat's stacked kan may come down to its river's third row, never onto a tile there at rest. */
+const MIN_STACK_GAP = 0;
 
 function boxGap(first: Box, second: Box): number {
     return Math.max(
@@ -463,8 +465,9 @@ function withDrawnEdge(quad: readonly Point[], share: number): readonly Point[] 
 export function checkStripsApart(board: BoardMeasure, report: PageReport): void {
     const adjacent = new Map<string, number>();
     for (const strip of board.stripTiles) {
+        const stacked = board.topStackTiles.some((tile) => sameBox(tile, strip.box));
         for (const river of board.restingRiverTiles) {
-            if (near(strip.box, river.box, MIN_STRIP_GAP)) {
+            if (near(strip.box, river.box, stacked ? MIN_STACK_GAP : MIN_STRIP_GAP)) {
                 const pair = `${strip.group} strip x ${river.group} river`;
                 const gap = boxGap(strip.box, river.box);
                 adjacent.set(pair, Math.min(gap, adjacent.get(pair) ?? gap));

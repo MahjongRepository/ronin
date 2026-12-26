@@ -12,15 +12,18 @@ const TILE_ASPECT = 4 / 3;
 const LYING_X_SHARE = 1;
 const LYING_Y_SHARE = LYING_BODY.topShare;
 
-/** How deep a laid meld stands, in its tiles' widths: an added kan's stack two tiles, any other meld a tile's height. */
+/** How deep a laid meld stands, in its tiles' widths: a kan's stack two tiles, any other meld a tile's height. */
 const STACKED_DEPTH = 2;
 const UPRIGHT_DEPTH = TILE_ASPECT;
 
-/** The top strip's melds keep this far above the core (px). */
-const TOP_CORE_CLEAR = 8;
-
 /** How long a sideways or stacked meld tile lies, in tile widths: as long as a tile is tall. */
 const SIDEWAYS_UNITS = TILE_ASPECT;
+
+/** Every laid meld's length, in its tiles' widths: two upright tiles and a sideways one, a kan's fourth stacked. */
+const MELD_UNITS = 2 + SIDEWAYS_UNITS;
+
+/** The length a line reserves for each meld, in its tiles' widths: a tile of air past any meld laid. */
+const RESERVED_MELD_UNITS = MELD_UNITS + 1;
 
 /** A full own hand's width in own tiles: fourteen tiles, the drawn tile's gap and the hairlines between them. */
 const FULL_HAND = 14.6;
@@ -269,6 +272,7 @@ export {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     MELD_GAP_TIGHT,
+    MELD_UNITS,
     MENU_MAX,
     MENU_MIN,
     MENU_RIVER_SHARE,
@@ -291,6 +295,7 @@ export {
     PHONE_OWN_GIVEN_FOR_RIVER,
     PHONE_OWN_TAP_FLOOR,
     REGULAR_CHROME_HEIGHT,
+    RESERVED_MELD_UNITS,
     RIVER_CORNER_CLEAR,
     RIVER_GAP_SHARE,
     ROWS_BEFORE_RUN_ON,
@@ -302,7 +307,6 @@ export {
     SIDE_REACH_TILES,
     SMALL_CHROME_WIDTH,
     STACKED_DEPTH,
-    TOP_CORE_CLEAR,
     TABLE_COLUMN_TILES,
     TIER_CHROME,
     TILE_ASPECT,

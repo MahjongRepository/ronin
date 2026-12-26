@@ -24,7 +24,7 @@ import { SEAT_CONTROL_REASON } from "@/shared/protocol";
  * at once (every seat with four melds, long rivers, five dora, away seats), the strips' capacity: every opponent's
  * full hand (fourteen faces with the drawn tile apart, or thirteen backs) and legal mixed hands, each seat at one,
  * two and three melds across the three mixed stories, four kans a seat, every kind, whose open and added kans
- * between two kan stories come from every feeder, and four open kans a seat, the longest strip, and a sticker at every
+ * between two kan stories come from every feeder, and four open kans a seat, and a sticker at every
  * seat at once. A board the scenarios reach is a decisions story instead.
  */
 export const BOARD_STORIES = [
@@ -396,7 +396,7 @@ function capacitySeat(
     };
 }
 
-/** `count` melds for `seat`, every one a kan, an added kan first: the longest and deepest lines a count can lay. */
+/** `count` melds for `seat`, every one a kan, an added kan first: the deepest lines a count can lay. */
 function kanMelds(seat: number, count: number): MeldInput[] {
     const [closed, open, added] = fourMelds(seat);
     return [added, open, closed].slice(0, count);
@@ -490,7 +490,7 @@ const KANS_B_FEEDS: readonly KanFeed[] = [
     ["open_kan", FROM_RIGHT],
 ];
 
-/** Four open kans, the longest four melds a strip can lay (each four tiles, one sideways). */
+/** Four open kans, one fed from every side. */
 const KANS_C_FEEDS: readonly KanFeed[] = [
     ["open_kan", FROM_LEFT],
     ["open_kan", FROM_ACROSS],

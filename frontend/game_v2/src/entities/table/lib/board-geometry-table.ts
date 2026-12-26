@@ -11,19 +11,19 @@ import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     MELD_GAP_TIGHT,
+    MELD_UNITS,
     PHONE_LATEST_GAP_MIN,
+    RESERVED_MELD_UNITS,
     RIVER_CORNER_CLEAR,
     RIVER_GAP_SHARE,
     ROWS_BEFORE_RUN_ON,
     RUN_ON_REACH_TILES,
-    SIDEWAYS_UNITS,
     SIDE_EDGE_SHARE,
     SIDE_LANE_GAP,
     SIDE_REACH_TILES,
     STACKED_DEPTH,
     TILE_ASPECT,
     TILE_EDGE_SHARE,
-    TOP_CORE_CLEAR,
     WRAP_LAST_ROW_TILES,
 } from "./board-constants";
 import { type BoardRect, type BoardShell, type ShellRoom } from "./board-geometry-frame";
@@ -69,17 +69,17 @@ function fullReach(rw: number, seat: StripSeat): number {
     return handLength({ drawn: true, rw, seat, tiles: HAND_TILES });
 }
 
-/** The most open kans a side strip reserves a line for, at the meld face floor. */
-const RESERVED_KANS = [1, 2, 3, 4] as const;
+/** The counts of melds a side strip reserves a line for, at the meld face floor. */
+const RESERVED_MELDS = [1, 2, 3, 4] as const;
 
 /** The open melds a phone's right strip always holds on its line: a seat's ordinary three pons. */
 const ORDINARY_PONS = 3;
 
 /**
- * A side hand with `count` open melds of `upright` tiles at the face floor beside its remaining tiles, `gap` apart, along
+ * A side hand with `count` open melds `units` long at the face floor beside its remaining tiles, `gap` apart, along
  * its line (px).
  */
-function meldsReach(rw: number, { count, floor, gap, share, upright }: MeldsLine): number {
+function meldsReach(rw: number, { count, floor, gap, share, units }: MeldsLine): number {
     return (
         handLength({
             drawn: true,
@@ -87,28 +87,28 @@ function meldsReach(rw: number, { count, floor, gap, share, upright }: MeldsLine
             seat: "left",
             tiles: HAND_TILES - 3 * count,
         }) +
-        count * (gap + (upright + SIDEWAYS_UNITS) * share * (floor ?? FACE_FLOOR))
+        count * (gap + units * share * (floor ?? FACE_FLOOR))
     );
 }
 
 interface MeldsLine {
     readonly count: number;
     readonly floor?: number;
-    readonly upright: number;
+    readonly units: number;
     readonly gap: number;
     readonly share: number;
 }
 
-function kansReach(
+function reservedMeldsReach(
     rw: number,
     count: number,
-    line: Omit<MeldsLine, "count" | "gap" | "upright">,
+    line: Omit<MeldsLine, "count" | "gap" | "units">,
 ): number {
     return meldsReach(rw, {
         ...line,
         count,
         gap: riverGap(rw) + MELD_GAP_EXTRA,
-        upright: 3,
+        units: RESERVED_MELD_UNITS,
     });
 }
 
@@ -118,40 +118,40 @@ function ponsReach(rw: number, floor?: number): number {
         floor,
         gap: riverGap(rw) + MELD_GAP_EXTRA,
         share: LYING_Y_SHARE,
-        upright: 2,
+        units: MELD_UNITS,
     });
 }
 
 /**
- * A phone's side lanes stand above its own row where their lines hold this many open kans at the face floor, their gaps
+ * A phone's side lanes stand above its own row where their lines hold this many reserved melds at the face floor, their gaps
  * closed to the tightest, reaching at most into the own row's clearance; a rarer fourth lies on past the line.
  */
-const PHONE_LINE_KANS = 3;
+const PHONE_LINE_MELDS = 3;
 
-function tightKansReach(rw: number, floor?: number): number {
+function tightMeldsReach(rw: number, floor?: number): number {
     return meldsReach(rw, {
-        count: PHONE_LINE_KANS,
+        count: PHONE_LINE_MELDS,
         floor,
         gap: MELD_GAP_TIGHT,
         share: LYING_Y_SHARE,
-        upright: 3,
+        units: RESERVED_MELD_UNITS,
     });
 }
 
-/** A side strip reserves one line even for four open kans at the meld face floor. */
+/** A side strip reserves one line for four melds at the meld face floor. */
 function sideStripReach(rw: number, floor?: number): number {
-    return kansLineReach(rw, { floor, share: LYING_Y_SHARE });
+    return meldsLineReach(rw, { floor, share: LYING_Y_SHARE });
 }
 
-function kansLineReach(rw: number, line: Omit<MeldsLine, "count" | "gap" | "upright">): number {
+function meldsLineReach(rw: number, line: Omit<MeldsLine, "count" | "gap" | "units">): number {
     return Math.max(
         fullReach(rw, "left"),
-        ...RESERVED_KANS.map((count) => kansReach(rw, count, line)),
+        ...RESERVED_MELDS.map((count) => reservedMeldsReach(rw, count, line)),
     );
 }
 
 /**
- * A phone's side strip reserves its full concealed hand and as much of a four-kan line at the face floor as `room` holds
+ * A phone's side strip reserves its full concealed hand and as much of a four-meld line at the face floor as `room` holds
  * (a browser's bars leave a box too short for all of it): the melds of a rarer denser seat lie on past the line
  * (`stripLayout`'s overflow), never shrinking the river tile for them.
  */
@@ -410,10 +410,7 @@ function opponentStrips(
             left: { deepLine: leftLine, line: leftLine, obstacles: [pastLine] },
             right: { deepLine: rightLine, line: rightLine, obstacles: [] },
             rw,
-            top: {
-                ...top,
-                depth: at("core-top") - TOP_CORE_CLEAR - (frame.topGap ?? 0) - m,
-            },
+            top,
         },
     };
 }
@@ -472,7 +469,7 @@ export {
     coreLengths,
     desktopRiverGap,
     fullReach,
-    kansLineReach,
+    meldsLineReach,
     latestDropGap,
     leftRiverReach,
     leftWrapReach,
@@ -492,6 +489,6 @@ export {
     sideRiverReach,
     sideStripReach,
     stripFacts,
-    tightKansReach,
+    tightMeldsReach,
     topHandEnd,
 };

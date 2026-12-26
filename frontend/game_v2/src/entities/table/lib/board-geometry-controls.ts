@@ -486,7 +486,7 @@ function sidePlateReach({ at, frame, tier }: ShellRoom): number {
 
 /**
  * Every seat's plate stands by its own hand: a side seat's a plate's gap along from the hand's start and a gap short
- * of its lane's inner edge, where a stacked added kan reaches, the own one centred on the hand's first tile, moved off it
+ * of its lane's inner edge, where a kan's stack reaches, the own one centred on the hand's first tile, moved off it
  * only as far as clears the left strip's reach, the top one ending in line with the right one's outer edge; both with
  * more air under them.
  * An opponent's plate is the own one turned with its seat, from the inner corner where its hand starts

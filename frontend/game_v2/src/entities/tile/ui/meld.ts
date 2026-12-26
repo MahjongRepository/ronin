@@ -40,7 +40,8 @@ function StackedTile(
         return joined || (!across && part === lower);
     }
     const bottom = html`<span class="meld-tile-stacked-bottom meld-tile-sideways" data-tile-id=${tile.bottomId ?? ""}>${Tile(tile.bottom, "face", tileLayout(layout, true, joinedPart("bottom")))}</span>`;
-    const top = html`<span class="meld-tile-stacked-top meld-tile-sideways" data-tile-id=${tile.topId ?? ""}>${Tile(tile.top, "face", tileLayout(layout, true, joinedPart("top")))}</span>`;
+    const topLayout = { ...tileLayout(layout, true, joinedPart("top")), upended: tile.added };
+    const top = html`<span class="meld-tile-stacked-top meld-tile-sideways" data-tile-id=${tile.topId ?? ""}>${Tile(tile.top, "face", topLayout)}</span>`;
     const parts = layout.turn === 180 ? [bottom, top] : [top, bottom];
     return html`<span class="meld-tile meld-tile-stacked" style=${slotWrapperStyle(layout, paint)}>${parts}</span>`;
 }

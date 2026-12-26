@@ -23,7 +23,9 @@ export type MeldInput =
 
 /**
  * A tile of a meld as it is laid: upright, sideways (the called tile, turned toward the seat it came from), face
- * down (a closed kan's ends), or an added kan's called tile with the added one stacked on it.
+ * down (a closed kan's ends), or a kan's two sideways tiles stacked in one slot, which keeps it as long as a pon: the
+ * called tile with the fourth on it, or a closed kan's middle two. An `added` kan's fourth lies head to foot against
+ * the called one, which tells it from an open kan.
  */
 export type MeldTile =
     | {
@@ -37,6 +39,7 @@ export type MeldTile =
           readonly top: TileFace;
           readonly bottomId?: number;
           readonly topId?: number;
+          readonly added: boolean;
       };
 
 interface SidewaysSource {
@@ -45,15 +48,11 @@ interface SidewaysSource {
     readonly seating: Seating;
 }
 
-const FED_FROM_RIGHT = 1;
-const FED_FROM_LEFT = 3;
+/** The slots every meld lies in, so all of them are one length. */
+const MELD_SLOTS = 3;
 
-function sidewaysPosition(
-    { callerSeat, fromSeat, seating }: SidewaysSource,
-    slotCount: number,
-): number {
-    const feederSide = sidesApart(seating, callerSeat, fromSeat);
-    return feederSide === FED_FROM_RIGHT ? slotCount - 1 : FED_FROM_LEFT - feederSide;
+function sidewaysPosition({ callerSeat, fromSeat, seating }: SidewaysSource): number {
+    return MELD_SLOTS - sidesApart(seating, callerSeat, fromSeat);
 }
 
 interface LaidIn {
@@ -80,25 +79,47 @@ function chiTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
     ];
 }
 
+function stackedTiles(
+    bottomId: number,
+    topId: number,
+    { added, hasAkadora }: { readonly added: boolean; readonly hasAkadora: boolean },
+): MeldTile {
+    return {
+        added,
+        bottom: tile136toString(bottomId, hasAkadora),
+        bottomId,
+        kind: "stacked",
+        top: tile136toString(topId, hasAkadora),
+        topId,
+    };
+}
+
+/** An open meld's called tile sideways on its feeder's side, a kan's fourth tile (`stackedId`) stacked on it. */
 function openMeldTiles(
     input: MeldInput,
-    tileCount: number,
     { hasAkadora, seating }: LaidIn,
+    stackedId?: number,
 ): MeldTile[] {
     if (input.fromSeat === null || input.calledTileId === null) {
         throw new Error(`fromSeat and calledTileId are required for ${input.meldType}`);
     }
-    const pos = sidewaysPosition(
-        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, seating },
-        tileCount,
-    );
+    const pos = sidewaysPosition({
+        callerSeat: input.callerSeat,
+        fromSeat: input.fromSeat,
+        seating,
+    });
     const calledId = input.calledTileId;
-    const otherTiles = input.tileIds.filter((id) => id !== calledId);
-    let otherIdx = 0;
-    return Array.from({ length: tileCount }, (_unused, idx): MeldTile =>
-        idx === pos
+    const otherTiles = input.tileIds.filter((id) => id !== calledId && id !== stackedId);
+    const called: MeldTile =
+        stackedId === undefined
             ? { face: tile136toString(calledId, hasAkadora), kind: "sideways", tileId: calledId }
-            : uprightTileAt(otherTiles, otherIdx++, hasAkadora),
+            : stackedTiles(calledId, stackedId, {
+                  added: input.meldType === "added_kan",
+                  hasAkadora,
+              });
+    let otherIdx = 0;
+    return Array.from({ length: MELD_SLOTS }, (_unused, idx): MeldTile =>
+        idx === pos ? called : uprightTileAt(otherTiles, otherIdx++, hasAkadora),
     );
 }
 
@@ -106,40 +127,15 @@ function openMeldTiles(
 function closedKanTiles(input: MeldInput, hasAkadora: boolean): MeldTile[] {
     const redIds = hasAkadora ? input.tileIds.filter((tileId) => RED_FIVES.has(tileId)) : [];
     const plainIds = input.tileIds.filter((tileId) => !redIds.includes(tileId));
-    const laidIds = [...plainIds.slice(0, 1), ...redIds, ...plainIds.slice(1)];
-    return laidIds.map((tileId, idx) => ({
-        face: tile136toString(tileId, hasAkadora),
-        kind: idx === 0 || idx === 3 ? "facedown" : "upright",
-        tileId,
-    }));
-}
-
-function addedKanTiles(
-    input: MeldInput & { readonly meldType: "added_kan" },
-    { hasAkadora, seating }: LaidIn,
-): MeldTile[] {
-    if (input.fromSeat === null || input.calledTileId === null) {
-        throw new Error("fromSeat and calledTileId are required for added_kan");
+    const [first, bottom, top, last] = [...plainIds.slice(0, 1), ...redIds, ...plainIds.slice(1)];
+    if (first === undefined || bottom === undefined || top === undefined || last === undefined) {
+        throw new RangeError(`A closed kan needs four tiles, not ${input.tileIds.length}`);
     }
-    const pos = sidewaysPosition(
-        { callerSeat: input.callerSeat, fromSeat: input.fromSeat, seating },
-        3,
-    );
-    const calledId = input.calledTileId;
-    const addedId = input.addedTileId;
-    const otherTiles = input.tileIds.filter((id) => id !== addedId && id !== calledId);
-    let otherIdx = 0;
-    return Array.from({ length: 3 }, (_unused, idx): MeldTile =>
-        idx === pos
-            ? {
-                  bottom: tile136toString(calledId, hasAkadora),
-                  bottomId: calledId,
-                  kind: "stacked",
-                  top: tile136toString(addedId, hasAkadora),
-                  topId: addedId,
-              }
-            : uprightTileAt(otherTiles, otherIdx++, hasAkadora),
-    );
+    return [
+        { face: tile136toString(first, hasAkadora), kind: "facedown", tileId: first },
+        stackedTiles(bottom, top, { added: false, hasAkadora }),
+        { face: tile136toString(last, hasAkadora), kind: "facedown", tileId: last },
+    ];
 }
 
 function uprightTileAt(tileIds: readonly number[], index: number, hasAkadora: boolean): MeldTile {
@@ -164,16 +160,20 @@ export function meldTiles(
             return chiTiles(input, hasAkadora);
         }
         case "pon": {
-            return openMeldTiles(input, 3, laidIn);
+            return openMeldTiles(input, laidIn);
         }
         case "open_kan": {
-            return openMeldTiles(input, 4, laidIn);
+            return openMeldTiles(
+                input,
+                laidIn,
+                input.tileIds.findLast((tileId) => tileId !== input.calledTileId),
+            );
         }
         case "closed_kan": {
             return closedKanTiles(input, hasAkadora);
         }
         case "added_kan": {
-            return addedKanTiles(input, laidIn);
+            return openMeldTiles(input, laidIn, input.addedTileId);
         }
     }
 }

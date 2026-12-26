@@ -103,6 +103,7 @@ export interface BoardMeasure {
     /** The rivers' tiles by seat, each its corners as the table's camera shows them, clockwise from its top left. */
     readonly riverQuads: readonly GroupedQuad[];
     readonly stripTiles: readonly GroupedBox[];
+    readonly topStackTiles: readonly Box[];
     readonly cutNames: readonly string[];
     readonly wrappedNames: readonly string[];
     /**
@@ -516,6 +517,9 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             timer: timer === null ? null : box(timer),
             timerDigits: timerDigits ? box(timerDigits) : null,
             toggle: toggle === null ? null : box(toggle),
+            topStackTiles: [
+                ...board.querySelectorAll(".board-strip--top .meld-tile-stacked .tile"),
+            ].map(box),
             waitsRows: bySeat(board, ".board-waits", ".board-waits"),
             wrappedNames,
             zones: zones === null ? null : box(zones),

@@ -73,7 +73,7 @@ Its look is `docs/game-client-look.md` (Tile motion).
   and its time runs. Holding
   server input back after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it
   delays the event itself, so the picture never lags the state.
-- The mapper preserves physical tile ids across hands, rivers and both tiles of an added-kan stack; concealed hands
+- The mapper preserves physical tile ids across hands, rivers and both tiles of a kan's stack; concealed hands
   keep anonymous slots, never invented ids, and an id reused in a new round never animates from its place in the
   previous round. Motion keys a face-down hand tile by its slot even when a replay or a watched game knows its id, so
   a hidden seat moves the same in live play, watching and replay.

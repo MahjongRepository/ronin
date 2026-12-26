@@ -74,27 +74,8 @@ describe("Meld - pon (seat + 1 plays next: the caller's right, shimocha)", () =>
     });
 });
 
-describe("Meld - open kan", () => {
-    test.each([
-        { feeder: "kamicha", fromSeat: 3, slot: 0 },
-        { feeder: "toimen", fromSeat: 2, slot: 1 },
-        { feeder: "shimocha", fromSeat: 1, slot: 3 },
-    ])("called from $feeder lies sideways at slot $slot of 4", ({ fromSeat, slot }) => {
-        const input: MeldInput = {
-            calledTileId: 3,
-            callerSeat: 0,
-            fromSeat,
-            meldType: "open_kan",
-            tileIds: [0, 1, 2, 3],
-        };
-        const el = renderTo(Meld(meldTiles(input)));
-        expect(laidTiles(el)).toHaveLength(4);
-        expect(slotsWith(el, "meld-tile-sideways")).toEqual([slot]);
-    });
-});
-
 describe("Meld - closed kan", () => {
-    test("first and last tiles are facedown, middle two are upright", () => {
+    test("lies as long as a pon: a face-down tile at each end, the other two stacked between them", () => {
         const input: MeldInput = {
             calledTileId: null,
             callerSeat: 0,
@@ -102,9 +83,11 @@ describe("Meld - closed kan", () => {
             meldType: "closed_kan",
             tileIds: [0, 1, 2, 3],
         };
-        const el = renderTo(Meld(meldTiles(input)));
-        expect(el.querySelectorAll(".tile-back")).toHaveLength(2);
-        expect(laidTiles(el)).toHaveLength(4);
+        expect(meldTiles(input).map(({ kind }) => kind)).toEqual([
+            "facedown",
+            "stacked",
+            "facedown",
+        ]);
     });
 });
 
@@ -150,12 +133,11 @@ describe("meldTiles - closed kan with a red five", () => {
             tileIds,
         };
         const laid = meldTiles(input).map((tile) =>
-            tile.kind === "stacked" ? [] : [tile.kind, tile.face],
+            tile.kind === "stacked" ? [tile.kind, tile.bottom, tile.top] : [tile.kind, tile.face],
         );
         expect(laid).toEqual([
             ["facedown", "5m"],
-            ["upright", "0m"],
-            ["upright", "5m"],
+            ["stacked", "0m", "5m"],
             ["facedown", "5m"],
         ]);
     });
@@ -209,23 +191,48 @@ describe("meldTiles - added kan with a red five", () => {
     });
 });
 
-describe("Meld - added kan", () => {
-    test.each([
-        { feeder: "kamicha", fromSeat: 3, slot: 0 },
-        { feeder: "toimen", fromSeat: 2, slot: 1 },
-        { feeder: "shimocha", fromSeat: 1, slot: 2 },
-    ])("called from $feeder stacks at slot $slot", ({ fromSeat, slot }) => {
-        const input: MeldInput = {
-            addedTileId: 3,
-            calledTileId: 2,
-            callerSeat: 0,
-            fromSeat,
-            meldType: "added_kan",
-            tileIds: [0, 1, 2, 3],
-        };
-        const el = renderTo(Meld(meldTiles(input)));
-        expect(laidTiles(el)).toHaveLength(3);
-        expect(slotsWith(el, "meld-tile-stacked")).toEqual([slot]);
+describe("Meld - open and added kans", () => {
+    const KANS: readonly ("open_kan" | "added_kan")[] = ["open_kan", "added_kan"];
+
+    function kanFrom(meldType: "open_kan" | "added_kan", fromSeat: number): MeldInput {
+        const kan = { calledTileId: 2, callerSeat: 0, fromSeat, tileIds: [0, 1, 2, 3] };
+        return meldType === "added_kan"
+            ? { ...kan, addedTileId: 3, meldType }
+            : { ...kan, meldType };
+    }
+
+    test.each(
+        KANS.flatMap((meldType) => [
+            { feeder: "kamicha", fromSeat: 3, meldType, slot: 0 },
+            { feeder: "toimen", fromSeat: 2, meldType, slot: 1 },
+            { feeder: "shimocha", fromSeat: 1, meldType, slot: 2 },
+        ]),
+    )(
+        "$meldType called from $feeder lies as long as a pon, stacked on its called tile at slot $slot",
+        ({ fromSeat, meldType, slot }) => {
+            const laid = meldTiles(kanFrom(meldType, fromSeat));
+            expect(laid).toHaveLength(3);
+            expect(laid[slot]).toMatchObject({ bottomId: 2, kind: "stacked", topId: 3 });
+        },
+    );
+
+    test("tells an added kan from an open one at every seat: its fourth tile lies head to foot against the called one", () => {
+        function facesAlike(meldType: "open_kan" | "added_kan", turn: 0 | 90 | 180 | 270): boolean {
+            const laid = meldTiles(kanFrom(meldType, 3));
+            const el = renderTo(Meld(laid, { turn }));
+            const [first, second] = [
+                ...el.querySelectorAll(".meld-tile-stacked .tile__face > g"),
+            ].map((art) => art.getAttribute("transform"));
+            return first === second;
+        }
+        const turns = [0, 90, 180, 270] as const;
+        expect(turns.map((turn) => facesAlike("open_kan", turn))).toEqual([true, true, true, true]);
+        expect(turns.map((turn) => facesAlike("added_kan", turn))).toEqual([
+            false,
+            false,
+            false,
+            false,
+        ]);
     });
 
     test("paints an added kan's tile nearer the screen's bottom last at every seat, square-topped against the other: the called one, the added one at the top seat", () => {

@@ -90,9 +90,9 @@ Owner decisions. None is fixed by adding a gap, moving a control or displacing l
 
 For one viewport and one set of melds, no draw, discard, offer, riichi or callout changes a table tile's size, the
 hand's start or a laid meld's place. Badges, an opponent's full hand reach, the decisions, the timer, the notices and a
-replay's controls never move with tile counts or with what a stop shows. Only a call or a kan may refit melds, inside
-their fixed room: off a phone the own melds shrink together where the row cannot hold them beside a full hand; on a
-phone they take one size per viewport, chosen so four open kans fit, so no call resizes them. A strip reserves its full
+replay's controls never move with tile counts or with what a stop shows. No call or kan resizes a meld: every meld is as
+long as a pon, and each seat's take one size per viewport, at which four fit beside its hand; only a window too tight for
+that at the face floor refits them. A strip reserves its full
 reach whatever it holds, and nothing else stands in that reach but a phone's decisions over the right strip. A sanma
 seat's rack of Norths is a fixed place too, empty or full, and no tile stands in it.
 
@@ -189,8 +189,8 @@ East and West feed each other from across.
 
 The sizing rule is `boardGeometry`'s, its results per viewport pinned in
 `frontend/game_v2/tests/entities/table/lib/board-geometry.test.ts`. Every opponent hand and meld is exactly the river
-tile, except in a tight box: there a strip's melds close their gaps, then shrink together, to fit beside the hand's full
-reach, and the concealed hand keeps its size and place (`strip-layout.ts`). The centre is a rectangle at least as wide
+tile or within two pixels of it, except in a tight box: there a strip's melds are smaller, then close their gaps, to fit
+beside the hand's full reach, and the concealed hand keeps its size and place (`strip-layout.ts`). The centre is a rectangle at least as wide
 as a six-tile discard row. A board is a phone's under `PHONE_HEIGHT`. The few derived ratios the visual check holds at
 the reference viewports are `DERIVED` in `frontend/game_v2/scripts/visual-check/surfaces/board-layout.ts`; this document keeps
 no table of them.
@@ -309,10 +309,13 @@ instead.
 ### Hands and melds
 
 - **Melds**, every seat's. Convention: to the right of the hand from the seat's own view, the first meld farthest right;
-  the called tile sideways, at the meld's left, middle or right by who fed it; a closed kan with its two end tiles face
-  down; an added kan with the added tile sideways, stacked on the called one, both faces visible. Decision: an open kan
-  from across turns its second tile from the left. A player reads who fed a meld from its shape and tells the kan kinds
-  apart. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
+  the called tile sideways, at the meld's left, middle or right by who fed it. Decision: every kan is as long as a pon, two
+  of its tiles sideways and stacked, both faces visible: an open or added kan's fourth tile on the called one, a closed
+  kan's middle two between its two end tiles, face down. An added kan's fourth tile lies head to foot against the called
+  one, every other pair the same way round. A player reads who fed a meld from its shape and tells a closed kan from the
+  others; an added one from an open one only by that turn, which a face alike upside down (most pins and sous, the white
+  dragon) does not show. The seat across's stack may stand in the air kept above its river's third row, and meet the edge
+  of the latest discard lying there on a phone, but it covers no face. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
   wrapping, and a call moves no meld already laid. A kan just declared, while a chankan may still rob it, reads as
   declared, not completed.
 - **Own hand.** Sorted unless the player laid it by hand (Input), from the fixed start of its full reach, the drawn tile set apart at the right (nothing is set

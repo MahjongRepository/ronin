@@ -3,9 +3,11 @@ import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     MELD_GAP_TIGHT,
+    MELD_UNITS,
     OPPONENT_DRAWN_GAP,
     OWN_DRAWN_GAP,
     SIDE_DRAWN_GAP,
+    STACKED_DEPTH,
     TILE_UNITS,
     UPRIGHT_DEPTH,
 } from "./board-constants";
@@ -40,16 +42,12 @@ interface SideStripRoom {
     readonly obstacles: readonly StripObstacle[];
 }
 
-/**
- * The top strip's room (px): its anchor (where its hand ends, its area's right edge), its line's start, and the depth
- * its melds have above the river.
- */
+/** The top strip's room (px): its anchor (where its hand ends, its area's right edge) and its line's start. */
 interface TopStripRoom {
     readonly anchor: number;
     readonly start: number;
     /** How far in from its start the line's melds must end, clear of what stands in under its end (px). */
     readonly inset?: number;
-    readonly depth: number;
 }
 
 /** What the viewport leaves the opponents' strips: their rooms, the river tile and the gap between melds (px). */
@@ -115,6 +113,17 @@ const TILES_PER_MELD = 3;
 function reservedHandLength(content: StripContent, rw: number, seat: StripSeat): number {
     const tiles = Math.max(content.hand, FULL_HAND_TILES - TILES_PER_MELD * content.melds.length);
     return handLength({ drawn: true, rw, seat, tiles });
+}
+
+const MELD_COUNTS = [1, 2, 3, 4] as const;
+
+/** A seat at its turn with `count` kans, the deepest melds: what any count of melds must fit. */
+function kansContent(count: number): StripContent {
+    return {
+        drawn: true,
+        hand: FULL_HAND_TILES - TILES_PER_MELD * count,
+        melds: Array.from({ length: count }, () => ({ depth: STACKED_DEPTH, units: MELD_UNITS })),
+    };
 }
 
 interface MeldLine {
@@ -237,7 +246,10 @@ function sideHandStart(
     return Math.max(0, Math.min(centred, room));
 }
 
-/** Side melds form one line toward their owner's right, oldest at the end, at one fitting size; the hand centred. */
+/**
+ * Side melds form one line toward their owner's right, oldest at the end, at the one size that fits any count of melds,
+ * so a call never resizes those laid; the hand centred.
+ */
 function sideLayout(seat: "left" | "right", content: StripContent, rooms: StripRooms): StripLayout {
     const laid = sideMeldsLayout(seat, content, rooms);
     const hand = sideHandStart(seat, content, { line: rooms[seat].line, melds: laid.melds, rooms });
@@ -253,15 +265,23 @@ function sideMeldsLayout(
     if (content.melds.length === 0) {
         return { depth: UPRIGHT_DEPTH * rw, melds: [] };
     }
-    const handEnd = reservedHandLength(content, rw, seat);
-    const faceFloor = rooms.floor ?? FACE_FLOOR;
-    for (const tile of getTileCandidates(rw, faceFloor)) {
-        const layout = fitSideMelds(content.melds, rooms[seat], {
+    function fitAt(held: StripContent, tile: number): Omit<StripLayout, "hand"> | null {
+        const heldEnd = reservedHandLength(held, rw, seat);
+        return fitSideMelds(held.melds, rooms[seat], {
             gap: rooms.gap,
-            handEnd,
+            handEnd: heldEnd,
             rw,
             tile,
         });
+    }
+    const handEnd = reservedHandLength(content, rw, seat);
+    const faceFloor = rooms.floor ?? FACE_FLOOR;
+    const tiles = getTileCandidates(rw, faceFloor);
+    const steady = tiles.find((tile) =>
+        MELD_COUNTS.every((count) => fitAt(kansContent(count), tile) !== null),
+    );
+    for (const tile of steady === undefined ? tiles : [steady, ...tiles]) {
+        const layout = fitAt(content, tile);
         if (layout) {
             return layout;
         }
@@ -280,36 +300,63 @@ function sideMeldsLayout(
     });
 }
 
-/**
- * The top strip's melds' tile and gap on a line `room` long: the largest tile that fits beside the hand, kept clear of
- * what it must be, never under the face floor. Where the floor does not fit beside the hand at the room's gap, the
- * melds close their gaps at the floor, else shrink under it at the tightest gap, as a side strip's do.
- */
-function topMeldLine(content: StripContent, rooms: StripRooms, room: number): MeldLine {
-    const { gap, rw, top } = rooms;
-    const floor = rooms.floor ?? FACE_FLOOR;
-    const units = content.melds.map((meld) => meld.units);
-    const count = units.length;
-    const bounds = content.melds.map((meld) => top.depth / (meld.depth * LYING_Y_SHARE));
-    const handLen = reservedHandLength(content, rw, "top");
-    function fit(lineGap: number): number {
-        return (room - handLen - count * lineGap) / Math.max(sum(units), 1);
-    }
-    if (fit(gap) >= floor) {
-        return { gap, tile: Math.max(floor, Math.min(rw, fit(gap), ...bounds)) };
-    }
-    const closed = getTighterGaps(gap).find((tighter) => fit(tighter) >= floor);
-    if (closed !== undefined) {
-        return { gap: closed, tile: floor };
-    }
-    const tightest = Math.min(gap, MELD_GAP_TIGHT);
-    return { gap: tightest, tile: Math.max(0, fit(tightest)) };
+/** The top strip's melds' tile and gap on a line, and how far along it they end. */
+interface TopMeldLine extends MeldLine {
+    readonly end: number;
+}
+
+/** The largest tile that `held` leaves its melds on a top line `room` long, their gaps `gap` wide (px). */
+function topLineTile(held: StripContent, rw: number, { gap, room }: TopLineRoom): number {
+    const units = sum(held.melds.map((meld) => meld.units));
+    const hand = reservedHandLength(held, rw, "top");
+    return (room - hand - held.melds.length * gap) / Math.max(units, 1);
+}
+
+interface TopLineRoom {
+    readonly gap: number;
+    readonly room: number;
+}
+
+function placeTopMelds(
+    shapes: readonly MeldShape[],
+    { end, gap, tile }: TopMeldLine,
+): readonly MeldPlace[] {
+    return shapes.map((_shape, index) => {
+        const remaining = shapes.slice(index);
+        const units = sum(remaining.map((shape) => shape.units));
+        return { along: end - (units * tile + (remaining.length - 1) * gap), rise: 0, tile };
+    });
 }
 
 /**
- * The top strip's melds share the largest tile size that fits beside the hand and above the river. They shrink below
- * the face floor only when the tightest gaps cannot hold that size. Where the line's inset moves its melds in, they
- * keep the whole line's size and slide while a drawn tile still fits beside the hand, else they take the inset line's.
+ * The top strip's melds' line `room` long: at the one size that fits any count of melds, so a call never resizes those
+ * laid, never under the face floor. A kan's stack may stand in the margin kept above the river's third row. Where the floor does not fit beside the hand at the room's gap, the melds close their gaps at the floor,
+ * else shrink under it at the tightest gap, as a side strip's do.
+ */
+function topMeldLine(content: StripContent, rooms: StripRooms, room: number): TopMeldLine {
+    const { gap, rw } = rooms;
+    const floor = rooms.floor ?? FACE_FLOOR;
+    function fit(lineGap: number): number {
+        return topLineTile(content, rw, { gap: lineGap, room });
+    }
+    if (fit(gap) >= floor) {
+        const steady = MELD_COUNTS.map((count) =>
+            topLineTile(kansContent(count), rw, { gap, room }),
+        );
+        return { end: room, gap, tile: Math.max(floor, Math.min(rw, fit(gap), ...steady)) };
+    }
+    const closed = getTighterGaps(gap).find((tighter) => fit(tighter) >= floor);
+    if (closed !== undefined) {
+        return { end: room, gap: closed, tile: floor };
+    }
+    const tightest = Math.min(gap, MELD_GAP_TIGHT);
+    return { end: room, gap: tightest, tile: Math.max(0, fit(tightest)) };
+}
+
+/**
+ * The top strip's melds in one line from its end, at one size (`topMeldLine`). Where the line's inset moves its melds
+ * in, they keep the whole line's size and slide while a drawn tile still fits beside the hand, else they take the inset
+ * line's.
  */
 function topLayout(content: StripContent, rooms: StripRooms): StripLayout {
     const { rw, top } = rooms;
@@ -328,14 +375,9 @@ function topLayout(content: StripContent, rooms: StripRooms): StripLayout {
     const kept =
         slid - sum(units) * whole.tile - Math.max(0, count - 1) * whole.gap >=
         drawnHand + whole.gap;
-    const { gap, tile } = kept ? whole : topMeldLine(content, rooms, slid);
-    const end = handLen + Math.max(gap, slid - handLen);
-    const melds = units.map((_unit, index) => ({
-        along: end - (sum(units.slice(index)) * tile + (count - 1 - index) * gap),
-        rise: 0,
-        tile,
-    }));
-    return { depth: 0, hand: 0, melds };
+    const line = kept ? whole : topMeldLine(content, rooms, slid);
+    const end = handLen + Math.max(line.gap, slid - handLen);
+    return { depth: 0, hand: 0, melds: placeTopMelds(content.melds, { ...line, end }) };
 }
 
 function stripLayout(seat: StripSeat, content: StripContent, rooms: StripRooms): StripLayout {

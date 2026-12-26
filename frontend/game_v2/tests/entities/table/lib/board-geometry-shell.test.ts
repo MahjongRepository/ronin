@@ -11,11 +11,7 @@ import {
     windowGeometry,
     windowInput,
 } from "#tests/fixtures/board-geometry";
-import {
-    SIDEWAYS_UNITS,
-    TILE_EDGE_SHARE,
-    UPRIGHT_DEPTH,
-} from "@/entities/table/lib/board-constants";
+import { MELD_UNITS, STACKED_DEPTH, TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
 import { boardGeometry, shellTracks } from "@/entities/table/lib/board-geometry";
 import { ownMeldTile } from "@/entities/table/lib/strip-layout";
 import { STANDING_BODY, STANDING_OVERHANG } from "@/entities/tile";
@@ -32,18 +28,18 @@ describe("boardGeometry's shell tracks", () => {
         expect(foot - 375).toBeLessThan(1);
     });
 
-    it("takes a phone's own melds larger than its river tile, at one tile four open kans keep in the row, lifted by what their edge passes the hand's foot", () => {
+    it("takes a phone's own melds larger than its river tile, at one tile four kans keep in the row, lifted by what their edge passes the hand's foot", () => {
         const { lengths } = windowGeometry({ height: 375, width: 667 });
         const ow = lengths["ow"] ?? 0;
         const meld = lengths["own-meld-tile"] ?? 0;
         const row = { cap: meld, gap: lengths["g"] ?? 0, ow, width: lengths["own-row-w"] ?? 0 };
-        const openKan = { depth: UPRIGHT_DEPTH, units: 3 + SIDEWAYS_UNITS };
+        const kan = { depth: STACKED_DEPTH, units: MELD_UNITS };
 
         expect(meld).toBeGreaterThan(lengths["rw"] ?? 0);
         expect(TILE_EDGE_SHARE * meld - (lengths["own-meld-lift"] ?? 0)).toBeLessThanOrEqual(
             Math.floor(STANDING_OVERHANG * ow),
         );
-        expect(ownMeldTile(row, [openKan, openKan, openKan, openKan])).toBe(meld);
+        expect(ownMeldTile(row, [kan, kan, kan, kan])).toBe(meld);
     });
 
     it("centres a live phone's panel whatever notices show, reserving them no room beside it", () => {

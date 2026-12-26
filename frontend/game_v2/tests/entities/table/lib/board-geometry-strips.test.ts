@@ -10,9 +10,10 @@ import {
 import {
     FULL_HAND,
     LYING_Y_SHARE,
+    MELD_UNITS,
     PAGE_GUTTER,
-    SIDEWAYS_UNITS,
     SIDE_LANE_GAP,
+    STACKED_DEPTH,
     TILE_EDGE_SHARE,
     UPRIGHT_DEPTH,
 } from "@/entities/table/lib/board-constants";
@@ -82,31 +83,24 @@ function toastsPlace(geometry: BoardGeometry): boolean {
     );
 }
 
-/** Whether a strip's line holds four open kans and four added kans beside its hand's last two tiles, no deeper than its lane. */
+/** Whether a strip's line holds four kans beside its hand's last two tiles, no deeper than its lane. */
 function holdsFourKans(rooms: StripRooms, seat: StripSeat, depth: number): boolean {
     const line = seat === "top" ? rooms.top.anchor - rooms.top.start : rooms[seat].line;
-    const openKan = { depth: UPRIGHT_DEPTH, units: 3 + SIDEWAYS_UNITS };
-    const addedKan = { depth: 2, units: 2 + SIDEWAYS_UNITS };
-    return [openKan, addedKan].every((kan) => {
-        const laid = stripLayout(
-            seat,
-            { drawn: true, hand: 2, melds: [kan, kan, kan, kan] },
-            rooms,
-        );
-        return (
-            laid.depth <= depth + 0.001 &&
-            laid.melds.every(
-                ({ along, tile }) =>
-                    along >= 0 &&
-                    along + kan.units * (seat === "top" ? 1 : LYING_Y_SHARE) * tile <= line + 0.001,
-            )
-        );
-    });
+    const kan = { depth: STACKED_DEPTH, units: MELD_UNITS };
+    const laid = stripLayout(seat, { drawn: true, hand: 2, melds: [kan, kan, kan, kan] }, rooms);
+    return (
+        laid.depth <= depth + 0.001 &&
+        laid.melds.every(
+            ({ along, tile }) =>
+                along >= 0 &&
+                along + kan.units * (seat === "top" ? 1 : LYING_Y_SHARE) * tile <= line + 0.001,
+        )
+    );
 }
 
 /**
  * Whether a desktop keeps every opponent's tile off its own row's span: the side strips' lanes at the centred table's
- * edges, an added kan's stack deep, outside the own row, which holds a full hand; the top strip between them; each side
+ * edges, a kan's stack deep, outside the own row, which holds a full hand; the top strip between them; each side
  * line centred on the core where the table's height allows, or starting under the counters that stand over the left
  * lane and ending over the own plate's pill; and four kans on every line.
  */
@@ -166,7 +160,7 @@ describe("boardGeometry's strips", () => {
         [1280, 1024],
         [1024, 768],
     ])(
-        "stands no opponent's tile above a %ix%i desktop's own row: the side strips at the centred table's edges, their lanes an added kan's stack deep outside the own row's span, the top strip between them, each line centred on the core and holding four open kans",
+        "stands no opponent's tile above a %ix%i desktop's own row: the side strips at the centred table's edges, their lanes a kan's stack deep outside the own row's span, the top strip between them, each line centred on the core and holding four kans",
         (width, height) => {
             expect(ownRowPlace(windowGeometry({ height, width }))).toEqual({
                 barsEqual: true,
@@ -190,7 +184,7 @@ describe("boardGeometry's strips", () => {
         (box) => {
             const { strips, tracks } = windowGeometry(box);
             const origin = slotAreas(tracks)["strip-right"]?.[3] ?? Number.NaN;
-            const pon = { depth: UPRIGHT_DEPTH, units: 2 + SIDEWAYS_UNITS };
+            const pon = { depth: UPRIGHT_DEPTH, units: MELD_UNITS };
             const content = { drawn: true, hand: 5, melds: [pon, pon, pon] };
             if (strips === null) {
                 throw new Error("The board has no strip rooms");

@@ -211,16 +211,16 @@ function meldUnits(tiles: readonly MeldTile[]): number {
     );
 }
 
-/** How deep a laid meld stands from its seat's edge, in its tiles' widths: an added kan's stack is two tiles deep. */
-function meldDepth(tiles: readonly MeldTile[]): number {
-    return tiles.some((tile) => tile.kind === "stacked") ? STACKED_DEPTH : UPRIGHT_DEPTH;
+/** A laid meld's shape: a kan's stacked pair is two tiles deep, any other tile an upright one's height. */
+function meldShape(tiles: readonly MeldTile[]): MeldShape {
+    const units = meldUnits(tiles);
+    const stacked = tiles.some((tile) => tile.kind === "stacked");
+    return { depth: stacked ? STACKED_DEPTH : UPRIGHT_DEPTH, units };
 }
 
 /** A seat's melds' shapes, newest first. */
 function meldShapes(player: BoardPlayerDisplay | null): readonly MeldShape[] {
-    return (player?.melds ?? [])
-        .toReversed()
-        .map((tiles) => ({ depth: meldDepth(tiles), units: meldUnits(tiles) }));
+    return (player?.melds ?? []).toReversed().map(meldShape);
 }
 
 /** What an opponent's strip is laid out from: its hand's tiles, whether one is drawn apart, its melds newest first. */
