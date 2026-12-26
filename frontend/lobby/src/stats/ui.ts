@@ -9,6 +9,7 @@ import { type HistoryGameType, historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { modeSwitchTemplate } from "@/mode-switch";
+import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
 import {
     type PlayerColumn,
@@ -18,7 +19,6 @@ import {
     type PlayerStatsState,
     type PlayersListState,
     type PlayersPage,
-    type PlayersSort,
     type StatsFigures,
     type YakuCount,
     categoryOfMode,
@@ -74,12 +74,6 @@ const MODE_TEXTS: Readonly<Record<GameMode["gameType"], ModeTexts>> = {
         ownFootnote: "stats.footnote_sanma",
     },
 };
-
-interface SortHeader {
-    readonly column: PlayerColumn;
-    readonly label: MessageKey;
-    readonly title?: MessageKey;
-}
 
 interface PlayerFigureColumn {
     readonly label: MessageKey;
@@ -431,30 +425,10 @@ export function sectionsNav(current: StatsSection | null, mode: GameMode | null)
     </nav>`;
 }
 
-function sortHeader(
-    { column, label, title }: SortHeader,
-    sort: PlayersSort,
-    onSort: (column: PlayerColumn) => void,
-): TemplateResult {
-    const order = sort.descending ? "descending" : "ascending";
-    return html`<th scope="col" aria-sort=${sort.column === column ? order : nothing}>
-        <button
-            type="button"
-            class="stats-sort"
-            title=${title === undefined ? nothing : t(title)}
-            @click=${() => {
-                onSort(column);
-            }}
-        >
-            ${t(label)}
-        </button>
-    </th>`;
-}
-
 function playerRowTemplate(row: PlayerRow, place: number, state: PlayersListState): TemplateResult {
-    return html`<tr class=${row.username === state.username ? "stats-players-own" : ""}>
-        <td class="stats-players-rank">${formatNumber(place)}</td>
-        <th scope="row" class="stats-players-name">
+    return html`<tr class=${row.username === state.username ? "ranking-own" : ""}>
+        <td class="ranking-place">${formatNumber(place)}</td>
+        <th scope="row" class="ranking-name">
             <a href=${playerStatsPath(row.username, state.mode)}>${row.username}</a>
         </th>
         ${playerFigures(state.mode).map(
@@ -469,19 +443,15 @@ function playersTable(
     state: PlayersListState,
     onSort: (column: PlayerColumn) => void,
 ): TemplateResult {
-    const sort = state.playersSort;
-    return html`<div class="stats-players-scroll">
-        <table class="stats-players">
+    const sort = { main: state.playersSort, onSort };
+    return html`<div class="ranking-scroll">
+        <table class="ranking">
             <thead>
                 <tr>
-                    <th scope="col" class="stats-players-rank">${t("stats.players.rank")}</th>
-                    ${sortHeader({ column: "username", label: "stats.players.column.username" }, sort, onSort)}
+                    <th scope="col" class="ranking-place">${t("stats.players.rank")}</th>
+                    ${sortHeader({ column: "username", label: "stats.players.column.username" }, sort)}
                     ${playerFigures(state.mode).map((figure) =>
-                        sortHeader(
-                            { column: figure, ...PLAYER_FIGURE_COLUMNS[figure] },
-                            sort,
-                            onSort,
-                        ),
+                        sortHeader({ column: figure, ...PLAYER_FIGURE_COLUMNS[figure] }, sort),
                     )}
                 </tr>
             </thead>

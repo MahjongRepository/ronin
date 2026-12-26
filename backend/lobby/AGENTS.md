@@ -285,6 +285,8 @@ such a leaf.
   that also lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
+* The results table is added up from `tournament_games` on every request, never stored: a player is their `user_id`
+  under the name of their latest game, and a game without scores (abandoned, failed) counts for nobody.
 * A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
   its socket and the store (`tournamentSettings`). The owner changes any subset in one request (`.../settings`), and
   everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. Everyone

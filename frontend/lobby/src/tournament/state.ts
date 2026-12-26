@@ -5,6 +5,7 @@ import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
 import { type TableSettings, readTableSettings, savedTableStore } from "@/table-settings";
+import { NO_RESULTS, type TournamentResults } from "@/tournament/results";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -13,7 +14,7 @@ const PAGE_ERROR = {
 
 const TOURNAMENT_NOT_FOUND = "tournament_not_found";
 
-const TOURNAMENT_TABS = ["tournament", "settings"] as const;
+const TOURNAMENT_TABS = ["tournament", "results", "settings"] as const;
 
 type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
@@ -73,6 +74,7 @@ interface TournamentState {
     readonly pastGames: GamesListState;
     players: string[];
     reconnecting: boolean;
+    results: TournamentResults;
     tab: TournamentTab;
 }
 
@@ -95,6 +97,7 @@ function createTournamentState(): TournamentState {
         pastGames: createGamesListState(),
         players: [],
         reconnecting: false,
+        results: NO_RESULTS,
         savedForm: null,
         savedTable: savedTableStore.load(),
         settings: null,

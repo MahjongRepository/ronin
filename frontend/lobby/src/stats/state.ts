@@ -1,4 +1,5 @@
 import { isCount, isRecord } from "@/api";
+import { type ColumnSort, nextColumnSort } from "@/column-sort";
 import { FOUR_PLAYER, GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
 
@@ -132,10 +133,7 @@ export function playerFigures(mode: GameMode): readonly PlayerFigure[] {
         : PLAYER_FIGURES.filter((figure) => figure !== "topTwoRate");
 }
 
-export interface PlayersSort {
-    readonly column: PlayerColumn;
-    readonly descending: boolean;
-}
+export type PlayersSort = ColumnSort<PlayerColumn>;
 
 export interface PlayerRow {
     readonly figures: StatsFigures;
@@ -330,10 +328,7 @@ export function statsPathOfPlayer(name: string, mode: GameMode | null): string |
 }
 
 export function nextPlayersSort(current: PlayersSort, column: PlayerColumn): PlayersSort {
-    if (current.column === column) {
-        return { column, descending: !current.descending };
-    }
-    return { column, descending: !LOW_FIRST_COLUMNS.has(column) };
+    return nextColumnSort(current, column, LOW_FIRST_COLUMNS);
 }
 
 function compareFigure(left: number | null, right: number | null, descending: boolean): number {

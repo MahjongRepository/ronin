@@ -1,0 +1,99 @@
+@use "@/styles/breakpoints";
+
+.ranking-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+}
+
+.ranking {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    th,
+    td {
+        padding: 0.625rem;
+        border-bottom: 1px solid var(--ronin-border-subtle);
+        text-align: right;
+        white-space: nowrap;
+
+        @media (width <= breakpoints.$phone) {
+            padding: 0.5rem 0.625rem;
+            font-size: 0.875rem;
+        }
+    }
+
+    :is(th, td):nth-child(2) {
+        position: sticky;
+        left: 0;
+        background: var(--ronin-surface);
+        text-align: left;
+    }
+
+    thead th {
+        color: var(--ronin-text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    tbody tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    tbody th {
+        color: var(--ronin-text);
+        font-weight: 600;
+
+        a {
+            color: inherit;
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+    }
+
+    .ranking-own > *,
+    .ranking-own > :nth-child(2) {
+        background: var(--ronin-surface-overlay);
+    }
+}
+
+.ranking-place {
+    width: 1%;
+    color: var(--pico-muted-color);
+}
+
+.ranking-sort {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+
+    [aria-sort] > & {
+        color: var(--ronin-text);
+    }
+
+    :is([aria-sort="ascending"], [data-tie-break="ascending"]) > &::after {
+        content: "↑";
+    }
+
+    :is([aria-sort="descending"], [data-tie-break="descending"]) > &::after {
+        content: "↓";
+    }
+
+    [data-tie-break] > &::after {
+        opacity: 0.5;
+    }
+}

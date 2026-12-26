@@ -38,6 +38,49 @@
     }
 }
 
+.tournament-results {
+    max-width: 48rem;
+
+    @media (width <= breakpoints.$phone) {
+        .ranking :is(th, td) {
+            padding-inline: 0.3125rem;
+            font-size: 0.8125rem;
+        }
+
+        .ranking thead th {
+            font-size: 0.75rem;
+        }
+
+        .ranking .ranking-name {
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    @media (width <= breakpoints.$phone), (pointer: coarse) {
+        .ranking thead th {
+            padding-block: 0;
+        }
+
+        .ranking-sort {
+            align-items: center;
+            min-height: var(--ronin-touch-target);
+        }
+    }
+}
+
+.tournament-result {
+    font-weight: 600;
+
+    &--positive {
+        color: var(--ronin-score-positive);
+    }
+
+    &--negative {
+        color: var(--ronin-score-negative);
+    }
+}
+
 .tournament-form {
     max-width: 48rem;
     margin-bottom: 2.5rem;

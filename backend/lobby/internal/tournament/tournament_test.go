@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"path/filepath"
 	"sync"
@@ -648,4 +649,58 @@ func toNumber(value any) any {
 	}
 
 	return value
+}
+
+func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalOnlyTheCompletedOnesAndShareATiedPlace(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice := signedIn(t, lobby, "alice")
+	aliceID := lobby.UserID(t, "alice")
+	signedIn(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
+
+	seat := func(name, userID string, score, finalScore any) map[string]any {
+		return map[string]any{"name": name, "user_id": userID, "score": score, "final_score": finalScore}
+	}
+	for i, played := range []struct {
+		tournamentID string
+		endReason    string
+		result       []map[string]any
+	}{
+		{tournamentID, "completed", []map[string]any{
+			seat("bob", "b", 40000, 500), seat("alice", aliceID, 30000, 100), seat("carol", "c", 20000, -200), seat("dave", "d", 10000, -500),
+		}},
+		{tournamentID, "completed", []map[string]any{
+			seat("alice", aliceID, 45000, 555), seat("carol", "c", 25000, 355), seat("erin", "e", 20000, -455), seat("frank", "f", 10000, -455),
+		}},
+		{tournamentID, "abandoned", []map[string]any{
+			seat("alice", aliceID, nil, nil), seat("bob", "b", nil, nil), seat("carol", "c", nil, nil), seat("dave", "d", nil, nil),
+		}},
+		{"another", "completed", []map[string]any{seat("alice", aliceID, 25000, 0)}},
+	} {
+		result, err := json.Marshal(played.result)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_, err = lobby.DB.ExecContext(t.Context(), "INSERT INTO tournament_games "+
+			"(game_id, tournament_id, players, created_at, ended_at, end_reason, result) VALUES (?, ?, '[]', ?, ?, ?, ?)",
+			fmt.Sprintf("game-%d", i), played.tournamentID, i, i+1, played.endReason, string(result))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	row := func(name string, place, games, score, finalScore int) map[string]any {
+		return map[string]any{
+			"name": name, "place": float64(place), "games": float64(games), "score": float64(score),
+			"final_score": float64(finalScore), "is_viewer": name == "alice",
+		}
+	}
+	want := map[string]any{"results": []any{
+		row("alice", 1, 2, 75000, 655), row("bob", 2, 1, 40000, 500), row("carol", 3, 2, 45000, 155),
+		row("erin", 4, 1, 20000, -455), row("frank", 4, 1, 10000, -455), row("dave", 6, 1, 10000, -500),
+	}}
+	if diff := cmp.Diff(want, alice.Get("/api/lobby/tournaments/"+tournamentID+"/results", nil).JSON(t)); diff != "" {
+		t.Errorf("results (-want +got):\n%s", diff)
+	}
 }

@@ -35,14 +35,16 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     refreshPastGames: () => {},
+    refreshResults: () => {},
     save: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
+    sortResults: () => {},
 };
 
 function buildLoads(): TournamentLoads {
-    return { refreshPastGames: vi.fn(), reload: vi.fn() };
+    return { refreshLists: vi.fn(), reload: vi.fn() };
 }
 
 function buildTournament() {
@@ -204,7 +206,7 @@ function joinOverSocket() {
         onStatus: buildStatusHandler(state, render),
     });
     const handlers = buildMessageHandlers(state, vi.fn(), session, {
-        refreshPastGames: vi.fn(),
+        refreshLists: vi.fn(),
         reload,
     });
     session.connect();
@@ -342,7 +344,10 @@ describe("renderTournament", () => {
             state.finishedAt = new Date();
         });
 
-        expect(finished.querySelector('[role="tab"]')).toBeNull();
+        expect([...finished.querySelectorAll('[role="tab"]')].map(({ id }) => id)).toEqual([
+            "tournament-tab-tournament",
+            "tournament-tab-results",
+        ]);
         expect(finished.querySelector(".tournament.inactive")).toBeNull();
     });
 

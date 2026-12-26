@@ -107,7 +107,7 @@ function showFinished(state: TournamentState, render: RenderTournament, reload: 
 }
 
 interface TournamentLoads {
-    readonly refreshPastGames: () => void;
+    readonly refreshLists: () => void;
     readonly reload: () => void;
 }
 
@@ -115,7 +115,7 @@ function buildMessageHandlers(
     state: TournamentState,
     render: RenderTournament,
     session: SocketSession,
-    { refreshPastGames, reload }: TournamentLoads,
+    { refreshLists, reload }: TournamentLoads,
 ): MessageHandlers<TournamentMessageType> {
     function endPage(code: string): void {
         session.cancelRetry();
@@ -138,7 +138,7 @@ function buildMessageHandlers(
         state.games = readCurrentGames(message);
         updateSettings(message);
         render();
-        refreshPastGames();
+        refreshLists();
     }
 
     function onPresence(message: Record<string, unknown>): void {
@@ -211,7 +211,7 @@ function buildMessageHandlers(
     function onGameEnded(message: Record<string, unknown>): void {
         state.games = state.games.filter((game) => game.gameId !== message.game_id);
         render();
-        refreshPastGames();
+        refreshLists();
     }
 
     function onGameStarting(message: Record<string, unknown>): void {
@@ -266,6 +266,7 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
         chatOpen: state.chatOpen,
         drafts: state.drafts,
         pastGames: state.pastGames,
+        results: state.results,
         settings: state.settings,
         tab: state.tab,
     });

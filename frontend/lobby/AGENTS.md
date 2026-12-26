@@ -77,7 +77,7 @@ The nav bar fits one row at every width in every language; a new nav item folds 
 visitor, 769px signed in.
 
 The tournament page (`tournament/`) holds no seat. Its settings (name, chat, table) come with
-the config, in `joined` and in `settings_changed`. Everyone has the Settings tab, once it finishes only the owner:
+the config, in `joined` and in `settings_changed`. Everyone always has the Results tab, and the Settings tab until it finishes, then only the owner:
 players read the table settings there, as in a room, and the owner's edits drafts, which hold only what differs
 from the saved settings and survive a settings change made elsewhere; each form's save sends only its own
 draft. Switching its tabs keeps the socket, so the user
@@ -86,7 +86,9 @@ above 768px and folded below. Every join
 hands it the current games (`joined`) and the chat (`history`). Its lists are the lobby's own: the home page's current games
 (`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API
 filtered by the tournament. They are asked for again after every join and `game_ended`, as many as were shown, so a
-reload or reconnect loses nothing. The history grows without end, so it stays last on the page, below the chat.
+reload or reconnect loses nothing. The results are asked for when their tab opens and, while it is open, with the
+history. A chosen column sorts first and the one chosen before it breaks the ties; the place shown is always the
+server's. The history grows without end, so it stays last on the page, below the chat.
 
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
 owns the socket, the pending retry, the attempt count and the one binding to `page-lifetime.ts`, and reports its status

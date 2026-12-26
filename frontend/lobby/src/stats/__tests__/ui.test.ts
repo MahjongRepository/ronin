@@ -126,7 +126,7 @@ function crowdOfPlayers(count: number): object[] {
 }
 
 function playerNames(host: Element): string[] {
-    return [...host.querySelectorAll(".stats-players tbody th a")].map((name) => name.textContent);
+    return [...host.querySelectorAll(".ranking tbody th a")].map((name) => name.textContent);
 }
 
 function clickMode(host: Element, label: string): void {
@@ -146,7 +146,7 @@ function gamesLink(host: Element): string | null | undefined {
 }
 
 function clickColumn(host: Element, label: MessageKey): void {
-    [...host.querySelectorAll<HTMLButtonElement>(".stats-sort")]
+    [...host.querySelectorAll<HTMLButtonElement>(".ranking-sort")]
         .find((button) => button.textContent.trim() === t(label))
         ?.click();
 }
@@ -394,7 +394,7 @@ describe("mountPlayersListView", () => {
 
         expect(currentSection(host)).toBe(t("stats.tab.all"));
         expect(playerNames(host)).toEqual(["dev", "amy", "bob"]);
-        expect(host.querySelector(".stats-players-own a")?.getAttribute("href")).toBe(
+        expect(host.querySelector(".ranking-own a")?.getAttribute("href")).toBe(
             "/stats/players/dev",
         );
         expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe(
@@ -416,7 +416,7 @@ describe("mountPlayersListView", () => {
 
         expect(playerNames(host)).toEqual(["san"]);
         expect(window.location.search).toBe("?type=sanma_hanchan");
-        expect(host.querySelector(".stats-players-name a")?.getAttribute("href")).toBe(
+        expect(host.querySelector(".ranking-name a")?.getAttribute("href")).toBe(
             "/stats/players/san?type=sanma_hanchan",
         );
     });
@@ -444,7 +444,7 @@ describe("mountPlayersListView", () => {
         expect(previous?.disabled).toBe(true);
         next?.click();
         expect(playerNames(host)).toEqual(["p50"]);
-        expect(host.querySelector("tbody .stats-players-rank")?.textContent).toBe("51");
+        expect(host.querySelector("tbody .ranking-place")?.textContent).toBe("51");
         expect(host.querySelector(".stats-pager-range")?.textContent).toBe(
             t("stats.players.range", { first: 51, last: 51, total: 51 }),
         );
@@ -486,7 +486,7 @@ describe("mountPlayersListView paging and leaving", () => {
         ]);
         await settled();
 
-        expect(host.querySelector(".stats-players")).toBeNull();
+        expect(host.querySelector(".ranking")).toBeNull();
     });
 });
 

@@ -2,7 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket } from "@/__tests__/test-helpers";
-import { t } from "@/i18n";
+import { type MessageKey, t } from "@/i18n";
 import { mountTournamentView } from "@/tournament";
 
 let finishStartSound: (() => void) | null = null;
@@ -16,6 +16,7 @@ vi.mock("@/lobby-sounds", () => ({
 
 const CONFIG_PATH = "/api/lobby/tournaments/cup";
 const FINISH_PATH = `${CONFIG_PATH}/finish`;
+const RESULTS_PATH = `${CONFIG_PATH}/results`;
 const FINISHED_AT = 1_700_000_300;
 
 const SETTINGS = {
@@ -254,6 +255,77 @@ describe("the past games", () => {
 
         expect(replayLinks()).toEqual(["/play/history/g1"]);
         expect(host.querySelector(".tournament-past [role='alert']")).toBeNull();
+    });
+});
+
+function shownPlayers(): (string | undefined)[] {
+    return [...host.querySelectorAll(".tournament-results tbody th")].map((name) =>
+        name.textContent?.trim(),
+    );
+}
+
+function sortBy(label: MessageKey): void {
+    [...host.querySelectorAll<HTMLButtonElement>(".tournament-results thead button")]
+        .find((button) => button.textContent?.trim() === t(label))
+        ?.click();
+}
+
+function results(
+    players: readonly (readonly [name: string, games: number, score: number, tenths: number])[],
+): Record<string, unknown> {
+    return {
+        results: players.map(([name, games, score, tenths], index) => ({
+            final_score: tenths,
+            games,
+            is_viewer: false,
+            name,
+            place: index + 1,
+            score,
+        })),
+    };
+}
+
+describe("the results", () => {
+    it("sort by the chosen column and break its ties by the column chosen before it", async () => {
+        await joinOpenTournament();
+        press("#tournament-tab-results");
+        await answer(
+            requestsTo(RESULTS_PATH)[0],
+            results([
+                ["Alice", 1, 40_000, 500],
+                ["Bob", 2, 61_000, 120],
+                ["Carol", 1, 45_000, -10],
+                ["Dave", 2, 58_000, -610],
+            ]),
+        );
+        expect(shownPlayers()).toEqual(["Alice", "Bob", "Carol", "Dave"]);
+
+        sortBy("tournament.results.points");
+        expect(shownPlayers()).toEqual(["Bob", "Dave", "Carol", "Alice"]);
+        sortBy("tournament.results.points");
+        sortBy("tournament.results.games");
+        expect(shownPlayers()).toEqual(["Dave", "Bob", "Alice", "Carol"]);
+    });
+
+    it("stay open and catch up when a game ends and when the tournament finishes", async () => {
+        const socket = await joinOpenTournament();
+        press("#tournament-tab-results");
+        socket?.receive({ game_id: "g1", type: "game_ended" });
+        await answer(requestsTo(RESULTS_PATH)[0], results([]));
+        await answer(requestsTo(RESULTS_PATH)[1], results([["Alice", 1, 40_000, 500]]));
+        expect(shownPlayers()).toEqual(["Alice"]);
+
+        socket?.receive({ message: "tournament_finished", type: "error" });
+        await answer(requestsTo(CONFIG_PATH)[1], { ...FINISHED_CONFIG, is_owner: false });
+        expect(shownPlayers()).toEqual(["Alice"]);
+        await answer(
+            requestsTo(RESULTS_PATH)[2],
+            results([
+                ["Bob", 1, 45_000, 550],
+                ["Alice", 1, 40_000, 500],
+            ]),
+        );
+        expect(shownPlayers()).toEqual(["Bob", "Alice"]);
     });
 });
 

@@ -8,7 +8,7 @@ import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
-import { listLoadingTemplate } from "@/list-loading";
+import { listLoadingTemplate, loadFailedTemplate } from "@/list-loading";
 import {
     tableControlsTemplate,
     tableSettingsTemplate,
@@ -16,6 +16,7 @@ import {
 } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
+import { type ResultsActions, resultsTemplate } from "@/tournament/results-ui";
 import {
     type OwnerSection,
     PAGE_ERROR,
@@ -32,7 +33,7 @@ import {
     isLive,
 } from "@/tournament/state";
 
-interface TournamentActions extends GamesListActions {
+interface TournamentActions extends GamesListActions, ResultsActions {
     readonly askDelete: () => void;
     readonly askFinish: () => void;
     readonly edit: (change: Partial<SettingsDrafts>) => void;
@@ -109,17 +110,6 @@ function startGameTemplate(config: TournamentConfig | null): TemplateResult | ty
     </button>`;
 }
 
-function pastGamesFailedTemplate(retry: () => void): TemplateResult {
-    return html`<div class="lobby-empty lobby-empty--boxed" role="alert">
-        <p class="lobby-empty-title">${t("tournament.past.load_failed")}</p>
-        <p class="lobby-empty-hint">
-            <button type="button" class="lobby-empty-retry" @click=${retry}>
-                ${t("current_games.retry")}
-            </button>
-        </p>
-    </div>`;
-}
-
 function pastGamesBodyTemplate(
     list: GamesListState,
     actions: TournamentActions,
@@ -150,7 +140,7 @@ function pastGamesTemplate({ actions, state }: TournamentPage): TemplateResult {
                     : html`<small class="lobby-table-count">${shownGamesText(page)}</small>`
             }
         </div>
-        ${loadFailed ? pastGamesFailedTemplate(actions.refreshPastGames) : nothing}
+        ${loadFailed ? loadFailedTemplate("tournament.past.load_failed", actions.refreshPastGames) : nothing}
         ${pastGamesBodyTemplate(state.pastGames, actions)}
     </section>`;
 }
@@ -264,31 +254,40 @@ function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
 }
 
 const TAB_LABELS: Record<TournamentTab, MessageKey> = {
+    results: "tournament.tab.results",
     settings: "tournament.tab.settings",
     tournament: "tournament.tab.tournament",
 };
 
-function hasTabs({ config, state }: TournamentPage): boolean {
-    return state.pageError === null && (config?.isOwner === true || !isFinished(state));
+function tabsOf({ config, state }: TournamentPage): readonly TournamentTab[] {
+    if (state.pageError !== null) {
+        return [];
+    }
+    return config?.isOwner === true || !isFinished(state)
+        ? TOURNAMENT_TABS
+        : TOURNAMENT_TABS.filter((tab) => tab !== "settings");
 }
 
-function isSettingsShown(page: TournamentPage): boolean {
-    return hasTabs(page) && page.state.tab === "settings";
+function shownTab(page: TournamentPage): TournamentTab {
+    const { tab } = page.state;
+    return tabsOf(page).includes(tab) ? tab : "tournament";
 }
 
 function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
-    const { actions, config, state } = page;
-    if (!hasTabs(page)) {
+    const { actions, config } = page;
+    const tabs = tabsOf(page);
+    const shown = shownTab(page);
+    if (tabs.length === 0) {
         return nothing;
     }
     return html`
         <div class="lobby-tabs" role="tablist" @keydown=${selectTabByKey}>
-            ${TOURNAMENT_TABS.map(
+            ${tabs.map(
                 (tab) => html`
                     <button type="button" role="tab" id="tournament-tab-${tab}"
-                            aria-controls=${tab === "settings" && tab !== state.tab ? nothing : `tournament-tabpanel-${tab}`}
-                            aria-selected=${tab === state.tab ? "true" : "false"}
-                            tabindex=${tab === state.tab ? "0" : "-1"}
+                            aria-controls=${tab !== "tournament" && tab !== shown ? nothing : `tournament-tabpanel-${tab}`}
+                            aria-selected=${tab === shown ? "true" : "false"}
+                            tabindex=${tab === shown ? "0" : "-1"}
                             ?disabled=${config === null}
                             @click=${() => actions.selectTab(tab)}>
                         ${t(TAB_LABELS[tab])}
@@ -322,7 +321,9 @@ function summaryTemplate(page: TournamentPage): TemplateResult {
         container.querySelector<HTMLElement>("#tournament-tab-settings")?.focus();
     }
     const link =
-        config === null || isSettingsShown(page) ? null : { editable: config.isOwner, open };
+        config === null || shownTab(page) === "settings"
+            ? null
+            : { editable: config.isOwner, open };
     return html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, link)}</div>`;
 }
 
@@ -515,21 +516,38 @@ function settingsTemplate(
 
 function tournamentPanelTemplate(page: TournamentPage, shown: boolean): TemplateResult {
     const { state } = page;
+    const isTabbed = tabsOf(page).length > 0;
     return html`
-        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${hasTabs(page) ? "tabpanel" : nothing} aria-labelledby=${hasTabs(page) ? "tournament-tab-tournament" : nothing}>
+        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${isTabbed ? "tabpanel" : nothing} aria-labelledby=${isTabbed ? "tournament-tab-tournament" : nothing}>
             ${noticeTemplate(state)}
             ${state.pageError ? nothing : panelsTemplate(page)}
         </div>
     `;
 }
 
-function bodyTemplate(page: TournamentPage): TemplateResult {
+function resultsPanelTemplate({ actions, state }: TournamentPage): TemplateResult {
+    return html`
+        <section class="lobby-section tournament-results" id="tournament-tabpanel-results" role="tabpanel" aria-labelledby="tournament-tab-results">
+            ${noticeTemplate(state)}
+            ${resultsTemplate(state.results, actions)}
+        </section>
+    `;
+}
+
+function otherPanelTemplate(page: TournamentPage): TemplateResult | null {
     const { config, state } = page;
-    const settings =
-        isSettingsShown(page) && config !== null && state.settings !== null
-            ? settingsTemplate(page, config, state.settings)
-            : null;
-    return html`${settings} ${tournamentPanelTemplate(page, settings === null)}`;
+    const tab = shownTab(page);
+    if (tab === "results") {
+        return resultsPanelTemplate(page);
+    }
+    return tab === "settings" && config !== null && state.settings !== null
+        ? settingsTemplate(page, config, state.settings)
+        : null;
+}
+
+function bodyTemplate(page: TournamentPage): TemplateResult {
+    const other = otherPanelTemplate(page);
+    return html`${other} ${tournamentPanelTemplate(page, other === null)}`;
 }
 
 function renderTournament(page: TournamentPage): void {

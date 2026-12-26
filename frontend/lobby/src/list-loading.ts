@@ -1,6 +1,6 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { t } from "@/i18n";
+import { type MessageKey, t } from "@/i18n";
 
 export type ListLoadingShape = "rows" | "compact-rows" | "cards";
 
@@ -27,6 +27,17 @@ export function listLoadingTemplate(shape: ListLoadingShape, count: number): Tem
     return html`<div class="list-loading list-loading--${shape}" role="status">
         <span class="lobby-visually-hidden">${t("common.loading")}</span>
         <div class="list-loading-items" aria-hidden="true">${items}</div>
+    </div>`;
+}
+
+export function loadFailedTemplate(title: MessageKey, retry: () => void): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed" role="alert">
+        <p class="lobby-empty-title">${t(title)}</p>
+        <p class="lobby-empty-hint">
+            <button type="button" class="lobby-empty-retry" @click=${retry}>
+                ${t("current_games.retry")}
+            </button>
+        </p>
     </div>`;
 }
 

@@ -21,13 +21,16 @@ import {
     saveSettings,
     sendChat,
 } from "@/tournament/handlers";
-import { createPastGames } from "@/tournament/past-games";
+import { type PastGames, createPastGames } from "@/tournament/past-games";
+import { NO_RESULTS, type TournamentResults, nextResultsSort } from "@/tournament/results";
+import { type ResultsLoader, createResultsLoader } from "@/tournament/results-loader";
 import {
     PAGE_ERROR,
     TOURNAMENT_NOT_FOUND,
     type TournamentConfig,
     type TournamentConfigAnswer,
     type TournamentState,
+    type TournamentTab,
     createTournamentState,
     editSettings,
     hasEnded,
@@ -49,9 +52,17 @@ interface TournamentMount {
     readonly tournamentId: string;
 }
 
-interface TournamentView extends MountedView {
-    readonly shownPastGames: () => GamesPage | null;
+interface ShownLists {
+    readonly pastGames: GamesPage | null;
+    readonly results: TournamentResults;
+    readonly tab: TournamentTab;
 }
+
+interface TournamentView extends MountedView {
+    readonly shownLists: () => ShownLists;
+}
+
+const NO_LISTS: ShownLists = { pastGames: null, results: NO_RESULTS, tab: "tournament" };
 
 const NO_ACTIONS: TournamentActions = {
     askDelete: () => {},
@@ -60,10 +71,12 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     refreshPastGames: () => {},
+    refreshResults: () => {},
     save: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
+    sortResults: () => {},
 };
 
 function showTournamentFrame(mount: TournamentMount, pageError: string | null): TournamentView {
@@ -79,13 +92,14 @@ function showTournamentFrame(mount: TournamentMount, pageError: string | null): 
         });
     }
     draw();
-    return { rerender: draw, shownPastGames: () => null, unmount: () => {} };
+    return { rerender: draw, shownLists: () => NO_LISTS, unmount: () => {} };
 }
 
 function buildActions(
     state: TournamentState,
     owner: OwnerContext,
     session: SocketSession | null,
+    refreshResults: () => void,
 ): Omit<TournamentActions, keyof GamesListActions | "refreshPastGames"> {
     return {
         askDelete: () =>
@@ -108,6 +122,7 @@ function buildActions(
             editSettings(state, change);
             owner.render();
         },
+        refreshResults,
         save: (form) => void saveSettings(state, owner, form),
         selectTab: (tab) => {
             state.tab = tab;
@@ -115,6 +130,9 @@ function buildActions(
                 state.chatUnread = 0;
             }
             owner.render();
+            if (tab === "results") {
+                refreshResults();
+            }
         },
         sendChat: (text) => session !== null && sendChat(state, session, text),
         setChatOpen: (open) => {
@@ -123,6 +141,10 @@ function buildActions(
             }
             state.chatOpen = open;
             state.chatUnread = 0;
+            owner.render();
+        },
+        sortResults: (column) => {
+            state.results = { ...state.results, sort: nextResultsSort(state.results.sort, column) };
             owner.render();
         },
     };
@@ -144,19 +166,51 @@ function createSession(
     return session;
 }
 
+interface TournamentLists {
+    readonly dispose: () => void;
+    readonly pastGames: PastGames;
+    readonly refresh: () => void;
+    readonly results: ResultsLoader;
+}
+
+function createLists(
+    state: TournamentState,
+    tournamentId: string,
+    draw: () => void,
+): TournamentLists {
+    const pastGames = createPastGames(state, tournamentId, draw);
+    const results = createResultsLoader(state, tournamentId, draw);
+    return {
+        dispose: () => {
+            pastGames.dispose();
+            results.dispose();
+        },
+        pastGames,
+        refresh: () => {
+            pastGames.refresh();
+            if (state.tab === "results") {
+                results.refresh();
+            }
+        },
+        results,
+    };
+}
+
 function openTournament(
     mount: TournamentMount,
     config: TournamentConfig,
-    shownPastGames: GamesPage | null,
+    shown: ShownLists,
 ): TournamentView {
     const state = createTournamentState();
     showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
     state.chatOpen = window.matchMedia(WIDE_CHAT).matches;
-    state.pastGames.page = shownPastGames;
+    state.pastGames.page = shown.pastGames;
+    state.results = shown.results;
+    state.tab = shown.tab;
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
-    const pastGames = createPastGames(state, tournamentId, draw);
+    const lists = createLists(state, tournamentId, draw);
     const logCopy = createLogCopy((status) => {
         state.pastGames.copyStatus = status;
         draw();
@@ -164,7 +218,7 @@ function openTournament(
     const session =
         config.finishedAt === null
             ? createSession(state, config.wsUrl, draw, {
-                  refreshPastGames: pastGames.refresh,
+                  refreshLists: lists.refresh,
                   reload,
               })
             : null;
@@ -173,10 +227,11 @@ function openTournament(
             state,
             { isDisposed: () => disposed, navigate, reload, render: draw, tournamentId },
             session,
+            lists.results.refresh,
         ),
         copyLog: logCopy.copy,
-        loadMore: pastGames.loadMore,
-        refreshPastGames: pastGames.refresh,
+        loadMore: lists.pastGames.loadMore,
+        refreshPastGames: lists.pastGames.refresh,
     };
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
@@ -184,19 +239,23 @@ function openTournament(
     const stopRedraws = session === null ? null : redrawElapsedTimes(draw);
     if (session === null) {
         draw();
-        pastGames.refresh();
+        lists.refresh();
     } else {
         session.connect();
     }
     return {
         rerender: draw,
-        shownPastGames: () => state.pastGames.page,
+        shownLists: () => ({
+            pastGames: state.pastGames.page,
+            results: state.results,
+            tab: state.tab === "results" ? "results" : "tournament",
+        }),
         unmount: () => {
             disposed = true;
             dismissQuestion();
             session?.close();
             stopRedraws?.();
-            pastGames.dispose();
+            lists.dispose();
             logCopy.dispose();
         },
     };
@@ -205,11 +264,11 @@ function openTournament(
 function showAnswer(
     mount: TournamentMount,
     answer: TournamentConfigAnswer,
-    shownPastGames: GamesPage | null,
+    shown: ShownLists,
 ): TournamentView {
     switch (answer.kind) {
         case "open": {
-            return openTournament(mount, answer.config, shownPastGames);
+            return openTournament(mount, answer.config, shown);
         }
         case "gone": {
             return showTournamentFrame(mount, TOURNAMENT_NOT_FOUND);
@@ -238,7 +297,7 @@ export function mountTournamentView(
             return;
         }
         shown.unmount();
-        shown = showAnswer(mount, answer, shown.shownPastGames());
+        shown = showAnswer(mount, answer, shown.shownLists());
     }
 
     void load();

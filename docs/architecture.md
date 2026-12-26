@@ -315,6 +315,8 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
   so the client joins again, and a start also closes with 1013 a player's page that replaced the one the
   start went to, whose join came before the game was watched. Being handed the game takes the page from
   the player, so a game's Leave goes to the lobby (Game client contract, Exit).
+* The results table on the page adds up the completed games' standings in `tournament_games` on each request
+  (`/api/lobby/tournaments/{id}/results`); players rank by their summed final scores, equal sums sharing a place.
 * Finishing a tournament closes its sockets and refuses new starts; running games play on
   and the poller still records their ends.
 
