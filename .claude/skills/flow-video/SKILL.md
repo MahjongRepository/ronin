@@ -10,7 +10,7 @@ works in any checkout or worktree.
 
 | Script | Does |
 |---|---|
-| `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby (`:8720`) and game server (`:8722`), opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
+| `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby and game server on this checkout's video ports, opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
 | `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser`; it prints where the internal API secret is, for the game server's own routes such as `POST /games` |
 | `record_bot_game.py OUT_DIR [--want call kan riichi win] [--max-rounds 12] [--name bot-game] [--size 1440x900] [--skip-build]` | the same stack unthrottled, one game of four bots at human pace, watched live: films the first round holding everything in `--want` (default `call riichi win`; a bare `--want` takes any), from just before its deal until the page has left its result, plus 5 s (so never the game's first, dealt before the page opens), into `OUT_DIR/<name>.mp4`, and writes `<name>-events.md`: the commit, the measured frame rate and every event at its second of the video |
 | `frames.sh VIDEO OUT_DIR [THRESHOLD]` | one PNG per visual change (ffmpeg scene detection), `index.txt` (frame → seconds) and a `sheet.png` contact sheet |
@@ -31,13 +31,14 @@ browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0
 
 ## The stack
 
-- **Never record the Vite dev stack (`:8710`) throttled.** Dev serves every source module as its own request, so Slow 4G
+- **Never record the Vite dev stack (`make run-local-server`) throttled.** Dev serves every source module as its own request, so Slow 4G
   (≈560 ms per round trip) turns the module graph into tens of seconds no player ever sees. `record.py` serves the
   `npm run build` output, like production. `--skip-build` reuses `dist/`; rebuild after any frontend change.
 - **No compression.** Traefik compresses CSS, JS, SVG and XML above 1 KB with br, zstd or gzip in production, never
   HTML or JSON; the stack here runs the lobby binary without Traefik, so those transfers are larger than production's
   and a throttled mode is slower by their difference.
-- **Isolated and owned.** Ports are fixed; if `:8720` or `:8722` is taken, `record.py` names the port and stops, it
+- **Isolated and owned.** The ports are `VIDEO_LOBBY_PORT` and `VIDEO_GAME_PORT` of `bin/worktree-settings.sh` (`:8720` and
+  `:8722` on a commit without it); if one is taken, `record.py` names the port and stops, it
   never kills a listener. Each mode gets an empty database (a first visit on an empty server, no previous game in the
   lobby's lists) in a fresh `var/video-stack/run-*/` directory, fresh secrets, settings from no `.env.local` and
   production timing (no `GAME_ENVIRONMENT=local`). The run directory is removed after a clean run and kept, with its
@@ -94,7 +95,7 @@ browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0
 3. In the working tree root: the same command with the same flags into `"<abs-dir>/after"`.
 
 Output directories are absolute and outside the worktree, so removing the worktree keeps them. Keep selectors valid on
-both versions, note the base commit, and run one stack at a time (the ports are shared).
+both versions, note the base commit, and run one stack at a time, so neither slows the other.
 
 ## Reading the video
 

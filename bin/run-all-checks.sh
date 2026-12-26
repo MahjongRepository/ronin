@@ -28,6 +28,7 @@ run_check "Go lint" "make lint-go"
 run_check "Go test" "make test-go"
 run_check "i18n" "make check-i18n"
 run_check "Fixtures" "make fixtures-check"
+run_check "Worktrees" "make test-worktrees"
 
 # --- Frontend Checks ---
 run_check "Frontend format" "make format-frontend"

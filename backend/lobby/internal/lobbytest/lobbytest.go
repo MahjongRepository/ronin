@@ -100,6 +100,7 @@ func New(tb testing.TB, opts Options) *Lobby {
 		AssetsDir:         missing,
 		GameClientURL:     "/play",
 		GameClientV2Dir:   missing,
+		SessionCookie:     "session_id",
 		BcryptRounds:      bcryptTestRounds,
 		Version:           "test",
 		Commit:            "test",

@@ -24,8 +24,21 @@ from pathlib import Path
 
 from playwright.sync_api import Browser, Page, sync_playwright
 
-LOBBY_PORT = 8720
-GAME_PORT = 8722
+
+def read_worktree_settings() -> dict[str, str]:
+    """read_worktree_settings asks the current checkout for its ports; a commit older than that script has none."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+    script = Path(top.stdout.strip()) / "bin/worktree-settings.sh"
+    if top.returncode != 0 or not script.is_file():
+        return {}
+
+    output = subprocess.run([script], capture_output=True, text=True, check=True).stdout
+    return dict(line.removeprefix("export ").split("=", 1) for line in output.splitlines())
+
+
+SETTINGS = read_worktree_settings()
+LOBBY_PORT = int(SETTINGS.get("VIDEO_LOBBY_PORT", "8720"))
+GAME_PORT = int(SETTINGS.get("VIDEO_GAME_PORT", "8722"))
 BASE_URL = f"http://localhost:{LOBBY_PORT}"
 GAME_URL = f"http://localhost:{GAME_PORT}"
 STACK_PREFIXES = ("LOBBY_", "GAME_", "AUTH_")

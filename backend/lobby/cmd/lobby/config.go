@@ -45,6 +45,7 @@ func loadConfig(getenv func(string) string) (app.Config, error) {
 		WSAllowedOrigin:   getenv("LOBBY_WS_ALLOWED_ORIGIN"),
 		InternalAPISecret: getenv("AUTH_INTERNAL_API_SECRET"),
 		DatabasePath:      getenv("AUTH_DATABASE_PATH"),
+		SessionCookie:     cmp.Or(getenv("AUTH_SESSION_COOKIE"), "session_id"),
 		LogDir:            getenv("LOBBY_LOG_DIR"),
 		StaticDir:         cmp.Or(getenv("LOBBY_STATIC_DIR"), "frontend/lobby/public"),
 		AssetsDir:         cmp.Or(getenv("LOBBY_ASSETS_DIR"), "frontend/lobby/dist"),

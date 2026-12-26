@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "guard=\"$CLAUDE_PROJECT_DIR/bin/guard-thoughts.py\"; [ ! -f \"$guard\" ] || python3 \"$guard\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

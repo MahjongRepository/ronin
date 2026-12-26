@@ -42,12 +42,13 @@ type Config struct {
 	TournamentGamePollInterval time.Duration
 	PlayingGamesPollInterval   time.Duration
 
-	CookieSecure bool
-	BcryptRounds int
-	LogLevel     slog.Level
-	LogJSON      bool
-	Version      string
-	Commit       string
+	CookieSecure  bool
+	SessionCookie string
+	BcryptRounds  int
+	LogLevel      slog.Level
+	LogJSON       bool
+	Version       string
+	Commit        string
 
 	Now func() time.Time
 }
@@ -100,6 +101,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	accounts, err := account.New(ctx, conn, site, credentialSockets, account.Config{
 		BcryptCost:      cfg.BcryptRounds,
 		CookieSecure:    cfg.CookieSecure,
+		SessionCookie:   cfg.SessionCookie,
 		DevMode:         cfg.DevMode(),
 		WSAllowedOrigin: cfg.WSAllowedOrigin,
 		Now:             cfg.Now,

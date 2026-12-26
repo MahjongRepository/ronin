@@ -63,8 +63,9 @@ are presented):
   state: desktop through `agent-browser`, an iPhone in WebKit, the v2 client through its targeted
   visual check (`frontend/game_v2/AGENTS.md`, Visual check).
 * Take the before shots ahead of the first UI edit. Once the change exists, serve the base from a
-  scratchpad `git worktree` with its own ports (`GAME_PORT`, `LOBBY_PORT`, `VITE_PORT`,
-  `GAME_V2_VITE_PORT` on `bin/run-local-server.sh`, after `make install-frontend` there). Its
+  scratchpad `git worktree`, after `make install-frontend` there: it gets its own ports (the root
+  `AGENTS.md`, Worktrees), except on a base without `bin/worktree-settings.sh`, where `GAME_PORT`,
+  `LOBBY_PORT`, `VITE_PORT` and `GAME_V2_VITE_PORT` are set by hand. Its
   `var/storage.db` starts empty, so register `dev` there too, in a separate
   `agent-browser --session` (the skill's *Logging in*). Stop it and `git worktree remove` it
   afterwards.

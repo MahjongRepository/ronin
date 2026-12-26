@@ -36,7 +36,7 @@ Ronin is a Riichi Mahjong game server and browser client.
 * `docs/game-client-look.md`: the v2 game client's look. Before any v2 board work, read its core (the
   principles and the composition decisions) plus the section for the zone you touch, and change it where
   it contradicts common sense or the mobile references.
-* `thoughts/`: plans and other planning artifacts; gitignored, never shipped.
+* `thoughts/`: plans and other planning artifacts; gitignored, never shipped, shared by every worktree (Worktrees).
 * `var/`: the local runtime data of both servers (the dev database, replays, logs, profiles); gitignored,
   created by the scripts that write it.
 
@@ -44,8 +44,8 @@ Ronin is a Riichi Mahjong game server and browser client.
 
 The `Makefile` lists the targets; the non-obvious ones:
 
-* `make run-local-server [DOCKER=1]`: the Go game server (`:8712`), the lobby (`:8710`) and a Vite dev
-  server per frontend app (`:5173` lobby, `:5175` game client) together, with `.env.local` sourced when
+* `make run-local-server [DOCKER=1]`: the Go game server, the lobby and a Vite dev server per frontend app
+  together, on this checkout's ports (Worktrees) and killing whatever holds them, with `.env.local` sourced when
   present. `DOCKER=1` runs the game server as its container (`backend/AGENTS.md`, Tooling).
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
   `app-browser` skill (`.claude/skills/app-browser/`).
@@ -60,8 +60,8 @@ The `Makefile` lists the targets; the non-obvious ones:
   which it builds. `MODE` is the bots' `--mode` (`chaos` misbehaves on purpose); `NET=bad`, meant for
   `MODE=chaos`, puts a faulty proxy chain between the bots and the servers. It stops on an incomplete
   game, a replay mismatch or an unexpected log finding (`bin/run-bots-games.sh`). Its side effects: it
-  **wipes** `var/logs/{game,lobby,net}` and the bot repo's logs, kills whatever holds `:8710` and the
-  game server's port, and writes the dev database through a new tournament per run, so its games show
+  **wipes** `var/logs/{game,lobby,net}` and the bot repo's logs (so one run at a time per `BOT_ROOT`; a
+  second one stops), kills whatever holds this checkout's lobby and game ports, and writes the dev database through a new tournament per run, so its games show
   on the dev lobby's history and its four bot accounts per table and the tournament's owner get fresh
   API keys.
 * `make profile-games`: the `make run-games` run, with its side effects, at production's INFO logging
@@ -70,7 +70,7 @@ The `Makefile` lists the targets; the non-obvious ones:
 * `make run-tournament`: eight bots on a new tournament's page, fresh servers and the dev database,
   managed by `backend/lobby/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
   to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes only
-  `var/logs/tournament` and kills whatever holds `:8710`/`:8712`.
+  `var/logs/tournament` and kills whatever holds this checkout's lobby and game ports.
 * `make measure-wall [MEASURE_ARGS=...]`: the statistics of the engine's seeds, dealers and walls
   (`docs/rng.md`). A statistical warning is printed, never a gate.
 * `make generate-fixtures`: regenerate the v2 game client's replay fixtures and seat transcripts from
@@ -80,6 +80,26 @@ The `Makefile` lists the targets; the non-obvious ones:
 * `make run-all-checks`: every gate in order, stopping at the first failure. It **rewrites files**
   (it runs every formatter) and **always exits 0**, so success is only the final
   `All checks are good` line; a failure prints `❌ CHECK FAILED` with the failing gate's output.
+
+## Worktrees
+
+Several checkouts run their stacks and checks at the same time.
+
+* `bin/worktree-settings.sh` gives each checkout its own ports, container names, session cookie and
+  `agent-browser` session; every script that starts something sources it. The main checkout keeps the
+  well-known ports (lobby `:8710`, game server `:8712`, Vite `:5173` and `:5175`); a linked worktree
+  takes the lowest free slot on first use, kept in its git directory and freed when git removes the
+  worktree. Run it to see the values, or load them with `eval "$(bin/worktree-settings.sh)"`; never write
+  a port into a script or a command. A variable already set in the environment wins.
+* A new local port, container or cookie gets its value there, for the main checkout and for a slot.
+* `var/` is per worktree, so its database starts empty.
+* After `git worktree add`, `make setup-worktree` links `thoughts/` and installs the frontends (the
+  ticket hub does both itself).
+* `thoughts/` in a worktree is a link to the main checkout's folder, and git does not keep what is in it.
+  Never delete, empty or move it as a whole; delete what your own work made, by its name.
+  `bin/guard-thoughts.py`, a hook of Claude Code (`.claude/settings.json`) and Codex
+  (`.codex/hooks.json`), refuses the shell commands that would. It reads the command's text, so a
+  script that deletes the folder gets past it.
 
 ## Workflow
 

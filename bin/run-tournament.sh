@@ -7,8 +7,7 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 BOT_ROOT="${BOT_ROOT:-$HOME/work/mahjong-bot}"
 BOT_BIN="${BOT_BIN:-}"
 
-GAME_PORT="${GAME_PORT:-8712}"
-LOBBY_PORT="${LOBBY_PORT:-8710}"
+. "$SCRIPT_DIR/worktree-settings.sh"
 MAX_RETRIES=10
 BOT_EXIT_TIMEOUT=60
 
@@ -183,6 +182,13 @@ export LOG_LEVEL=info
 export LOG_FORMAT=console
 export GAME_LOG_DIR="$RUN_LOG_DIR/game"
 export LOBBY_LOG_DIR="$RUN_LOG_DIR/lobby"
+
+mkdir -p "$BOT_ROOT/var"
+exec {BOT_LOGS_LOCK}> "$BOT_ROOT/var/run-games.lock"
+if ! flock -sn "$BOT_LOGS_LOCK"; then
+    echo "a run-games is checking the bot logs of $BOT_ROOT: wait for it, or set BOT_ROOT to another checkout of the bot"
+    exit 1
+fi
 
 build_bot
 build_go_servers

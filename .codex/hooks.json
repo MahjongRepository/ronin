@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "guard=\"$(git rev-parse --show-toplevel)/bin/guard-thoughts.py\"; [ ! -f \"$guard\" ] || python3 \"$guard\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

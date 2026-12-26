@@ -1,11 +1,9 @@
 BAD_NET_TRAEFIK_IMAGE="traefik:v3.7"
 BAD_NET_TOXIPROXY_IMAGE="ghcr.io/shopify/toxiproxy:2.13.0"
-BAD_NET_LABEL="ronin.run-games=bad-network"
-BAD_NET_TRAEFIK="ronin-bad-net-traefik"
-BAD_NET_TOXIPROXY="ronin-bad-net-toxiproxy"
-BAD_NET_PUBLIC_PORT=8720
-BAD_NET_TRAEFIK_PORT=8730
-BAD_NET_TOXIPROXY_API="http://127.0.0.1:8740"
+BAD_NET_LABEL="ronin.run-games=$GAME_PROJECT"
+BAD_NET_TRAEFIK="$GAME_PROJECT-bad-net-traefik"
+BAD_NET_TOXIPROXY="$GAME_PROJECT-bad-net-toxiproxy"
+BAD_NET_TOXIPROXY_API="http://127.0.0.1:$BAD_NET_TOXIPROXY_PORT"
 BAD_NET_PUBLIC_ORIGIN="http://localhost:$BAD_NET_PUBLIC_PORT"
 BAD_NET_READINESS_PATH="/health?bad-net-readiness"
 

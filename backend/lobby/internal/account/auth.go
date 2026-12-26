@@ -13,8 +13,7 @@ import (
 )
 
 const (
-	sessionCookieName = "session_id"
-	apiKeyHeader      = "X-API-Key"
+	apiKeyHeader = "X-API-Key"
 )
 
 type Principal struct {
@@ -27,7 +26,7 @@ type Principal struct {
 }
 
 func (a *Accounts) authenticate(ctx context.Context, r *http.Request) (*Principal, error) {
-	if token := sessionToken(r); token != "" {
+	if token := a.sessionToken(r); token != "" {
 		s, err := a.validSession(ctx, token)
 		if err != nil {
 			return nil, err
@@ -57,8 +56,8 @@ func (a *Accounts) authenticate(ctx context.Context, r *http.Request) (*Principa
 	}, nil
 }
 
-func sessionToken(r *http.Request) string {
-	cookie, err := r.Cookie(sessionCookieName)
+func (a *Accounts) sessionToken(r *http.Request) string {
+	cookie, err := r.Cookie(a.cfg.SessionCookie)
 	if err != nil {
 		return ""
 	}

@@ -108,7 +108,7 @@ type nextAnswer struct {
 
 func (a *Accounts) answerSignedIn(w http.ResponseWriter, token string, next any) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     sessionCookieName,
+		Name:     a.cfg.SessionCookie,
 		Value:    token,
 		Path:     "/",
 		MaxAge:   sessionMaxAgeSeconds,
@@ -136,7 +136,7 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := a.startSession(r.Context(), p, sessionToken(r), false)
+	token, err := a.startSession(r.Context(), p, a.sessionToken(r), false)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
@@ -196,7 +196,7 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 		AccountType:  accountHuman,
 	}
-	token, err := a.startSession(r.Context(), p, sessionToken(r), true)
+	token, err := a.startSession(r.Context(), p, a.sessionToken(r), true)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
@@ -221,7 +221,7 @@ func (a *Accounts) guestLogin(w http.ResponseWriter, r *http.Request, p *Princip
 		return
 	}
 
-	token, err := a.startGuestSession(r.Context(), sessionToken(r))
+	token, err := a.startGuestSession(r.Context(), a.sessionToken(r))
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
@@ -242,14 +242,14 @@ func (a *Accounts) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if token := sessionToken(r); token != "" {
+	if token := a.sessionToken(r); token != "" {
 		if err = a.endSession(r.Context(), token); err != nil {
 			a.site.Fail(w, r, err)
 			return
 		}
 	}
 
-	http.SetCookie(w, &http.Cookie{Name: sessionCookieName, Path: "/", MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: a.cfg.SessionCookie, Path: "/", MaxAge: -1})
 	http.Redirect(w, r, "/login", http.StatusSeeOther)
 }
 

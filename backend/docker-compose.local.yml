@@ -2,7 +2,6 @@ name: ronin-game
 
 services:
   game:
-    image: ronin-game:local
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -14,12 +13,12 @@ services:
     user: "${GAME_UID:-1000}:${GAME_GID:-1000}"
     stop_grace_period: 15s
     ports:
-      - "127.0.0.1:8712:8712"
+      - "127.0.0.1:${GAME_PORT:-8712}:8712"
     environment:
       AUTH_INTERNAL_API_SECRET: ${AUTH_INTERNAL_API_SECRET:?Set AUTH_INTERNAL_API_SECRET}
       AUTH_DATABASE_PATH: /app/data/db/storage.db
       GAME_REPLAY_DIR: /app/data/replays
-      GAME_CORS_ORIGINS: http://localhost:8710
+      GAME_CORS_ORIGINS: http://localhost:${LOBBY_PORT:-8710}
       GAME_ENVIRONMENT: ${GAME_ENVIRONMENT:-prod}
       LOG_LEVEL: ${GAME_LOG_LEVEL:-${LOG_LEVEL:-info}}
     volumes:

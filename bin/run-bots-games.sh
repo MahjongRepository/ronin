@@ -6,7 +6,9 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 BOT_ROOT="${BOT_ROOT:-$HOME/work/mahjong-bot}"
 DOCKER="${DOCKER:-}"
-GAME_CONTAINER="ronin-game-game-1"
+
+. "$SCRIPT_DIR/worktree-settings.sh"
+GAME_CONTAINER="$GAME_PROJECT-game-1"
 
 BOT_BIN="${BOT_BIN:-}"
 BOT_LOG_DIR="$BOT_ROOT/var/logs"
@@ -81,8 +83,6 @@ PROFILE_DIR="$PROJECT_ROOT/var/profiles/games_$(date +%Y-%m-%d_%H-%M-%S)"
 FAILED_RUN_DIR="$PROJECT_ROOT/var/failed-runs/$(date +%Y-%m-%d_%H-%M-%S)"
 HARNESS_LOG="$PROJECT_ROOT/var/logs/harness.log"
 
-GAME_PORT=8712
-LOBBY_PORT=8710
 MAX_RETRIES=10
 MAX_ONLINE_TIMEOUT=300
 SHUTDOWN_TIMEOUT=15
@@ -712,6 +712,13 @@ fi
 export GAME_LOG_DIR="$PROJECT_ROOT/var/logs/game"
 export LOBBY_LOG_DIR="$PROJECT_ROOT/var/logs/lobby"
 NET_LOG_DIR="$PROJECT_ROOT/var/logs/net"
+
+mkdir -p "$BOT_ROOT/var"
+exec {BOT_LOGS_LOCK}> "$BOT_ROOT/var/run-games.lock"
+if ! flock -n "$BOT_LOGS_LOCK"; then
+    echo "another run-games is using the bot logs of $BOT_ROOT: wait for it, or set BOT_ROOT to another checkout of the bot"
+    exit 1
+fi
 
 for dir in "$GAME_LOG_DIR" "$LOBBY_LOG_DIR" "$BOT_LOG_DIR" "$NET_LOG_DIR"; do
     find "$dir" -mindepth 1 -delete 2>/dev/null || true

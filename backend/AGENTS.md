@@ -70,5 +70,5 @@ Both servers open one SQLite file, and each table has one writer:
   `game` service (`docker-compose.local.yml`). That compose runs it as the host user, because the
   dev database and the replays are owner-only and the host's lobby reads both, and mounts the whole
   `var/` directory, not the database file, so SQLite's WAL and SHM siblings are the ones the host's
-  lobby uses. The container holds `:8712`, and `make run-local-server` and `make run-games` cannot
+  lobby uses. The container holds the checkout's game port, and `make run-local-server` and `make run-games` cannot
   kill it: stop it first (`make stop-game-docker`) unless they run in their `DOCKER=1` mode.

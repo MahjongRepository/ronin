@@ -13,6 +13,7 @@ import (
 type Config struct {
 	BcryptCost      int
 	CookieSecure    bool
+	SessionCookie   string
 	DevMode         bool
 	WSAllowedOrigin string
 	Now             func() time.Time

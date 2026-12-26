@@ -41,16 +41,20 @@ and state before (the base commit) on top and after (the working tree) below.
 
 ## Running the app
 
-1. If `:8710` is already listening, the app is running — do not start a second one:
+Each checkout has its own ports, so start every shell command that names one with
+`eval "$(bin/worktree-settings.sh)"`, from the checkout's root. It sets `$LOBBY_PORT` and the other ports, and
+`$AGENT_BROWSER_SESSION`, which keeps two worktrees' agents out of each other's browser.
+
+1. If `:$LOBBY_PORT` is already listening, the app is running — do not start a second one:
    `make run-local-server` kills whatever holds its ports. Otherwise start it with Bash
    `run_in_background: true` and leave it running across iterations; both backends run with
    `--reload` and Vite hot-reloads the frontend.
-2. Wait for it: `curl -sf --retry 40 --retry-delay 1 --retry-connrefused http://localhost:8710/health`.
+2. Wait for it: `curl -sf --retry 40 --retry-delay 1 --retry-connrefused http://localhost:$LOBBY_PORT/health`.
    If it never comes up, read the background shell's output instead of retrying; tracebacks from
    all servers land there.
-3. Always open pages on the lobby, `http://localhost:8710`. It serves every page: lobby pages pull
-   their scripts from the lobby's Vite on `:5173`, and the game client under `/play/` is proxied
-   from the game's Vite on `:5175`. No Vite serves a
+3. Always open pages on the lobby, `http://localhost:$LOBBY_PORT`. It serves every page: lobby pages pull
+   their scripts from the lobby's Vite (`$VITE_PORT`), and the game client under `/play/` is proxied
+   from the game's Vite (`$GAME_V2_VITE_PORT`). No Vite serves a
    page you should open.
 
 ## Logging in
@@ -60,8 +64,9 @@ There is no seed; the local user `dev` / `dev-password` lives in `var/storage.db
 registered:
 
 ```bash
+eval "$(bin/worktree-settings.sh)"
 agent-browser set viewport 1280 800
-agent-browser open http://localhost:8710/login
+agent-browser open "http://localhost:$LOBBY_PORT/login"
 agent-browser fill "#username" dev
 agent-browser fill "#password" dev-password
 agent-browser click 'form:has(#password) button[type=submit]'
@@ -138,7 +143,7 @@ the tile sprite (before it lands a face shows its short name, `5m`), the face an
 ```bash
 agent-browser set media dark reduced-motion
 agent-browser set viewport 1440 900
-agent-browser open "http://localhost:8710/play/storybook/decisions?state=anchor_call"
+agent-browser open "http://localhost:$LOBBY_PORT/play/storybook/decisions?state=anchor_call"
 agent-browser wait ".game-board .decision-controls__countdown"
 agent-browser wait --fn "document.documentElement.dataset.tileSprite === 'ready' && document.fonts.status === 'loaded' && document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"
 agent-browser screenshot $T/<name>.png
@@ -193,8 +198,11 @@ and loop until that review finds no blocker or major.
 Playwright script in the scratchpad (WebKit is already installed under `~/.cache/ms-playwright`):
 
 ```python
+import os
 import sys
 from playwright.sync_api import sync_playwright
+
+LOBBY = f"http://localhost:{os.environ['LOBBY_PORT']}"
 
 SETTLED = "() => document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"
 
@@ -212,12 +220,12 @@ with sync_playwright() as p:
     device.pop("default_browser_type")
     browser = p.webkit.launch()
     page = browser.new_context(**device).new_page()
-    page.goto("http://localhost:8710/login")
+    page.goto(f"{LOBBY}/login")
     page.fill("#username", "dev")
     page.fill("#password", "dev-password")
     page.click('form:has(#password) button[type=submit]')
-    page.wait_for_url("http://localhost:8710/")
-    page.goto("http://localhost:8710/games")
+    page.wait_for_url(f"{LOBBY}/")
+    page.goto(f"{LOBBY}/games")
     wait_settled(page)
     page.evaluate("document.activeElement?.blur()")
     page.screenshot(path=f"{sys.argv[1]}/phone-history.png")
