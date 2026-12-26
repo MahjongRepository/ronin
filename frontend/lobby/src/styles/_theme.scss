@@ -157,7 +157,7 @@ a.lobby-link-btn {
     justify-content: center;
 }
 
-:where(a, button, input, [tabindex]):focus-visible {
+:where(a, button, input, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--pico-primary);
     outline-offset: 2px;
 }

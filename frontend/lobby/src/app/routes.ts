@@ -5,12 +5,14 @@ import {
     type Route,
     lazyRoute,
 } from "@ronin/shared/router";
+import { render } from "lit-html";
 
 import { pageFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
 import { mountLoginView, mountRegisterView } from "@/auth";
 import { mountHandAnalysisView } from "@/hand-analysis";
 import { mountHistoryView } from "@/history";
+import { listLoadingTemplate } from "@/list-loading";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
@@ -57,20 +59,23 @@ function mountSignedInOnly(
     };
 }
 
+const ACHIEVEMENTS_LOADING_ROWS = 8;
+
 function achievementsRoute(deps: RouteDeps): Route {
     const pattern = /^\/achievements\/?$/;
     return {
         mount: (host, params, url) =>
-            mountSignedInOnly(url, deps, (sessionLoaded) =>
-                lazyRoute(
+            mountSignedInOnly(url, deps, (sessionLoaded) => {
+                render(listLoadingTemplate("rows", ACHIEVEMENTS_LOADING_ROWS), host);
+                return lazyRoute(
                     pattern,
                     async () => {
                         const { mountAchievementsView } = await import("@/achievements");
                         return (viewHost) => mountAchievementsView(viewHost, sessionLoaded);
                     },
                     pageFailedView,
-                ).mount(host, params, url),
-            ),
+                ).mount(host, params, url);
+            }),
         pattern,
     };
 }
