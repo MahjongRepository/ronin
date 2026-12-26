@@ -9,8 +9,9 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 * `lobby/` is the lobby: accounts, rooms, tournaments, the pages' API, its admin CLI and the tournament
   client (`lobby/AGENTS.md`).
 * `internal/` holds only the leaves both servers use: formats the game server writes and the lobby reads
-  (replay files, the persisted player stats, the character catalogue) and helpers both composition roots
-  share (the database file's permissions, the log file, the `-profiledir` run profiles).
+  (replay files, the persisted player stats, achievement progress and its catalogue, the character
+  catalogue) and helpers both composition roots share (the database file's permissions, the log file,
+  the `-profiledir` run profiles).
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
