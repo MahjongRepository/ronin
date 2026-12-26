@@ -73,12 +73,18 @@ func (r roundRequest) isValid() bool {
 		return false
 	}
 
-	seen := map[string]struct{}{}
-	for _, name := range r.Players {
-		seen[strings.ToLower(name)] = struct{}{}
+	return areDistinctNames(r.Players)
+}
+
+// areDistinctNames compares names as the lookup of online players does, so no two of them find one player.
+func areDistinctNames(names []string) bool {
+	for i, name := range names {
+		if slices.ContainsFunc(names[:i], func(earlier string) bool { return strings.EqualFold(earlier, name) }) {
+			return false
+		}
 	}
 
-	return len(seen) == len(r.Players)
+	return true
 }
 
 func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *account.Principal) {

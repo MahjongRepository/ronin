@@ -67,7 +67,7 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 	stranger := signedIn(t, lobby, "mallory")
 	online := []string{"alice", "bob", "carol", "dave", "erin", "frank", "grace"}
 	goOnline(t, lobby, tournamentID, online...)
-	goOnline(t, lobby, tournamentID, "judy")
+	goOnline(t, lobby, tournamentID, "judy", "sam")
 	gameServer.busyUserID = lobby.UserID(t, "judy")
 
 	cases := []struct {
@@ -81,6 +81,8 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 		{"another user", stranger, "random", online[:4], http.StatusNotFound, `{"error":"tournament_not_found"}`},
 		{"an incomplete table", owner, "random", online[:5], http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{"a player at two seats", owner, "manual", append(online[:7:7], "ALICE"), http.StatusBadRequest, `{"error":"invalid_body"}`},
+		{"a player spelled two ways", owner, "swiss", []string{"grace", "GRACE", "alice", "bob"}, http.StatusBadRequest, `{"error":"invalid_body"}`},
+		{"a player spelled with a long s", owner, "swiss", []string{"sam", "\u017fam", "alice", "bob"}, http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{"an unknown seating", owner, "seeded", online[:4], http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{
 			"a player who left", owner, "manual", append(online[:7:7], "heidi"), http.StatusConflict,

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"strings"
+	"slices"
 	"sync"
 	"time"
 
@@ -136,18 +136,8 @@ func areTables(tables [][]string) bool {
 	}
 
 	for _, table := range tables {
-		if len(table) != pairing.TableSize {
+		if len(table) != pairing.TableSize || slices.Contains(table, "") || !areDistinctNames(table) {
 			return false
-		}
-
-		seen := map[string]struct{}{}
-		for _, name := range table {
-			folded := strings.ToLower(name)
-			if _, repeated := seen[folded]; repeated || name == "" {
-				return false
-			}
-
-			seen[folded] = struct{}{}
 		}
 	}
 
