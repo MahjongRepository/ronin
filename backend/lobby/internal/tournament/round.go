@@ -39,6 +39,19 @@ type roundRefusal struct {
 	Players []string `json:"players,omitempty"`
 }
 
+func (r *roundRefusal) status() int {
+	if r.Error == internalError {
+		return http.StatusInternalServerError
+	}
+
+	return http.StatusConflict
+}
+
+type roundResult struct {
+	tableResult
+	seats []string
+}
+
 type roundTable struct {
 	Players []string `json:"players"`
 	GameID  string   `json:"game_id,omitempty"`
@@ -68,8 +81,6 @@ func (r roundRequest) isValid() bool {
 	return len(seen) == len(r.Players)
 }
 
-// startRound starts nothing unless every named player is free to play; from then on each table fails alone. It
-// outlives the request, within its own deadline: an owner who plays leaves the page at their own table's start.
 func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	var round roundRequest
 	if !t.decodeCheckedBody(w, r, &round) {
@@ -91,43 +102,58 @@ func (t *Tournaments) startRound(w http.ResponseWriter, r *http.Request, p *acco
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), roundTimeoutWithinShutdownDrain)
-	defer cancel()
-
-	players, refusal := t.findFreePlayers(ctx, found.ID, round.Players)
+	results, refusal := t.playRound(r.Context(), found, round)
 	if refusal != nil {
-		web.NoStoreJSON(w, http.StatusConflict, refusal)
+		web.NoStoreJSON(w, refusal.status(), refusal)
 		return
 	}
 
-	tables, err := t.seatRound(ctx, found.ID, round.Seating, players)
-	if err != nil {
-		t.fail(w, "seat a tournament round", err)
-		return
-	}
-
-	t.log.Info("tournament round starting", "tournament_id", found.ID, "owner", p.Username,
-		"seating", string(round.Seating), "tables", len(tables))
-	answer := roundAnswer{Tables: make([]roundTable, len(tables))}
-	for i, names := range tables {
-		answer.Tables[i] = t.startRoundTable(ctx, found, names)
+	answer := roundAnswer{Tables: make([]roundTable, len(results))}
+	for i, result := range results {
+		answer.Tables[i] = roundTable{Players: result.seats, GameID: result.GameID, Error: result.Error}
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, answer)
 }
 
-func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, names []string) roundTable {
+// playRound starts nothing unless every named player is free to play; from then on each table fails alone. It
+// outlives ctx, within its own deadline: an owner who plays leaves the page at their own table's start.
+func (t *Tournaments) playRound(ctx context.Context, playing *tournament, round roundRequest) ([]roundResult, *roundRefusal) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), roundTimeoutWithinShutdownDrain)
+	defer cancel()
+
+	players, refusal := t.findFreePlayers(ctx, playing.ID, round.Players)
+	if refusal != nil {
+		return nil, refusal
+	}
+
+	tables, err := t.seatRound(ctx, playing.ID, round.Seating, players)
+	if err != nil {
+		t.log.Error("seat a tournament round", "tournament_id", playing.ID, "error", err)
+		return nil, &roundRefusal{Error: internalError}
+	}
+
+	t.log.Info("tournament round starting", "tournament_id", playing.ID, "seating", string(round.Seating), "tables", len(tables))
+	results := make([]roundResult, len(tables))
+	for i, seats := range tables {
+		results[i] = roundResult{tableResult: t.startRoundTable(ctx, playing, seats), seats: seats}
+	}
+
+	return results, nil
+}
+
+func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, seats []string) tableResult {
 	result := tableResult{Error: startTimedOut}
 	if ctx.Err() == nil {
-		result = t.startTable(ctx, playing, names)
+		result = t.startTable(ctx, playing, seats)
 	}
 
 	if result.Error != "" {
-		t.log.Warn("tournament round table not started", "tournament_id", playing.ID, "players", names, "reason", result.Error)
-		t.say(playing.ID, chatEntry{Type: "notice", Notice: "game_not_started", Players: names})
+		t.log.Warn("tournament round table not started", "tournament_id", playing.ID, "players", seats, "reason", result.Error)
+		t.say(playing.ID, chatEntry{Type: "notice", Notice: "game_not_started", Players: seats})
 	}
 
-	return roundTable{Players: names, GameID: result.GameID, Error: result.Error}
+	return result
 }
 
 func (t *Tournaments) findFreePlayers(ctx context.Context, tournamentID string, names []string) ([]*socket.Conn, *roundRefusal) {

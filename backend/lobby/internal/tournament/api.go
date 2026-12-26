@@ -26,6 +26,7 @@ const (
 	maxTablesPerStart = 40
 	gameType          = "hanchan"
 	invalidGames      = "games must be 1 to 40 tables of 4 distinct non-empty usernames"
+	invalidDraw       = "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4"
 	maintenanceMode   = "maintenance_mode"
 	playersNotOnline  = "players_not_online"
 	playersInGame     = "players_in_game"
@@ -43,6 +44,12 @@ type tableResult struct {
 	GameID  string   `json:"game_id,omitempty"`
 	Error   string   `json:"error,omitempty"`
 	Players []string `json:"players,omitempty"`
+	Table   []string `json:"table,omitempty"`
+}
+
+type startRequest struct {
+	Games [][]string `json:"games"`
+	roundRequest
 }
 
 type gameStarted struct {
@@ -96,37 +103,55 @@ func (t *Tournaments) snapshot(w http.ResponseWriter, r *http.Request, p *accoun
 	web.JSON(w, http.StatusOK, snapshotAnswer{ID: found.ID, Name: found.Name, FinishedAt: found.FinishedAt, Online: online, Games: games})
 }
 
-func parseTables(raw []byte) ([][]string, bool) {
+func parseStart(raw []byte) (startRequest, string) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	var body struct {
-		Games [][]string `json:"games"`
-	}
+	var body startRequest
 	if decoder.Decode(&body) != nil || !errors.Is(decoder.Decode(&struct{}{}), io.EOF) {
-		return nil, false
+		return startRequest{}, invalidGames
 	}
 
-	if len(body.Games) < 1 || len(body.Games) > maxTablesPerStart {
-		return nil, false
+	if body.isDraw() {
+		if body.Games != nil || body.Seating == seatingManual || !body.isValid() {
+			return startRequest{}, invalidDraw
+		}
+
+		return body, ""
 	}
 
-	for _, table := range body.Games {
+	if !areTables(body.Games) {
+		return startRequest{}, invalidGames
+	}
+
+	return body, ""
+}
+
+func (r startRequest) isDraw() bool {
+	return r.Seating != "" || r.Players != nil
+}
+
+func areTables(tables [][]string) bool {
+	if len(tables) < 1 || len(tables) > maxTablesPerStart {
+		return false
+	}
+
+	for _, table := range tables {
 		if len(table) != pairing.TableSize {
-			return nil, false
+			return false
 		}
 
 		seen := map[string]struct{}{}
 		for _, name := range table {
 			folded := strings.ToLower(name)
 			if _, repeated := seen[folded]; repeated || name == "" {
-				return nil, false
+				return false
 			}
 
 			seen[folded] = struct{}{}
 		}
 	}
 
-	return body.Games, true
+	return true
 }
 
 func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -145,15 +170,38 @@ func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *acco
 		return
 	}
 
-	tables, ok := parseTables(raw)
-	if !ok {
-		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: invalidGames})
+	start, invalid := parseStart(raw)
+	if invalid != "" {
+		web.JSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: invalid})
 		return
 	}
 
-	results := make([]tableResult, len(tables))
-	for i, names := range tables {
+	if start.isDraw() {
+		t.startDrawnGames(w, r, found, start.roundRequest)
+		return
+	}
+
+	results := make([]tableResult, len(start.Games))
+	for i, names := range start.Games {
 		results[i] = t.startTable(r.Context(), found, names)
+	}
+
+	web.JSON(w, http.StatusOK, map[string][]tableResult{"results": results})
+}
+
+func (t *Tournaments) startDrawnGames(w http.ResponseWriter, r *http.Request, playing *tournament, round roundRequest) {
+	drawn, refusal := t.playRound(r.Context(), playing, round)
+	if refusal != nil {
+		web.JSON(w, refusal.status(), refusal)
+		return
+	}
+
+	results := make([]tableResult, len(drawn))
+	for i, result := range drawn {
+		results[i] = result.tableResult
+		if result.Error != "" {
+			results[i].Table = result.seats
+		}
 	}
 
 	web.JSON(w, http.StatusOK, map[string][]tableResult{"results": results})

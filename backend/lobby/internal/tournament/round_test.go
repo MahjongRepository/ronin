@@ -208,3 +208,63 @@ func TestStartRound_WhenTheOwnersOwnGameTakesThemOffThePage_ShouldStartEveryTabl
 		t.Errorf("game server got %d creations after the owner's page left, want 2", len(created))
 	}
 }
+
+func TestTournamentAPI_WhenAskedForADraw_ShouldSeatThePlayersOrStartNothing(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	tournamentID := newTournament(t, lobby)
+	first, second := []string{"alice", "bob", "carol", "dave"}, []string{"erin", "frank", "grace", "heidi"}
+	players := slices.Concat(first, second)
+	goOnline(t, lobby, tournamentID, players...)
+	draw := func(names []string) lobbytest.Response {
+		return startTables(t, lobby, tournamentID, ownerKey, map[string]any{"seating": "swiss", "players": names})
+	}
+
+	refused := draw(append(players[:7:7], "ivan"))
+	if want := `{"error":"players_not_online","players":["ivan"]}`; refused.Status != http.StatusConflict || refused.Body != want {
+		t.Errorf("a draw with a player offline answered %d %s, want 409 %s", refused.Status, refused.Body, want)
+	}
+
+	gameServer.isFull = true
+	var failed struct {
+		Results []struct {
+			Error string   `json:"error"`
+			Table []string `json:"table"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal([]byte(draw(first).Body), &failed); err != nil || len(failed.Results) != 1 {
+		t.Fatalf("a draw on a full game server answered %+v (%v), want one result", failed, err)
+	}
+
+	result := failed.Results[0]
+	if diff := cmp.Diff(first, slices.Sorted(slices.Values(result.Table))); result.Error != "game_server_full" || diff != "" {
+		t.Errorf("failed table %+v, want game_server_full with its seats (-want +got):\n%s", result, diff)
+	}
+
+	if created := gameServer.creations(); len(created) != 0 {
+		t.Fatalf("game server got %d creations from the refused draws, want none", len(created))
+	}
+
+	gameServer.isFull = false
+	addCompletedGame(t, lobby, tournamentID, "game-1", nil, first...)
+	addCompletedGame(t, lobby, tournamentID, "game-2", nil, second...)
+	answer := draw(players)
+	tables := createdTables(gameServer)
+	if answer.Status != http.StatusOK || len(tables) != 2 {
+		t.Fatalf("draw answered %d %s with %d creations, want 2", answer.Status, answer.Body, len(tables))
+	}
+
+	for _, table := range tables {
+		met := 0
+		for _, name := range table {
+			if slices.Contains(first, name) {
+				met++
+			}
+		}
+
+		if met != 2 {
+			t.Errorf("table %v has %d players of one past table, want 2 of each", table, met)
+		}
+	}
+}

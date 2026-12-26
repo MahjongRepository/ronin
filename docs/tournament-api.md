@@ -34,7 +34,7 @@ back (`game_starting`, then a 1000 close) and leaves the online list again; a pa
 ```
 
 Each table is four distinct usernames, seated in list order: the first is East, then South, West and North. The
-manager shuffles seats itself. The owner can also start games on the tournament's page; those reach the snapshot and
+manager shuffles seats itself, or lets the lobby draw the tables (below). The owner can also start games on the tournament's page; those reach the snapshot and
 the events like any other. One request holds 1 to 40 tables, and the body may be at most 4096 bytes; a larger body
 gets `413 {"error": "Request body too large"}` and starts nothing.
 
@@ -42,6 +42,34 @@ A malformed body (wrong shape, a key other than `games`, a table not of four non
 table in any case, more than 40 tables) starts nothing and gets
 `400 {"error": "games must be 1 to 40 tables of 4 distinct non-empty usernames"}`. The checks run in the order 401,
 404, 409, 400, so a malformed body sent to a finished tournament gets the 409.
+
+### Let the lobby draw the tables
+
+```json
+{"seating": "swiss", "players": ["alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi"]}
+```
+
+In place of `games`, the request names who plays and how they are seated; `players` holds 4 to 160 distinct usernames,
+a multiple of 4, in any order:
+
+- `random` draws tables and winds by lot.
+- `swiss` seats players with close results in this tournament together, with as few repeat opponents as it finds, and
+  evens out the winds. It counts the tournament's completed games; a player without one has a result of 0, and equal
+  results are ordered by lot. Start a round after the last one's `game_ended` events, or its games do not count.
+
+A body with both `games` and a draw, another `seating` or a wrong `players` list gets `400 {"error": "seating must be
+random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4"}`.
+
+Unlike `games`, a draw starts nothing unless every player can play. It is refused as a whole with a 409:
+`players_not_online` or `players_in_game`, with the names in `players`, or `maintenance_mode`. A 500 `internal_error`
+also starts nothing.
+
+Otherwise the answer is the one below, a result per drawn table. A failed one also carries `table`, its four players from
+East to North, since the request did not say who they were. The whole draw has 10 seconds; the tables left after that
+fail with `start_timed_out`. It runs to its end even if the caller disconnects, so read the snapshot before retrying a
+request that got no answer.
+
+### Settings and answer
 
 The games play on the tournament's table settings (timer, live delay, hints), which the owner changes on its page; a
 change reaches the games of the next request. The API neither takes nor reports them.
@@ -65,6 +93,7 @@ each fails alone, so the other tables still start:
 | `players_in_game` | `players` lists the names already in a pending or playing game. |
 | `player_in_game` | The game server refused the table because a player is in a game (a race the check above missed); no names. |
 | `game_server_full` | The game server holds its capacity of games (100 pending plus playing); retry later. |
+| `start_timed_out` | Drawn tables only: the draw's 10 seconds ran out before this table's turn; retry it. |
 | `game_server_unavailable`, `game_server_error`, `internal_error` | The game could not be created; retry later. |
 
 `game_id` is also the game's log (replay) id.

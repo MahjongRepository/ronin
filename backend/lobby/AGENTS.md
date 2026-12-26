@@ -300,11 +300,12 @@ such a leaf.
   migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each
   `tournament_games` row keeps the set its game started with, so a live game stays marked live after the owner
   changes the delay.
+* The external API takes exact tables, or a `random` or `swiss` draw, which is the page's `playRound` with its rules.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.
 * The owner also starts games from the page (`.../games`, `round.go`): the request names who plays and a seating
-  (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API it starts
+  (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API's exact tables it starts
   nothing unless every named player is online and free; then each table starts through the same `startTable` and fails
   alone, which a `game_not_started` notice tells its players. It ignores the request's cancellation, since an owner who
   plays leaves the page at their own table's start, but keeps its own deadline within the shutdown drain.

@@ -217,9 +217,12 @@ func TestTournamentAPI_WhenUnauthorizedOrABatchIsInvalid_ShouldDiscloseNothingAn
 	}
 
 	batches := map[string]any{
-		"a table of three": map[string]any{"games": [][]string{table, {"alice", "bob", "carol"}}},
-		"a repeated name":  map[string]any{"games": [][]string{table, {"alice", "bob", "carol", "ALICE"}}},
-		"an unknown key":   map[string]any{"games": [][]string{table}, "seats": "shuffled"},
+		"a table of three":  map[string]any{"games": [][]string{table, {"alice", "bob", "carol"}}},
+		"a repeated name":   map[string]any{"games": [][]string{table, {"alice", "bob", "carol", "ALICE"}}},
+		"an unknown key":    map[string]any{"games": [][]string{table}, "seats": "shuffled"},
+		"tables and a draw": map[string]any{"games": [][]string{table}, "seating": "swiss", "players": table},
+		"players undrawn":   map[string]any{"players": table},
+		"a manual seating":  map[string]any{"seating": "manual", "players": table},
 	}
 	for name, batch := range batches {
 		answer := startTables(t, lobby, tournamentID, ownerKey, batch)
