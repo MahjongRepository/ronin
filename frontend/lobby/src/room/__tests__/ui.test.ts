@@ -584,7 +584,7 @@ describe("renderRoom table settings", () => {
         });
     });
 
-    test("sends the tournament preset whole from a four-player table, and offers a sanma one no rules at all", () => {
+    test("sends the tournament preset whole from a four-player table, never to be saved as the host's own, and offers a sanma one no rules at all", () => {
         const { container, draw, send, state } = mountOwnerWithGuest();
         state.table = STANDARD_TABLE;
         draw();
@@ -595,6 +595,10 @@ describe("renderRoom table settings", () => {
             table: TOURNAMENT_TABLE,
             type: "change_settings",
         });
+
+        state.table = TOURNAMENT_TABLE;
+        draw();
+        expect(container.querySelector(".table-presets-save")).toBeNull();
 
         const sanma = createRoomState(true, null, TOURNAMENT_TABLE, SANMA);
         sanma.isOwner = true;

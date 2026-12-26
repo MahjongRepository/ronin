@@ -246,12 +246,14 @@ function savePresetTemplate(
     table: TableSettings,
     saved: TableSettings | null,
     { justSaved, save, saveFailed }: PresetSaving,
+    mode: GameMode,
 ): TemplateResult {
+    const isTournament = mode.takesRules && isSameTable(table, TOURNAMENT_TABLE);
     const [label, done] = isSameTable(table, STANDARD_TABLE)
         ? [t("table_settings.presets.delete"), t("table_settings.presets.deleted")]
         : [t("table_settings.presets.save"), t("table_settings.presets.saved")];
-    const unsaved = !isSameTable(table, saved ?? STANDARD_TABLE);
-    const confirmation = justSaved && !unsaved ? done : null;
+    const unsaved = !isTournament && !isSameTable(table, saved ?? STANDARD_TABLE);
+    const confirmation = justSaved && !unsaved && !isTournament ? done : null;
     return html`
         ${
             unsaved || confirmation !== null
@@ -296,7 +298,7 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
                     }),
                 )}
             </span>
-            ${saving === null ? nothing : savePresetTemplate(table, saved, saving)}
+            ${saving === null ? nothing : savePresetTemplate(table, saved, saving, editing.seating.mode)}
         </div>
     `;
 }
