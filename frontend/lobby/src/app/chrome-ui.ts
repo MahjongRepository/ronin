@@ -369,8 +369,9 @@ function accountItems(user: SessionUser, path: string, menu: AccountMenu): Templ
             aria-label=${label}
             @click=${menu.toggle}
         >
-            ${personIcon()}<span class="lobby-username" title=${username}>${username}</span
-            >${chevronIcon()}${user.hasNewAchievements ? html`<span class="lobby-new-dot"></span>` : nothing}
+            <span class="lobby-account-avatar"
+                >${personIcon()}${user.hasNewAchievements ? html`<span class="lobby-new-dot"></span>` : nothing}</span
+            ><span class="lobby-username" title=${username}>${username}</span>${chevronIcon()}
         </button>
         ${accountPanel(user, path, menu)}
     </li>`;
