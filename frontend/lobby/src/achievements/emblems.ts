@@ -49,7 +49,6 @@ const EMBLEMS: Readonly<Record<number, string>> = {
     2082: "中",
     2083: "大",
     3001: "噂",
-    3004: "話",
     3007: "鞘",
     3008: "閃",
     3009: "炎",
