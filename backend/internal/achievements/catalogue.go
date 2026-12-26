@@ -169,7 +169,7 @@ var catalogue = []Group{
 			}},
 			{rule: sumOf(SlotToitoi), Grades: []Grade{
 				{ID: 2049, Target: 1, Tier: Bronze},
-				{ID: 2050, Target: 2, Tier: Bronze},
+				{ID: 2050, Target: 2, Tier: Silver},
 				{ID: 2051, Target: 5, Tier: Gold},
 			}},
 			{rule: sumOf(SlotChiitoitsu), Grades: []Grade{
@@ -396,8 +396,8 @@ var catalogue = []Group{
 				{ID: 5003, Target: 7, Tier: Bronze},
 				{ID: 5004, Target: 14, Tier: Bronze},
 				{ID: 5005, Target: 21, Tier: Bronze},
-				{ID: 5006, Target: 30, Tier: Bronze},
-				{ID: 5007, Target: 60, Tier: Bronze},
+				{ID: 5006, Target: 30, Tier: Silver},
+				{ID: 5007, Target: 60, Tier: Silver},
 				{ID: 5008, Target: 90, Tier: Gold},
 			}},
 			{rule: rule{kind: bestVisitStreak}, Grades: []Grade{
