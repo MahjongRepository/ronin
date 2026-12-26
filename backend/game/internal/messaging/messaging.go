@@ -89,6 +89,15 @@ func gameModeField(m wire.Map, ruleset play.Ruleset) wire.Map {
 	})
 }
 
+func ruleChangesField(m wire.Map, ruleset play.Ruleset) wire.Map {
+	changes, varied := wire.RuleChanges(ruleset)
+	if !varied {
+		return m
+	}
+
+	return append(m, wire.Field{Key: wire.KeyRuleChanges, Value: changes})
+}
+
 func optionField[T any](m wire.Map, k wire.Key, o play.Option[T], value func(T) wire.Value) wire.Map {
 	if !o.OK {
 		return m

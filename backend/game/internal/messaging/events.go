@@ -26,7 +26,7 @@ type Table struct {
 func EventPayload(event play.Event, table func() Table) (wire.Map, error) {
 	switch e := event.(type) {
 	case play.GameStarted:
-		return gameStartedPayload(e, table().Roster), nil
+		return ruleChangesField(gameStartedPayload(e, table().Roster), e.Ruleset), nil
 	case play.RoundStarted:
 		return roundStartedPayload(e, table()), nil
 	case play.Drew:
@@ -248,7 +248,7 @@ func ReplayGameStartedPayload(e play.GameStarted, roster Roster, seed engine.See
 		wire.Field{Key: wire.KeyHasAkadora, Value: wire.Bool(e.AkaDora == tile.AkaDoraEnabled)},
 		wire.Field{Key: wire.KeySeed, Value: wire.Bin(seed[:])},
 		wire.Field{Key: wire.KeyRNGVersion, Value: wire.Str(engine.RNGVersion)},
-		wire.Field{Key: wire.KeyGameSettings, Value: wire.ReplaySettings(e.Ruleset)})
+		wire.Field{Key: wire.KeyGameSettings, Value: wire.RulesSettings(e.Ruleset)})
 }
 
 func ReplayRoundStartedPayload(dealt []play.RoundStarted) wire.Map {

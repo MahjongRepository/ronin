@@ -117,7 +117,7 @@ func TestLoad_WhenASanmaRecordNamesTheFourthSeat_ShouldRefuseThatRecord(t *testi
 
 func TestLoad_WhenALaterRecordDoesNotFitTheGamesTable_ShouldRefuseThatRecord(t *testing.T) {
 	seed := engine.Seed{7}
-	records := recordSteps(t, seed, playSanmaGame(t, seed))
+	records := recordSteps(t, seed, playGameUnder(t, play.RulesetRonin3P, seed))
 	packedAsTsumogiriDiscard := func(draw wire.Map) wire.Map {
 		packed, _ := draw.Int(wire.KeyPackedMove)
 		return with(draw, wire.KeyPackedMove, wire.Int(packed+tile.MaxSeats*tile.TileIDCount))

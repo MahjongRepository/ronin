@@ -113,8 +113,7 @@ func readGameStart(record wire.Map) (Replay, error) {
 
 	settings, _ := record.Get(wire.KeyGameSettings)
 	envelope, _ := settings.(wire.StrMap)
-	profile, _ := envelope.Get("id")
-	ruleset, known := wire.RulesetOfProfile(profile)
+	ruleset, known := wire.RulesetOf(envelope)
 	if !known {
 		return r, errors.New("the game was played under a rules profile no ruleset replays")
 	}

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"regexp"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
@@ -40,7 +42,7 @@ type createGameRequest struct {
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
 	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode", "length",
-		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints")
+		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -130,13 +132,59 @@ func rulesetOf(fields map[string]json.RawMessage) (play.Ruleset, bool) {
 		return 0, false
 	}
 
-	raw, present := fields["mode"]
-	if !present {
-		return rulesetOfLength(length, play.RulesetRonin4P, play.RulesetRonin4PTonpusen), true
+	base := rulesetOfLength(length, play.RulesetRonin4P, play.RulesetRonin4PTonpusen)
+	if raw, present := fields["mode"]; present {
+		mode, isString := stringOf(raw, 0, 0)
+		if !isString || mode != modeSanma {
+			return 0, false
+		}
+
+		base = rulesetOfLength(length, play.RulesetRonin3P, play.RulesetRonin3PTonpusen)
 	}
 
-	mode, ok := stringOf(raw, 0, 0)
-	return rulesetOfLength(length, play.RulesetRonin3P, play.RulesetRonin3PTonpusen), ok && mode == modeSanma
+	rules, present := fields["rules"]
+	if !present {
+		return base, true
+	}
+
+	variations, ok := variationsOf(rules)
+	return base.With(variations), ok && base.TakesVariations()
+}
+
+func variationsOf(raw json.RawMessage) (play.Variations, bool) {
+	var rules map[string]any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&rules); err != nil || rules == nil {
+		return 0, false
+	}
+
+	var variations play.Variations
+	for key, setting := range rules {
+		value, ok := ruleValueOf(setting)
+		variation, known := wire.VariationOf(key, value)
+		if !ok || !known {
+			return 0, false
+		}
+
+		variations |= variation
+	}
+
+	return variations, true
+}
+
+func ruleValueOf(setting any) (wire.Value, bool) {
+	switch setting := setting.(type) {
+	case bool:
+		return wire.Bool(setting), true
+	case string:
+		return wire.Str(setting), true
+	case json.Number:
+		n, err := strconv.Atoi(setting.String())
+		return wire.Int(n), err == nil
+	}
+
+	return nil, false
 }
 
 func rulesetOfLength(length play.Length, hanchan, tonpusen play.Ruleset) play.Ruleset {

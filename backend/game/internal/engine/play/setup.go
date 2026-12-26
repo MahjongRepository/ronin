@@ -6,8 +6,9 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-// Ruleset names the rules a game plays under. Its zero value is RulesetRonin4P, the default.
-type Ruleset uint8
+// Ruleset names the rules a game plays under: a base ruleset, one of the constants below, with the
+// Variations on top. Its zero value is RulesetRonin4P, the default.
+type Ruleset uint16
 
 const (
 	RulesetRonin4P Ruleset = iota
@@ -20,8 +21,52 @@ const (
 	RulesetRonin3PTonpusen
 )
 
+// Variations is a set of single rules a table plays differently from its base ruleset.
+type Variations uint8
+
+const (
+	VariationNoOka Variations = 1 << iota
+	VariationWideUma
+	VariationNoTobi
+	VariationNoAgariyame
+	VariationNoExtension
+	VariationSplitTies
+	VariationSingleYakuman
+	VariationTripleRonAborts
+)
+
+const variationsShift = 8
+
+// With returns r's base ruleset with exactly variations on top.
+func (r Ruleset) With(variations Variations) Ruleset {
+	return r.Base() | Ruleset(variations)<<variationsShift
+}
+
+func (r Ruleset) Base() Ruleset {
+	return r & (1<<variationsShift - 1)
+}
+
+func (r Ruleset) Variations() Variations {
+	return Variations(r >> variationsShift)
+}
+
+// TakesVariations reports whether single rules of r's base ruleset can be varied.
+func (r Ruleset) TakesVariations() bool {
+	switch r.Base() {
+	case RulesetRonin4P, RulesetRonin4PTonpusen:
+		return true
+	case RulesetRonin3P, RulesetRonin3PTonpusen, RulesetTenhou4P, RulesetTenhou3P, RulesetRRC4P, RulesetRRC3P:
+	}
+
+	return false
+}
+
+func (v Variations) Has(variation Variations) bool {
+	return v&variation != 0
+}
+
 func (r Ruleset) Table() tile.Table {
-	switch r {
+	switch r.Base() {
 	case RulesetRonin4P, RulesetTenhou4P, RulesetRRC4P, RulesetRonin4PTonpusen:
 		return tile.FourPlayer
 	case RulesetRonin3P, RulesetTenhou3P, RulesetRRC3P, RulesetRonin3PTonpusen:
@@ -52,7 +97,7 @@ func (l Length) Winds() int {
 }
 
 func (r Ruleset) Length() Length {
-	switch r {
+	switch r.Base() {
 	case RulesetRonin4P, RulesetRonin3P, RulesetTenhou4P, RulesetTenhou3P, RulesetRRC4P, RulesetRRC3P:
 		return Hanchan
 	case RulesetRonin4PTonpusen, RulesetRonin3PTonpusen:

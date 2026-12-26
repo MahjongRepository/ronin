@@ -262,6 +262,18 @@ func TestTripleRon_WhenThreeRonCallersDeclareOnARiichiDiscard_ShouldAbortShowing
 	assertEqual(t, "riichi seats", g.SeatView(seat(t, 1)).Record.History[0].RiichiSeats, []tile.Seat(nil))
 }
 
+func TestTripleRon_WhenOnlyTheVariedRuleAbortsIt_ShouldAbortOverRoninsThreeWins(t *testing.T) {
+	for ruleset, aborts := range map[play.Ruleset]bool{
+		play.RulesetRonin4P: false,
+		play.RulesetRonin4P.With(play.VariationTripleRonAborts): true,
+	} {
+		_, events := script(t, tripleRonPromptUnder(t, ruleset, eastStart(tripleRonScores(), 0, 1), play.DiscardAction),
+			act(seat(t, 1), play.RonAction()), act(seat(t, 2), play.RonAction()), act(seat(t, 3), play.RonAction()))
+		_, aborted := roundResult(t, events).(play.Abortive)
+		assertEqual(t, "aborted", aborted, aborts)
+	}
+}
+
 func TestTripleRon_WhenTheAnswersComeOutOfSeatOrder_ShouldListTheRonSeatsInCallerOrder(t *testing.T) {
 	_, events := script(t, tripleRonPrompt(t, play.DiscardAction),
 		act(seat(t, 3), play.RonAction()), act(seat(t, 1), play.RonAction()), act(seat(t, 2), play.RonAction()))

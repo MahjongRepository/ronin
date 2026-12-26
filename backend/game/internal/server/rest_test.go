@@ -108,6 +108,10 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
 		{"unknown mode", map[string]any{"game_id": testGameID, "players": []any{alice}, "mode": "tonpusen"}, "Invalid request body"},
 		{"unknown length", map[string]any{"game_id": testGameID, "players": []any{alice}, "length": "ikkyoku"}, "Invalid request body"},
+		{"unknown rule", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": map[string]any{"kiriage": true}}, "Invalid request body"},
+		{"a rule's value of another type", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": map[string]any{"tobi": 0}}, "Invalid request body"},
+		{"rules that are no object", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": nil}, "Invalid request body"},
+		{"rules at a sanma table", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}, "mode": "sanma", "rules": map[string]any{"tobi": false}}, "Invalid request body"},
 		{"sanma with the AI players of four seats", map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": []any{alice}, "mode": "sanma"}, "Invalid request body"},
 		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 	}
@@ -429,5 +433,32 @@ func TestCORS_WhenPreflightComesFromAForeignOrigin_ShouldAnswer400(t *testing.T)
 
 	if got.status != http.StatusBadRequest || got.header.Get("Access-Control-Allow-Origin") != "" {
 		t.Errorf("preflight = %d %v, want 400 with no allowed origin", got.status, got.header)
+	}
+}
+
+func TestCreateGame_WhenTheLobbySendsVariedRules_ShouldStartUnderThemAndNameThemToThePlayers(t *testing.T) {
+	h := newHarness(t)
+	body := map[string]any{
+		"game_id": testGameID, "num_ai_players": 3, "players": gameBody(testGameID, "alice").Players,
+		"rules": map[string]any{"starting_score": 30000, "uma": "20/10", "tobi": false},
+	}
+	if created := h.postGame(body); created.status != http.StatusCreated {
+		t.Fatalf("POST /games = %d %v, want 201", created.status, created.body)
+	}
+
+	alice := h.dial(testGameID)
+	send(t, alice, joinMessage(ticketFor(testGameID, "alice")))
+	var started wire.Map
+	readUntil(t, alice, func(m wire.Map) bool {
+		started = m
+		return isGameStarted(m)
+	})
+
+	changes, _ := started.Get(wire.KeyRuleChanges)
+	want := wire.Array{
+		wire.Array{wire.Str("starting_score"), wire.Int(30000)}, wire.Array{wire.Str("tobi"), wire.Bool(false)},
+	}
+	if diff := cmp.Diff(wire.Value(want), changes); diff != "" {
+		t.Errorf("rules the player is told (-want +got):\n%s", diff)
 	}
 }

@@ -20,7 +20,17 @@
     "bank_seconds": 0,
     "observe_delay_seconds": 0,
     "hints": false,
-    "length": "hanchan"
+    "length": "hanchan",
+    "rules": {
+      "starting_score": 30000,
+      "uma": "30/10",
+      "tobi": false,
+      "agariyame": false,
+      "extra_round": false,
+      "split_ties": true,
+      "double_yakuman": false,
+      "triple_ron_draw": true
+    }
   },
   "sanma_request": {
     "game_id": "game-0001",

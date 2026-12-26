@@ -156,7 +156,7 @@ and the fixture tools.
   there is no lenient mode. A closed kan's record holds no copy its declarer named, which only a
   robbing ron's winning tile shows, so the loader names that copy for a robbed closed kan and the
   lowest one for any other.
-* A replay loads only under a ruleset's rules profile (`wire.RulesetOfProfile`): a replay rewritten from
+* A replay loads only under a ruleset's rules profile (`wire.RulesetOf`): a replay rewritten from
   `0.4-dev` was scored under older rules and does not reproduce. The rerun deals from the seed, never
   from a recorded `WALL`, so a game staged on fixed walls runs again only from its own setup.
 * `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
@@ -319,7 +319,7 @@ formats the lobby reads.
   of the two is a `play.Ruleset` of its own. Every constructor lists all its settings, which lint
   holds (`exhaustruct_v5`), and derives none from another ruleset. A new ruleset
   gets both constructors, their cases in `rules.lookup`, their tables in `play.Ruleset.Table` and for each its
-  own replay profile ID in `internal/wire` (`RulesProfileOf`, `RulesetOfProfile`), so its replays verify under it.
+  own replay profile ID in `internal/wire` (`rulesProfileOf`, `rulesetOfProfile`), so its replays verify under it.
   `GameModeOf` beside them is the only mapping from a ruleset to the wire's `GAME_MODE`, which is absent for four players, and
   `GameTypeOf` the only one to its `GAME_TYPE`, the length.
 * `play.Ruleset.Table` is the only statement of how many seats a ruleset plays. Engine code takes seats and
@@ -329,6 +329,11 @@ formats the lobby reads.
 * `play.Ruleset.Length` is the only statement of how many winds a ruleset plays. Ronin's two rulesets have a tonpusen
   form (`RulesetRonin4PTonpusen`, `RulesetRonin3PTonpusen`), a ruleset with its own replay profile that shares its hanchan's
   settings in `rules.lookup`, so the two cannot drift apart.
+* A `play.Ruleset` is a base ruleset and the `play.Variations` on top of it, single rules a table changed
+  (`Ruleset.With`); a switch over rulesets goes through `Base`. Only Ronin's four-player rulesets take any
+  (`TakesVariations`), and `rules.lookup` applies them. A new one is a `Variations` bit, its case in `rules.varied`
+  and its row in `variableRules` (`internal/wire/rules.go`), the one list of the names and values the creation body, the
+  replay's overrides and the live `RULE_CHANGES` share.
 * The table also picks the tiles (`tile.Table.Kinds`: 136, or 108 without 2m to 8m for `tile.ThreePlayer`), the
   wall's shape, the domains of the seed's randomness (`docs/rng.md`) and the step from an indicator to its dora. Each is one switch over the table
   in the package that owns it, and everything else about a mode is a `rules.Ruleset` field. Code asks the ruleset or the
@@ -350,7 +355,7 @@ formats the lobby reads.
 * A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
-* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, `length` picks the tonpusen form of either, and
+* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, `length` picks the tonpusen form of either, `rules` the variations of a four-player one, and
   `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends
   `mode` for a sanma room only, and no body selects a Tenhou or an RRC ruleset.
 

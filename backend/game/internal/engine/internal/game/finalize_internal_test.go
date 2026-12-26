@@ -426,6 +426,62 @@ func TestGameEndCause_WhenTheGameIsATonpusen_ShouldEndAfterEastOrInASuddenDeathS
 	}
 }
 
+func TestGameEndCause_WhenARuleIsVaried_ShouldEndOnlyAsThatRuleSays(t *testing.T) {
+	cases := []struct {
+		name        string
+		variation   play.Variations
+		ended       position
+		winner      int
+		scores      [tile.MaxSeats]int
+		standard    ending
+		underVaried ending
+	}{
+		{
+			name: "no tobi", variation: play.VariationNoTobi, ended: eastOne(t, 0), winner: 1,
+			scores: [tile.MaxSeats]int{33400, 33400, 33300, -100}, standard: endsBy(play.EndTobi), underVaried: playsOn(),
+		},
+		{
+			name: "no agariyame", variation: play.VariationNoAgariyame, ended: at(t, 8, tile.South, 3, 0), winner: 3,
+			scores: [tile.MaxSeats]int{20000, 20000, 20000, 40000}, standard: endsBy(play.EndLength), underVaried: playsOn(),
+		},
+		{
+			name: "no extension", variation: play.VariationNoExtension, ended: at(t, 8, tile.South, 3, 0), winner: 0,
+			scores: [tile.MaxSeats]int{29900, 29900, 20100, 20100}, standard: playsOn(), underVaried: endsBy(play.EndLength),
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result := tsumo(t, tc.winner)
+			under := func(ruleset play.Ruleset) ending {
+				cause, ends := gameEndCause(tc.ended, tc.ended.after(result, tile.FourPlayer), result, tc.scores, seat(t, 0), ruleset)
+				return ending{cause: cause, ends: ends}
+			}
+
+			if got := under(play.RulesetRonin4P); got != tc.standard {
+				t.Errorf("end under Ronin's rules = %+v, want %+v", got, tc.standard)
+			}
+
+			if got := under(play.RulesetRonin4P.With(tc.variation)); got != tc.underVaried {
+				t.Errorf("end under the varied rule = %+v, want %+v", got, tc.underVaried)
+			}
+		})
+	}
+}
+
+func TestFinalStandings_WhenTheTableHasNoOkaAWideUmaAndSplitTies_ShouldShareTheTiedPlacesUmaEvenly(t *testing.T) {
+	ruleset := play.RulesetRonin4P.With(play.VariationNoOka | play.VariationWideUma | play.VariationSplitTies)
+	scores := [tile.MaxSeats]int{20000, 45000, 45000, 10000}
+
+	got := finalStandings(scores, 0, seat(t, 0), play.EndLength, rules.Of(ruleset), tile.FourPlayer)
+
+	if want := [tile.MaxSeats]int{-200, 350, 350, -500}; got.Points != want {
+		t.Errorf("points = %v, want %v", got.Points, want)
+	}
+	if want := [tile.MaxSeats]int{3, 1, 1, 4}; got.Placements != want {
+		t.Errorf("places = %v, want %v", got.Placements, want)
+	}
+}
+
 func rankedPlaces() [tile.MaxSeats]int {
 	return [tile.MaxSeats]int{0, 1, 2, 3}
 }

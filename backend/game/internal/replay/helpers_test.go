@@ -279,9 +279,9 @@ func playTracedGame(t *testing.T, traced tracedGame) []replay.Step {
 	return steps
 }
 
-func playSanmaGame(t *testing.T, seed engine.Seed) []replay.Step {
+func playGameUnder(t *testing.T, ruleset play.Ruleset, seed engine.Seed) []replay.Step {
 	t.Helper()
-	g, events, err := engine.NewGame(engine.Setup{Ruleset: play.RulesetRonin3P, Walls: play.Seeded{Seed: seed}})
+	g, events, err := engine.NewGame(engine.Setup{Ruleset: ruleset, Walls: play.Seeded{Seed: seed}})
 	if err != nil {
 		t.Fatalf("NewGame error = %v", err)
 	}
@@ -291,9 +291,9 @@ func playSanmaGame(t *testing.T, seed engine.Seed) []replay.Step {
 		var refusal play.Option[play.Refusal]
 		switch awaiting := g.Awaiting().(type) {
 		case play.AwaitingTurn:
-			g, events, refusal = g.Act(awaiting.Seat, sanmaAction(t, g, awaiting.Seat, len(steps)))
+			g, events, refusal = g.Act(awaiting.Seat, seatAction(t, g, awaiting.Seat, len(steps)))
 		case play.AwaitingCall:
-			g, events, refusal = g.Act(awaiting.Seats[0], sanmaAction(t, g, awaiting.Seats[0], len(steps)))
+			g, events, refusal = g.Act(awaiting.Seats[0], seatAction(t, g, awaiting.Seats[0], len(steps)))
 		case play.AwaitingRoundOver:
 			g, events, refusal = g.DealNextRound()
 		case play.AwaitingDealt:
@@ -310,7 +310,7 @@ func playSanmaGame(t *testing.T, seed engine.Seed) []replay.Step {
 	}
 }
 
-func sanmaAction(t *testing.T, g engine.Game, s tile.Seat, step int) play.Action {
+func seatAction(t *testing.T, g engine.Game, s tile.Seat, step int) play.Action {
 	t.Helper()
 	wanted := []play.ActionKind{play.ActionTsumo, play.ActionRon, play.ActionRiichi, play.ActionKan}
 	if step%4 == 0 {

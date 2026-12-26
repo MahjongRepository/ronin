@@ -32,10 +32,8 @@ const (
 
 const noRulesProfile = 0
 
-// RulesProfileOf returns the rules profile a replay records for ruleset: 0, which no replay
-// accepts, for a ruleset with no profile.
-func RulesProfileOf(ruleset play.Ruleset) Int {
-	switch ruleset {
+func rulesProfileOf(ruleset play.Ruleset) Int {
+	switch ruleset.Base() {
 	case play.RulesetRonin4P:
 		return Ronin4PRulesProfileID
 	case play.RulesetRonin3P:
@@ -57,9 +55,22 @@ func RulesProfileOf(ruleset play.Ruleset) Int {
 	return noRulesProfile
 }
 
-// RulesetOfProfile returns the ruleset a replay of rules profile id plays again under; false for
-// the migrated profile, which no ruleset reproduces, and for any unknown one.
-func RulesetOfProfile(id Value) (play.Ruleset, bool) {
+// RulesetOf returns the ruleset a game recorded with settings plays again under; false for the
+// migrated profile, which no ruleset reproduces, and for any unknown profile or override.
+func RulesetOf(settings StrMap) (play.Ruleset, bool) {
+	id, _ := settings.Get("id")
+	base, known := rulesetOfProfile(id)
+	recorded, _ := settings.Get("overrides")
+	overrides, _ := recorded.(StrMap)
+	variations, valid := variationsOf(overrides)
+	if !known || !valid || (variations != 0 && !base.TakesVariations()) {
+		return 0, false
+	}
+
+	return base.With(variations), true
+}
+
+func rulesetOfProfile(id Value) (play.Ruleset, bool) {
 	switch id {
 	case Int(Ronin4PRulesProfileID):
 		return play.RulesetRonin4P, true
@@ -149,8 +160,11 @@ func (e UnsupportedVersionError) Error() string {
 	return "the first record is no version record"
 }
 
-func ReplaySettings(ruleset play.Ruleset) StrMap {
-	return StrMap{{Key: "id", Value: RulesProfileOf(ruleset)}, {Key: "overrides", Value: StrMap{}}}
+func RulesSettings(ruleset play.Ruleset) StrMap {
+	return StrMap{
+		{Key: "id", Value: rulesProfileOf(ruleset)},
+		{Key: "overrides", Value: overridesOf(ruleset.Variations())},
+	}
 }
 
 func VersionRecord() Map {
@@ -346,13 +360,13 @@ func validateSettings(v Value) error {
 		return errors.New("the rules envelope must hold an id and its overrides, nothing else")
 	}
 
-	if _, known := RulesetOfProfile(id); !known && id != Int(MigratedRulesProfileID) {
-		return errors.New("unknown rules profile")
+	recorded, ok := overrides.(StrMap)
+	if !ok {
+		return errors.New("the rules overrides must be a string-keyed map")
 	}
 
-	empty, ok := overrides.(StrMap)
-	if !ok || len(empty) != 0 {
-		return errors.New("unsupported rules overrides")
+	if _, known := RulesetOf(settings); !known && (id != Int(MigratedRulesProfileID) || len(recorded) != 0) {
+		return errors.New("unknown rules profile or overrides")
 	}
 
 	return nil

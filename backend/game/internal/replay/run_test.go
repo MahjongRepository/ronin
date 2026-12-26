@@ -59,7 +59,7 @@ func endsARoundByARobbedNuki(records []wire.Map) bool {
 
 func TestRun_WhenReplayingASanmaGameWithARobbedNuki_ShouldRecordTheSameReplayUnderItsRuleset(t *testing.T) {
 	seed := engine.Seed{0x53, 4}
-	records := recordSteps(t, seed, playSanmaGame(t, seed))
+	records := recordSteps(t, seed, playGameUnder(t, play.RulesetRonin3P, seed))
 	if !endsARoundByARobbedNuki(records) {
 		t.Fatal("no nuki of the seeded game is robbed")
 	}
@@ -67,6 +67,28 @@ func TestRun_WhenReplayingASanmaGameWithARobbedNuki_ShouldRecordTheSameReplayUnd
 	loaded := loadRecords(t, records)
 	if loaded.Ruleset != play.RulesetRonin3P {
 		t.Fatalf("Load read ruleset %d, want sanma", loaded.Ruleset)
+	}
+
+	replayed, err := replay.Run(engine.Setup{Ruleset: loaded.Ruleset, Walls: play.Seeded{Seed: loaded.Seed}}, loaded.Actions)
+	if err != nil {
+		t.Fatalf("Run error = %v", err)
+	}
+
+	if diff := cmp.Diff(records, recordSteps(t, loaded.Seed, replayed)); diff != "" {
+		t.Errorf("the run records another replay (-recorded +replayed):\n%s", diff)
+	}
+}
+
+func TestRun_WhenReplayingAGameWithVariedRules_ShouldRecordTheSameReplayUnderThem(t *testing.T) {
+	seed := engine.Seed{0x18}
+	ruleset := play.RulesetRonin4P.With(play.VariationNoOka | play.VariationWideUma | play.VariationNoTobi |
+		play.VariationNoAgariyame | play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman |
+		play.VariationTripleRonAborts)
+	records := recordSteps(t, seed, playGameUnder(t, ruleset, seed))
+
+	loaded := loadRecords(t, records)
+	if loaded.Ruleset != ruleset {
+		t.Fatalf("Load read ruleset %d, want %d", loaded.Ruleset, ruleset)
 	}
 
 	replayed, err := replay.Run(engine.Setup{Ruleset: loaded.Ruleset, Walls: play.Seeded{Seed: loaded.Seed}}, loaded.Actions)

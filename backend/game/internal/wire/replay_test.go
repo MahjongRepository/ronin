@@ -55,7 +55,10 @@ func appendRecords(records []Map) []byte {
 	return content
 }
 
-func TestReplaySettings_ShouldNameEachRulesetsProfileWithoutOverridesAndLoadItBack(t *testing.T) {
+const everyVariation = play.VariationNoOka | play.VariationWideUma | play.VariationNoTobi | play.VariationNoAgariyame |
+	play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman | play.VariationTripleRonAborts
+
+func TestRulesSettings_ShouldNameEachRulesetsProfileAndVariedRulesAndLoadItBack(t *testing.T) {
 	tests := []struct {
 		name    string
 		ruleset play.Ruleset
@@ -69,16 +72,23 @@ func TestReplaySettings_ShouldNameEachRulesetsProfileWithoutOverridesAndLoadItBa
 		{name: "rrc 3p", ruleset: play.RulesetRRC3P, want: "82a2696407a96f7665727269646573" + "80"},
 		{name: "ronin 4p tonpusen", ruleset: play.RulesetRonin4PTonpusen, want: "82a2696408a96f7665727269646573" + "80"},
 		{name: "ronin 3p tonpusen", ruleset: play.RulesetRonin3PTonpusen, want: "82a2696409a96f7665727269646573" + "80"},
+		{
+			name: "ronin 4p with every rule varied", ruleset: play.RulesetRonin4P.With(everyVariation),
+			want: "82a2696405a96f7665727269646573" + "88" +
+				"ae7374617274696e675f73636f7265cd7530" + "a3756d61a533302f3130" + "a4746f6269c2" + "a961676172697961" + "6d65c2" +
+				"ab65787472615f726f756e64c2" + "aa73706c69745f74696573c3" + "ae646f75626c655f79616b756d616ec2" +
+				"af747269706c655f726f6e5f64726177c3",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := appendValue(nil, ReplaySettings(tc.ruleset))
+			got := appendValue(nil, RulesSettings(tc.ruleset))
 			if want := hexBytes(t, tc.want); !bytes.Equal(got, want) {
-				t.Errorf("ReplaySettings(%d) = %x, want %x", tc.ruleset, got, want)
+				t.Errorf("RulesSettings(%d) = %x, want %x", tc.ruleset, got, want)
 			}
 
-			if loaded, ok := RulesetOfProfile(RulesProfileOf(tc.ruleset)); !ok || loaded != tc.ruleset {
-				t.Errorf("RulesetOfProfile(RulesProfileOf(%d)) = %d, %t, want %d, true", tc.ruleset, loaded, ok, tc.ruleset)
+			if loaded, ok := RulesetOf(RulesSettings(tc.ruleset)); !ok || loaded != tc.ruleset {
+				t.Errorf("RulesetOf(RulesSettings(%d)) = %d, %t, want %d, true", tc.ruleset, loaded, ok, tc.ruleset)
 			}
 		})
 	}
@@ -96,5 +106,33 @@ func TestEncodeReplay_WhenADealHoldsItsWallAndHashButNoSalt_ShouldRefuseIt(t *te
 
 	if replayErr, ok := errors.AsType[ReplayError](err); !ok || replayErr.Record != deal+1 {
 		t.Errorf("EncodeReplay error = %v, want record %d refused", err, deal+1)
+	}
+}
+
+func TestRulesetOf_WhenTheOverridesAreNoneItsProfileTakes_ShouldRefuseThem(t *testing.T) {
+	noTobi := StrField{Key: "tobi", Value: Bool(false)}
+	tests := []struct {
+		name      string
+		profile   int
+		overrides StrMap
+	}{
+		{"an unknown rule", Ronin4PRulesProfileID, StrMap{{Key: "kiriage", Value: Bool(true)}}},
+		{"an unknown value", Ronin4PRulesProfileID, StrMap{{Key: "uma", Value: Str("15/5")}}},
+		{"the profile's own value", Ronin4PRulesProfileID, StrMap{{Key: "tobi", Value: Bool(true)}}},
+		{"a rule named twice", Ronin4PRulesProfileID, StrMap{noTobi, noTobi}},
+		{"a sanma profile", Ronin3PRulesProfileID, StrMap{noTobi}},
+		{"the migrated profile", MigratedRulesProfileID, StrMap{noTobi}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			settings := StrMap{{Key: "id", Value: Int(tc.profile)}, {Key: "overrides", Value: tc.overrides}}
+			if got, ok := RulesetOf(settings); ok {
+				t.Errorf("RulesetOf(%v) = %d, want it refused", settings, got)
+			}
+
+			if validateSettings(settings) == nil {
+				t.Errorf("validateSettings(%v) = nil, want an error", settings)
+			}
+		})
 	}
 }

@@ -139,9 +139,10 @@ const (
 	KeyFreezesOmitted      Key = 130
 	KeyFreezeEndedAgo      Key = 131
 	KeyFreezeLink          Key = 132
+	KeyRuleChanges         Key = 133
 )
 
-const keyCount = int(KeyFreezeLink) + 1
+const keyCount = int(KeyRuleChanges) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -277,6 +278,7 @@ var keyNames = [keyCount]string{
 	KeyFreezesOmitted:      "FREEZES_OMITTED",
 	KeyFreezeEndedAgo:      "FREEZE_ENDED_AGO_MS",
 	KeyFreezeLink:          "FREEZE_LINK",
+	KeyRuleChanges:         "RULE_CHANGES",
 }
 
 func (k Key) String() string {

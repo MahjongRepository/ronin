@@ -31,7 +31,7 @@ func ReconnectionPayload(
 		{Key: wire.KeyRoundInWind, Value: wire.Int(header.RoundInWind)},
 		{Key: wire.KeyCurrentPlayer, Value: seatValue(record.Current)},
 	}
-	m = gameModeField(m, record.Ruleset)
+	m = ruleChangesField(gameModeField(m, record.Ruleset), record.Ruleset)
 	m = optionField(m, wire.KeyLatestDiscardSeat, record.LatestDiscard, func(s tile.Seat) wire.Value {
 		return seatValue(s)
 	})

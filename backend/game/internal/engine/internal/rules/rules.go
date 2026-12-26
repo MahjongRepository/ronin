@@ -103,6 +103,20 @@ func Of(ruleset play.Ruleset) Ruleset {
 }
 
 func lookup(ruleset play.Ruleset) (Ruleset, bool) {
+	settings, known := lookupBase(ruleset.Base())
+	variations := ruleset.Variations()
+	switch {
+	case !known || variations == 0:
+		return settings, known
+	case !ruleset.TakesVariations():
+		var none Ruleset
+		return none, false
+	}
+
+	return varied(settings, variations), true
+}
+
+func lookupBase(ruleset play.Ruleset) (Ruleset, bool) {
 	switch ruleset {
 	case play.RulesetRonin4P, play.RulesetRonin4PTonpusen:
 		return Ronin4P(), true
