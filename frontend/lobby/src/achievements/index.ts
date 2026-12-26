@@ -6,7 +6,7 @@ import {
     newIds,
     parseAchievements,
 } from "@/achievements/state";
-import { pageTitle, renderAchievements } from "@/achievements/ui";
+import { renderAchievements } from "@/achievements/ui";
 import { type ApiResult, apiGet, apiPost } from "@/api";
 import { fetchSession } from "@/app/session";
 
@@ -60,7 +60,7 @@ export function mountAchievementsView(
         }
     }
 
-    document.title = pageTitle();
+    render();
     void load();
     return {
         rerender: render,

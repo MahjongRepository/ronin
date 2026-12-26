@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { type Chrome, startChrome } from "@/app/chrome";
 import { type PageMeta } from "@/app/page-meta";
+import { parseSession } from "@/app/session";
 
 const META: PageMeta = { appVersion: "dev", currentYear: 2026, devMode: false, releaseUrl: "" };
 
@@ -99,7 +100,15 @@ describe("startChrome", () => {
         const buttonAndLinkDots =
             ".lobby-account-toggle .lobby-new-dot, a[href='/achievements'] .lobby-new-dot";
 
-        chrome.showSession({ user: { ...user, hasNewAchievements: true } });
+        const seeded = parseSession({
+            user: {
+                character: DEFAULT_CHARACTER,
+                has_new_achievements: true,
+                is_guest: false,
+                username: "dev",
+            },
+        });
+        chrome.showSession(seeded ?? { user: null });
         expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(2);
 
         const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");

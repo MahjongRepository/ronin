@@ -15,10 +15,8 @@ import {
     latestUnlockedGrade,
     nextOrLastGrade,
 } from "@/achievements/state";
+import { renderAchievementsLoading } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
-import { listLoadingTemplate } from "@/list-loading";
-
-const LOADING_ROWS = 8;
 
 const TIER_NAMES: Readonly<Record<Tier, MessageKey>> = {
     bronze: "tier.bronze",
@@ -40,7 +38,7 @@ function pip({ tier, unlocked }: Grade): TemplateResult {
 
 function newMark(isNew: boolean): TemplateResult | typeof nothing {
     return isNew
-        ? html`<span class="achievement-new"
+        ? html`<span class="lobby-new-dot"
               ><span class="lobby-visually-hidden">${t("achievements.new")}</span></span
           >`
         : nothing;
@@ -135,33 +133,24 @@ function totalTemplate({ total, unlocked }: Achievements): TemplateResult {
     return html`<span class="lobby-table-count">${t("achievements.total", { total, unlocked })}</span>`;
 }
 
-function contentTemplate({ achievements, failure }: AchievementsState): TemplateResult {
-    if (failure === "guest") {
-        return guestTemplate();
-    }
-    return achievements === null
-        ? listLoadingTemplate("rows", LOADING_ROWS)
-        : html`${achievements.groups.map(groupTemplate)}`;
-}
-
-export function pageTitle(): string {
-    return t("page.title.with_page", { page: t("achievements.title") });
-}
-
 export function renderAchievements(host: HTMLElement, state: AchievementsState): void {
-    document.title = pageTitle();
-    if (state.failure === "failed") {
+    const { achievements, failure } = state;
+    if (achievements === null && failure === null) {
+        renderAchievementsLoading(host);
+        return;
+    }
+    document.title = t("page.title.with_page", { page: t("achievements.title") });
+    if (failure === "failed") {
         render(pageFailedView(), host);
         return;
     }
-    const { achievements } = state;
     render(
         html`<section class="lobby-section achievements-page">
             <header class="lobby-section-header">
                 <h2>${t("achievements.title")}</h2>
                 ${achievements === null ? nothing : totalTemplate(achievements)}
             </header>
-            ${contentTemplate(state)}
+            ${achievements === null ? guestTemplate() : achievements.groups.map(groupTemplate)}
         </section>`,
         host,
     );
