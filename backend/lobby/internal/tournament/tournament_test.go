@@ -46,7 +46,7 @@ type tableOptions struct {
 
 func standardRules() map[string]any {
 	return map[string]any{
-		"starting_score": float64(25000), "uma": "20/10", "tobi": true, "agariyame": true,
+		"starting_score": float64(25000), "uma": "20/10", "oka": true, "tobi": true, "agariyame": true,
 		"extra_round": true, "split_ties": false, "double_yakuman": true, "triple_ron_draw": false,
 	}
 }

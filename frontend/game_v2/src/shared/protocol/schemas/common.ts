@@ -150,6 +150,7 @@ const ruleChangesSchema = z.strictObject({
     agariyame: z.optional(z.literal(false)),
     double_yakuman: z.optional(z.literal(false)),
     extra_round: z.optional(z.literal(false)),
+    oka: z.optional(z.literal(false)),
     split_ties: z.optional(z.literal(true)),
     starting_score: z.optional(z.int().check(z.minimum(1))),
     tobi: z.optional(z.literal(false)),

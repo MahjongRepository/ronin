@@ -102,7 +102,7 @@ other value, the profile's own included (the browser takes any positive starting
 |---|---|
 | `starting_score` | `10000` to `100000` in whole hundreds, but `25000` (points, not wire score units) |
 | `uma` | `"30/10"` |
-| `tobi`, `agariyame`, `extra_round`, `double_yakuman` | `false` |
+| `oka`, `tobi`, `agariyame`, `extra_round`, `double_yakuman` | `false` |
 | `split_ties`, `triple_ron_draw` | `true` |
 
 The game-start record independently carries the viewing fields `GAME_TYPE` (game length),

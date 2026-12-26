@@ -6,7 +6,6 @@ import { GAME_LENGTHS, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 import {
     COMMON_STARTING_SCORES,
-    LOWEST_TARGET_SCORE,
     RULE_SWITCHES,
     type RuleSwitch,
     STANDARD_RULES,
@@ -14,7 +13,6 @@ import {
     type TableRules,
     UMAS,
     UMA_POINTS,
-    okaOf,
     readTypedScore,
     targetScore,
 } from "@/table-rules";
@@ -76,41 +74,28 @@ interface TableSeating {
     readonly takesBots: boolean;
 }
 
-function withBotWarning(hint: string, { takesBots }: TableSeating): string {
-    return takesBots ? t("table_rules.bots_play_oddly", { hint }) : hint;
+function startingScoreHint(rules: TableRules | null, { takesBots }: TableSeating): HintVariant {
+    const isVaried = rules !== null && rules.starting_score !== STANDARD_RULES.starting_score;
+    return { shown: takesBots && isVaried, text: t("table_rules.starting_score_bots_hint") };
 }
 
-function okaHint(startingScore: number): string {
-    const oka = okaOf(startingScore);
-    return oka === 0
-        ? t("table_rules.starting_score_no_oka")
-        : t("table_rules.starting_score_oka", { oka });
-}
-
-function startingScoreHints(
-    rules: TableRules | null,
+function startingScoreControlHints(
+    rules: TableRules,
     seating: TableSeating,
 ): readonly HintVariant[] {
-    const standard = STANDARD_RULES.starting_score;
-    const score = rules?.starting_score ?? null;
-    const isVaried = score !== null && score !== standard;
-    const varied = okaHint(isVaried ? score : LOWEST_TARGET_SCORE);
+    const warning = startingScoreHint(rules, seating);
+    const limits = t("table_rules.starting_score_limits", STARTING_SCORE_LIMITS);
     return [
-        { shown: score === standard, text: okaHint(standard) },
-        { shown: isVaried, text: withBotWarning(varied, seating) },
+        { shown: !warning.shown, text: limits },
+        ...(seating.takesBots ? [warning] : []),
+        { error: { id: SCORE_LIMITS_ID }, shown: false, text: limits },
     ];
 }
 
-function scoreLimitsHint(): HintVariant {
-    return {
-        error: { id: SCORE_LIMITS_ID },
-        shown: false,
-        text: t("table_rules.starting_score_limits", STARTING_SCORE_LIMITS),
-    };
-}
-
 function tobiHint(rules: TableRules | null, seating: TableSeating): TemplateResult {
-    const offHint = withBotWarning(t("table_rules.tobi_off_hint"), seating);
+    const offHint = seating.takesBots
+        ? t("table_rules.tobi_off_bots_hint")
+        : t("table_rules.tobi_off_hint");
     return hintVariantsTemplate([
         { shown: rules?.tobi === true, text: t("table_rules.tobi_hint") },
         { shown: rules?.tobi === false, text: offHint },
@@ -124,6 +109,9 @@ function ruleHint(
 ): TemplateResult | string {
     const points = targetScore((rules ?? STANDARD_RULES).starting_score);
     switch (rule) {
+        case "oka": {
+            return t("table_rules.oka_hint");
+        }
         case "tobi": {
             return tobiHint(rules, seating);
         }
@@ -158,11 +146,11 @@ function ruleValuesTemplate(
     table: TableSettings | null,
     seating: TableSeating,
 ): TemplateResult | typeof nothing {
-    const scoreHints = startingScoreHints(table, seating);
+    const scoreHint = startingScoreHint(table, seating);
     return SettingsGroup(
         [
             ValueRow({
-                hint: hintVariantsTemplate(scoreHints),
+                ...(scoreHint.shown ? { hint: scoreHint.text } : {}),
                 name: t("table_rules.starting_score"),
                 setting: "startingScore",
                 value: table === null ? UNKNOWN_VALUE : startingScoreLabel(table.starting_score),
@@ -374,7 +362,7 @@ function ruleControlsTemplate(
             selected: score === table.starting_score,
         }),
     );
-    const scoreHints = [...startingScoreHints(table, seating), scoreLimitsHint()];
+    const scoreHints = startingScoreControlHints(table, seating);
     return SettingsGroup(
         [
             ChoiceRow({

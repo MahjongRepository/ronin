@@ -33,6 +33,7 @@ const (
 	VariationSplitTies
 	VariationSingleYakuman
 	VariationTripleRonAborts
+	VariationNoOka
 )
 
 const (

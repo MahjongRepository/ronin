@@ -56,7 +56,8 @@ func appendRecords(records []Map) []byte {
 }
 
 const everySwitch = play.VariationWideUma | play.VariationNoTobi | play.VariationNoAgariyame |
-	play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman | play.VariationTripleRonAborts
+	play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman | play.VariationTripleRonAborts |
+	play.VariationNoOka
 
 func TestRulesSettings_ShouldNameEachRulesetsProfileAndVariedRulesAndLoadItBack(t *testing.T) {
 	start, _ := play.VaryStartingScore(30000)
@@ -75,8 +76,8 @@ func TestRulesSettings_ShouldNameEachRulesetsProfileAndVariedRulesAndLoadItBack(
 		{name: "ronin 3p tonpusen", ruleset: play.RulesetRonin3PTonpusen, want: "82a2696409a96f7665727269646573" + "80"},
 		{
 			name: "ronin 4p with every rule varied", ruleset: play.RulesetRonin4P.With(start | everySwitch),
-			want: "82a2696405a96f7665727269646573" + "88" +
-				"ae7374617274696e675f73636f7265cd7530" + "a3756d61a533302f3130" + "a4746f6269c2" + "a961676172697961" + "6d65c2" +
+			want: "82a2696405a96f7665727269646573" + "89" +
+				"ae7374617274696e675f73636f7265cd7530" + "a3756d61a533302f3130" + "a36f6b61c2" + "a4746f6269c2" + "a961676172697961" + "6d65c2" +
 				"ab65787472615f726f756e64c2" + "aa73706c69745f74696573c3" + "ae646f75626c655f79616b756d616ec2" +
 				"af747269706c655f726f6e5f64726177c3",
 		},

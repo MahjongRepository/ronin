@@ -24,6 +24,7 @@
     "rules": {
       "starting_score": 30000,
       "uma": "30/10",
+      "oka": false,
       "tobi": false,
       "agariyame": false,
       "extra_round": false,

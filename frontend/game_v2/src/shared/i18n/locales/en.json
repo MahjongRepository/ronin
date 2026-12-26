@@ -90,6 +90,7 @@
     "game.info.rule.agariyame": "a leading dealer plays on",
     "game.info.rule.double_yakuman": "no double yakuman",
     "game.info.rule.extra_round": "no extra round",
+    "game.info.rule.oka": "no oka",
     "game.info.rule.split_ties": "shared places",
     "game.info.rule.starting_score": "{points} starting points",
     "game.info.rule.tobi": "no busting",

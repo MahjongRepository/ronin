@@ -84,7 +84,7 @@ func TestRun_WhenReplayingAGameWithVariedRules_ShouldRecordTheSameReplayUnderThe
 	start, _ := play.VaryStartingScore(12300)
 	ruleset := play.RulesetRonin4P.With(start | play.VariationWideUma | play.VariationNoTobi |
 		play.VariationNoAgariyame | play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman |
-		play.VariationTripleRonAborts)
+		play.VariationTripleRonAborts | play.VariationNoOka)
 	records := recordSteps(t, seed, playGameUnder(t, ruleset, seed))
 
 	loaded := loadRecords(t, records)

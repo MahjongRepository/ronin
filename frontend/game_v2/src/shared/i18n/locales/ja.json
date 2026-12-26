@@ -88,6 +88,7 @@
     "game.info.rule.agariyame": "和了り止め・テンパイ止めなし",
     "game.info.rule.double_yakuman": "ダブル役満なし",
     "game.info.rule.extra_round": "延長なし",
+    "game.info.rule.oka": "オカなし",
     "game.info.rule.split_ties": "同点は順位分け",
     "game.info.rule.starting_score": "{points}点持ち",
     "game.info.rule.tobi": "トビなし",

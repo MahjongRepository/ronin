@@ -7,9 +7,13 @@ import (
 
 func varied(settings Ruleset, variations play.Variations) Ruleset {
 	if score, ok := variations.StartingScore(); ok {
+		settings.TargetScore += score - settings.StartingScore
 		settings.StartingScore = score
-		settings.TargetScore = max(settings.TargetScore, score)
 		settings.WinningScoreThreshold = max(settings.WinningScoreThreshold, score)
+	}
+
+	if variations.Has(play.VariationNoOka) {
+		settings.TargetScore = settings.StartingScore
 	}
 
 	if variations.Has(play.VariationWideUma) {

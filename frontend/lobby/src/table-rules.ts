@@ -4,8 +4,6 @@ const STANDARD_STARTING_SCORE = 25_000;
 const COMMON_STARTING_SCORES: readonly number[] = [STANDARD_STARTING_SCORE, 30_000];
 const STARTING_SCORE_LIMITS = { highest: 100_000, lowest: 10_000, step: 100 } as const;
 const LOWEST_TARGET_SCORE = 30_000;
-const POINTS_PER_OKA = 1000;
-const FOUR_PLAYERS = 4;
 
 const UMAS = ["20/10", "30/10"] as const;
 
@@ -20,6 +18,7 @@ interface TableRules {
     readonly agariyame: boolean;
     readonly double_yakuman: boolean;
     readonly extra_round: boolean;
+    readonly oka: boolean;
     readonly split_ties: boolean;
     readonly starting_score: number;
     readonly tobi: boolean;
@@ -32,6 +31,7 @@ type RuleSwitch = {
 }[keyof TableRules];
 
 const RULE_SWITCHES: readonly { readonly name: MessageKey; readonly rule: RuleSwitch }[] = [
+    { name: "table_rules.oka", rule: "oka" },
     { name: "table_rules.tobi", rule: "tobi" },
     { name: "table_rules.agariyame", rule: "agariyame" },
     { name: "table_rules.extra_round", rule: "extra_round" },
@@ -44,6 +44,7 @@ const STANDARD_RULES: TableRules = {
     agariyame: true,
     double_yakuman: true,
     extra_round: true,
+    oka: true,
     split_ties: false,
     starting_score: STANDARD_STARTING_SCORE,
     tobi: true,
@@ -55,6 +56,7 @@ const TOURNAMENT_RULES: TableRules = {
     agariyame: false,
     double_yakuman: false,
     extra_round: false,
+    oka: false,
     split_ties: true,
     starting_score: 30_000,
     tobi: false,
@@ -75,10 +77,6 @@ function readTypedScore(typed: string): number | null {
 
 function targetScore(startingScore: number): number {
     return Math.max(LOWEST_TARGET_SCORE, startingScore);
-}
-
-function okaOf(startingScore: number): number {
-    return ((targetScore(startingScore) - startingScore) * FOUR_PLAYERS) / POINTS_PER_OKA;
 }
 
 function readSwitches(data: Record<string, unknown>): Pick<TableRules, RuleSwitch> | null {
@@ -113,7 +111,6 @@ function hasSameRules(left: TableRules, right: TableRules): boolean {
 
 export {
     COMMON_STARTING_SCORES,
-    LOWEST_TARGET_SCORE,
     RULE_SWITCHES,
     STANDARD_RULES,
     STARTING_SCORE_LIMITS,
@@ -121,7 +118,6 @@ export {
     UMAS,
     UMA_POINTS,
     hasSameRules,
-    okaOf,
     readTableRules,
     readTypedScore,
     targetScore,

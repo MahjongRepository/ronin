@@ -15,6 +15,7 @@ const (
 type Rules struct {
 	StartingScore int    `json:"starting_score"`
 	Uma           string `json:"uma"`
+	Oka           bool   `json:"oka"`
 	Tobi          bool   `json:"tobi"`
 	Agariyame     bool   `json:"agariyame"`
 	ExtraRound    bool   `json:"extra_round"`

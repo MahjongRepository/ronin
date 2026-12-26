@@ -94,6 +94,7 @@
     "game.info.rule.agariyame": "дилер на первом месте играет дальше",
     "game.info.rule.double_yakuman": "без двойных якуманов",
     "game.info.rule.extra_round": "без дополнительного раунда",
+    "game.info.rule.oka": "без оки",
     "game.info.rule.split_ties": "делёж мест при равных очках",
     "game.info.rule.starting_score": "старт с {points} очков",
     "game.info.rule.tobi": "минус не заканчивает партию",

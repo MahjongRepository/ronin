@@ -18,6 +18,7 @@ function changedRules(changes: RuleChanges): readonly string[] {
             ? null
             : t("game.info.rule.starting_score", { points: formatNumber(changes.starting_score) }),
         changes.uma === undefined ? null : t("game.info.rule.uma", { uma: changes.uma }),
+        changes.oka === undefined ? null : t("game.info.rule.oka"),
         changes.tobi === undefined ? null : t("game.info.rule.tobi"),
         changes.agariyame === undefined ? null : t("game.info.rule.agariyame"),
         changes.extra_round === undefined ? null : t("game.info.rule.extra_round"),

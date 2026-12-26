@@ -16,6 +16,7 @@ const (
 
 var variableRules = [...]variableRule{
 	{key: "uma", variation: play.VariationWideUma, standard: Str("20/10"), varied: Str("30/10")},
+	{key: "oka", variation: play.VariationNoOka, standard: Bool(true), varied: Bool(false)},
 	{key: "tobi", variation: play.VariationNoTobi, standard: Bool(true), varied: Bool(false)},
 	{key: "agariyame", variation: play.VariationNoAgariyame, standard: Bool(true), varied: Bool(false)},
 	{key: "extra_round", variation: play.VariationNoExtension, standard: Bool(true), varied: Bool(false)},

@@ -29,8 +29,8 @@ var (
 	errStoredTable      = errors.New("not table settings the lobby knows")
 	standardTable       = TableSettings{
 		Length: gameserver.Hanchan, Timer: "10+20", LiveDelayMinutes: 5, Hints: true,
-		StartingScore: gameserver.StandardStartingScore, Uma: gameserver.NarrowUma, Tobi: true, Agariyame: true,
-		ExtraRound: true, SplitTies: false, DoubleYakuman: true, TripleRonDraw: false,
+		StartingScore: gameserver.StandardStartingScore, Uma: gameserver.NarrowUma, Oka: true, Tobi: true,
+		Agariyame: true, ExtraRound: true, SplitTies: false, DoubleYakuman: true, TripleRonDraw: false,
 	}
 )
 
@@ -94,6 +94,7 @@ type TableChange struct {
 	Hints            *bool                  `json:"hints"`
 	StartingScore    *int                   `json:"starting_score"`
 	Uma              *string                `json:"uma"`
+	Oka              *bool                  `json:"oka"`
 	Tobi             *bool                  `json:"tobi"`
 	Agariyame        *bool                  `json:"agariyame"`
 	ExtraRound       *bool                  `json:"extra_round"`
@@ -115,8 +116,8 @@ func (c TableChange) isComplete() bool {
 }
 
 func (c TableChange) namesEveryRule() bool {
-	return c.StartingScore != nil && c.Uma != nil && c.Tobi != nil && c.Agariyame != nil && c.ExtraRound != nil &&
-		c.SplitTies != nil && c.DoubleYakuman != nil && c.TripleRonDraw != nil
+	return c.StartingScore != nil && c.Uma != nil && c.Oka != nil && c.Tobi != nil && c.Agariyame != nil &&
+		c.ExtraRound != nil && c.SplitTies != nil && c.DoubleYakuman != nil && c.TripleRonDraw != nil
 }
 
 func (c TableChange) isValid() bool {
@@ -142,6 +143,7 @@ func (c TableChange) MergedOnto(table TableSettings) TableSettings {
 	merge(&table.Hints, c.Hints)
 	merge(&table.StartingScore, c.StartingScore)
 	merge(&table.Uma, c.Uma)
+	merge(&table.Oka, c.Oka)
 	merge(&table.Tobi, c.Tobi)
 	merge(&table.Agariyame, c.Agariyame)
 	merge(&table.ExtraRound, c.ExtraRound)
