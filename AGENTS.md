@@ -110,6 +110,17 @@ Several checkouts run their stacks and checks at the same time.
   `make test` and `make run-all-checks` are slow, and the latter rewrites files, so they run once, at
   the end. A `go` command outside `make` goes through `mise exec --`, and a Go engine change has its
   own race run (`backend/AGENTS.md`, Tooling).
+* Every checkout and agent shares one VM, and heavy runs on top of each other hang it. Heavy is what
+  drives browsers, encodes video or plays many games: a recording (the `flow-video` skill, any ffmpeg
+  encode), `npm run visual-check`, a scripted screenshot run over several pages, `make run-games`,
+  `make run-tournament`, any `make profile*`, `make update-pgo`, a Docker build. Lint, typecheck, tests
+  and `make run-all-checks` are not, and never wait. Before each heavy command, wait until the 1-minute
+  load average is under half the cores:
+  `timeout 15m sh -c 'until awk -v n="$(nproc)" "{ exit !(\$1 < n / 2) }" /proc/loadavg; do sleep 20; done'`.
+  Run the wait in the background if your shell tool's timeout is shorter, and start the command only once
+  it succeeds. Run one heavy command at a time, subagents included. If the wait times out (exit 124),
+  find what holds the load with `ps -eo pid,pcpu,etime,args --sort=-pcpu | head` and tell the user; never
+  kill a process you did not start.
 * When wrapping up work that changed files, run `make run-all-checks` and report which checks ran.
 * A visual change is checked in the browser (`frontend/AGENTS.md`, UI changes).
 * When a step needs no input from the user, keep going. The local stack is disposable: restart
