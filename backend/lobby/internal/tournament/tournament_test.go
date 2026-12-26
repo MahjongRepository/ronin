@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -422,7 +423,8 @@ func currentDelay(t *testing.T, joined map[string]any) any {
 
 func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEveryLaterGame(t *testing.T) {
 	gameServer := &fakeGameServer{}
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	options := lobbytest.Options{GameServer: gameServer.handler(), DatabasePath: filepath.Join(t.TempDir(), "lobby.db")}
+	lobby := lobbytest.New(t, options)
 	owner := signedIn(t, lobby, "owner")
 	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
 	tournamentID := newTournament(t, lobby)
@@ -467,8 +469,8 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	options := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false)}
-	if diff := cmp.Diff(options, created[0].tableOptions); diff != "" {
+	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false)}
+	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
 
@@ -477,9 +479,12 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 	}
 
 	changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 5}})
-	joined := readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")
-	if delay := currentDelay(t, joined); delay != float64(0) {
-		t.Errorf("a live game is listed with delay %v after the tournament's changed, want its own 0", delay)
+	restarted := lobbytest.New(t, options)
+	for name, serving := range map[string]*lobbytest.Lobby{"running": lobby, "restarted": restarted} {
+		joined := readMessageOfType(t, openPage(t, serving, tournamentID, "owner"), "joined")
+		if delay := currentDelay(t, joined); delay != float64(0) {
+			t.Errorf("the %s lobby lists a live game with delay %v after the tournament's changed, want its own 0", name, delay)
+		}
 	}
 }
 

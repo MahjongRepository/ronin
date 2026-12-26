@@ -234,8 +234,8 @@ func (t *Tournaments) serveChat(ctx context.Context, c *socket.Conn, tournamentI
 			continue
 		}
 
-		if t.isChatOff(ctx, tournamentID) {
-			c.SendJSON(errorMessage{Type: "error", Message: chatDisabled})
+		if refusal := t.chatRefusal(ctx, tournamentID); refusal != "" {
+			c.SendJSON(errorMessage{Type: "error", Message: refusal})
 			continue
 		}
 
@@ -243,13 +243,19 @@ func (t *Tournaments) serveChat(ctx context.Context, c *socket.Conn, tournamentI
 	}
 }
 
-func (t *Tournaments) isChatOff(ctx context.Context, tournamentID string) bool {
+func (t *Tournaments) chatRefusal(ctx context.Context, tournamentID string) string {
 	found, err := findTournament(ctx, t.db, tournamentID)
-	if err != nil {
+	switch {
+	case err != nil:
 		t.log.Error("read the chat setting of a tournament", "tournament_id", tournamentID, "error", err)
+		return internalError
+	case found == nil:
+		return tournamentNotFound
+	case !found.Chat:
+		return chatDisabled
 	}
 
-	return found == nil || !found.Chat
+	return ""
 }
 
 func (t *Tournaments) announceSettings(tournamentID string, settings tournamentSettings) {

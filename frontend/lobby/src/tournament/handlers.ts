@@ -20,6 +20,7 @@ import {
     type TournamentConfigAnswer,
     type TournamentState,
     createTournamentState,
+    endOwnerAction,
     hasUnsaved,
     isChatShown,
     isFinished,
@@ -302,7 +303,7 @@ async function saveSettings(
     if (!hasUnsaved(state, form) || !startOwnerAction(state, context.render)) {
         return;
     }
-    if (state.drafts.profile.name !== undefined) {
+    if (form === "profile" && state.drafts.profile.name !== undefined) {
         const name = state.drafts.profile.name.trim();
         state.drafts = { ...state.drafts, profile: { ...state.drafts.profile, name } };
     }
@@ -318,14 +319,16 @@ async function saveSettings(
 }
 
 function showSaved(state: TournamentState, form: SettingsForm, result: ApiResult): void {
-    state.ownerBusy = false;
     const settings = result.ok ? readTournamentSettings(result.data) : null;
+    if (settings !== null) {
+        showSettings(state, settings);
+    }
+    endOwnerAction(state);
     if (settings === null) {
         console.error("tournament settings not saved", result.ok ? "invalid answer" : result.error);
         state.ownerFailure = { message: SAVE_FAILED[form], section: form };
         return;
     }
-    showSettings(state, settings);
     state.savedForm = hasUnsaved(state, form) ? null : form;
 }
 
@@ -340,7 +343,7 @@ async function finishTournament(state: TournamentState, context: OwnerContext): 
 }
 
 function showFinishAnswer(state: TournamentState, context: OwnerContext, result: ApiResult): void {
-    state.ownerBusy = false;
+    endOwnerAction(state);
     const finishedAt = result.ok ? parseFinishedAt(result.data) : null;
     if (finishedAt === null) {
         console.error("tournament not finished", result.ok ? "invalid answer" : result.error);
@@ -364,7 +367,7 @@ async function deleteTournament(state: TournamentState, context: OwnerContext): 
 }
 
 function leaveDeleted(state: TournamentState, context: OwnerContext, result: ApiResult): void {
-    state.ownerBusy = false;
+    endOwnerAction(state);
     if (result.ok) {
         context.navigate("/tournaments", { replace: true });
         return;

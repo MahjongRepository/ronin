@@ -146,6 +146,12 @@
     margin: 0;
     padding: 0.4rem 1.25rem;
     font-size: 0.9375rem;
+
+    @media (width <= 360px) {
+        grid-row: auto;
+        grid-column: 1 / -1;
+        margin-block-start: 0.5rem;
+    }
 }
 
 .settings [data-setting="delete"] {

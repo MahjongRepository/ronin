@@ -156,11 +156,20 @@ function editSettings(state: TournamentState, edit: Partial<SettingsDrafts>): vo
         return;
     }
     const { profile, table } = state.drafts;
-    state.drafts = draftsBeyond(
-        { profile: { ...profile, ...edit.profile }, table: { ...table, ...edit.table } },
-        state.settings,
-    );
+    const edited = {
+        profile: { ...profile, ...edit.profile },
+        table: { ...table, ...edit.table },
+    };
+    const savedMayChange = state.ownerBusy;
+    state.drafts = savedMayChange ? edited : draftsBeyond(edited, state.settings);
     state.savedForm = null;
+}
+
+function endOwnerAction(state: TournamentState): void {
+    state.ownerBusy = false;
+    if (state.settings !== null) {
+        state.drafts = draftsBeyond(state.drafts, state.settings);
+    }
 }
 
 function hasUnsaved(state: TournamentState, form: SettingsForm): boolean {
@@ -246,6 +255,7 @@ export {
     isLive,
     parseFinishedAt,
     editSettings,
+    endOwnerAction,
     hasUnsaved,
     readTournamentConfigAnswer,
     readTournamentSettings,

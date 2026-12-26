@@ -288,7 +288,7 @@ describe("the owner's settings", () => {
         expect(host.querySelector(".tournament-chat")).toBeNull();
     });
 
-    it("change the tables only once applied, and go back to the applied ones on Revert", async () => {
+    it("change the tables only once applied, and go back to the applied ones on Revert, keeping a change made while applying", async () => {
         const socket = await openSettings();
         press("[data-form='table'] [data-setting='timer'] .settings__option");
         press("[data-form='table'] [data-setting='hints'] [role='switch']");
@@ -305,6 +305,13 @@ describe("the owner's settings", () => {
         expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
             { table: { timer: "3+5" } },
         ]);
+
+        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(3)");
+        const applied = { ...elsewhere, table: { ...elsewhere.table, timer: "3+5" } };
+        socket?.receive({ settings: applied, type: "settings_changed" });
+        await answer(requestsTo(SETTINGS_PATH)[0], { settings: applied });
+        expect(pressedTimer()).toBe("10+20");
+        expect(isHeld(".tournament-apply")).toBe(false);
     });
 
     it("say why the tournament was not finished and free its buttons", async () => {

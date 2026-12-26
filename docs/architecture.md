@@ -300,7 +300,7 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
   same playing lookup a room join makes, and is recorded in `tournament_games`.
 * A tournament stores the same table settings a room holds, the standard set until its owner changes them, beside its
   name and whether its page has a chat. A change reaches everyone on the page as `settings_changed` (a join's `joined`
-  carries the set too), and every game started after it plays on it.
+  carries the set too), and the games of the next start request play on it.
 * The game server never calls the lobby about a game's end. A lobby background task polls the
   `played_games` record of each unfinished tournament game every few seconds; once the game server's
   finish row has `ended_at`, the lobby copies the end reason and standings into `tournament_games`
