@@ -26,9 +26,12 @@ import {
     hasNew,
     newGrades,
 } from "@/achievements/state";
-import { achievementsFrame, renderAchievementsLoading } from "@/app/achievements-loading";
+import {
+    achievementsFrame,
+    bannerTemplate,
+    renderAchievementsLoading,
+} from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
-import { medalsTemplate } from "@/medals-ui";
 import { playerNotFoundTemplate } from "@/stats/ui";
 
 const NEW_SHOWN = 6;
@@ -58,13 +61,15 @@ function guestWarning(): TemplateResult {
     </div>`;
 }
 
-function bannerTemplate(achievements: Achievements): TemplateResult {
-    const { total, unlocked } = achievements;
-    return html`<header class="achievements-banner">
-        <h2>${t("achievements.title")}</h2>
-        <span class="lobby-table-count">${t("achievements.total", { total, unlocked })}</span>
-        ${medalsTemplate(achievements.medals)} ${barTemplate(unlocked, total)}
-    </header>`;
+function loadedBanner(achievements: Achievements): TemplateResult {
+    const { isGuest, medals, total, unlocked, username } = achievements;
+    return bannerTemplate({
+        bar: barTemplate(unlocked, total),
+        count: t("achievements.total", { total, unlocked }),
+        medals,
+        title: t("achievements.title"),
+        username: isGuest ? null : username,
+    });
 }
 
 function categoryLink(category: Category, { path, selected }: Place): TemplateResult {
@@ -207,7 +212,7 @@ function achievementsTemplate(
         class="lobby-section achievements-page"
         data-view=${group === undefined ? "summary" : "category"}
     >
-        ${achievements.isGuest ? guestWarning() : nothing} ${bannerTemplate(achievements)}
+        ${achievements.isGuest ? guestWarning() : nothing} ${loadedBanner(achievements)}
         <div class="achievements-layout">
             ${categoriesTemplate(achievements, { path, selected })}
             <div class="achievements-content">
@@ -234,21 +239,13 @@ export function renderAchievements(host: HTMLElement, state: AchievementsState):
         return;
     }
     if (state.isNotFound) {
-        render(achievementsFrame(null, false, playerNotFoundTemplate()), host);
+        render(achievementsFrame(false, playerNotFoundTemplate()), host);
         return;
     }
     if (achievements === null) {
-        renderAchievementsLoading(host, state.username);
+        renderAchievementsLoading(host, state.username, state.category !== null);
         return;
     }
     document.title = t("page.title.with_page", { page: pageTitle(achievements) });
-    const { isGuest, isOwn, username } = achievements;
-    render(
-        achievementsFrame(
-            isGuest ? null : username,
-            isOwn,
-            achievementsTemplate(achievements, state),
-        ),
-        host,
-    );
+    render(achievementsFrame(achievements.isOwn, achievementsTemplate(achievements, state)), host);
 }

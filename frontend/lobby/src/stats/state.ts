@@ -629,8 +629,8 @@ export function shownMode(card: PlayerStatsCard, chosen: GameMode | null): GameM
     return chosen ?? openingMode(card);
 }
 
-export function isOwnCard(state: PlayerStatsState): boolean {
-    return state.card !== null && state.card.username === state.viewer;
+export function isOwnPage({ card, viewer }: PlayerStatsState, username: string): boolean {
+    return viewer === (card?.username ?? username);
 }
 
 export function parsePlayerStatsCard(data: unknown): PlayerStatsCard | null {

@@ -377,6 +377,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    align-self: center;
     gap: 0 1.5rem;
     margin-left: auto;
     color: var(--pico-muted-color);
@@ -392,6 +393,12 @@
         min-height: var(--ronin-touch-target);
         margin-left: 0;
     }
+
+    @media (width <= breakpoints.$phone) {
+        > .achievements-medals {
+            flex-basis: 100%;
+        }
+    }
 }
 
 .stats-player-games {
@@ -406,21 +413,25 @@
 
 .list-loading--stats {
     .stats-loading-heading {
-        min-height: 1.5rem;
+        min-height: 1.4375rem;
         align-items: center;
     }
 
     .stats-loading-switch {
         width: 15.5rem;
         max-width: 100%;
-        height: 3rem;
+        height: calc(2.825rem + 2px);
         border-radius: var(--ronin-corner-panel);
 
         @media (width <= breakpoints.$phone) {
             width: 100%;
             height: 3.375rem;
-            margin-bottom: calc(var(--ronin-touch-target) + 0.5rem);
+            margin-bottom: calc(var(--ronin-touch-target) + 0.75rem);
         }
+    }
+
+    .list-loading-card {
+        padding-block: 1rem;
     }
 
     .stats-loading-panel {
@@ -428,7 +439,7 @@
     }
 
     .stats-loading-details {
-        min-height: 15.5rem;
+        min-height: 16.75rem;
 
         @media (width <= breakpoints.$tablet) {
             min-height: 37rem;

@@ -12,7 +12,13 @@ import { askBeforeGivingUpSeat } from "@/app/leave-question";
 import { pageFailedView } from "@/app/page-failed";
 import { type PageMeta, readPageMeta } from "@/app/page-meta";
 import { lobbyRoutes } from "@/app/routes";
-import { fetchSession, parseSession, readSessionSeed, watchLoadedSessions } from "@/app/session";
+import {
+    fetchSession,
+    parseSession,
+    readSessionSeed,
+    rememberSession,
+    watchLoadedSessions,
+} from "@/app/session";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
@@ -79,6 +85,7 @@ async function showSession(chrome: Chrome): Promise<void> {
 function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): void {
     let firstViewSeed = readSessionSeed();
     const seededSession = parseSession(firstViewSeed);
+    rememberSession(seededSession);
     const chrome = startChrome(
         mounts,
         meta,

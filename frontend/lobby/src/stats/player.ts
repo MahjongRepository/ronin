@@ -1,7 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
-import { fetchSession } from "@/app/session";
+import { fetchSession, lastKnownUser } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import {
     type PlayerStatsState,
@@ -64,6 +64,7 @@ export function playerStatsRenderer(
 
 export function mountPlayerStatsView(host: HTMLElement, username: string, url: URL): MountedView {
     const state = createPlayerStatsState(gameModeParam(url.searchParams));
+    state.viewer = lastKnownUser()?.username ?? null;
     const render = playerStatsRenderer(host, state, username);
     let disposed = false;
 

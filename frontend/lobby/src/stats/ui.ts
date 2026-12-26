@@ -24,7 +24,7 @@ import {
     type StatsFigures,
     type YakuCount,
     categoryOfMode,
-    isOwnCard,
+    isOwnPage,
     ownStatsHref,
     playerAchievementsPath,
     playerFigures,
@@ -667,7 +667,7 @@ function playerStatsTemplate(
     }
     const shown = shownMode(card, state.chosenMode);
     return html`${playerHeader(card.username, card.isBot, card.medals)}
-    ${cardTemplate(card, { select, shown }, isOwnCard(state))}`;
+    ${cardTemplate(card, { select, shown }, isOwnPage(state, username))}`;
 }
 
 function playerPageTemplate(
@@ -679,7 +679,7 @@ function playerPageTemplate(
         return pageFailedView();
     }
     const shown = state.card === null ? state.chosenMode : shownMode(state.card, state.chosenMode);
-    return html`${sectionsNav(isOwnCard(state) ? "mine" : null, shown)} ${playerStatsTemplate(state, username, select)}`;
+    return html`${sectionsNav(isOwnPage(state, username) ? "mine" : null, shown)} ${playerStatsTemplate(state, username, select)}`;
 }
 
 export function renderPlayerStats(
@@ -688,6 +688,6 @@ export function renderPlayerStats(
     username: string,
     selectMode: (mode: GameMode) => void,
 ): void {
-    const title = isOwnCard(state) ? t("nav.stats") : username;
+    const title = isOwnPage(state, username) ? t("nav.stats") : username;
     renderStatsPage(host, title, playerPageTemplate(state, username, selectMode));
 }

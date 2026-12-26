@@ -1,6 +1,7 @@
 import { yakuName } from "@ronin/shared/yaku-names";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { parseSession, rememberSession } from "@/app/session";
 import { type MessageKey, t } from "@/i18n";
 import {
     mountPlayerStatsView,
@@ -209,6 +210,7 @@ async function mountedPlayerPage(username: string, card: Response): Promise<HTML
 }
 
 afterEach(() => {
+    rememberSession(null);
     document.body.replaceChildren();
     window.history.replaceState(null, "", "/");
     vi.unstubAllGlobals();
@@ -382,6 +384,24 @@ describe("mountStatsView", () => {
 });
 
 describe("the stats tabs", () => {
+    it("mark a known viewer's own page while its card is still loading", async () => {
+        rememberSession(parseSession(DEV_SESSION));
+        vi.stubGlobal("fetch", (path: string) =>
+            path === "/api/lobby/session"
+                ? Promise.resolve(Response.json(DEV_SESSION))
+                : new Promise(() => {}),
+        );
+        const own = newHost();
+        const other = newHost();
+
+        mountPlayerStatsView(own, "dev", new URL(window.location.href));
+        mountPlayerStatsView(other, "bob", new URL(window.location.href));
+        await settled();
+
+        expect(currentSection(own)).toBe(t("stats.tab.mine"));
+        expect(currentSection(other)).toBeUndefined();
+    });
+
     it("carry the shown mode both ways, the list keeping its bots but starting from its first page", async () => {
         const list = await mountedList("/stats/players?page=2&bots=1", {
             players: crowdOfPlayers(51),

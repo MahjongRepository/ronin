@@ -44,6 +44,16 @@ export function parseSession(data: unknown): Session | null {
     return user === undefined ? null : { user };
 }
 
+let lastSession: Session | null = null;
+
+export function rememberSession(session: Session | null): void {
+    lastSession = session;
+}
+
+export function lastKnownUser(): SessionUser | null {
+    return lastSession?.user ?? null;
+}
+
 const sessionWatchers = new Set<(session: Session) => void>();
 
 export function watchLoadedSessions(watcher: (session: Session) => void): () => void {
@@ -58,6 +68,7 @@ async function requestSession(): Promise<Session | null> {
         console.error("lobby session not loaded", result.ok ? "invalid answer" : result.error);
         return null;
     }
+    rememberSession(session);
     for (const watcher of sessionWatchers) {
         watcher(session);
     }

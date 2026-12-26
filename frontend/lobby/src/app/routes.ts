@@ -76,7 +76,7 @@ function lazyAchievementsRoute(
                         onSession(session);
                     }
                 });
-                renderAchievementsLoading(host, username);
+                renderAchievementsLoading(host, username, url.searchParams.has("category"));
                 return lazyRoute(
                     pattern,
                     async () => {
