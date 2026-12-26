@@ -3,6 +3,7 @@ package main
 type app struct {
 	catalogDir                  string
 	sourceRoots                 []string
+	excludedDirs                []string
 	sourceSuffixes              []string
 	dynamicPrefixes             []string
 	identicalKeys               []string
@@ -20,6 +21,7 @@ var apps = []app{
 	{
 		catalogDir:      "frontend/lobby/src/i18n/locales",
 		sourceRoots:     []string{"frontend/lobby/src"},
+		excludedDirs:    []string{"frontend/lobby/src/achievements"},
 		sourceSuffixes:  []string{".ts"},
 		dynamicPrefixes: []string{"character.name.", "occupancy.", "room.error.", "tournament.error.", "tournament.round.refused."},
 		identicalKeys: []string{
@@ -37,6 +39,13 @@ var apps = []app{
 			"page.title.with_page",
 			"room.seat.bot_mark",
 		},
+	},
+	{
+		catalogDir:      "frontend/lobby/src/achievements/locales",
+		sourceRoots:     []string{"frontend/lobby/src/achievements"},
+		sourceSuffixes:  []string{".ts"},
+		dynamicPrefixes: []string{"condition.", "group.", "name.", "series."},
+		identicalKeys:   []string{"page.title.with_page"},
 	},
 	{
 		catalogDir:      "frontend/game_v2/src/shared/i18n/locales",

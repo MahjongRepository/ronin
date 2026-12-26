@@ -2,8 +2,11 @@ package achievements_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
@@ -182,5 +185,50 @@ func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitAndRisingTargets(t *te
 		for _, single := range group.Singles {
 			checkID(single.ID)
 		}
+	}
+}
+
+func TestCatalogue_ShouldHaveExactlyTheTextsOfTheLobbyPage(t *testing.T) {
+	content, err := os.ReadFile("../../../frontend/lobby/src/achievements/locales/en.json")
+	if err != nil {
+		t.Fatalf("read the page's texts: %v", err)
+	}
+
+	var texts map[string]string
+	if err = json.Unmarshal(content, &texts); err != nil {
+		t.Fatalf("decode the page's texts: %v", err)
+	}
+
+	var want []string
+	addAchievement := func(id int) {
+		want = append(want, fmt.Sprintf("name.%d", id), fmt.Sprintf("condition.%d", id))
+	}
+
+	for _, group := range achievements.Catalogue() {
+		want = append(want, fmt.Sprintf("group.%d", group.ID))
+		for _, series := range group.Series {
+			want = append(want, fmt.Sprintf("series.%d", series.ID()))
+			for _, grade := range series.Grades {
+				addAchievement(grade.ID)
+			}
+		}
+
+		for _, single := range group.Singles {
+			addAchievement(single.ID)
+		}
+	}
+
+	var got []string
+	for key := range texts {
+		namespace, _, _ := strings.Cut(key, ".")
+		if slices.Contains([]string{"group", "series", "name", "condition"}, namespace) {
+			got = append(got, key)
+		}
+	}
+
+	slices.Sort(want)
+	slices.Sort(got)
+	if !slices.Equal(got, want) {
+		t.Errorf("text keys = %v, want %v", got, want)
 	}
 }

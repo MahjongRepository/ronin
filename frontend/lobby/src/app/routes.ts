@@ -7,7 +7,7 @@ import {
 } from "@ronin/shared/router";
 
 import { pageFailedView } from "@/app/page-failed";
-import { fetchSession, parseSession } from "@/app/session";
+import { type Session, fetchSession, parseSession } from "@/app/session";
 import { mountLoginView, mountRegisterView } from "@/auth";
 import { mountHandAnalysisView } from "@/hand-analysis";
 import { mountHistoryView } from "@/history";
@@ -29,11 +29,16 @@ export interface RouteDeps {
     readonly setLanguage: (locale: Locale) => void;
 }
 
-function mountSignedInOnly(url: URL, deps: RouteDeps, mountView: () => MountedView): MountedView {
+function mountSignedInOnly(
+    url: URL,
+    deps: RouteDeps,
+    mountView: (sessionLoaded: Promise<Session | null>) => MountedView,
+): MountedView {
     let disposed = false;
     const seededSession = parseSession(deps.sessionSeed());
+    const sessionLoaded = seededSession === null ? fetchSession() : Promise.resolve(seededSession);
     async function sendSignedOutToLogin(): Promise<void> {
-        const session = seededSession ?? (await fetchSession());
+        const session = await sessionLoaded;
         if (disposed || session === null || session.user !== null) {
             return;
         }
@@ -41,7 +46,7 @@ function mountSignedInOnly(url: URL, deps: RouteDeps, mountView: () => MountedVi
         deps.navigate(`/login?next=${next}`, { replace: true });
     }
 
-    const mounted = mountView();
+    const mounted = mountView(sessionLoaded);
     void sendSignedOutToLogin();
     return {
         rerender: mounted.rerender,
@@ -49,6 +54,24 @@ function mountSignedInOnly(url: URL, deps: RouteDeps, mountView: () => MountedVi
             disposed = true;
             mounted.unmount();
         },
+    };
+}
+
+function achievementsRoute(deps: RouteDeps): Route {
+    const pattern = /^\/achievements\/?$/;
+    return {
+        mount: (host, params, url) =>
+            mountSignedInOnly(url, deps, (sessionLoaded) =>
+                lazyRoute(
+                    pattern,
+                    async () => {
+                        const { mountAchievementsView } = await import("@/achievements");
+                        return (viewHost) => mountAchievementsView(viewHost, sessionLoaded);
+                    },
+                    pageFailedView,
+                ).mount(host, params, url),
+            ),
+        pattern,
     };
 }
 
@@ -137,6 +160,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                 mountSignedInOnly(url, deps, () => mountYakumanView(host, url)),
             pattern: /^\/stats\/yakuman\/?$/,
         },
+        achievementsRoute(deps),
         lazyRoute(
             /^\/admin\/monitoring\/?$/,
             async () => {

@@ -22,6 +22,10 @@ export interface Route {
     readonly mount: Mount;
 }
 
+export interface ViewRoute extends Route {
+    readonly mount: (...args: Parameters<Mount>) => MountedView;
+}
+
 export interface NavigateOptions {
     readonly replace?: boolean;
 }
@@ -53,7 +57,7 @@ export function lazyRoute(
     pattern: RegExp,
     load: () => Promise<Mount>,
     failed: () => TemplateResult,
-): Route {
+): ViewRoute {
     return {
         mount(host, params, url) {
             let mounted: MountedView | null = null;

@@ -46,12 +46,7 @@ describe("lazyRoute", () => {
         const loaded = Promise.resolve(mount);
         const route = lazyRoute(PATTERN, () => loaded, failedView);
 
-        const mounted = route.mount(document.createElement("div"), {}, new URL(location.href));
-        if (typeof mounted === "function") {
-            mounted();
-        } else {
-            mounted.unmount();
-        }
+        route.mount(document.createElement("div"), {}, new URL(location.href)).unmount();
         await loaded;
 
         expect(mount).not.toHaveBeenCalled();

@@ -45,12 +45,15 @@ func capturedStrings(re *regexp.Regexp, text string) []string {
 
 func listSources(root string, a app) ([]string, error) {
 	var files []string
+	excluded := func(path string) bool {
+		return slices.ContainsFunc(a.excludedDirs, func(dir string) bool { return path == filepath.Join(root, dir) })
+	}
 	for _, sourceRoot := range a.sourceRoots {
 		err := filepath.WalkDir(filepath.Join(root, sourceRoot), func(path string, entry fs.DirEntry, err error) error {
 			switch {
 			case err != nil:
 				return err
-			case entry.IsDir() && slices.Contains(skippedDirs, entry.Name()):
+			case entry.IsDir() && (slices.Contains(skippedDirs, entry.Name()) || excluded(path)):
 				return filepath.SkipDir
 			case entry.IsDir(), strings.HasSuffix(entry.Name(), "_test.go"):
 				return nil
