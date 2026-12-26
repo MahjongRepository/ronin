@@ -1,6 +1,32 @@
-.lobby-tournament-list,
-.lobby-tournaments-empty {
+.lobby-tournaments {
     max-width: 48rem;
+
+    > .lobby-section-header {
+        align-items: center;
+        min-height: var(--ronin-touch-target);
+    }
+}
+
+.lobby-tournaments-create {
+    width: auto;
+    min-height: var(--ronin-touch-target);
+    margin: 0 0 0 auto;
+    padding: 0.4rem 1rem;
+    font-size: 0.9375rem;
+}
+
+.lobby-tournament-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.625rem;
+    min-width: 0;
+}
+
+.lobby-tournament-own {
+    color: var(--ronin-gold);
+    font-size: 0.8125rem;
+    font-weight: 600;
 }
 
 .lobby-tournament-list {
@@ -68,35 +94,7 @@
     font-weight: 600;
 }
 
-.lobby-tournament-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    max-width: 48rem;
-    margin-bottom: 1.5rem;
-
-    input,
-    button {
-        height: 2.75rem;
-        margin-bottom: 0;
-        padding-block: 0;
-        font-size: 0.9375rem;
-    }
-
-    input {
-        flex: 1 1 14rem;
-        min-width: 0;
-    }
-
-    button {
-        flex: none;
-        width: auto;
-        margin-left: auto;
-        white-space: nowrap;
-    }
-}
-
-.tournament-settings {
+.lobby-section + .tournament-settings {
     margin-block: 1.5rem 2rem;
 }
 

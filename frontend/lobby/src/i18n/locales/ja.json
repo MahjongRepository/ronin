@@ -80,6 +80,7 @@
     "chat.placeholder": "メッセージを入力…",
     "chat.send": "送信",
     "common.back_to_lobby": "ロビーへ戻る",
+    "common.cancel": "キャンセル",
     "common.go_to_table": "自分の卓へ",
     "common.loading": "読み込み中…",
     "common.page_failed": "このページを読み込めませんでした。",
@@ -542,7 +543,6 @@
     "tournament.fallback_name": "大会",
     "tournament.finished_on": "{date}に終了",
     "tournament.online_title": "オンライン",
-    "tournament.owner.cancel": "キャンセル",
     "tournament.owner.delete.answer": "削除する",
     "tournament.owner.delete.confirm": "大会を削除",
     "tournament.owner.delete.hint": "大会とその対局の記録を完全に削除します。",
@@ -575,18 +575,16 @@
     "tournament.settings.title": "大会の設定",
     "tournament.tab.settings": "設定",
     "tournament.tab.tournament": "大会",
-    "tournaments.create": "大会を作成",
+    "tournaments.create": "作成",
     "tournaments.create_failed": "大会を作成できませんでした。もう一度お試しください。",
-    "tournaments.empty": "まだ大会はありません。",
-    "tournaments.empty_hint": "上のフォームから作成できます。",
-    "tournaments.empty_hint_guest": "大会を作成するには、アカウントを登録してください。",
+    "tournaments.dialog_title": "新しい大会",
+    "tournaments.empty": "大会はまだありません。",
     "tournaments.name_label": "大会名",
-    "tournaments.others_empty": "他の大会はまだありません。",
-    "tournaments.others_title": "他の大会",
     "tournaments.row.ended": "大会終了",
     "tournaments.row.finished": {
         "other": "終了 {count}"
     },
     "tournaments.row.no_games": "対局なし",
-    "tournaments.title": "自分の大会"
+    "tournaments.row.own": "自分の大会",
+    "tournaments.title": "大会"
 }

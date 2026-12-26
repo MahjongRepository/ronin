@@ -125,3 +125,19 @@ html:has(.lobby-dialog[open]) {
         border-color: transparent;
     }
 }
+
+.create-tournament {
+    margin: 0;
+
+    input {
+        height: var(--ronin-touch-target);
+        margin: 0.875rem 0 0;
+        padding-block: 0;
+        font-size: 1rem;
+    }
+
+    .create-tournament__failure {
+        margin-top: 0.5rem;
+        color: var(--ronin-danger-text);
+    }
+}

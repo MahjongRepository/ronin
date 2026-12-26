@@ -92,6 +92,7 @@
     "chat.placeholder": "Сообщение…",
     "chat.send": "Отправить",
     "common.back_to_lobby": "В лобби",
+    "common.cancel": "Отмена",
     "common.go_to_table": "К своему столу",
     "common.loading": "Загрузка…",
     "common.page_failed": "Не удалось загрузить страницу.",
@@ -602,7 +603,6 @@
     "tournament.fallback_name": "Турнир",
     "tournament.finished_on": "Завершён {date}",
     "tournament.online_title": "В сети",
-    "tournament.owner.cancel": "Отмена",
     "tournament.owner.delete.answer": "Удалить",
     "tournament.owner.delete.confirm": "Удалить турнир",
     "tournament.owner.delete.hint": "Турнир и список его игр удаляются навсегда.",
@@ -635,14 +635,11 @@
     "tournament.settings.title": "Настройки турнира",
     "tournament.tab.settings": "Настройки",
     "tournament.tab.tournament": "Турнир",
-    "tournaments.create": "Создать турнир",
+    "tournaments.create": "Создать",
     "tournaments.create_failed": "Не удалось создать турнир. Попробуйте ещё раз.",
-    "tournaments.empty": "У вас пока нет турниров.",
-    "tournaments.empty_hint": "Создайте турнир в форме выше.",
-    "tournaments.empty_hint_guest": "Чтобы создать турнир, зарегистрируйтесь.",
+    "tournaments.dialog_title": "Новый турнир",
+    "tournaments.empty": "Турниров пока нет.",
     "tournaments.name_label": "Название турнира",
-    "tournaments.others_empty": "Других турниров пока нет.",
-    "tournaments.others_title": "Другие турниры",
     "tournaments.row.ended": "Турнир завершён",
     "tournaments.row.finished": {
         "few": "сыграно: {count}",
@@ -651,5 +648,6 @@
         "other": "сыграно: {count}"
     },
     "tournaments.row.no_games": "Игр ещё не было",
-    "tournaments.title": "Мои турниры"
+    "tournaments.row.own": "Ваш",
+    "tournaments.title": "Турниры"
 }

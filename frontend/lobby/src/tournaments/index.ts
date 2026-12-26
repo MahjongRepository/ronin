@@ -1,5 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 
+import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
+import { drawCreateDialog } from "@/tournaments/create-dialog-ui";
 import { createTournament, loadTournaments } from "@/tournaments/handlers";
 import { createTournamentsState } from "@/tournaments/state";
 import { renderTournaments } from "@/tournaments/ui";
@@ -7,6 +9,10 @@ import { renderTournaments } from "@/tournaments/ui";
 export interface TournamentsViewDeps {
     readonly navigate: (url: string) => void;
 }
+
+let createDialog: HTMLDialogElement | null = null;
+
+registerDialogDismissal(() => createDialog?.close());
 
 export function mountTournamentsView(host: HTMLElement, deps: TournamentsViewDeps): MountedView {
     const state = createTournamentsState();
@@ -16,12 +22,25 @@ export function mountTournamentsView(host: HTMLElement, deps: TournamentsViewDep
         navigate: deps.navigate,
         render,
     };
-    const actions = {
-        createTournament: (name: string) => void createTournament(state, context, name),
+    const dialogActions = {
+        cancel: () => createDialog?.close(),
+        create: (name: string) => void createTournament(state, context, name),
     };
+    function openCreateDialog(): void {
+        state.createFailed = false;
+        createDialog = openLobbyDialog({
+            draw: (dialog) => drawCreateDialog(dialog, state, dialogActions),
+            onClose: () => {
+                createDialog = null;
+            },
+        });
+    }
 
     function render(): void {
-        renderTournaments(host, state, actions);
+        renderTournaments(host, state, { openCreateDialog });
+        if (createDialog !== null) {
+            drawCreateDialog(createDialog, state, dialogActions);
+        }
     }
 
     render();
@@ -30,6 +49,7 @@ export function mountTournamentsView(host: HTMLElement, deps: TournamentsViewDep
         rerender: render,
         unmount: () => {
             disposed = true;
+            createDialog?.close();
         },
     };
 }

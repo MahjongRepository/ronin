@@ -84,6 +84,7 @@
     "chat.placeholder": "Type a message…",
     "chat.send": "Send",
     "common.back_to_lobby": "Back to lobby",
+    "common.cancel": "Cancel",
     "common.go_to_table": "Go to your table",
     "common.loading": "Loading…",
     "common.page_failed": "This page failed to load.",
@@ -562,7 +563,6 @@
     "tournament.fallback_name": "Tournament",
     "tournament.finished_on": "Finished {date}",
     "tournament.online_title": "Online",
-    "tournament.owner.cancel": "Cancel",
     "tournament.owner.delete.answer": "Delete",
     "tournament.owner.delete.confirm": "Delete tournament",
     "tournament.owner.delete.hint": "Removes the tournament and its list of games for good.",
@@ -595,19 +595,17 @@
     "tournament.settings.title": "Tournament settings",
     "tournament.tab.settings": "Settings",
     "tournament.tab.tournament": "Tournament",
-    "tournaments.create": "Create tournament",
+    "tournaments.create": "Create",
     "tournaments.create_failed": "The tournament could not be created. Try again.",
-    "tournaments.empty": "You have no tournaments yet.",
-    "tournaments.empty_hint": "Create one with the form above.",
-    "tournaments.empty_hint_guest": "Register an account to create one.",
+    "tournaments.dialog_title": "New tournament",
+    "tournaments.empty": "No tournaments yet.",
     "tournaments.name_label": "Tournament name",
-    "tournaments.others_empty": "No other tournaments yet.",
-    "tournaments.others_title": "Other tournaments",
     "tournaments.row.ended": "Tournament finished",
     "tournaments.row.finished": {
         "one": "{count} finished",
         "other": "{count} finished"
     },
     "tournaments.row.no_games": "No games yet",
-    "tournaments.title": "My tournaments"
+    "tournaments.row.own": "Yours",
+    "tournaments.title": "Tournaments"
 }

@@ -92,7 +92,7 @@ function buildActions(
                 confirm: t("tournament.owner.delete.answer"),
                 detail: t("tournament.owner.delete.warning"),
                 onConfirm: () => void deleteTournament(state, owner),
-                refuse: t("tournament.owner.cancel"),
+                refuse: t("common.cancel"),
                 title: t("tournament.owner.delete.question"),
             }),
         askFinish: () =>
@@ -100,7 +100,7 @@ function buildActions(
                 confirm: t("tournament.owner.finish.answer"),
                 detail: t("tournament.owner.finish.warning"),
                 onConfirm: () => void finishTournament(state, owner),
-                refuse: t("tournament.owner.cancel"),
+                refuse: t("common.cancel"),
                 title: t("tournament.owner.finish.question"),
             }),
         edit: (change) => {
