@@ -2,11 +2,9 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { SECRET_EMBLEM, achievementEmblem } from "@/achievements/emblems";
 import { type MessageKey, catalogueText, t } from "@/achievements/i18n";
 import {
     type Grade,
-    type GradeEntry,
     type OpenSingle,
     type Series,
     type Single,
@@ -25,7 +23,6 @@ export const TIER_NAMES: Readonly<Record<Tier, MessageKey>> = {
 
 interface Plate {
     readonly condition: string | null;
-    readonly emblem: string;
     readonly isNew: boolean;
     readonly name: string;
     readonly progress: TemplateResult | typeof nothing;
@@ -39,6 +36,21 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
               ><span class="lobby-visually-hidden">${t("achievements.new")}</span></span
           >`
         : nothing;
+}
+
+export function coinTemplate(): TemplateResult {
+    return html`<svg class="achievement-coin" viewBox="0 0 48 48" aria-hidden="true">
+        <path
+            class="achievement-coin-face"
+            fill-rule="evenodd"
+            d="M24 1a23 23 0 1 0 0 46a23 23 0 1 0 0-46zM17 17h14v14h-14z"
+        />
+        <path
+            class="achievement-coin-relief"
+            d="M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36zM15.5 15.5h17v17h-17z"
+        />
+        <circle class="achievement-coin-rim" cx="24" cy="24" r="22" />
+    </svg>`;
 }
 
 export function barTemplate(value: number, target: number): TemplateResult {
@@ -77,7 +89,7 @@ function unlockedText(tier: Tier | null): TemplateResult | typeof nothing {
 }
 
 function plateContent(plate: Plate): TemplateResult {
-    return html`<span class="achievement-emblem" lang="ja" aria-hidden="true">${plate.emblem}</span>
+    return html`${coinTemplate()}
         <span class="achievement-name"
             >${plate.name}${newMark(plate.isNew)}${unlockedText(plate.tier)}</span
         >
@@ -102,10 +114,9 @@ function tierLabel(tier: Tier): TemplateResult {
     >`;
 }
 
-export function earnedPlate({ emblemId, grade }: GradeEntry): TemplateResult {
+export function earnedPlate(grade: Grade): TemplateResult {
     return flatPlate({
         condition: catalogueText("condition", grade.id),
-        emblem: achievementEmblem(emblemId),
         isNew: grade.isNew,
         name: catalogueText("name", grade.id),
         progress: nothing,
@@ -117,7 +128,6 @@ export function earnedPlate({ emblemId, grade }: GradeEntry): TemplateResult {
 function openSinglePlate(single: OpenSingle): TemplateResult {
     return flatPlate({
         condition: catalogueText("condition", single.id),
-        emblem: achievementEmblem(single.id),
         isNew: single.isNew,
         name: catalogueText("name", single.id),
         progress: progressTemplate(single.value, single),
@@ -130,7 +140,6 @@ export function singlePlate(single: Single): TemplateResult {
     return single === "locked_secret"
         ? flatPlate({
               condition: null,
-              emblem: SECRET_EMBLEM,
               isNew: false,
               name: t("achievements.secret"),
               progress: nothing,
@@ -159,7 +168,6 @@ export function seriesPlate(series: Series): TemplateResult {
             <summary class="achievement-plate">
                 ${plateContent({
                     condition: catalogueText("condition", next.id),
-                    emblem: achievementEmblem(series.id),
                     isNew: hasNewGrade(series),
                     name: catalogueText("series", series.id),
                     progress: progressTemplate(series.value, next),

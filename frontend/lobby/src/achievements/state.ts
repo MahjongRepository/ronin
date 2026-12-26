@@ -42,11 +42,6 @@ export interface AchievementsState {
     failure: "failed" | "guest" | null;
 }
 
-export interface GradeEntry {
-    readonly emblemId: number;
-    readonly grade: Grade;
-}
-
 export interface Tally {
     readonly total: number;
     readonly unlocked: number;
@@ -150,13 +145,8 @@ function openSingles({ singles }: Group): readonly OpenSingle[] {
     return singles.filter((single) => single !== "locked_secret");
 }
 
-function gradesOf(group: Group): readonly GradeEntry[] {
-    return [
-        ...group.series.flatMap(({ grades, id }) =>
-            grades.map((grade) => ({ emblemId: id, grade })),
-        ),
-        ...openSingles(group).map((grade) => ({ emblemId: grade.id, grade })),
-    ];
+function gradesOf(group: Group): readonly Grade[] {
+    return [...group.series.flatMap(({ grades }) => grades), ...openSingles(group)];
 }
 
 export function groupTally(group: Group): Tally {
@@ -164,34 +154,34 @@ export function groupTally(group: Group): Tally {
     const lockedSecrets = group.singles.length - openSingles(group).length;
     return {
         total: grades.length + lockedSecrets,
-        unlocked: grades.filter(({ grade }) => grade.unlocked).length,
+        unlocked: grades.filter(({ unlocked }) => unlocked).length,
     };
 }
 
 export function hasNew(group: Group): boolean {
-    return gradesOf(group).some(({ grade }) => grade.isNew);
+    return gradesOf(group).some(({ isNew }) => isNew);
 }
 
-function highestTierFirst(left: GradeEntry, right: GradeEntry): number {
-    return TIERS.indexOf(right.grade.tier) - TIERS.indexOf(left.grade.tier);
+function highestTierFirst(left: Grade, right: Grade): number {
+    return TIERS.indexOf(right.tier) - TIERS.indexOf(left.tier);
 }
 
-export function newGrades({ groups }: Achievements): readonly GradeEntry[] {
+export function newGrades({ groups }: Achievements): readonly Grade[] {
     return groups
         .flatMap(gradesOf)
-        .filter(({ grade }) => grade.isNew)
+        .filter(({ isNew }) => isNew)
         .toSorted(highestTierFirst);
 }
 
 export function newIds(achievements: Achievements): readonly number[] {
     return achievements.groups
         .flatMap(gradesOf)
-        .filter(({ grade }) => grade.isNew)
-        .map(({ grade }) => grade.id);
+        .filter(({ isNew }) => isNew)
+        .map(({ id }) => id);
 }
 
-export function earnedOfTier({ groups }: Achievements, tier: Tier): readonly GradeEntry[] {
-    return groups.flatMap(gradesOf).filter(({ grade }) => grade.unlocked && grade.tier === tier);
+export function earnedOfTier({ groups }: Achievements, tier: Tier): readonly Grade[] {
+    return groups.flatMap(gradesOf).filter((grade) => grade.unlocked && grade.tier === tier);
 }
 
 export function isSeries(entry: Series | OpenSingle): entry is Series {

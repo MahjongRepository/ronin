@@ -2,15 +2,15 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { keyed } from "lit-html/directives/keyed.js";
 
-import { SUMMARY_EMBLEM, categoryEmblem } from "@/achievements/emblems";
+import { categoryIcon } from "@/achievements/category-icons-ui";
 import { catalogueText, t, tParts } from "@/achievements/i18n";
 import {
     TIER_NAMES,
     barTemplate,
+    coinTemplate,
     earnedPlate,
     entryPlate,
     newMark,
-    pip,
     platesTemplate,
     seriesPlate,
     singlePlate,
@@ -34,7 +34,6 @@ const NEW_SHOWN = 6;
 const CLOSEST_SHOWN = 6;
 
 interface Category {
-    readonly emblem: string;
     readonly id: number | null;
     readonly isNew: boolean;
     readonly name: string;
@@ -53,8 +52,8 @@ function guestTemplate(): TemplateResult {
 function medalsTemplate(achievements: Achievements): TemplateResult {
     return html`<ul class="achievements-medals">
         ${(["gold", "silver", "bronze"] as const).map(
-            (tier) => html`<li>
-                ${pip({ tier, unlocked: true })}
+            (tier) => html`<li data-tier=${tier}>
+                ${coinTemplate()}
                 <b>${formatNumber(earnedOfTier(achievements, tier).length)}</b> ${t(TIER_NAMES[tier])}
             </li>`,
         )}
@@ -78,7 +77,7 @@ function categoryLink(category: Category, selected: number | null): TemplateResu
             href=${categoryAddress(category.id)}
             aria-current=${category.id === selected ? "page" : nothing}
         >
-            <span class="achievement-emblem" lang="ja" aria-hidden="true">${category.emblem}</span>
+            ${categoryIcon(category.id)}
             <span class="achievements-category-name">${category.name}${newMark(category.isNew)}</span>
             ${barTemplate(unlocked, total)}
             <span class="achievement-count">${formatNumber(unlocked)} / ${formatNumber(total)}</span>
@@ -88,14 +87,12 @@ function categoryLink(category: Category, selected: number | null): TemplateResu
 
 function categoriesTemplate(achievements: Achievements, selected: number | null): TemplateResult {
     const summary: Category = {
-        emblem: SUMMARY_EMBLEM,
         id: null,
         isNew: false,
         name: t("achievements.summary"),
         tally: achievements,
     };
     const categories = achievements.groups.map((group) => ({
-        emblem: categoryEmblem(group.id),
         id: group.id,
         isNew: hasNew(group),
         name: catalogueText("group", group.id),
