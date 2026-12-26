@@ -117,6 +117,28 @@ func TestSwiss_WhenRepeatsCannotBeAvoided_ShouldSeatEveryoneWithTheFewest(t *tes
 	}
 }
 
+func TestSwiss_WhenRepeatsCannotBeAvoided_ShouldNotGiveOnePairAThirdMeeting(t *testing.T) {
+	ranked := []string{"3", "8", "5", "4", "7", "6", "1", "2"}
+	earlier := [][]string{
+		{"2", "7", "4", "1"},
+		{"3", "8", "5", "6"},
+		{"4", "3", "7", "8"},
+		{"1", "5", "6", "2"},
+		{"3", "1", "5", "4"},
+		{"8", "2", "7", "6"},
+	}
+
+	for _, table := range pairing.Swiss(ranked, earlier) {
+		for i, id := range table {
+			for _, opponent := range table[i+1:] {
+				if met := countRepeats([][]string{{id, opponent}}, earlier); met > 1 {
+					t.Errorf("%s and %s meet again after %d games, want nobody past a second meeting", id, opponent, met)
+				}
+			}
+		}
+	}
+}
+
 func TestSwiss_WhenTheSamePlayersMeetFourTimes_ShouldGiveEachEveryWindOnce(t *testing.T) {
 	players := rankedPlayers(4)
 	var tables [][]string

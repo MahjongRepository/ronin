@@ -126,8 +126,8 @@ type search struct {
 	work     int
 }
 
-// fill seats the next player after seated, table by table, and keeps the full seating with the fewest repeated
-// meetings; candidates are those who may still join the open table, and free and candidates stay best first.
+// fill seats the next player after seated, table by table, and keeps the full seating of the lowest repeat
+// cost; candidates are those who may still join the open table, and free and candidates stay best first.
 func (s *search) fill(seated, free, candidates []int, cost int) {
 	if len(free) == 0 {
 		s.best, s.bestCost = slices.Clone(seated), cost
@@ -140,8 +140,8 @@ func (s *search) fill(seated, free, candidates []int, cost int) {
 		return
 	}
 
-	for _, next := range s.fewestMeetingsFirst(open, candidates) {
-		nextCost := cost + s.meetings(open, next)
+	for _, next := range s.cheapestFirst(open, candidates) {
+		nextCost := cost + s.repeatCost(open, next)
 		if s.best != nil && (nextCost >= s.bestCost || s.work > searchWorkLimit) {
 			return
 		}
@@ -151,17 +151,18 @@ func (s *search) fill(seated, free, candidates []int, cost int) {
 	}
 }
 
-func (s *search) fewestMeetingsFirst(table, candidates []int) []int {
+func (s *search) cheapestFirst(table, candidates []int) []int {
 	s.work += len(candidates)
 	return slices.SortedStableFunc(slices.Values(candidates), func(a, b int) int {
-		return cmp.Compare(s.meetings(table, a), s.meetings(table, b))
+		return cmp.Compare(s.repeatCost(table, a), s.repeatCost(table, b))
 	})
 }
 
-func (s *search) meetings(table []int, player int) int {
+func (s *search) repeatCost(table []int, player int) int {
 	total := 0
 	for _, seated := range table {
-		total += s.met[player][seated]
+		met := s.met[player][seated]
+		total += met * met
 	}
 
 	return total

@@ -310,7 +310,8 @@ such a leaf.
   alone, which a `game_not_started` notice tells its players. It ignores the request's cancellation, since an owner who
   plays leaves the page at their own table's start, but keeps its own deadline within the shutdown drain.
 * The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
-  over the tournament's completed games, and gives each the winds they had least. Its search stops at a fixed amount of
+  over the tournament's completed games, and gives each the winds they had least. A pair costs the square of its past
+  meetings, so a third meeting is worse than two second ones. Its search stops at a fixed amount of
   work and keeps the best seating found, so a big or late round may repeat a meeting an endless search would avoid.
 * The game server never tells the lobby a game ended. The poller reads `played_games` for the watched
   games (those unfinished at startup and each one started since); the `tournament_games` update guarded
