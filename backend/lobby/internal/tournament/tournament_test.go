@@ -410,6 +410,27 @@ func changeSettings(t *testing.T, client *lobbytest.Client, tournamentID string,
 	return client.PostJSON("/api/lobby/tournaments/"+tournamentID+"/settings", change)
 }
 
+func TestCreateTournament_WhenAnAccountOrAGuestAsks_ShouldMakeOnlyTheAccountAnOwner(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice, guest := signedIn(t, lobby, "alice"), lobby.NewClient(t)
+	guest.LoginAsGuest()
+	name := map[string]any{"name": "Spring Cup"}
+
+	created := alice.PostJSON("/api/lobby/tournaments", name)
+	if created.Status != http.StatusCreated {
+		t.Fatalf("an account's create answered %d %s, want 201", created.Status, created.Body)
+	}
+
+	id, _ := created.JSON(t)["tournament_id"].(string)
+	if page := alice.Get("/api/lobby/tournaments/"+id, nil).JSON(t); page["is_owner"] != true {
+		t.Errorf("the creator's page %v, want is_owner", page)
+	}
+
+	if refused := guest.PostJSON("/api/lobby/tournaments", name); refused.Status != http.StatusForbidden {
+		t.Errorf("a guest's create answered %d %s, want 403", refused.Status, refused.Body)
+	}
+}
+
 func currentDelay(t *testing.T, joined map[string]any) any {
 	t.Helper()
 	games, _ := joined["games"].([]any)

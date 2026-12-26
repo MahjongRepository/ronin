@@ -308,7 +308,7 @@ such a leaf.
   on the end screen still finds it.
 * A tournament's page, the shareable link, opens for anyone signed in, guests included. Being online
   on it holds no occupancy place. `tournament_games` lists the players East to North.
-* Creation from the lobby stays closed (`tournamentCreationClosed`), and a guest never creates one;
+* Every registered account creates tournaments from the lobby; a guest never does, since its session is all it has;
   `tournament.Create` is the storage step the admin CLI calls.
 
 ## Maintenance mode

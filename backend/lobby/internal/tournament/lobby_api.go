@@ -15,10 +15,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
-const (
-	nameMaxLength            = 80
-	tournamentCreationClosed = true
-)
+const nameMaxLength = 80
 
 type tournamentRow struct {
 	ID         string   `json:"id"`
@@ -81,7 +78,7 @@ func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p 
 
 	answer := tournamentsAnswer{
 		Own: []tournamentRow{}, Others: []tournamentRow{},
-		CanCreate: !p.IsGuest && !tournamentCreationClosed, NameMaxLength: nameMaxLength,
+		CanCreate: !p.IsGuest, NameMaxLength: nameMaxLength,
 	}
 	for _, found := range tournaments {
 		row := tournamentRow{ID: found.ID, Name: found.Name, CreatedAt: found.CreatedAt, FinishedAt: found.FinishedAt, gameCounts: counts[found.ID]}
@@ -121,12 +118,8 @@ func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
-	switch {
-	case p.IsGuest:
+	if p.IsGuest {
 		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "guest_account"})
-		return
-	case tournamentCreationClosed:
-		web.NoStoreJSON(w, http.StatusForbidden, web.ErrorAnswer{Error: "tournament_creation_closed"})
 		return
 	}
 
@@ -142,6 +135,7 @@ func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
+	t.log.Info("tournament created", "tournament_id", id, "owner", p.Username)
 	web.NoStoreJSON(w, http.StatusCreated, map[string]string{"tournament_id": id})
 }
 
