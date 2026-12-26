@@ -96,11 +96,11 @@ profile joins its list (`STANDARD_RULES_PROFILES`), and the overrides, to name t
 
 `overrides` holds the rules a table changed (`docs/game-rules.md`, Table rules), and is empty when it changed none. Only
 profiles 5 and 8 take any. A rule is recorded only under its other value, so both readers refuse an unknown rule and any
-other value, the profile's own included:
+other value, the profile's own included (the browser takes any positive starting score):
 
 | Rule | Value |
 |---|---|
-| `starting_score` | `30000` (points, not wire score units) |
+| `starting_score` | `10000` to `100000` in whole hundreds, but `25000` (points, not wire score units) |
 | `uma` | `"30/10"` |
 | `tobi`, `agariyame`, `extra_round`, `double_yakuman` | `false` |
 | `split_ties`, `triple_ron_draw` | `true` |

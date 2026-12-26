@@ -35,12 +35,12 @@ function recordedRuleset(settings: object): readonly unknown[] {
 describe("gameRulesDisplay ruleset", () => {
     it("names the standard rules or what the table changed in them, live and recorded alike, and no older ruleset", () => {
         const standard = ["Standard", null];
-        const custom = ["Custom", "30,000 starting points, uma 30/10, and no busting"];
+        const custom = ["Custom", "28,500 starting points, uma 30/10, and no busting"];
 
         expect(liveRuleset()).toEqual(standard);
         expect(
             liveRuleset([
-                ["starting_score", 30_000],
+                ["starting_score", 28_500],
                 ["uma", "30/10"],
                 ["tobi", false],
             ]),
@@ -49,7 +49,7 @@ describe("gameRulesDisplay ruleset", () => {
         expect(
             recordedRuleset({
                 id: 5,
-                overrides: { starting_score: 30_000, tobi: false, uma: "30/10" },
+                overrides: { starting_score: 28_500, tobi: false, uma: "30/10" },
             }),
         ).toEqual(custom);
         expect(recordedRuleset({ id: 2, overrides: {} })).toEqual([null, null]);

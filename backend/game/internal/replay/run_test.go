@@ -81,7 +81,8 @@ func TestRun_WhenReplayingASanmaGameWithARobbedNuki_ShouldRecordTheSameReplayUnd
 
 func TestRun_WhenReplayingAGameWithVariedRules_ShouldRecordTheSameReplayUnderThem(t *testing.T) {
 	seed := engine.Seed{0x18}
-	ruleset := play.RulesetRonin4P.With(play.VariationNoOka | play.VariationWideUma | play.VariationNoTobi |
+	start, _ := play.VaryStartingScore(12300)
+	ruleset := play.RulesetRonin4P.With(start | play.VariationWideUma | play.VariationNoTobi |
 		play.VariationNoAgariyame | play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman |
 		play.VariationTripleRonAborts)
 	records := recordSteps(t, seed, playGameUnder(t, ruleset, seed))

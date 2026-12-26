@@ -9,8 +9,12 @@ type variableRule struct {
 	varied    Value
 }
 
+const (
+	startingScoreKey      = "starting_score"
+	standardStartingScore = Int(25000)
+)
+
 var variableRules = [...]variableRule{
-	{key: "starting_score", variation: play.VariationNoOka, standard: Int(25000), varied: Int(30000)},
 	{key: "uma", variation: play.VariationWideUma, standard: Str("20/10"), varied: Str("30/10")},
 	{key: "tobi", variation: play.VariationNoTobi, standard: Bool(true), varied: Bool(false)},
 	{key: "agariyame", variation: play.VariationNoAgariyame, standard: Bool(true), varied: Bool(false)},
@@ -23,6 +27,10 @@ var variableRules = [...]variableRule{
 // VariationOf returns what the rule named key varies when set to value, nothing for Ronin's own
 // value; false for an unknown rule or a value it does not take.
 func VariationOf(key string, value Value) (play.Variations, bool) {
+	if key == startingScoreKey {
+		return startingScoreVariation(value)
+	}
+
 	for _, rule := range variableRules {
 		switch {
 		case rule.key != key:
@@ -36,8 +44,24 @@ func VariationOf(key string, value Value) (play.Variations, bool) {
 	return 0, false
 }
 
+func startingScoreVariation(value Value) (play.Variations, bool) {
+	score, ok := value.(Int)
+	switch {
+	case !ok:
+		return 0, false
+	case score == standardStartingScore:
+		return 0, true
+	}
+
+	return play.VaryStartingScore(int(score))
+}
+
 func overridesOf(variations play.Variations) StrMap {
 	overrides := StrMap{}
+	if score, ok := variations.StartingScore(); ok {
+		overrides = append(overrides, StrField{Key: startingScoreKey, Value: Int(score)})
+	}
+
 	for _, rule := range variableRules {
 		if variations.Has(rule.variation) {
 			overrides = append(overrides, StrField{Key: rule.key, Value: rule.varied})
@@ -61,9 +85,9 @@ func RuleChanges(ruleset play.Ruleset) (Array, bool) {
 
 func variationsOf(overrides StrMap) (play.Variations, bool) {
 	var variations play.Variations
-	for _, f := range overrides {
+	for i, f := range overrides {
 		variation, known := VariationOf(f.Key, f.Value)
-		if !known || variation == 0 || variations.Has(variation) {
+		if _, repeated := overrides[:i].Get(f.Key); !known || variation == 0 || repeated {
 			return 0, false
 		}
 

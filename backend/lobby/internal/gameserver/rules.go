@@ -3,10 +3,12 @@ package gameserver
 import "slices"
 
 const (
-	StartingScoreWithOka    = 25000
-	startingScoreWithoutOka = 30000
-	NarrowUma               = "20/10"
-	wideUma                 = "30/10"
+	StandardStartingScore = 25000
+	minStartingScore      = 10000
+	maxStartingScore      = 100000
+	startingScoreUnit     = 100
+	NarrowUma             = "20/10"
+	wideUma               = "30/10"
 )
 
 // Rules are the rules of a four-player game a table chooses; a sanma game always plays Ronin's own.
@@ -21,8 +23,8 @@ type Rules struct {
 	TripleRonDraw bool   `json:"triple_ron_draw"`
 }
 
-func IsKnownStartingScore(score int) bool {
-	return slices.Contains([]int{StartingScoreWithOka, startingScoreWithoutOka}, score)
+func IsStartingScore(score int) bool {
+	return score >= minStartingScore && score <= maxStartingScore && score%startingScoreUnit == 0
 }
 
 func IsKnownUma(uma string) bool {

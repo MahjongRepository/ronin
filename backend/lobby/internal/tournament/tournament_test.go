@@ -519,11 +519,18 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Errorf("another user's change answered %d %s, want 404", refused.Status, refused.Body)
 	}
 
-	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen", "uma": "30/10", "tobi": false}})
+	for _, score := range []int{9900, 28050, 100100} {
+		answer := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"starting_score": score}})
+		if answer.Status != http.StatusBadRequest {
+			t.Errorf("a start of %d points answered %d %s, want 400", score, answer.Status, answer.Body)
+		}
+	}
+
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen", "starting_score": 28000, "tobi": false}})
 	want := map[string]any{
 		"name": "Spring Cup", "players_can_chat": false,
 		"table": standardRulesBut(map[string]any{
-			"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "uma": "30/10", "tobi": false,
+			"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
 		}),
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
@@ -545,7 +552,7 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"uma": "30/10", "tobi": false})}
+	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"starting_score": float64(28000), "tobi": false})}
 	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}

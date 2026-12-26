@@ -29,7 +29,7 @@ var (
 	errStoredTable      = errors.New("not table settings the lobby knows")
 	standardTable       = TableSettings{
 		Length: gameserver.Hanchan, Timer: "10+20", LiveDelayMinutes: 5, Hints: true,
-		StartingScore: gameserver.StartingScoreWithOka, Uma: gameserver.NarrowUma, Tobi: true, Agariyame: true,
+		StartingScore: gameserver.StandardStartingScore, Uma: gameserver.NarrowUma, Tobi: true, Agariyame: true,
 		ExtraRound: true, SplitTies: false, DoubleYakuman: true, TripleRonDraw: false,
 	}
 )
@@ -128,7 +128,7 @@ func (c TableChange) isValid() bool {
 
 	return isAbsentOr(c.Length, gameserver.GameLength.IsKnown) && isAbsentOr(c.Timer, isKnownTimer) &&
 		isAbsentOr(c.LiveDelayMinutes, isKnownDelay) &&
-		isAbsentOr(c.StartingScore, gameserver.IsKnownStartingScore) && isAbsentOr(c.Uma, gameserver.IsKnownUma)
+		isAbsentOr(c.StartingScore, gameserver.IsStartingScore) && isAbsentOr(c.Uma, gameserver.IsKnownUma)
 }
 
 func isAbsentOr[T any](change *T, isKnown func(T) bool) bool {

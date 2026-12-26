@@ -333,7 +333,9 @@ formats the lobby reads.
   (`Ruleset.With`); a switch over rulesets goes through `Base`. Only Ronin's four-player rulesets take any
   (`TakesVariations`), and `rules.lookup` applies them. A new one is a `Variations` bit, its case in `rules.varied`
   and its row in `variableRules` (`internal/wire/rules.go`), the one list of the names and values the creation body, the
-  replay's overrides and the live `RULE_CHANGES` share.
+  replay's overrides and the live `RULE_CHANGES` share. The starting score is the one that takes a number:
+  `play.VaryStartingScore` holds its limits, which the lobby (`gameserver/rules.go`) and its frontend
+  (`table-rules.ts`) repeat, and packs it into the `Variations` above the flags.
 * The table also picks the tiles (`tile.Table.Kinds`: 136, or 108 without 2m to 8m for `tile.ThreePlayer`), the
   wall's shape, the domains of the seed's randomness (`docs/rng.md`) and the step from an indicator to its dora. Each is one switch over the table
   in the package that owns it, and everything else about a mode is a `rules.Ruleset` field. Code asks the ruleset or the

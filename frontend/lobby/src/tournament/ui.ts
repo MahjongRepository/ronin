@@ -58,6 +58,8 @@ interface RecoveryLink {
     label: string;
 }
 
+const TOURNAMENT_SEATING = { mode: FOUR_PLAYER, takesBots: false };
+
 const RELOADABLE_PAGE_ERRORS: ReadonlySet<string> = new Set([
     PAGE_ERROR.GAME_START_INVALID,
     PAGE_ERROR.PAGE_SETUP_FAILED,
@@ -429,8 +431,8 @@ function tableTemplate(
                 {
                     change: (table) => actions.edit({ table }),
                     enabled: true,
-                    mode: FOUR_PLAYER,
                     presets: { saved: state.savedTable, saving: null },
+                    seating: TOURNAMENT_SEATING,
                 },
             )}
             <div class="tournament-form-actions">
@@ -494,7 +496,7 @@ function sharedTableTemplate(settings: TournamentSettings): TemplateResult {
     return html`
         <section class="tournament-form" data-form="table" aria-labelledby="tournament-table-title">
             <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
-            ${tableSettingsTemplate(settings.table, FOUR_PLAYER)}
+            ${tableSettingsTemplate(settings.table, TOURNAMENT_SEATING)}
         </section>
     `;
 }

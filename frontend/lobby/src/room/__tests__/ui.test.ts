@@ -1,4 +1,13 @@
-import { type MockInstance, afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import {
+    type MockInstance,
+    afterEach,
+    assert,
+    describe,
+    expect,
+    onTestFinished,
+    test,
+    vi,
+} from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
 import { SANMA } from "@/game-modes";
@@ -597,6 +606,45 @@ describe("renderRoom table settings", () => {
             1,
         );
         expect(sanmaRoom.textContent).not.toContain(t("table_rules.summary.tournament"));
+    });
+
+    test("takes a starting score the host types, and refuses one no game can start from until another choice", () => {
+        const { container, draw, send, state } = mountOwnerWithGuest();
+        state.table = STANDARD_TABLE;
+        draw();
+        const field = container.querySelector<HTMLInputElement>(
+            "[data-setting=startingScore] input",
+        );
+        assert(field !== null);
+        function type(score: string): void {
+            assert(field !== null);
+            field.value = score;
+            field.dispatchEvent(new Event("change"));
+        }
+
+        for (const refused of ["9900", "100100", "28050", "-20000", "many"]) {
+            type(refused);
+            expect(field.getAttribute("aria-invalid")).toBe("true");
+        }
+        expect(send).not.toHaveBeenCalled();
+
+        type("２８ ０００");
+        expect(field.hasAttribute("aria-invalid")).toBe(false);
+        expect(send).toHaveBeenCalledExactlyOnceWith({
+            table: { starting_score: 28_000 },
+            type: "change_settings",
+        });
+
+        state.table = { ...STANDARD_TABLE, starting_score: 28_000 };
+        draw();
+        expect(field.value).toBe("28,000");
+
+        type("5");
+        click(container, "[data-setting=presets] .settings__option");
+        expect(field.hasAttribute("aria-invalid")).toBe(false);
+        state.table = STANDARD_TABLE;
+        draw();
+        expect(field.value).toBe("");
     });
 
     test("drops the Mine preset once the host deletes their own", () => {

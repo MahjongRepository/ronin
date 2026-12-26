@@ -55,10 +55,11 @@ func appendRecords(records []Map) []byte {
 	return content
 }
 
-const everyVariation = play.VariationNoOka | play.VariationWideUma | play.VariationNoTobi | play.VariationNoAgariyame |
+const everySwitch = play.VariationWideUma | play.VariationNoTobi | play.VariationNoAgariyame |
 	play.VariationNoExtension | play.VariationSplitTies | play.VariationSingleYakuman | play.VariationTripleRonAborts
 
 func TestRulesSettings_ShouldNameEachRulesetsProfileAndVariedRulesAndLoadItBack(t *testing.T) {
+	start, _ := play.VaryStartingScore(30000)
 	tests := []struct {
 		name    string
 		ruleset play.Ruleset
@@ -73,7 +74,7 @@ func TestRulesSettings_ShouldNameEachRulesetsProfileAndVariedRulesAndLoadItBack(
 		{name: "ronin 4p tonpusen", ruleset: play.RulesetRonin4PTonpusen, want: "82a2696408a96f7665727269646573" + "80"},
 		{name: "ronin 3p tonpusen", ruleset: play.RulesetRonin3PTonpusen, want: "82a2696409a96f7665727269646573" + "80"},
 		{
-			name: "ronin 4p with every rule varied", ruleset: play.RulesetRonin4P.With(everyVariation),
+			name: "ronin 4p with every rule varied", ruleset: play.RulesetRonin4P.With(start | everySwitch),
 			want: "82a2696405a96f7665727269646573" + "88" +
 				"ae7374617274696e675f73636f7265cd7530" + "a3756d61a533302f3130" + "a4746f6269c2" + "a961676172697961" + "6d65c2" +
 				"ab65787472615f726f756e64c2" + "aa73706c69745f74696573c3" + "ae646f75626c655f79616b756d616ec2" +
@@ -110,6 +111,7 @@ func TestEncodeReplay_WhenADealHoldsItsWallAndHashButNoSalt_ShouldRefuseIt(t *te
 }
 
 func TestRulesetOf_WhenTheOverridesAreNoneItsProfileTakes_ShouldRefuseThem(t *testing.T) {
+	startAt := func(score int) StrField { return StrField{Key: "starting_score", Value: Int(score)} }
 	noTobi := StrField{Key: "tobi", Value: Bool(false)}
 	tests := []struct {
 		name      string
@@ -119,6 +121,11 @@ func TestRulesetOf_WhenTheOverridesAreNoneItsProfileTakes_ShouldRefuseThem(t *te
 		{"an unknown rule", Ronin4PRulesProfileID, StrMap{{Key: "kiriage", Value: Bool(true)}}},
 		{"an unknown value", Ronin4PRulesProfileID, StrMap{{Key: "uma", Value: Str("15/5")}}},
 		{"the profile's own value", Ronin4PRulesProfileID, StrMap{{Key: "tobi", Value: Bool(true)}}},
+		{"the profile's own starting score", Ronin4PRulesProfileID, StrMap{startAt(25000)}},
+		{"a starting score too low to win from", Ronin4PRulesProfileID, StrMap{startAt(9900)}},
+		{"a starting score too high", Ronin4PRulesProfileID, StrMap{startAt(100100)}},
+		{"a starting score in broken hundreds", Ronin4PRulesProfileID, StrMap{startAt(30050)}},
+		{"two starting scores", Ronin4PRulesProfileID, StrMap{startAt(12800), startAt(25600)}},
 		{"a rule named twice", Ronin4PRulesProfileID, StrMap{noTobi, noTobi}},
 		{"a sanma profile", Ronin3PRulesProfileID, StrMap{noTobi}},
 		{"the migrated profile", MigratedRulesProfileID, StrMap{noTobi}},

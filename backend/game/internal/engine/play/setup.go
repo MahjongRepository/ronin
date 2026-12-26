@@ -8,7 +8,7 @@ import (
 
 // Ruleset names the rules a game plays under: a base ruleset, one of the constants below, with the
 // Variations on top. Its zero value is RulesetRonin4P, the default.
-type Ruleset uint16
+type Ruleset uint32
 
 const (
 	RulesetRonin4P Ruleset = iota
@@ -21,12 +21,12 @@ const (
 	RulesetRonin3PTonpusen
 )
 
-// Variations is a set of single rules a table plays differently from its base ruleset.
-type Variations uint8
+// Variations is a set of single rules a table plays differently from its base ruleset: the flags below
+// and, above them, the starting score in hundreds.
+type Variations uint32
 
 const (
-	VariationNoOka Variations = 1 << iota
-	VariationWideUma
+	VariationWideUma Variations = 1 << iota
 	VariationNoTobi
 	VariationNoAgariyame
 	VariationNoExtension
@@ -35,7 +35,29 @@ const (
 	VariationTripleRonAborts
 )
 
-const variationsShift = 8
+const (
+	variationsShift    = 8
+	startingScoreShift = 8
+
+	minStartingScore  = 10000
+	maxStartingScore  = 100000
+	startingScoreUnit = 100
+)
+
+// VaryStartingScore returns the variation that deals every player score points; false for a score no
+// table plays from.
+func VaryStartingScore(score int) (Variations, bool) {
+	if score < minStartingScore || score > maxStartingScore || score%startingScoreUnit != 0 {
+		return 0, false
+	}
+
+	return Variations(score/startingScoreUnit) << startingScoreShift, true
+}
+
+func (v Variations) StartingScore() (int, bool) {
+	hundreds := int(v >> startingScoreShift)
+	return hundreds * startingScoreUnit, hundreds != 0
+}
 
 // With returns r's base ruleset with exactly variations on top.
 func (r Ruleset) With(variations Variations) Ruleset {

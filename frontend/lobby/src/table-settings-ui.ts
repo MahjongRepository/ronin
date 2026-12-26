@@ -1,14 +1,22 @@
 import { ChoiceRow, SettingsGroup, SwitchRow, ValueRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
+import { type Ref, createRef, ref } from "lit-html/directives/ref.js";
 
 import { GAME_LENGTHS, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 import {
+    COMMON_STARTING_SCORES,
+    LOWEST_TARGET_SCORE,
     RULE_SWITCHES,
-    STARTING_SCORES,
-    STARTING_SCORE_HINTS,
+    type RuleSwitch,
+    STANDARD_RULES,
+    STARTING_SCORE_LIMITS,
+    type TableRules,
     UMAS,
     UMA_POINTS,
+    okaOf,
+    readTypedScore,
+    targetScore,
 } from "@/table-rules";
 import {
     LIVE_DELAYS,
@@ -27,12 +35,14 @@ import {
 } from "@/table-settings";
 
 const UNKNOWN_VALUE = "\u00a0";
+const SCORE_LIMITS_ID = "starting-score-limits";
 
 function liveWarningText(table: TableSettings | null): string | null {
     return table?.live_delay_minutes === 0 ? t("table_settings.live_delay_warning") : null;
 }
 
 interface HintVariant {
+    readonly error?: { readonly id: string };
     readonly shown: boolean;
     readonly text: string;
     readonly warning?: boolean;
@@ -40,8 +50,10 @@ interface HintVariant {
 
 function hintVariantsTemplate(variants: readonly HintVariant[]): TemplateResult {
     return html`<span class="table-hint-variants">${variants.map(
-        ({ shown, text, warning }) =>
-            html`<span class="${warning === true ? "room-live-warning" : ""} ${shown ? "" : "inactive"}">${text}</span>`,
+        ({ error, shown, text, warning }) =>
+            error === undefined
+                ? html`<span class="${warning === true ? "room-live-warning" : ""} ${shown ? "" : "inactive"}">${text}</span>`
+                : html`<span class="table-hint-error inactive" id=${error.id}>${text}</span>`,
     )}</span>`;
 }
 
@@ -59,13 +71,78 @@ function liveDelayHint(table: TableSettings | null): TemplateResult {
     ]);
 }
 
-function startingScoreHint(table: TableSettings | null): TemplateResult {
-    return hintVariantsTemplate(
-        STARTING_SCORES.map((score) => ({
-            shown: score === table?.starting_score,
-            text: t(STARTING_SCORE_HINTS[score]),
-        })),
-    );
+interface TableSeating {
+    readonly mode: GameMode;
+    readonly takesBots: boolean;
+}
+
+function withBotWarning(hint: string, { takesBots }: TableSeating): string {
+    return takesBots ? t("table_rules.bots_play_oddly", { hint }) : hint;
+}
+
+function okaHint(startingScore: number): string {
+    const oka = okaOf(startingScore);
+    return oka === 0
+        ? t("table_rules.starting_score_no_oka")
+        : t("table_rules.starting_score_oka", { oka });
+}
+
+function startingScoreHints(
+    rules: TableRules | null,
+    seating: TableSeating,
+): readonly HintVariant[] {
+    const standard = STANDARD_RULES.starting_score;
+    const score = rules?.starting_score ?? null;
+    const isVaried = score !== null && score !== standard;
+    const varied = okaHint(isVaried ? score : LOWEST_TARGET_SCORE);
+    return [
+        { shown: score === standard, text: okaHint(standard) },
+        { shown: isVaried, text: withBotWarning(varied, seating) },
+    ];
+}
+
+function scoreLimitsHint(): HintVariant {
+    return {
+        error: { id: SCORE_LIMITS_ID },
+        shown: false,
+        text: t("table_rules.starting_score_limits", STARTING_SCORE_LIMITS),
+    };
+}
+
+function tobiHint(rules: TableRules | null, seating: TableSeating): TemplateResult {
+    const offHint = withBotWarning(t("table_rules.tobi_off_hint"), seating);
+    return hintVariantsTemplate([
+        { shown: rules?.tobi === true, text: t("table_rules.tobi_hint") },
+        { shown: rules?.tobi === false, text: offHint },
+    ]);
+}
+
+function ruleHint(
+    rule: RuleSwitch,
+    rules: TableRules | null,
+    seating: TableSeating,
+): TemplateResult | string {
+    const points = targetScore((rules ?? STANDARD_RULES).starting_score);
+    switch (rule) {
+        case "tobi": {
+            return tobiHint(rules, seating);
+        }
+        case "agariyame": {
+            return t("table_rules.agariyame_hint", { points });
+        }
+        case "extra_round": {
+            return t("table_rules.extra_round_hint", { points });
+        }
+        case "split_ties": {
+            return t("table_rules.split_ties_hint");
+        }
+        case "double_yakuman": {
+            return t("table_rules.double_yakuman_hint");
+        }
+        case "triple_ron_draw": {
+            return t("table_rules.triple_ron_draw_hint");
+        }
+    }
 }
 
 function umaHint(table: TableSettings | null): TemplateResult {
@@ -77,11 +154,15 @@ function umaHint(table: TableSettings | null): TemplateResult {
     );
 }
 
-function ruleValuesTemplate(table: TableSettings | null): TemplateResult | typeof nothing {
+function ruleValuesTemplate(
+    table: TableSettings | null,
+    seating: TableSeating,
+): TemplateResult | typeof nothing {
+    const scoreHints = startingScoreHints(table, seating);
     return SettingsGroup(
         [
             ValueRow({
-                hint: startingScoreHint(table),
+                hint: hintVariantsTemplate(scoreHints),
                 name: t("table_rules.starting_score"),
                 setting: "startingScore",
                 value: table === null ? UNKNOWN_VALUE : startingScoreLabel(table.starting_score),
@@ -92,9 +173,9 @@ function ruleValuesTemplate(table: TableSettings | null): TemplateResult | typeo
                 setting: "uma",
                 value: table?.uma ?? UNKNOWN_VALUE,
             }),
-            ...RULE_SWITCHES.map(({ hint, name, rule }) =>
+            ...RULE_SWITCHES.map(({ name, rule }) =>
                 ValueRow({
-                    hint: t(hint),
+                    hint: ruleHint(rule, table, seating),
                     name: t(name),
                     setting: rule,
                     value: table === null ? UNKNOWN_VALUE : switchLabel(table[rule]),
@@ -105,7 +186,7 @@ function ruleValuesTemplate(table: TableSettings | null): TemplateResult | typeo
     );
 }
 
-function tableSettingsTemplate(table: TableSettings | null, mode: GameMode): TemplateResult {
+function tableSettingsTemplate(table: TableSettings | null, seating: TableSeating): TemplateResult {
     return html`
         <div class="settings table-settings">
             ${SettingsGroup([
@@ -135,7 +216,7 @@ function tableSettingsTemplate(table: TableSettings | null, mode: GameMode): Tem
                     value: table === null ? UNKNOWN_VALUE : hintsLabel(table.hints),
                 }),
             ])}
-            ${mode.takesRules ? ruleValuesTemplate(table) : nothing}
+            ${seating.mode.takesRules ? ruleValuesTemplate(table, seating) : nothing}
         </div>
     `;
 }
@@ -154,8 +235,8 @@ interface TablePresets {
 interface TableEditing {
     readonly change: (change: Partial<TableSettings>) => void;
     readonly enabled: boolean;
-    readonly mode: GameMode;
     readonly presets: TablePresets;
+    readonly seating: TableSeating;
 }
 
 interface TableOption {
@@ -206,7 +287,7 @@ function savePresetTemplate(
 function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const { saved, saving } = editing.presets;
     const presets = [{ label: t("table_settings.presets.standard"), set: STANDARD_TABLE }];
-    if (editing.mode.takesRules) {
+    if (editing.seating.mode.takesRules) {
         presets.push({ label: t("table_settings.presets.tournament"), set: TOURNAMENT_TABLE });
     }
     if (saved !== null) {
@@ -232,23 +313,74 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
     `;
 }
 
+type ScoreField = Ref<HTMLInputElement>;
+
+function ownScoreText({ starting_score: score }: TableRules): string {
+    return COMMON_STARTING_SCORES.includes(score) ? "" : startingScoreLabel(score);
+}
+
+function resetScoreField({ value: field }: ScoreField, table: TableSettings): void {
+    if (field !== undefined) {
+        field.value = ownScoreText(table);
+        field.removeAttribute("aria-invalid");
+    }
+}
+
+function scoreFieldTemplate(
+    table: TableSettings,
+    { change, enabled }: TableEditing,
+    field: ScoreField,
+): TemplateResult {
+    const own = ownScoreText(table);
+    function takeScore(): void {
+        const input = field.value;
+        if (input === undefined) {
+            return;
+        }
+        const score = readTypedScore(input.value);
+        if (score !== null) {
+            change({ starting_score: score });
+            input.value = ownScoreText({ ...table, starting_score: score });
+        } else if (input.value.trim() === "") {
+            resetScoreField(field, table);
+        } else {
+            input.setAttribute("aria-invalid", "true");
+        }
+    }
+    return html`
+        <input type="text" inputmode="numeric" autocomplete="off" maxlength="10"
+               class="table-score-field ${own === "" ? "" : "table-score-field--used"}"
+               aria-label=${t("table_rules.starting_score_own")}
+               aria-describedby=${SCORE_LIMITS_ID}
+               placeholder=${t("table_rules.starting_score_other")}
+               .value=${own}
+               ?disabled=${!enabled}
+               @change=${takeScore}
+               ${ref(field)} />
+    `;
+}
+
 function ruleControlsTemplate(
     table: TableSettings,
     editing: TableEditing,
+    field: ScoreField,
 ): TemplateResult | typeof nothing {
+    const { seating } = editing;
     const disabled = !editing.enabled;
+    const commonScores = COMMON_STARTING_SCORES.map((score) =>
+        optionTemplate(editing, {
+            change: { starting_score: score },
+            label: startingScoreLabel(score),
+            selected: score === table.starting_score,
+        }),
+    );
+    const scoreHints = [...startingScoreHints(table, seating), scoreLimitsHint()];
     return SettingsGroup(
         [
             ChoiceRow({
-                choices: STARTING_SCORES.map((score) =>
-                    optionTemplate(editing, {
-                        change: { starting_score: score },
-                        label: startingScoreLabel(score),
-                        selected: score === table.starting_score,
-                    }),
-                ),
+                choices: [...commonScores, scoreFieldTemplate(table, editing, field)],
                 disabled,
-                hint: startingScoreHint(table),
+                hint: hintVariantsTemplate(scoreHints),
                 name: t("table_rules.starting_score"),
                 setting: "startingScore",
             }),
@@ -265,9 +397,9 @@ function ruleControlsTemplate(
                 name: t("table_rules.uma"),
                 setting: "uma",
             }),
-            ...RULE_SWITCHES.map(({ hint, name, rule }) =>
+            ...RULE_SWITCHES.map(({ name, rule }) =>
                 SwitchRow(
-                    { hint: t(hint), name: t(name), setting: rule },
+                    { hint: ruleHint(rule, table, seating), name: t(name), setting: rule },
                     {
                         disabled,
                         on: table[rule],
@@ -280,7 +412,15 @@ function ruleControlsTemplate(
     );
 }
 
-function tableControlsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
+function tableControlsTemplate(table: TableSettings, given: TableEditing): TemplateResult {
+    const field: ScoreField = createRef();
+    const editing: TableEditing = {
+        ...given,
+        change: (change) => {
+            resetScoreField(field, table);
+            given.change(change);
+        },
+    };
     const disabled = !editing.enabled;
     const presets = presetsTemplate(table, editing);
     const canSavePreset = editing.presets.saving !== null;
@@ -341,7 +481,7 @@ function tableControlsTemplate(table: TableSettings, editing: TableEditing): Tem
                     },
                 ),
             ])}
-            ${editing.mode.takesRules ? ruleControlsTemplate(table, editing) : nothing}
+            ${editing.seating.mode.takesRules ? ruleControlsTemplate(table, editing, field) : nothing}
         </div>
     `;
 }

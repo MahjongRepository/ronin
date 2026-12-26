@@ -2,6 +2,7 @@ package game
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rules"
@@ -453,6 +454,10 @@ func TestGameEndCause_WhenARuleIsVaried_ShouldEndOnlyAsThatRuleSays(t *testing.T
 			scores: [tile.MaxSeats]int{30000, 20000, 20000, 30000}, standard: playsOn(), underVaried: endsBy(play.EndLength),
 		},
 		{
+			name: "a start above the target raises the target", variation: startingScore(t, 40000), ended: at(t, 8, tile.South, 3, 0), winner: 0,
+			scores: [tile.MaxSeats]int{39900, 39900, 39900, 39300}, standard: endsBy(play.EndLength), underVaried: playsOn(),
+		},
+		{
 			name: "no extension", variation: play.VariationNoExtension, ended: at(t, 8, tile.South, 3, 0), winner: 0,
 			scores: [tile.MaxSeats]int{29900, 29900, 20100, 20100}, standard: playsOn(), underVaried: endsBy(play.EndLength),
 		},
@@ -477,7 +482,7 @@ func TestGameEndCause_WhenARuleIsVaried_ShouldEndOnlyAsThatRuleSays(t *testing.T
 }
 
 func TestFinalStandings_WhenTheTableHasNoOkaAWideUmaAndSplitTies_ShouldShareTheTiedPlacesUmaEvenly(t *testing.T) {
-	ruleset := play.RulesetRonin4P.With(play.VariationNoOka | play.VariationWideUma | play.VariationSplitTies)
+	ruleset := play.RulesetRonin4P.With(startingScore(t, 30000) | play.VariationWideUma | play.VariationSplitTies)
 	scores := [tile.MaxSeats]int{20000, 45000, 45000, 10000}
 
 	got := finalStandings(scores, 0, seat(t, 0), play.EndLength, rules.Of(ruleset), tile.FourPlayer)
@@ -488,6 +493,38 @@ func TestFinalStandings_WhenTheTableHasNoOkaAWideUmaAndSplitTies_ShouldShareTheT
 	if want := [tile.MaxSeats]int{3, 1, 1, 4}; got.Placements != want {
 		t.Errorf("places = %v, want %v", got.Placements, want)
 	}
+}
+
+func TestFinalStandings_WhenTheStartingScoreIsVaried_ShouldKeepThePointsSummingToZero(t *testing.T) {
+	cases := []struct {
+		start  int
+		scores [tile.MaxSeats]int
+		want   [tile.MaxSeats]int
+	}{
+		{start: 10000, scores: [tile.MaxSeats]int{31000, 12000, 1000, -4000}, want: [tile.MaxSeats]int{1010, -80, -390, -540}},
+		{start: 40000, scores: [tile.MaxSeats]int{60000, 45000, 35000, 20000}, want: [tile.MaxSeats]int{400, 150, -150, -400}},
+	}
+	for _, tc := range cases {
+		t.Run(strconv.Itoa(tc.start), func(t *testing.T) {
+			ruleset := play.RulesetRonin4P.With(startingScore(t, tc.start))
+
+			got := finalStandings(tc.scores, 0, seat(t, 0), play.EndLength, rules.Of(ruleset), tile.FourPlayer)
+
+			if got.Points != tc.want {
+				t.Errorf("points = %v, want %v", got.Points, tc.want)
+			}
+		})
+	}
+}
+
+func startingScore(t *testing.T, score int) play.Variations {
+	t.Helper()
+	variation, ok := play.VaryStartingScore(score)
+	if !ok {
+		t.Fatalf("no table plays from %d points", score)
+	}
+
+	return variation
 }
 
 func rankedPlaces() [tile.MaxSeats]int {

@@ -60,6 +60,65 @@
         }
     }
 
+    .table-score-field {
+        flex: 1 1 5.5rem;
+        width: 5.5rem;
+        min-width: 0;
+        height: 2rem;
+        margin: 0;
+        padding: 0.2rem 0.5rem;
+        font-size: var(--settings-font);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--settings-text);
+        text-align: center;
+        background: transparent;
+        border: 0;
+        border-radius: var(--ronin-corner-label);
+        box-shadow: inset 0 0 0 1px var(--settings-line);
+
+        @media (width <= breakpoints.$phone), (pointer: coarse) {
+            height: var(--settings-hit);
+        }
+
+        &::placeholder {
+            color: var(--settings-muted);
+        }
+
+        &:disabled {
+            opacity: 0.5;
+        }
+
+        &[aria-invalid="true"] {
+            padding-inline: 0.5rem !important;
+            background: transparent;
+            box-shadow: inset 0 0 0 1px var(--ronin-danger-text);
+
+            &:focus-visible {
+                outline-color: var(--ronin-danger-text);
+            }
+        }
+    }
+
+    .table-score-field--used:not([aria-invalid="true"]) {
+        background: color-mix(in srgb, var(--settings-accent) 50%, var(--settings-surface));
+        box-shadow: none;
+    }
+
+    .table-hint-error {
+        color: var(--ronin-danger-text);
+    }
+
+    .settings__row:has(> .settings__choices [aria-invalid="true"]) .table-hint-variants {
+        > * {
+            visibility: hidden;
+        }
+
+        > .table-hint-error {
+            visibility: visible;
+        }
+    }
+
     .settings__row.table-presets {
         display: grid;
         gap: 0.4rem 1.25rem;

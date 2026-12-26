@@ -573,12 +573,11 @@ function tabsTemplate(page: RoomPage): TemplateResult {
 
 function settingsTemplate(page: RoomPage): TemplateResult {
     const { actions, state } = page;
-    const mode = pageMode(page);
+    const seating = { mode: pageMode(page), takesBots: true };
     return isHosting(state) && state.table !== null
         ? tableControlsTemplate(state.table, {
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
-              mode,
               presets: {
                   saved: state.savedTable,
                   saving: {
@@ -587,8 +586,9 @@ function settingsTemplate(page: RoomPage): TemplateResult {
                       saveFailed: state.tableSaveFailed,
                   },
               },
+              seating,
           })
-        : tableSettingsTemplate(state.table, mode);
+        : tableSettingsTemplate(state.table, seating);
 }
 
 function viewClass(tab: RoomTab, shown: boolean): string {

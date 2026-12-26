@@ -345,7 +345,7 @@ function storybookTemplate(): TemplateResult {
                                     <div class="settings__row">
                                         <span class="settings__name">Busting</span>
                                         <span class="settings__value">Off</span>
-                                        <span class="settings__hint">The game ends as soon as a player falls below 0 points.</span>
+                                        <span class="settings__hint">The game plays on when a player falls below 0 points. Bots may play oddly: they aren't built for this setting.</span>
                                     </div>
                                 </div>
                             </section>

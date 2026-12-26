@@ -440,7 +440,7 @@ func TestCreateGame_WhenTheLobbySendsVariedRules_ShouldStartUnderThemAndNameThem
 	h := newHarness(t)
 	body := map[string]any{
 		"game_id": testGameID, "num_ai_players": 3, "players": gameBody(testGameID, "alice").Players,
-		"rules": map[string]any{"starting_score": 30000, "uma": "20/10", "tobi": false},
+		"rules": map[string]any{"starting_score": 28500, "uma": "20/10", "tobi": false},
 	}
 	if created := h.postGame(body); created.status != http.StatusCreated {
 		t.Fatalf("POST /games = %d %v, want 201", created.status, created.body)
@@ -463,7 +463,7 @@ func TestCreateGame_WhenTheLobbySendsVariedRules_ShouldStartUnderThemAndNameThem
 	})
 
 	want := wire.Array{
-		wire.Array{wire.Str("starting_score"), wire.Int(30000)}, wire.Array{wire.Str("tobi"), wire.Bool(false)},
+		wire.Array{wire.Str("starting_score"), wire.Int(28500)}, wire.Array{wire.Str("tobi"), wire.Bool(false)},
 	}
 	for name, message := range map[string]wire.Map{"game start": started, "snapshot": snapshot} {
 		changes, _ := message.Get(wire.KeyRuleChanges)

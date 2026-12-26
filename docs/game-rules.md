@@ -219,12 +219,12 @@ the end of this section. The settings a ruleset can change are the fields of
 
 ### Table rules
 
-The host of a four-player custom table and the owner of a tournament can change eight of Ronin's settings, each to one other
-value. A three-player table always plays Ronin's own.
+The host of a four-player custom table and the owner of a tournament can change eight of Ronin's settings: the starting score to
+any they type, each of the others to one other value. A three-player table always plays Ronin's own.
 
 | Setting | Ronin | The other value |
 |---|---|---|
-| Starting score (target and winning score threshold 30,000 in both) | 25,000, so an oka of 20,000 | 30,000, so no oka |
+| Starting score | 25,000, so an oka of 20,000 | 10,000 to 100,000 in whole hundreds |
 | Uma | +20/+10/−10/−20 | +30/+10/−10/−30 |
 | Tobi | Below 0 | Off |
 | Agariyame (tenpaiyame included) | On | Off |
@@ -233,7 +233,11 @@ value. A three-player table always plays Ronin's own.
 | Double yakuman | On | Off |
 | Triple ron | All three win | Abortive draw |
 
-The "Tournament" preset sets all eight to the other value and turns the hints off, for the online tournaments of the Mahjong Portal
+The target and the winning score threshold stay 30,000 up to a start of 30,000, where the oka ends, and follow a higher
+start, since a target below it would make the oka negative. Under 10,000 the four players hold too few points for anyone to reach
+30,000 in a normal game.
+
+The "Tournament" preset starts at 30,000, sets the other seven to their other value and turns the hints off, for the online tournaments of the Mahjong Portal
 (mahjong.click, Регламент онлайн-турниров, as of 24 December 2026); the rest of that regulation is Ronin's own values. It
 applies abortive draws without listing them, and we count the triple ron among them. It says nothing of a riichi below 1,000 points,
 which stays refused with tobi off.
