@@ -1,0 +1,109 @@
+package pairing_test
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/pairing"
+)
+
+func rankedPlayers(count int) []string {
+	players := make([]string, count)
+	for i := range players {
+		players[i] = fmt.Sprintf("p%03d", i+1)
+	}
+
+	return players
+}
+
+func membersOf(tables [][]string) [][]string {
+	members := make([][]string, len(tables))
+	for i, table := range tables {
+		members[i] = slices.Sorted(slices.Values(table))
+	}
+
+	return members
+}
+
+func countRepeats(tables, earlier [][]string) int {
+	repeats := 0
+	for _, table := range tables {
+		for _, past := range earlier {
+			shared := 0
+			for _, id := range table {
+				if slices.Contains(past, id) {
+					shared++
+				}
+			}
+			repeats += shared * (shared - 1) / 2
+		}
+	}
+
+	return repeats
+}
+
+func TestSwiss_ShouldSeatNeighboursInTheRankingWhoHaveMetLeast(t *testing.T) {
+	players := rankedPlayers(16)
+	cases := []struct {
+		name    string
+		earlier [][]string
+		want    [][]string
+	}{
+		{"nobody has met", nil, [][]string{
+			{"p001", "p002", "p003", "p004"},
+			{"p005", "p006", "p007", "p008"},
+			{"p009", "p010", "p011", "p012"},
+			{"p013", "p014", "p015", "p016"},
+		}},
+		{"the leaders have met", [][]string{{"p001", "p002", "p003", "p004"}}, [][]string{
+			{"p001", "p005", "p006", "p007"},
+			{"p002", "p008", "p009", "p010"},
+			{"p003", "p011", "p012", "p013"},
+			{"p004", "p014", "p015", "p016"},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if diff := cmp.Diff(tc.want, membersOf(pairing.Swiss(players, tc.earlier))); diff != "" {
+				t.Errorf("tables (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestSwiss_WhenRepeatsCannotBeAvoided_ShouldSeatEveryoneWithTheFewest(t *testing.T) {
+	players := rankedPlayers(8)
+	earlier := [][]string{players[:4], players[4:]}
+
+	tables := pairing.Swiss(players, earlier)
+
+	if diff := cmp.Diff(players, slices.Sorted(slices.Values(slices.Concat(tables...)))); diff != "" {
+		t.Errorf("seated players (-want +got):\n%s", diff)
+	}
+
+	if repeats := countRepeats(tables, earlier); repeats != 4 {
+		t.Errorf("tables %v repeat %d meetings, want the 4 that two tables of four cannot avoid", tables, repeats)
+	}
+}
+
+func TestSwiss_WhenTheSamePlayersMeetFourTimes_ShouldGiveEachEveryWindOnce(t *testing.T) {
+	players := rankedPlayers(4)
+	var tables [][]string
+	for range 4 {
+		tables = append(tables, pairing.Swiss(players, tables)...)
+	}
+
+	for wind := range 4 {
+		var seated []string
+		for _, table := range tables {
+			seated = append(seated, table[wind])
+		}
+
+		if diff := cmp.Diff(players, slices.Sorted(slices.Values(seated))); diff != "" {
+			t.Errorf("players at wind %d over the four games (-want +got):\n%s", wind, diff)
+		}
+	}
+}

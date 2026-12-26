@@ -563,7 +563,7 @@
     "tournament.owner.finish_failed": "大会を終了できませんでした。もう一度お試しください。",
     "tournament.owner.save_failed": "大会の設定を保存できませんでした。もう一度お試しください。",
     "tournament.owner.settings_failed": "卓の設定を変更できませんでした。もう一度お試しください。",
-    "tournament.owner.start_game": "対局開始",
+    "tournament.owner.start_games": "対局開始",
     "tournament.past.empty": "終了した対局はまだありません",
     "tournament.past.load_failed": "最新の対局を読み込めませんでした",
     "tournament.past.title": "対局履歴",
@@ -576,6 +576,33 @@
     "tournament.results.points_hint": "各対局終了時の持ち点の合計",
     "tournament.results.result": "ポイント",
     "tournament.results.result_hint": "ウマ・オカを含む各対局のポイントの合計。順位はこの値で決まります。",
+    "tournament.round.manual": "順位指定",
+    "tournament.round.manual_hint": "1行に1卓、下の一覧の番号を東から北の順に4つ入力します。",
+    "tournament.round.offline": "オフライン",
+    "tournament.round.players": "プレイヤー",
+    "tournament.round.problem.format": "{line}行目：1-4-8-12のように番号を4つ入力してください。",
+    "tournament.round.problem.incomplete": {
+        "other": "{count}人を選択中です。人数は4の倍数にしてください。"
+    },
+    "tournament.round.problem.offline": "現在このページにいません：{players}",
+    "tournament.round.problem.repeated": "{player}さんの席が重複しています。",
+    "tournament.round.problem.too_many": {
+        "other": "一度に開始できるのは{count}卓までです。"
+    },
+    "tournament.round.problem.unknown": "一覧に{position}番はありません。",
+    "tournament.round.random": "ランダム",
+    "tournament.round.random_hint": "卓と席を抽選で決めます。",
+    "tournament.round.refused.maintenance_mode": "ただいまメンテナンス中です。新しい対局はおよそ1時間後に再開予定です。",
+    "tournament.round.refused.players_in_game": "対局は開始されていません。対局中：{players}",
+    "tournament.round.refused.players_not_online": "対局は開始されていません。現在このページにいません：{players}",
+    "tournament.round.refused.unknown": "対局を開始できませんでした。もう一度試す前に、現在の対局を確認してください。",
+    "tournament.round.seating": "席の決め方",
+    "tournament.round.start": {
+        "other": "{count}卓を開始"
+    },
+    "tournament.round.swiss": "スイス式",
+    "tournament.round.swiss_hint": "成績の近い人同士が、同じ相手となるべく重ならないように対局します。席の風も均等にします。",
+    "tournament.round.unstarted": "開始できなかった卓：{tables}。もう一度お試しください。",
     "tournament.settings.chat": "参加者のチャット",
     "tournament.settings.chat_hint": "オフにすると、書き込めるのは主催者だけになります。閲覧は全員ができます。",
     "tournament.settings.ending": "大会の終了と削除",

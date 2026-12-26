@@ -39,6 +39,7 @@ interface TournamentActions extends GamesListActions, ResultsActions {
     readonly edit: (change: Partial<SettingsDrafts>) => void;
     readonly refreshPastGames: () => void;
     readonly save: (form: SettingsForm) => void;
+    readonly openRound: () => void;
     readonly selectTab: (tab: TournamentTab) => void;
     readonly sendChat: (text: string) => boolean;
     readonly setChatOpen: (open: boolean) => void;
@@ -101,12 +102,16 @@ function noticeTemplate(state: TournamentState): TemplateResult | typeof nothing
     return nothing;
 }
 
-function startGameTemplate(config: TournamentConfig | null): TemplateResult | typeof nothing {
+function startGamesTemplate({
+    actions,
+    config,
+    state,
+}: TournamentPage): TemplateResult | typeof nothing {
     if (!config?.isOwner) {
         return nothing;
     }
-    return html`<button type="button" class="tournament-start-game" disabled>
-        ${t("tournament.owner.start_game")}
+    return html`<button type="button" class="tournament-start-games" ?disabled=${!isLive(state)} @click=${actions.openRound}>
+        ${t("tournament.owner.start_games")}
     </button>`;
 }
 
@@ -234,7 +239,7 @@ function connectingTemplate(state: TournamentState): TemplateResult | typeof not
 }
 
 function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
-    const { config, state } = page;
+    const { state } = page;
     if (isFinished(state)) {
         return pastGamesTemplate(page);
     }
@@ -246,7 +251,7 @@ function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
             state.joined ? state.games : null,
             "tournament-games-title",
             null,
-            startGameTemplate(config),
+            startGamesTemplate(page),
         )}
         ${state.joined ? sideTemplate(page) : nothing}
         ${pastGamesTemplate(page)}

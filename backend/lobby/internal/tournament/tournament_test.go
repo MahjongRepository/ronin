@@ -45,6 +45,7 @@ type fakeGameServer struct {
 	mu          sync.Mutex
 	created     []createdGame
 	seatsHidden bool
+	onCreate    func()
 }
 
 func (f *fakeGameServer) handler() http.Handler {
@@ -72,6 +73,10 @@ func (f *fakeGameServer) handler() http.Handler {
 		f.mu.Lock()
 		f.created = append(f.created, game)
 		f.mu.Unlock()
+		if f.onCreate != nil {
+			f.onCreate()
+		}
+
 		w.WriteHeader(http.StatusCreated)
 	})
 	return mux

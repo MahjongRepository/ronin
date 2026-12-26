@@ -21,7 +21,7 @@ var apps = []app{
 		catalogDir:      "frontend/lobby/src/i18n/locales",
 		sourceRoots:     []string{"frontend/lobby/src"},
 		sourceSuffixes:  []string{".ts"},
-		dynamicPrefixes: []string{"character.name.", "occupancy.", "room.error.", "tournament.error."},
+		dynamicPrefixes: []string{"character.name.", "occupancy.", "room.error.", "tournament.error.", "tournament.round.refused."},
 		identicalKeys: []string{
 			"character.name.hiroshi",
 			"character.name.yuki",

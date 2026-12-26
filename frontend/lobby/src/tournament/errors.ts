@@ -1,4 +1,4 @@
-import { type MessageKey, reportI18nError, t } from "@/i18n";
+import { type MessageKey, formatList, reportI18nError, t } from "@/i18n";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { PAGE_ERROR, TOURNAMENT_NOT_FOUND } from "@/tournament/state";
 
@@ -34,4 +34,31 @@ function describeTournamentError(code: unknown): string {
     return t("tournament.error.unknown");
 }
 
-export { TOURNAMENT_DELETED, TOURNAMENT_ERROR_CODES, TOURNAMENT_FINISHED, describeTournamentError };
+const ROUND_REFUSAL_CODES = ["maintenance_mode", "players_in_game", "players_not_online"] as const;
+
+type RoundRefusalCode = (typeof ROUND_REFUSAL_CODES)[number];
+
+function isRoundRefusalCode(code: string): code is RoundRefusalCode {
+    return ROUND_REFUSAL_CODES.some((known) => known === code);
+}
+
+function describeRoundRefusal(code: string, players: readonly string[]): string {
+    if (isTournamentErrorCode(code)) {
+        return t(tournamentErrorKey(code));
+    }
+    if (!isRoundRefusalCode(code)) {
+        return t("tournament.round.refused.unknown");
+    }
+    return code === "maintenance_mode"
+        ? t("tournament.round.refused.maintenance_mode")
+        : t(`tournament.round.refused.${code}`, { players: formatList(players) });
+}
+
+export {
+    ROUND_REFUSAL_CODES,
+    TOURNAMENT_DELETED,
+    TOURNAMENT_ERROR_CODES,
+    TOURNAMENT_FINISHED,
+    describeRoundRefusal,
+    describeTournamentError,
+};

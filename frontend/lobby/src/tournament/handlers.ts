@@ -29,6 +29,7 @@ import {
     parseFinishedAt,
     readTournamentConfigAnswer,
     readTournamentSettings,
+    showOnline,
     showSettings,
 } from "@/tournament/state";
 
@@ -134,7 +135,7 @@ function buildMessageHandlers(
         state.reconnecting = false;
         session.resetAttempts();
         state.joined = true;
-        state.players = readNames(message) ?? [];
+        showOnline(state, readNames(message) ?? []);
         state.games = readCurrentGames(message);
         updateSettings(message);
         render();
@@ -146,7 +147,7 @@ function buildMessageHandlers(
         if (players === null) {
             return;
         }
-        state.players = players;
+        showOnline(state, players);
         render();
     }
 
@@ -267,6 +268,7 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
         drafts: state.drafts,
         pastGames: state.pastGames,
         results: state.results,
+        round: state.round,
         settings: state.settings,
         tab: state.tab,
     });
@@ -393,5 +395,6 @@ export {
     rejoinOnPageShow,
     saveSettings,
     sendChat,
+    tournamentApiPath,
 };
 export type { Navigate, OwnerContext, TournamentLoads };

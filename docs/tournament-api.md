@@ -34,7 +34,8 @@ back (`game_starting`, then a 1000 close) and leaves the online list again; a pa
 ```
 
 Each table is four distinct usernames, seated in list order: the first is East, then South, West and North. The
-manager shuffles seats itself. One request holds 1 to 40 tables, and the body may be at most 4096 bytes; a larger body
+manager shuffles seats itself. The owner can also start games on the tournament's page; those reach the snapshot and
+the events like any other. One request holds 1 to 40 tables, and the body may be at most 4096 bytes; a larger body
 gets `413 {"error": "Request body too large"}` and starts nothing.
 
 A malformed body (wrong shape, a key other than `games`, a table not of four non-empty names, a name repeated in one

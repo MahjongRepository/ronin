@@ -24,6 +24,7 @@ import {
 import { type PastGames, createPastGames } from "@/tournament/past-games";
 import { NO_RESULTS, type TournamentResults, nextResultsSort } from "@/tournament/results";
 import { type ResultsLoader, createResultsLoader } from "@/tournament/results-loader";
+import { createRoundDialog } from "@/tournament/round-dialog";
 import {
     PAGE_ERROR,
     TOURNAMENT_NOT_FOUND,
@@ -70,6 +71,7 @@ const NO_ACTIONS: TournamentActions = {
     copyLog: () => {},
     edit: () => {},
     loadMore: () => {},
+    openRound: () => {},
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
@@ -100,7 +102,7 @@ function buildActions(
     owner: OwnerContext,
     session: SocketSession | null,
     refreshResults: () => void,
-): Omit<TournamentActions, keyof GamesListActions | "refreshPastGames"> {
+): Omit<TournamentActions, keyof GamesListActions | "openRound" | "refreshPastGames"> {
     return {
         askDelete: () =>
             askQuestion({
@@ -196,11 +198,7 @@ function createLists(
     };
 }
 
-function openTournament(
-    mount: TournamentMount,
-    config: TournamentConfig,
-    shown: ShownLists,
-): TournamentView {
+function createOpenState(config: TournamentConfig, shown: ShownLists): TournamentState {
     const state = createTournamentState();
     showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
@@ -208,6 +206,15 @@ function openTournament(
     state.pastGames.page = shown.pastGames;
     state.results = shown.results;
     state.tab = shown.tab;
+    return state;
+}
+
+function openTournament(
+    mount: TournamentMount,
+    config: TournamentConfig,
+    shown: ShownLists,
+): TournamentView {
+    const state = createOpenState(config, shown);
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
     const lists = createLists(state, tournamentId, draw);
@@ -222,6 +229,7 @@ function openTournament(
                   reload,
               })
             : null;
+    const roundDialog = createRoundDialog({ config, state, tournamentId });
     const actions: TournamentActions = {
         ...buildActions(
             state,
@@ -231,10 +239,12 @@ function openTournament(
         ),
         copyLog: logCopy.copy,
         loadMore: lists.pastGames.loadMore,
+        openRound: roundDialog.open,
         refreshPastGames: lists.pastGames.refresh,
     };
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
+        roundDialog.redraw();
     }
     const stopRedraws = session === null ? null : redrawElapsedTimes(draw);
     if (session === null) {
@@ -253,6 +263,7 @@ function openTournament(
         unmount: () => {
             disposed = true;
             dismissQuestion();
+            roundDialog.close();
             session?.close();
             stopRedraws?.();
             lists.dispose();

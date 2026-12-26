@@ -90,6 +90,11 @@ reload or reconnect loses nothing. The results are asked for when their tab open
 history. A chosen column sorts first and the one chosen before it breaks the ties; a third press on it drops both; the place shown is always the
 server's. The history grows without end, so it stays last on the page, below the chat.
 
+The owner starts games in a dialog (`tournament/round-dialog.ts`, its state and rules in `round.ts`). The ladder it
+numbers is the results in the server's order, then the players online without a result; it is loaded when the dialog
+opens and only grows while it is open, so a typed number never changes its player. Everyone online is
+picked at first but an owner without a result, who may only be running the tournament. The page sends names, never numbers.
+
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
 owns the socket, the pending retry, the attempt count and the one binding to `page-lifetime.ts`, and reports its status
 to the page:

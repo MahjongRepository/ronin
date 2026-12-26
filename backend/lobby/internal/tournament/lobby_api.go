@@ -39,6 +39,7 @@ type pageAnswer struct {
 	ChatMaxLength int                `json:"chat_max_length"`
 	NameMaxLength int                `json:"name_max_length"`
 	IsOwner       bool               `json:"is_owner"`
+	Username      string             `json:"username"`
 }
 
 type settingsAnswer struct {
@@ -93,23 +94,28 @@ func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p 
 }
 
 func (t *Tournaments) readCheckedBody(w http.ResponseWriter, r *http.Request) (settingsChange, bool) {
+	var body settingsChange
+	ok := t.decodeCheckedBody(w, r, &body)
+	return body, ok
+}
+
+func (t *Tournaments) decodeCheckedBody(w http.ResponseWriter, r *http.Request, body any) bool {
 	raw, ok := web.ReadBody(w, r)
 	if !ok {
-		return settingsChange{}, false
+		return false
 	}
 
-	var body settingsChange
-	if json.Unmarshal(raw, &body) != nil {
+	if json.Unmarshal(raw, body) != nil {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
-		return settingsChange{}, false
+		return false
 	}
 
 	if !web.ValidCSRF(r, "") {
 		t.site.RejectCSRF(w, r)
-		return settingsChange{}, false
+		return false
 	}
 
-	return body, true
+	return true
 }
 
 func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -157,6 +163,7 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 		ChatMaxLength: socket.ChatMaxLength,
 		NameMaxLength: nameMaxLength,
 		IsOwner:       found.OwnerUserID == p.UserID,
+		Username:      p.Username,
 	})
 }
 

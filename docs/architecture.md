@@ -298,6 +298,8 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
 * An external manager starts the games over a JSON API only the tournament's owner can call, by API token
   (`docs/tournament-api.md`). Each table goes through the shared `seating.StartGame` with `fixed_seats`, after the
   same playing lookup a room join makes, and is recorded in `tournament_games`.
+* The owner can also start games from the tournament's page, seated at random, by a Swiss draw or by ladder numbers
+  they type (`POST /api/lobby/tournaments/{id}/games`). It takes the same path from there on.
 * A tournament stores the same table settings a room holds, the standard set until its owner changes them, beside its
   name and whether players may write in its page's chat. A change reaches everyone on the page as `settings_changed` (a join's `joined`
   carries the set too), and the games of the next start request play on it.

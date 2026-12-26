@@ -34,6 +34,7 @@ const NO_ACTIONS: TournamentActions = {
     copyLog: () => {},
     edit: () => {},
     loadMore: () => {},
+    openRound: () => {},
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
@@ -291,6 +292,7 @@ describe("renderTournament", () => {
         isOwner: true,
         nameMaxLength: 80,
         settings: SETTINGS,
+        username: "Owner",
         wsUrl: "wss://ronin.test/ws/tournaments/cup",
     };
 
@@ -322,9 +324,7 @@ describe("renderTournament", () => {
         const player = renderWith(false, "settings");
 
         expect(ownerTournament.querySelector("[data-setting=delete]")).toBeNull();
-        expect(
-            ownerTournament.querySelector<HTMLButtonElement>(".tournament-start-game")?.disabled,
-        ).toBe(true);
+        expect(ownerTournament.querySelector(".tournament-start-games")).not.toBeNull();
         expect(ownerSettings.querySelector("[data-setting=delete]")).not.toBeNull();
         expect(ownerSettings.querySelector(".tournament:not(.inactive)")).toBeNull();
         expect(
@@ -335,7 +335,7 @@ describe("renderTournament", () => {
             ].map(({ dataset }) => dataset.setting),
         ).toEqual(["timer", "liveDelay", "hints"]);
         expect(player.querySelector("#tournament-tabpanel-settings :is(button, input)")).toBeNull();
-        expect(player.querySelector(".tournament-start-game")).toBeNull();
+        expect(player.querySelector(".tournament-start-games")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();
     });
 

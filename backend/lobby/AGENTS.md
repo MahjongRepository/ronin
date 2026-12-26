@@ -77,6 +77,8 @@ package only when one is needed.
   the follow room.
 * `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end
   poller, the `/games/{id}/continue` handler. Tournament calls seating, never the reverse.
+* `pairing`: draws a tournament round's tables (random, Swiss) from ids and earlier tables alone; it knows no
+  database, socket or name.
 * `monitoring`: the `metrics.db` reader, its page data and report.
 * `app`: wires the config, database, game-server client, routes and background loops (`New`,
   `Handler`, `Run`, `Shutdown`).
@@ -301,6 +303,13 @@ such a leaf.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.
+* The owner also starts games from the page (`.../games`, `round.go`): the request names who plays and a seating
+  (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API it starts
+  nothing unless every named player is online and free; then each table starts through the same `startTable` and fails
+  alone. It ignores the request's cancellation, since an owner who plays leaves the page at their own table's start.
+* The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
+  over the tournament's completed games, and gives each the winds they had least. Its search stops at a fixed amount of
+  work and keeps the best seating found, so a big or late round may repeat a meeting an endless search would avoid.
 * The game server never tells the lobby a game ended. The poller reads `played_games` for the watched
   games (those unfinished at startup and each one started since); the `tournament_games` update guarded
   by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`,
@@ -320,7 +329,7 @@ such a leaf.
 * The flag is the `ronin_settings` row's, switched only from the shell (`lobby-admin maintenance`,
   `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on,
   every way to a new game refuses with `maintenance_mode`: room creation, a room's start, a bot game, the
-  tournament API's start and Confirm's follow room (the continue route sends the player to the lobby
+  tournament's starts (the API's and the page's) and Confirm's follow room (the continue route sends the player to the lobby
   instead). Running games and open rooms are left alone.
 * It is read from the database on each of those requests, never cached, because the CLI writes it
   from another process. The lobby page reads it from `/api/lobby/rooms` (or a refused creation) and

@@ -3,14 +3,14 @@ import { type TemplateResult, html } from "lit-html";
 import { GAME_MODES, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 
-interface Segment {
+export interface Segment {
     readonly label: string;
     readonly press: () => void;
     readonly pressed: boolean;
 }
 
-function segmentsTemplate(segments: readonly Segment[]): TemplateResult {
-    return html`<div class="mode-switch" role="group" aria-label=${t("game_mode.label")}>
+export function segmentsTemplate(segments: readonly Segment[], label: string): TemplateResult {
+    return html`<div class="mode-switch" role="group" aria-label=${label}>
         ${segments.map(
             (segment) =>
                 html`<button
@@ -43,7 +43,10 @@ export function modeSwitchTemplate(
     shown: GameMode,
     select: (mode: GameMode) => void,
 ): TemplateResult {
-    return segmentsTemplate(GAME_MODES.map((mode) => modeSegment(mode, shown, select)));
+    return segmentsTemplate(
+        GAME_MODES.map((mode) => modeSegment(mode, shown, select)),
+        t("game_mode.label"),
+    );
 }
 
 /** Every mode's games first, then one segment per mode: a list that narrows to one mode. */
@@ -58,5 +61,8 @@ export function modeFilterTemplate(
         },
         pressed: shown === null,
     };
-    return segmentsTemplate([any, ...GAME_MODES.map((mode) => modeSegment(mode, shown, select))]);
+    return segmentsTemplate(
+        [any, ...GAME_MODES.map((mode) => modeSegment(mode, shown, select))],
+        t("game_mode.label"),
+    );
 }

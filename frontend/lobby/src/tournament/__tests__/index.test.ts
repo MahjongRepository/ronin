@@ -17,6 +17,7 @@ vi.mock("@/lobby-sounds", () => ({
 const CONFIG_PATH = "/api/lobby/tournaments/cup";
 const FINISH_PATH = `${CONFIG_PATH}/finish`;
 const RESULTS_PATH = `${CONFIG_PATH}/results`;
+const START_PATH = `${CONFIG_PATH}/games`;
 const FINISHED_AT = 1_700_000_300;
 
 const SETTINGS = {
@@ -31,6 +32,7 @@ const OPEN_CONFIG = {
     is_owner: true,
     name_max_length: 50,
     settings: SETTINGS,
+    username: "Owner",
     ws_url: "ws://lobby/cup",
 };
 
@@ -500,5 +502,97 @@ describe("a starting tournament game", () => {
             wsUrl: "ws://game/ws",
         });
         expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
+    });
+});
+
+function rankedPlayer(name: string, place: number): Record<string, unknown> {
+    return {
+        final_score: 500 - place * 100,
+        games: 1,
+        is_viewer: false,
+        name,
+        place,
+        score: 30_000,
+    };
+}
+
+function dialogPart(selector: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`.lobby-dialog ${selector}`);
+}
+
+function chooseSeating(name: MessageKey): void {
+    [...document.querySelectorAll<HTMLButtonElement>(".lobby-dialog .mode-switch button")]
+        .find((button) => button.textContent.trim() === t(name))
+        ?.click();
+}
+
+function typePositions(text: string): void {
+    const input = document.querySelector<HTMLTextAreaElement>(".lobby-dialog textarea");
+    if (input !== null) {
+        input.value = text;
+        input.dispatchEvent(new Event("input"));
+    }
+}
+
+async function openDialog(
+    online: readonly string[],
+    ranked: readonly string[],
+): Promise<FakeWebSocket | null> {
+    const socket = await joinOpenTournament();
+    socket?.receive({ players: online, type: "presence" });
+    press(".tournament-start-games");
+    await answer(requestsTo(RESULTS_PATH)[0], {
+        results: ranked.map((name, index) => rankedPlayer(name, index + 1)),
+    });
+    return socket;
+}
+
+async function submit(): Promise<void> {
+    dialogPart("form")?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.advanceTimersByTimeAsync(0);
+}
+
+describe("starting the games", () => {
+    it("seats the typed ladder numbers, which keep their players as others come and go", async () => {
+        const socket = await openDialog(["Dan", "Amy", "Bob"], ["Amy", "Bob", "Cid"]);
+        chooseSeating("tournament.round.manual");
+        typePositions("4-2-3-1");
+        expect(dialogPart(".round-status")?.textContent).toBe(
+            t("tournament.round.problem.offline", { players: "Cid" }),
+        );
+        await submit();
+        expect(requestsTo(START_PATH)).toHaveLength(0);
+
+        socket?.receive({ players: ["Amy", "Aaron", "Cid", "Dan", "Bob"], type: "presence" });
+        await submit();
+
+        expect(requestsTo(START_PATH)[0]?.body).toEqual({
+            players: ["Dan", "Bob", "Cid", "Amy"],
+            seating: "manual",
+        });
+    });
+
+    it("leaves out an owner who has not played, holds an incomplete round, and names the tables that failed", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const socket = await openDialog(["Owner", "Amy", "Bob", "Cid"], []);
+        await submit();
+        expect(requestsTo(START_PATH)).toHaveLength(0);
+
+        const players = ["Amy", "Bob", "Cid", "Dan"];
+        socket?.receive({ players: ["Owner", ...players], type: "presence" });
+        await submit();
+        await submit();
+        expect(requestsTo(START_PATH).map(({ body }) => body)).toEqual([
+            { players, seating: "random" },
+        ]);
+
+        await answer(requestsTo(START_PATH)[0], {
+            tables: [{ error: "game_server_full", players }],
+        });
+        expect(dialogPart("[role='alert']")?.textContent).toContain("Amy, Bob, Cid, Dan");
+
+        await submit();
+        await answer(requestsTo(START_PATH)[1], { tables: [{ game_id: "g1", players }] });
+        expect(dialogPart("form")).toBeNull();
     });
 });

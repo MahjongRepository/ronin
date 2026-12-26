@@ -6,6 +6,7 @@ import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
 import { type TableSettings, readTableSettings, savedTableStore } from "@/table-settings";
 import { NO_RESULTS, type TournamentResults } from "@/tournament/results";
+import { NO_ROUND, type RoundDraft, withNewcomers } from "@/tournament/round";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -47,6 +48,7 @@ interface TournamentConfig {
     readonly isOwner: boolean;
     readonly nameMaxLength: number;
     readonly settings: TournamentSettings;
+    readonly username: string;
     readonly wsUrl: string;
 }
 
@@ -75,6 +77,7 @@ interface TournamentState {
     players: string[];
     reconnecting: boolean;
     results: TournamentResults;
+    round: RoundDraft;
     tab: TournamentTab;
 }
 
@@ -98,11 +101,20 @@ function createTournamentState(): TournamentState {
         players: [],
         reconnecting: false,
         results: NO_RESULTS,
+        round: NO_ROUND,
         savedForm: null,
         savedTable: savedTableStore.load(),
         settings: null,
         tab: "tournament",
     };
+}
+
+function showOnline(state: TournamentState, players: string[]): void {
+    state.players = players;
+    const { ladder } = state.round;
+    if (ladder !== null) {
+        state.round = { ...state.round, ladder: withNewcomers(ladder, players) };
+    }
 }
 
 function isFinished(state: TournamentState): boolean {
@@ -219,11 +231,13 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         finished_at: finishedAt,
         is_owner: isOwner,
         name_max_length: nameMaxLength,
+        username,
         ws_url: wsUrl,
     } = data;
     const settings = readTournamentSettings(data);
     if (
         settings === null ||
+        !isFilledString(username) ||
         !isFilledString(wsUrl) ||
         typeof isOwner !== "boolean" ||
         (finishedAt !== null && typeof finishedAt !== "number") ||
@@ -238,6 +252,7 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         isOwner,
         nameMaxLength,
         settings,
+        username,
         wsUrl,
     };
 }
@@ -266,6 +281,7 @@ export {
     hasUnsaved,
     readTournamentConfigAnswer,
     readTournamentSettings,
+    showOnline,
     showSettings,
 };
 export type {

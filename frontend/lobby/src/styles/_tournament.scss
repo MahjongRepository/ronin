@@ -241,11 +241,184 @@
     white-space: nowrap;
 }
 
-.tournament-start-game {
+.tournament-start-games {
     flex: none;
     margin: 0 0 0 auto;
     padding: 0.5rem 1.25rem;
     font-weight: 600;
+}
+
+.tournament-round {
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+    width: min(30rem, 100% - 2rem);
+    margin: 0;
+    padding: 1.25rem;
+
+    h2 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .mode-switch {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+
+        button {
+            flex: 1 1 auto;
+            justify-content: center;
+            min-height: var(--ronin-touch-target);
+            padding-inline: 0.5rem;
+            font-size: 0.9375rem;
+        }
+    }
+
+    .lobby-question__answers {
+        flex: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin-top: 0;
+    }
+
+    @media (width <= breakpoints.$phone) {
+        width: calc(100% - 1rem);
+        max-height: calc(100% - 1rem);
+        padding: 1rem;
+
+        .mode-switch button {
+            padding-inline: 0.25rem;
+            font-size: 0.8125rem;
+        }
+    }
+}
+
+.round-body {
+    flex: 0 1 auto;
+    min-height: 6rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    textarea {
+        display: block;
+        width: 100%;
+        margin: 0 0 0.75rem;
+        padding: 0.625rem 0.75rem;
+        border: 1px solid var(--ronin-control-border);
+        border-radius: var(--ronin-corner-panel);
+        background: var(--ronin-surface);
+        color: var(--pico-color);
+        font-family: var(--ronin-font-mono);
+        font-size: 1rem;
+        line-height: 1.5;
+        resize: vertical;
+    }
+}
+
+.round-hint {
+    margin: 0 0 0.75rem;
+    color: var(--ronin-text-secondary);
+    font-size: 0.875rem;
+}
+
+.round-tables {
+    margin: 0 0 0.75rem;
+    padding-inline-start: 1.75rem;
+    font-size: 0.875rem;
+
+    li {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.round-players {
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+
+    > li {
+        margin: 0;
+        list-style: none;
+    }
+
+    > li + li {
+        border-top: 1px solid var(--ronin-edge);
+    }
+}
+
+.round-player {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.9375rem;
+
+    @media (pointer: coarse) {
+        min-height: var(--ronin-touch-target);
+    }
+
+    input {
+        flex: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        margin: 0;
+        padding: 0;
+        appearance: auto;
+        accent-color: var(--ronin-success);
+    }
+}
+
+label.round-player {
+    cursor: pointer;
+}
+
+.round-player-position {
+    flex: none;
+    min-width: 1.75rem;
+    color: var(--ronin-text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.round-player-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.round-player-offline {
+    flex: none;
+    font-size: 0.8125rem;
+}
+
+.round-player-score {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.round-player--offline {
+    color: var(--ronin-text-secondary);
+}
+
+.round-status,
+.round-failure {
+    flex: none;
+    min-height: 1.3125rem;
+    margin: 0;
+    color: var(--ronin-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.round-failure {
+    color: var(--ronin-danger-text);
 }
 
 .tournament-side {
@@ -364,7 +537,7 @@
 }
 
 @media (width <= breakpoints.$phone) {
-    .tournament-start-game {
+    .tournament-start-games {
         padding-inline: 1rem;
     }
 }
