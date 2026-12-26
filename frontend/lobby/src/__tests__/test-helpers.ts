@@ -5,6 +5,7 @@ import { type SocketPage, SocketSession } from "@/socket-session";
 export class FakeWebSocket extends EventTarget {
     static latest: FakeWebSocket | null = null;
     close = vi.fn();
+    send = vi.fn();
 
     constructor() {
         super();

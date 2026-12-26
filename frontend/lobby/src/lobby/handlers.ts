@@ -21,7 +21,6 @@ import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { type LastTable } from "@/room/last-table";
 import { type RoomConfig, parseRoomConfig } from "@/room/state";
-import { savedTableStore } from "@/room/table-settings";
 import {
     GAME_REOPEN_OFFER_MS,
     type GameStart,
@@ -29,6 +28,7 @@ import {
     gamePageUrl,
     readGameStart,
 } from "@/session";
+import { savedTableStore } from "@/table-settings";
 
 const BOT_GAME_ANSWER_TIMEOUT_MS = 15_000;
 

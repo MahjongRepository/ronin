@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { startLobbyApp } from "@/app/start";
-import { STANDARD_TABLE } from "@/room/table-settings";
+import { STANDARD_TABLE } from "@/table-settings";
 
 function seedSession(session: unknown): void {
     const meta = document.createElement("meta");

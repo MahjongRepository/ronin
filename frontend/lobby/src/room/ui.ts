@@ -40,12 +40,12 @@ import {
     offersBots,
     offersKick,
 } from "@/room/state";
+import { gameLoaderTemplate } from "@/session";
 import {
     tableControlsTemplate,
     tableSettingsTemplate,
     tableSummaryTemplate,
-} from "@/room/table-settings-ui";
-import { gameLoaderTemplate } from "@/session";
+} from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
@@ -575,10 +575,12 @@ function settingsTemplate(state: RoomState, actions: ActionCallbacks): TemplateR
         ? tableControlsTemplate(state.table, {
               change: actions.handleChangeSettings,
               enabled: canEditSeats(state),
-              justSaved: state.tableJustSaved,
-              save: actions.handleSaveTable,
-              saveFailed: state.tableSaveFailed,
-              saved: state.savedTable,
+              presets: {
+                  justSaved: state.tableJustSaved,
+                  save: actions.handleSaveTable,
+                  saveFailed: state.tableSaveFailed,
+                  saved: state.savedTable,
+              },
           })
         : tableSettingsTemplate(state.table);
 }

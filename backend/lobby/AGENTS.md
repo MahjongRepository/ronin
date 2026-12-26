@@ -235,7 +235,8 @@ such a leaf.
   a leave there only marks the seat departed for the game being created.
 * The table settings (timer, live delay, hints) belong to the room, set at its creation and sent in every room
   state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
-  the seconds `POST /games` takes; a bot game asked by level alone and a tournament send none. Only the owner changes them
+  the seconds `POST /games` takes; a bot game asked by level alone sends none. It is also the one model of a
+  tournament's table settings (Tournaments), so a new setting is added there and reaches both. Only the owner changes them
   (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
   A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the
   values already set is silent. A transitioning room refuses it, so the game plays on what the start read.
@@ -284,6 +285,11 @@ such a leaf.
   that also lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
+* A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
+  column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
+  migration, while removing a choice does. The owner changes them on the page's socket with the room's
+  `change_settings`; the players on the page get `settings_changed`, the events sockets nothing. A batch
+  of starts plays on the settings read with its request.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
   failing alone. A page holds one connection per user: a new one replaces the old with 4000.

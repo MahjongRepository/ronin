@@ -12,6 +12,7 @@ import {
     type TournamentLoads,
     buildMessageHandlers,
     buildStatusHandler,
+    changeTable,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,
@@ -48,6 +49,7 @@ interface TournamentView extends MountedView {
 }
 
 const NO_ACTIONS: TournamentActions = {
+    changeTable: () => {},
     copyLog: () => {},
     deleteTournament: () => {},
     finishTournament: () => {},
@@ -81,6 +83,11 @@ function buildActions(
     session: SocketSession | null,
 ): Omit<TournamentActions, keyof GamesListActions | "refreshPastGames"> {
     return {
+        changeTable: (change) => {
+            if (session !== null) {
+                changeTable(state, session, change);
+            }
+        },
         deleteTournament: () => void deleteTournament(state, owner),
         finishTournament: () => void finishTournament(state, owner),
         renameTournament: (name) => void renameTournament(state, owner, name),

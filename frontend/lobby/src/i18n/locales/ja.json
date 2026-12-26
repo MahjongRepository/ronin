@@ -551,6 +551,7 @@
     "tournament.owner.finish_failed": "大会を終了できませんでした。もう一度お試しください。",
     "tournament.owner.rename": "名前を変更",
     "tournament.owner.rename_failed": "大会の名前を変更できませんでした。もう一度お試しください。",
+    "tournament.owner.settings_failed": "卓の設定を変更できませんでした。もう一度お試しください。",
     "tournament.owner.start_game": "対局開始",
     "tournament.past.empty": "終了した対局はまだありません",
     "tournament.past.load_failed": "最新の対局を読み込めませんでした",

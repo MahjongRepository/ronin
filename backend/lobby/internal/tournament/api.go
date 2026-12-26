@@ -148,7 +148,7 @@ func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *acco
 
 	results := make([]tableResult, len(tables))
 	for i, names := range tables {
-		results[i] = t.startTable(r.Context(), found.ID, names)
+		results[i] = t.startTable(r.Context(), found, names)
 	}
 
 	web.JSON(w, http.StatusOK, map[string][]tableResult{"results": results})
@@ -170,7 +170,8 @@ func (t *Tournaments) isMaintenance(ctx context.Context, tournamentID string) (s
 
 // startTable starts one table's game, East to North in names' order, and announces it; maintenance is
 // checked again right before the start, so a switch turned on during the playing lookups stops it.
-func (t *Tournaments) startTable(ctx context.Context, tournamentID string, names []string) tableResult {
+func (t *Tournaments) startTable(ctx context.Context, playing *tournament, names []string) tableResult {
+	tournamentID := playing.ID
 	if reason, refused := t.isMaintenance(ctx, tournamentID); refused {
 		return tableResult{Error: reason}
 	}
@@ -190,7 +191,9 @@ func (t *Tournaments) startTable(ctx context.Context, tournamentID string, names
 		return tableResult{Error: reason}
 	}
 
-	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{Mode: gameserver.FourPlayer, FixedSeats: true})
+	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{
+		Mode: gameserver.FourPlayer, FixedSeats: true, Table: &playing.Table,
+	})
 	if err != nil {
 		reason := internalError
 		if startErr, ok := errors.AsType[*seating.StartError](err); ok {

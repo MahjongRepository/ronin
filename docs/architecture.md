@@ -298,6 +298,9 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
 * An external manager starts the games over a JSON API only the tournament's owner can call, by API token
   (`docs/tournament-api.md`). Each table goes through the shared `seating.StartGame` with `fixed_seats`, after the
   same playing lookup a room join makes, and is recorded in `tournament_games`.
+* A tournament stores the same table settings a room holds, the standard set until its owner changes them on the
+  page (`change_settings`, answered to everyone there with `settings_changed`; a join's `joined` carries them), and
+  every game it starts plays on them.
 * The game server never calls the lobby about a game's end. A lobby background task polls the
   `played_games` record of each unfinished tournament game every few seconds; once the game server's
   finish row has `ended_at`, the lobby copies the end reason and standings into `tournament_games`

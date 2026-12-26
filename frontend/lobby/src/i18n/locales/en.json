@@ -571,6 +571,7 @@
     "tournament.owner.finish_failed": "The tournament could not be finished. Try again.",
     "tournament.owner.rename": "Rename",
     "tournament.owner.rename_failed": "The tournament could not be renamed. Try again.",
+    "tournament.owner.settings_failed": "The table settings could not be changed. Try again.",
     "tournament.owner.start_game": "Start game",
     "tournament.past.empty": "No games have finished yet",
     "tournament.past.load_failed": "The latest games couldn't be loaded",

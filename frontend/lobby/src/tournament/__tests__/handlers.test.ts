@@ -42,6 +42,7 @@ function mountPage(state: ReturnType<typeof createTournamentState>) {
         render: () =>
             renderTournament({
                 actions: {
+                    changeTable: () => {},
                     copyLog: () => {},
                     deleteTournament: () => {},
                     finishTournament: () => {},
@@ -266,6 +267,7 @@ describe("renderTournament", () => {
         const container = document.createElement("div");
         renderTournament({
             actions: {
+                changeTable: () => {},
                 copyLog: () => {},
                 deleteTournament: () => {},
                 finishTournament: () => {},

@@ -2,10 +2,17 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
 import { currentGamesTemplate } from "@/current-games";
+import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
 import { type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { type TableSettings } from "@/table-settings";
+import {
+    tableControlsTemplate,
+    tableSettingsTemplate,
+    tableSummaryTemplate,
+} from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
 import {
@@ -20,6 +27,7 @@ import {
 } from "@/tournament/state";
 
 interface TournamentActions extends GamesListActions {
+    readonly changeTable: (change: Partial<TableSettings>) => void;
     readonly deleteTournament: () => void;
     readonly finishTournament: () => void;
     readonly refreshPastGames: () => void;
@@ -287,6 +295,11 @@ function headerTemplate(page: TournamentPage): TemplateResult {
                 <h2 class="tournament-name">${nameTemplate(state)}</h2>
                 ${connectingTemplate(state)}
             </div>
+            ${
+                state.pageError || isFinished(state)
+                    ? nothing
+                    : html`<div class="tournament-summary">${tableSummaryTemplate(state.table, FOUR_PLAYER, null)}</div>`
+            }
             ${tabsTemplate(page)}
         </section>
     `;
@@ -308,6 +321,26 @@ function renameFormTemplate(page: TournamentPage, config: TournamentConfig): Tem
             <input type="text" id="tournament-rename-name" name="name" .value=${state.name ?? config.name} required maxlength=${config.nameMaxLength} autocomplete="off" />
             <button type="submit" ?disabled=${state.ownerBusy}>${t("tournament.owner.rename")}</button>
         </form>
+    `;
+}
+
+function tableTemplate({ actions, state }: TournamentPage): TemplateResult | typeof nothing {
+    if (isFinished(state)) {
+        return nothing;
+    }
+    return html`
+        <section class="tournament-table" aria-labelledby="tournament-table-title">
+            <h3 id="tournament-table-title">${t("table_settings.title")}</h3>
+            ${
+                state.table === null
+                    ? tableSettingsTemplate(null)
+                    : tableControlsTemplate(state.table, {
+                          change: actions.changeTable,
+                          enabled: isLive(state),
+                          presets: null,
+                      })
+            }
+        </section>
     `;
 }
 
@@ -357,7 +390,8 @@ function settingsTemplate(page: TournamentPage, config: TournamentConfig): Templ
                     ? nothing
                     : html`<div class="lobby-alert" role="alert"><p>${t(state.ownerError)}</p></div>`
             }
-            ${renameFormTemplate(page, config)} ${finishTemplate(page)} ${deleteTemplate(page)}
+            ${noticeTemplate(state)}
+            ${renameFormTemplate(page, config)} ${tableTemplate(page)} ${finishTemplate(page)} ${deleteTemplate(page)}
         </section>
     `;
 }

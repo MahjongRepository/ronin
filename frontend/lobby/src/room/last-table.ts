@@ -8,7 +8,7 @@ import {
     type TableSettings,
     isSameTable,
     readTableSettings,
-} from "@/room/table-settings";
+} from "@/table-settings";
 
 interface LastTable extends BotPicks {
     readonly mode?: GameMode["roomMode"];

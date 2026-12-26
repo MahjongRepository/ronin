@@ -109,6 +109,11 @@ function unreadLabel(): string | null | undefined {
     return host.querySelector(".tournament-unread")?.textContent;
 }
 
+function pressedTimer(): string | null | undefined {
+    return host.querySelector(".tournament-table [data-setting='timer'] [aria-pressed='true']")
+        ?.textContent;
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal("WebSocket", FakeWebSocket);
@@ -249,6 +254,33 @@ describe("the owner's controls", () => {
             expect(host.querySelector("[role='alert']")?.textContent).toBe(t(error));
         },
     );
+});
+
+describe("the table settings", () => {
+    const TABLE = { hints: true, live_delay_minutes: 5, timer: "10+20" };
+
+    it("are changed by the owner one at a time and show what the server confirms, or that it refused", async () => {
+        const socket = await joinOpenTournament();
+        socket?.receive({ players: [], settings: { table: TABLE }, type: "joined" });
+        host.querySelector<HTMLButtonElement>("#tournament-tab-settings")?.click();
+        host.querySelector<HTMLButtonElement>("[data-setting='timer'] .settings__option")?.click();
+
+        expect(socket?.send).toHaveBeenCalledExactlyOnceWith(
+            JSON.stringify({ table: { timer: "3+5" }, type: "change_settings" }),
+        );
+        socket?.receive({ message: "internal_error", type: "error" });
+        expect(pressedTimer()).toBe("10+20");
+        expect(host.querySelector(".tournament-settings [role='alert']")?.textContent).toBe(
+            t("tournament.owner.settings_failed"),
+        );
+
+        socket?.receive({
+            settings: { table: { ...TABLE, timer: "3+5" } },
+            type: "settings_changed",
+        });
+        expect(pressedTimer()).toBe("3+5");
+        expect(host.querySelector(".tournament-settings [role='alert']")).toBeNull();
+    });
 });
 
 describe("the tournament's socket", () => {

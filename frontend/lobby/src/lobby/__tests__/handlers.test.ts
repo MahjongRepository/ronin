@@ -5,7 +5,7 @@ import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeCreatedRoom } from "@/room/created-room";
-import { STANDARD_TABLE, type TableSettings, savedTableStore } from "@/room/table-settings";
+import { STANDARD_TABLE, type TableSettings, savedTableStore } from "@/table-settings";
 
 const NO_ACTIONS = {
     createRoom: () => {},

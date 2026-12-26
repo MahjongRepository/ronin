@@ -76,7 +76,8 @@ The nav bar fits one row at every width in every language; a new nav item folds 
 (`app/chrome-ui.ts`, `styles/lobby/_nav.scss`). Russian is the longest and tightest just above each fold: 577px for a
 visitor, 769px signed in.
 
-The tournament page (`tournament/`) holds no seat. Switching its tabs keeps the socket, so the owner
+The tournament page (`tournament/`) holds no seat. Its table settings come only over the socket, in `joined` and
+`settings_changed`, and the owner's Settings tab changes them there, so its controls lock while the socket is down. Switching its tabs keeps the socket, so the owner
 stays online, and keeps the Tournament panel rendered at zero height, which keeps the chat's draft. Every join
 hands it the current games (`joined`) and the chat (`history`). Its lists are the lobby's own: the home page's current games
 (`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API
@@ -153,7 +154,10 @@ reload or missing config loads through the GET.
 A table opened from the list hands over only its mode (`room/joined-mode.ts`), so the loading frame has its seat count;
 a direct link, a reload or a follow room, which a redirect opens, shows four seats until the config arrives.
 
-The host's one saved set of table settings lives in this browser (`savedTableStore`, `room/table-settings.ts`), since a
+The table settings' model, rows and summary (`table-settings.ts`, `table-settings-ui.ts`) are one for the room and the
+tournament page, so a new setting is added there and shows on both. The saved preset below is the room's alone.
+
+The host's one saved set of table settings lives in this browser (`savedTableStore`, `table-settings.ts`), since a
 guest can host and has no account to keep it on. Only the create request applies it, so the new room's first paint
 already shows it; a change of host or a follow room never does.
 

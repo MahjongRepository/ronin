@@ -4,6 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
+import { type TableSettings } from "@/table-settings";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -47,6 +48,7 @@ interface TournamentState {
     players: string[];
     reconnecting: boolean;
     tab: TournamentTab;
+    table: TableSettings | null;
 }
 
 function createTournamentState(): TournamentState {
@@ -67,6 +69,7 @@ function createTournamentState(): TournamentState {
         players: [],
         reconnecting: false,
         tab: "tournament",
+        table: null,
     };
 }
 

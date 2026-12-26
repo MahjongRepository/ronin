@@ -11,9 +11,9 @@ import {
     createRoomTimers,
 } from "@/room/handlers";
 import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
-import { STANDARD_TABLE, savedTableStore } from "@/room/table-settings";
 import { describeStartBlocker, renderRoom } from "@/room/ui";
 import { type SocketSession } from "@/socket-session";
+import { STANDARD_TABLE, savedTableStore } from "@/table-settings";
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";

@@ -28,6 +28,14 @@ type createdGame struct {
 	} `json:"players"`
 	NumAIPlayers int  `json:"num_ai_players"`
 	FixedSeats   bool `json:"fixed_seats"`
+	tableOptions
+}
+
+type tableOptions struct {
+	TurnSeconds         *int  `json:"turn_seconds"`
+	BankSeconds         *int  `json:"bank_seconds"`
+	ObserveDelaySeconds *int  `json:"observe_delay_seconds"`
+	Hints               *bool `json:"hints"`
 }
 
 type fakeGameServer struct {
@@ -388,6 +396,56 @@ func TestTournamentPage_WhenAPlayersLiveGameIsAnotherTournaments_ShouldKeepThePa
 		if message["type"] == "chat" {
 			break
 		}
+	}
+}
+
+func TestTournamentSettings_WhenTheOwnerChangesOne_ShouldReachThePlayersAndEveryLaterGame(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	tournamentID := newTournament(t, lobby)
+	storedBeforeTheOtherSettingsExisted := `{"hints":false}`
+	if _, err := lobby.DB.ExecContext(t.Context(), "UPDATE tournaments SET table_settings = ? WHERE id = ?",
+		storedBeforeTheOtherSettingsExisted, tournamentID); err != nil {
+		t.Fatal(err)
+	}
+
+	players := []string{"alice", "bob", "carol", "dave"}
+	goOnline(t, lobby, tournamentID, players...)
+	owner, guest := openPage(t, lobby, tournamentID, "owner"), openPage(t, lobby, tournamentID, "alice")
+	readMessageOfType(t, guest, "joined")
+
+	change := map[string]any{"type": "change_settings", "table": map[string]any{"timer": "3+5"}}
+	if err := wsjson.Write(t.Context(), guest, change); err != nil {
+		t.Fatal(err)
+	}
+
+	if refused := readMessageOfType(t, guest, "error"); refused["message"] != "not_owner" {
+		t.Errorf("a player's change answered %v, want not_owner", refused)
+	}
+
+	if err := wsjson.Write(t.Context(), owner, change); err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]any{"table": map[string]any{"timer": "3+5", "live_delay_minutes": float64(5), "hints": false}}
+	if diff := cmp.Diff(want, readMessageOfType(t, guest, "settings_changed")["settings"]); diff != "" {
+		t.Errorf("settings a player on the page is told (-want +got):\n%s", diff)
+	}
+
+	if diff := cmp.Diff(want, readMessageOfType(t, openPage(t, lobby, tournamentID, "owner"), "joined")["settings"]); diff != "" {
+		t.Errorf("settings a later join is told (-want +got):\n%s", diff)
+	}
+
+	answer := startTables(t, lobby, tournamentID, ownerKey, map[string]any{"games": [][]string{players}})
+	created := gameServer.creations()
+	if len(created) != 1 {
+		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
+	}
+
+	options := tableOptions{TurnSeconds: new(3), BankSeconds: new(5), ObserveDelaySeconds: new(300), Hints: new(false)}
+	if diff := cmp.Diff(options, created[0].tableOptions); diff != "" {
+		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
 }
 

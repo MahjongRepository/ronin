@@ -1,6 +1,10 @@
 package seating
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -22,16 +26,46 @@ var (
 		"600+0": {turn: 600, bank: 0},
 	}
 	liveDelaysInMinutes = []int{0, 5}
-	standardTable       = tableSettings{Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
+	errStoredTable      = errors.New("not table settings the lobby knows")
+	standardTable       = TableSettings{Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
 )
 
-type tableSettings struct {
+type TableSettings struct {
 	Timer            string `json:"timer"`
 	LiveDelayMinutes int    `json:"live_delay_minutes"`
 	Hints            bool   `json:"hints"`
 }
 
-func (t tableSettings) applyTo(game *gameserver.NewGame) {
+func (t TableSettings) Value() (driver.Value, error) {
+	encoded, err := json.Marshal(t)
+	return string(encoded), err
+}
+
+func (t *TableSettings) Scan(stored any) error {
+	if stored == nil {
+		*t = standardTable
+		return nil
+	}
+
+	text, ok := stored.(string)
+	if !ok {
+		return fmt.Errorf("%w: a %T", errStoredTable, stored)
+	}
+
+	var change TableChange
+	if err := json.Unmarshal([]byte(text), &change); err != nil {
+		return fmt.Errorf("decode table settings: %w", err)
+	}
+
+	if !change.isValid() {
+		return fmt.Errorf("%w: %s", errStoredTable, text)
+	}
+
+	*t = change.MergedOnto(standardTable)
+	return nil
+}
+
+func (t TableSettings) applyTo(game *gameserver.NewGame) {
 	timer := tableTimers[t.Timer]
 	game.TurnSeconds = new(timer.turn)
 	game.BankSeconds = new(timer.bank)
@@ -39,21 +73,25 @@ func (t tableSettings) applyTo(game *gameserver.NewGame) {
 	game.Hints = new(t.Hints)
 }
 
-type tableChange struct {
+type TableChange struct {
 	Timer            *string `json:"timer"`
 	LiveDelayMinutes *int    `json:"live_delay_minutes"`
 	Hints            *bool   `json:"hints"`
 }
 
-func (c tableChange) isEmpty() bool {
-	return c == tableChange{}
+func (c TableChange) isEmpty() bool {
+	return c == TableChange{}
 }
 
-func (c tableChange) isComplete() bool {
+func (c TableChange) IsApplicable() bool {
+	return !c.isEmpty() && c.isValid()
+}
+
+func (c TableChange) isComplete() bool {
 	return c.Timer != nil && c.LiveDelayMinutes != nil && c.Hints != nil
 }
 
-func (c tableChange) isValid() bool {
+func (c TableChange) isValid() bool {
 	if c.Timer != nil {
 		if _, known := tableTimers[*c.Timer]; !known {
 			return false
@@ -63,7 +101,7 @@ func (c tableChange) isValid() bool {
 	return c.LiveDelayMinutes == nil || slices.Contains(liveDelaysInMinutes, *c.LiveDelayMinutes)
 }
 
-func (c tableChange) mergedOnto(table tableSettings) tableSettings {
+func (c TableChange) MergedOnto(table TableSettings) TableSettings {
 	if c.Timer != nil {
 		table.Timer = *c.Timer
 	}

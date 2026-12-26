@@ -32,12 +32,20 @@ function readTableSettings(data: unknown): TableSettings | null {
     return { hints: data.hints, live_delay_minutes: liveDelay, timer };
 }
 
+function readMessageTable({ settings }: Record<string, unknown>): TableSettings | null {
+    return isRecord(settings) ? readTableSettings(settings.table) : null;
+}
+
 function isSameTable(left: TableSettings, right: TableSettings): boolean {
     return (
         left.timer === right.timer &&
         left.live_delay_minutes === right.live_delay_minutes &&
         left.hints === right.hints
     );
+}
+
+function changesTable(table: TableSettings, change: Partial<TableSettings>): boolean {
+    return !isSameTable(table, { ...table, ...change });
 }
 
 function withoutStandard(table: TableSettings | null): TableSettings | null {
@@ -82,9 +90,11 @@ export {
     LIVE_DELAYS,
     STANDARD_TABLE,
     TABLE_TIMERS,
+    changesTable,
     hintsLabel,
     isSameTable,
     liveDelayLabel,
+    readMessageTable,
     readTableSettings,
     savedTableStore,
     tableLabelParts,

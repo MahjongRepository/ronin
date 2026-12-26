@@ -88,7 +88,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 		"SELECT name FROM schema_migrations ORDER BY name": rowsOf(
 			"0000_initial", "0001_tournaments_finished_at", "0002_played_game_players", "0003_player_stats",
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
-			"0007_registered_accounts", "0008_count_indexes",
+			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
 		),
 		"SELECT id FROM registered_accounts ORDER BY id": rowsOf(accountIDs...),
 		"SELECT id, username, password_hash IS NULL, account_type, api_key_hash, is_admin, character FROM players ORDER BY username": {

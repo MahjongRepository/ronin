@@ -59,7 +59,7 @@ type roomRequest struct {
 	Ready      *bool        `json:"ready"`
 	Text       *string      `json:"text"`
 	PlayerName *string      `json:"player_name"`
-	Table      *tableChange `json:"table"`
+	Table      *TableChange `json:"table"`
 	Seat       *int         `json:"seat"`
 	Bot        *seatBot     `json:"bot"`
 }
@@ -90,7 +90,7 @@ func (req roomRequest) isValid() bool {
 	case "kick_player":
 		return req.PlayerName != nil && *req.PlayerName != ""
 	case "change_settings":
-		return req.Table != nil && !req.Table.isEmpty() && req.Table.isValid()
+		return req.Table != nil && req.Table.IsApplicable()
 	case "pick_bot":
 		return req.namesASeat() && req.Bot != nil && req.Bot.isKnown()
 	case "remove_bot":
@@ -336,7 +336,7 @@ func (s *Seating) kick(c *socket.Conn, roomID, username string) {
 	s.broadcastLocked(r, s.roomStateLocked(r, "player_kicked", map[string]any{"player_name": username}), nil)
 }
 
-func (s *Seating) changeSettings(c *socket.Conn, roomID string, change tableChange) {
+func (s *Seating) changeSettings(c *socket.Conn, roomID string, change TableChange) {
 	s.mu.Lock()
 	defer s.unlock()
 
@@ -353,7 +353,7 @@ func (s *Seating) changeSettings(c *socket.Conn, roomID string, change tableChan
 		return
 	}
 
-	table := change.mergedOnto(r.table)
+	table := change.MergedOnto(r.table)
 	if table == r.table {
 		return
 	}
@@ -364,8 +364,7 @@ func (s *Seating) changeSettings(c *socket.Conn, roomID string, change tableChan
 	}
 
 	s.roomsChangedLocked()
-	s.logAfterUnlock(s.log.Info, "room settings changed", "room_id", roomID, "owner", c.Principal.Username,
-		"timer", table.Timer, "live_delay_minutes", table.LiveDelayMinutes, "hints", table.Hints)
+	s.logAfterUnlock(s.log.Info, "room settings changed", "room_id", roomID, "owner", c.Principal.Username, "table", table)
 	s.broadcastLocked(r, s.roomStateLocked(r, "settings_changed", nil), nil)
 }
 
@@ -417,7 +416,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 	}
 
 	r, settings := start.room, start.settings
-	gameID, err := s.StartGame(ctx, start.players, StartOptions{Mode: r.mode, NumAIPlayers: settings.picks.Tsumogiri, table: &settings.table})
+	gameID, err := s.StartGame(ctx, start.players, StartOptions{Mode: r.mode, NumAIPlayers: settings.picks.Tsumogiri, Table: &settings.table})
 	s.ReleaseBots(start.claimed)
 
 	s.mu.Lock()

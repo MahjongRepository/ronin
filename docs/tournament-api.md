@@ -42,6 +42,9 @@ table in any case, more than 40 tables) starts nothing and gets
 `400 {"error": "games must be 1 to 40 tables of 4 distinct non-empty usernames"}`. The checks run in the order 401,
 404, 409, 400, so a malformed body sent to a finished tournament gets the 409.
 
+The games play on the tournament's table settings (timer, live delay, hints), which the owner changes on its page; a
+change reaches the games of the next request. The API neither takes nor reports them.
+
 Otherwise the answer is `200` with one result per table, in request order. The tables start one after another and
 each fails alone, so the other tables still start:
 

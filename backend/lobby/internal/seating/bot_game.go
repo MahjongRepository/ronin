@@ -17,13 +17,13 @@ const startTimeoutWithinShutdownDrain = 10 * time.Second
 type botGame struct {
 	mode  gameserver.Mode
 	picks botPicks
-	table *tableSettings
+	table *TableSettings
 }
 
 type botGameRequest struct {
 	Mode      gameserver.Mode  `json:"mode"`
 	Level     *BotLevel        `json:"level"`
-	Table     *tableChange     `json:"table"`
+	Table     *TableChange     `json:"table"`
 	Bots      map[BotLevel]int `json:"bots"`
 	Tsumogiri *int             `json:"tsumogiri"`
 }
@@ -46,7 +46,7 @@ func parseBotGameRequest(raw []byte) (botGame, bool) {
 	}
 
 	picks := botPicks{Bots: req.Bots, Tsumogiri: *req.Tsumogiri}
-	table := req.Table.mergedOnto(standardTable)
+	table := req.Table.MergedOnto(standardTable)
 	return botGame{mode: req.Mode, picks: picks, table: &table}, picks.fills(opponents)
 }
 
@@ -121,7 +121,7 @@ func (s *Seating) startBotGame(
 		players = append(players, bot.Principal)
 	}
 
-	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: game.mode, NumAIPlayers: game.picks.Tsumogiri, table: game.table})
+	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: game.mode, NumAIPlayers: game.picks.Tsumogiri, Table: game.table})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}

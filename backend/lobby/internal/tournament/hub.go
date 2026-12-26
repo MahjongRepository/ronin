@@ -14,6 +14,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
@@ -34,10 +35,20 @@ type historyMessage struct {
 	Messages []chatMessage `json:"messages"`
 }
 
+type tournamentSettings struct {
+	Table seating.TableSettings `json:"table"`
+}
+
 type joinedMessage struct {
-	Type    string        `json:"type"`
-	Players []string      `json:"players"`
-	Games   []currentGame `json:"games"`
+	Type     string             `json:"type"`
+	Players  []string           `json:"players"`
+	Games    []currentGame      `json:"games"`
+	Settings tournamentSettings `json:"settings"`
+}
+
+type settingsChangedMessage struct {
+	Type     string             `json:"type"`
+	Settings tournamentSettings `json:"settings"`
 }
 
 type presenceMessage struct {
@@ -74,24 +85,24 @@ func (t *Tournaments) pageSocket(w http.ResponseWriter, r *http.Request, p *acco
 			t.handBackLiveGame(r.Context(), c, tournamentID)
 		}
 
-		t.serveChat(c, tournamentID)
+		t.servePageRequests(r.Context(), c, tournamentID)
 		t.leave(c, tournamentID)
 	})
 }
 
-func (t *Tournaments) refusalOf(ctx context.Context, c *socket.Conn, tournamentID string, ownerOnly bool) string {
+func (t *Tournaments) findOpen(ctx context.Context, c *socket.Conn, tournamentID string, ownerOnly bool) (*tournament, string) {
 	found, err := findTournament(ctx, t.db, tournamentID)
 	switch {
 	case err != nil:
 		t.log.Error("read the tournament of a socket", "tournament_id", tournamentID, "error", err)
-		return internalError
+		return nil, internalError
 	case found == nil, ownerOnly && found.OwnerUserID != c.Principal.UserID:
-		return tournamentNotFound
+		return nil, tournamentNotFound
 	case found.FinishedAt != nil:
-		return tournamentFinished
+		return nil, tournamentFinished
 	}
 
-	return ""
+	return found, ""
 }
 
 func (t *Tournaments) refuseSocket(c *socket.Conn, tournamentID, reason string) {
@@ -102,7 +113,8 @@ func (t *Tournaments) refuseSocket(c *socket.Conn, tournamentID, reason string) 
 // join puts c online on the page and answers whether its user plays a watched game of the tournament, read in
 // the same step as the registration so a game announced after it finds c among the player's current sockets.
 func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID string) (bool, bool) {
-	if refusal := t.refusalOf(ctx, c, tournamentID, false); refusal != "" {
+	found, refusal := t.findOpen(ctx, c, tournamentID, false)
+	if refusal != "" {
 		t.refuseSocket(c, tournamentID, refusal)
 		return false, false
 	}
@@ -119,6 +131,7 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	c.SendJSON(historyMessage{Type: "history", Messages: t.historyLocked(tournamentID)})
 	c.SendJSON(joinedMessage{
 		Type: "joined", Players: t.onlineNamesLocked(tournamentID), Games: t.currentGamesLocked(tournamentID),
+		Settings: tournamentSettings{Table: found.Table},
 	})
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
 	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
@@ -194,7 +207,24 @@ func (t *Tournaments) takeOffPageLocked(c *socket.Conn, tournamentID string) boo
 	return true
 }
 
-func (t *Tournaments) serveChat(c *socket.Conn, tournamentID string) {
+type pageRequest struct {
+	Type  string               `json:"type"`
+	Text  *string              `json:"text"`
+	Table *seating.TableChange `json:"table"`
+}
+
+func (req pageRequest) isValid() bool {
+	switch req.Type {
+	case "chat":
+		return req.Text != nil && socket.IsChatText(*req.Text)
+	case "change_settings":
+		return req.Table != nil && req.Table.IsApplicable()
+	default:
+		return false
+	}
+}
+
+func (t *Tournaments) servePageRequests(ctx context.Context, c *socket.Conn, tournamentID string) {
 	limit := socket.NewRateLimit()
 	for {
 		data, err := c.Receive()
@@ -212,17 +242,41 @@ func (t *Tournaments) serveChat(c *socket.Conn, tournamentID string) {
 			continue
 		}
 
-		var chat struct {
-			Type string  `json:"type"`
-			Text *string `json:"text"`
-		}
-		if json.Unmarshal(data, &chat) != nil || chat.Type != "chat" || chat.Text == nil || !socket.IsChatText(*chat.Text) {
+		var req pageRequest
+		if json.Unmarshal(data, &req) != nil || !req.isValid() {
 			c.SendJSON(errorMessage{Type: "error", Message: socket.InvalidMessage})
 			continue
 		}
 
-		t.chat(c, tournamentID, *chat.Text)
+		switch req.Type {
+		case "chat":
+			t.chat(c, tournamentID, *req.Text)
+		case "change_settings":
+			t.changeSettings(ctx, c, tournamentID, *req.Table)
+		}
 	}
+}
+
+func (t *Tournaments) changeSettings(ctx context.Context, c *socket.Conn, tournamentID string, change seating.TableChange) {
+	table, err := changeTable(ctx, t.db, tournamentID, c.Principal.UserID, change)
+	switch {
+	case err != nil:
+		t.log.Error("change a tournament's settings", "tournament_id", tournamentID, "error", err)
+		c.SendJSON(errorMessage{Type: "error", Message: internalError})
+		return
+	case table == nil:
+		c.SendJSON(errorMessage{Type: "error", Message: notOwner})
+		return
+	}
+
+	t.log.Info("tournament settings changed", "tournament_id", tournamentID, "owner", c.Principal.Username, "table", *table)
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{
+		Type: "settings_changed", Settings: tournamentSettings{Table: *table},
+	}, nil)
 }
 
 func (t *Tournaments) chat(c *socket.Conn, tournamentID, text string) {
@@ -250,7 +304,7 @@ func (t *Tournaments) leave(c *socket.Conn, tournamentID string) {
 func (t *Tournaments) eventsSocket(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	tournamentID := r.PathValue("tournament_id")
 	t.sockets.Serve(w, r, p, func(c *socket.Conn) {
-		if refusal := t.refusalOf(r.Context(), c, tournamentID, true); refusal != "" {
+		if _, refusal := t.findOpen(r.Context(), c, tournamentID, true); refusal != "" {
 			t.refuseSocket(c, tournamentID, refusal)
 			return
 		}

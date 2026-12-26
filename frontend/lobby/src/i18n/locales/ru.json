@@ -611,6 +611,7 @@
     "tournament.owner.finish_failed": "Не удалось завершить турнир. Попробуйте ещё раз.",
     "tournament.owner.rename": "Переименовать",
     "tournament.owner.rename_failed": "Не удалось переименовать турнир. Попробуйте ещё раз.",
+    "tournament.owner.settings_failed": "Не удалось изменить настройки стола. Попробуйте ещё раз.",
     "tournament.owner.start_game": "Начать игру",
     "tournament.past.empty": "Завершённых игр пока нет",
     "tournament.past.load_failed": "Не удалось загрузить последние игры",

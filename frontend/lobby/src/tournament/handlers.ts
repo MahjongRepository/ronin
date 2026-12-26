@@ -9,6 +9,7 @@ import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { enterGame, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
+import { type TableSettings, changesTable, readMessageTable } from "@/table-settings";
 import {
     TOURNAMENT_DELETED,
     TOURNAMENT_FINISHED,
@@ -47,7 +48,8 @@ type TournamentMessageType =
     | "game_starting"
     | "history"
     | "joined"
-    | "presence";
+    | "presence"
+    | "settings_changed";
 
 function readHistoryChat(entry: unknown): ChatEntry | null {
     if (!isRecord(entry) || typeof entry.time !== "number") {
@@ -127,6 +129,7 @@ function buildMessageHandlers(
         state.joined = true;
         state.players = readNames(message) ?? [];
         state.games = readCurrentGames(message);
+        state.table = readMessageTable(message);
         render();
         refreshPastGames();
     }
@@ -169,7 +172,17 @@ function buildMessageHandlers(
             endPage(String(code));
             return;
         }
-        appendChat({ kind: "system", text: describeTournamentError(code) });
+        if (state.tab === "settings") {
+            state.ownerError = "tournament.owner.settings_failed";
+        } else {
+            appendChat({ kind: "system", text: describeTournamentError(code) });
+        }
+        render();
+    }
+
+    function onSettingsChanged(message: Record<string, unknown>): void {
+        state.table = readMessageTable(message);
+        state.ownerError = null;
         render();
     }
 
@@ -223,7 +236,18 @@ function buildMessageHandlers(
         },
         joined: onJoined,
         presence: onPresence,
+        settings_changed: onSettingsChanged,
     };
+}
+
+function changeTable(
+    state: TournamentState,
+    session: SocketSession,
+    change: Partial<TableSettings>,
+): void {
+    if (isLive(state) && state.table !== null && changesTable(state.table, change)) {
+        session.send({ table: change, type: "change_settings" });
+    }
 }
 
 function sendChat(state: TournamentState, session: SocketSession, text: string): boolean {
@@ -343,6 +367,7 @@ function leaveDeleted(state: TournamentState, context: OwnerContext, result: Api
 export {
     buildMessageHandlers,
     buildStatusHandler,
+    changeTable,
     deleteTournament,
     fetchTournamentConfig,
     finishTournament,

@@ -4,7 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyRooms, type ModeBotCounts } from "@/lobby/state";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
-import { STANDARD_TABLE } from "@/room/table-settings";
+import { STANDARD_TABLE } from "@/table-settings";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];

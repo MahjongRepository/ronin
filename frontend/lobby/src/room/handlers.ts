@@ -45,14 +45,14 @@ import {
     showTab,
     trackClearedReady,
 } from "@/room/state";
-import {
-    type TableSettings,
-    isSameTable,
-    savedTableStore,
-    withoutStandard,
-} from "@/room/table-settings";
 import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
+import {
+    type TableSettings,
+    changesTable,
+    savedTableStore,
+    withoutStandard,
+} from "@/table-settings";
 
 type RenderRoom = () => void;
 
@@ -529,7 +529,7 @@ function buildActionCallbacks(state: RoomState, context: ActionContext): ActionC
                 !state.isOwner ||
                 !canEditSeats(state) ||
                 table === null ||
-                isSameTable(table, { ...table, ...change })
+                !changesTable(table, change)
             ) {
                 return;
             }

@@ -70,7 +70,7 @@ func (b seatBot) isKnown() bool {
 type roomSettings struct {
 	mode  gameserver.Mode
 	picks botPicks
-	table tableSettings
+	table TableSettings
 }
 
 type member struct {
@@ -96,7 +96,7 @@ type room struct {
 	seats         []*member
 	bots          []seatBot
 	kicked        map[string]struct{}
-	table         tableSettings
+	table         TableSettings
 	holdFor       map[string]struct{}
 	holdTimer     *time.Timer
 	arrivals      int
@@ -318,7 +318,7 @@ type roomSummary struct {
 	Count   int             `json:"player_count"`
 	AICount int             `json:"num_ai_players"`
 	Players []listedSeat    `json:"players"`
-	Table   tableSettings   `json:"table"`
+	Table   TableSettings   `json:"table"`
 }
 
 type listedSeat struct {

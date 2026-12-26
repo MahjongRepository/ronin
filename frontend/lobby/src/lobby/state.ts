@@ -5,8 +5,8 @@ import { FOUR_PLAYER, type GameMode, SANMA, gameModeOfRoom } from "@/game-modes"
 import { type MessageKey } from "@/i18n";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { type BotCounts, readBotCounts } from "@/room/state";
-import { type TableSettings, readTableSettings } from "@/room/table-settings";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
+import { type TableSettings, readTableSettings } from "@/table-settings";
 
 export interface LobbyPlayer {
     readonly isBot: boolean;

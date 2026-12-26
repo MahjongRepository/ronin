@@ -38,7 +38,7 @@ type StartOptions struct {
 	Mode         gameserver.Mode
 	NumAIPlayers int
 	FixedSeats   bool
-	table        *tableSettings
+	Table        *TableSettings
 }
 
 // StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
@@ -83,8 +83,8 @@ func (s *Seating) createGame(
 	game := gameserver.NewGame{
 		GameID: gameID, Mode: options.Mode, NumAIPlayers: options.NumAIPlayers, FixedSeats: options.FixedSeats,
 	}
-	if options.table != nil {
-		options.table.applyTo(&game)
+	if options.Table != nil {
+		options.Table.applyTo(&game)
 	}
 
 	for _, p := range players {

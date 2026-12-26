@@ -26,7 +26,7 @@ type roomConfig struct {
 	Mode          gameserver.Mode `json:"mode,omitzero"`
 	WSURL         string          `json:"ws_url"`
 	ChatMaxLength int             `json:"chat_max_length"`
-	Table         tableSettings   `json:"table"`
+	Table         TableSettings   `json:"table"`
 }
 
 type roomGoneAnswer struct {
@@ -90,7 +90,7 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 
 	var body struct {
 		Mode  gameserver.Mode `json:"mode"`
-		Table *tableChange    `json:"table"`
+		Table *TableChange    `json:"table"`
 	}
 	if json.Unmarshal(raw, &body) != nil || (body.Table != nil && (!body.Table.isComplete() || !body.Table.isValid())) {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
@@ -108,7 +108,7 @@ func (s *Seating) createRoom(w http.ResponseWriter, r *http.Request, _ *account.
 
 	table := standardTable
 	if body.Table != nil {
-		table = body.Table.mergedOnto(table)
+		table = body.Table.MergedOnto(table)
 	}
 
 	s.mu.Lock()

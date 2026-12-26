@@ -1,13 +1,14 @@
 import { type ApiResult, isCount, isRecord, readString } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { BOT_LEVELS, type BotLevel, type GameMode, gameModeOfRoom } from "@/game-modes";
+import { type ConnectionStatus } from "@/socket-session";
 import {
     type TableSettings,
     isSameTable,
+    readMessageTable,
     readTableSettings,
     savedTableStore,
-} from "@/room/table-settings";
-import { type ConnectionStatus } from "@/socket-session";
+} from "@/table-settings";
 
 interface PlayerInfo {
     name: string;
@@ -373,7 +374,7 @@ function parsePlayers(data: unknown): PlayerInfo[] | null {
 function parseRoomSnapshot(message: Record<string, unknown>): RoomSnapshot | null {
     const { can_start: canStart, settings } = message;
     const players = parsePlayers(message.players);
-    const table = isRecord(settings) ? readTableSettings(settings.table) : null;
+    const table = readMessageTable(message);
     if (
         players === null ||
         typeof canStart !== "boolean" ||

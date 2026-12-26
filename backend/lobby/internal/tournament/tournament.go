@@ -21,6 +21,7 @@ const (
 	tournamentFinished = "tournament_finished"
 	tournamentDeleted  = "tournament_deleted"
 	internalError      = "internal_error"
+	notOwner           = "not_owner"
 
 	defaultPollInterval = 3 * time.Second
 )

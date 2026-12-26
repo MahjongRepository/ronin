@@ -21,10 +21,10 @@ import {
 import { handOverJoinedMode } from "@/room/joined-mode";
 import { type LastTable, lastTableMode } from "@/room/last-table";
 import { type SeatPick, TSUMOGIRI } from "@/room/state";
-import { tableLabelParts, tableSummaryParts } from "@/room/table-settings";
-import { liveWarningText } from "@/room/table-settings-ui";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
+import { tableLabelParts, tableSummaryParts } from "@/table-settings";
+import { liveWarningText } from "@/table-settings-ui";
 
 export interface LobbyActions {
     readonly createRoom: (mode: GameMode) => void;
