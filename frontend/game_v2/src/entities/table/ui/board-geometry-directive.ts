@@ -11,7 +11,6 @@ import {
 } from "@/entities/table/lib/board-geometry-frame";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
 import {
-    type MeldShape,
     type StripContent,
     type StripSeat,
     handLength,
@@ -26,10 +25,8 @@ import {
 } from "@/entities/table/lib/table-view";
 import { STANDING_BODY } from "@/entities/tile";
 
-/** What the opponents' strips hold, by seat, and the own row's melds. */
-interface StripContents extends Readonly<Record<StripSeat, StripContent>> {
-    readonly own: readonly MeldShape[];
-}
+/** What the opponents' strips hold, by seat. */
+type StripContents = Readonly<Record<StripSeat, StripContent>>;
 
 const NO_EDGES = { bottom: 0, left: 0, right: 0, top: 0 };
 
@@ -106,7 +103,7 @@ function writeData(board: HTMLElement, data: Readonly<Record<string, string | nu
  * button's slot as `data-board-stickers`, and its sizes as
  * `--geo-<name>` on the board, measured once its first render is in the document and again as its box or its slots change, until it leaves; and
  * lay out the opponents' strips in the rooms it leaves them (`stripLayout`) as `--<seat>-meld-<n>-*` lengths and the
- * own melds in their row (`ownMeldTile`) as `--own-meld-w`, again as what they hold changes. An empty box (a hidden board) changes nothing and the board stays watched.
+ * own melds in their row (`ownMeldTile`) as `--own-meld-w`; the strips again as what they hold changes. An empty box (a hidden board) changes nothing and the board stays watched.
  */
 class SizeBoard extends AsyncDirective {
     private board: HTMLElement | null = null;
@@ -241,15 +238,12 @@ class SizeBoard extends AsyncDirective {
         this.view = view;
         const laid =
             strips === null || this.strips === null ? {} : stripLengths(strips, this.strips);
-        const ownTile = ownMeldTile(
-            {
-                cap: lengths["own-meld-tile"] ?? 0,
-                gap: lengths["g"] ?? 0,
-                ow: lengths["ow"] ?? 0,
-                width: lengths["own-row-w"] ?? 0,
-            },
-            this.strips?.own ?? [],
-        );
+        const ownTile = ownMeldTile({
+            cap: lengths["own-meld-tile"] ?? 0,
+            gap: lengths["g"] ?? 0,
+            ow: lengths["ow"] ?? 0,
+            width: lengths["own-row-w"] ?? 0,
+        });
         writeData(board, {
             boardArrangement: arrangement,
             boardChrome: chrome,

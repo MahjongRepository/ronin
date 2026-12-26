@@ -314,7 +314,12 @@ function withRiver(player: SeatlessPlayer, hand: readonly HandTile[]): SeatlessP
 }
 
 /** The full river with its last tile the table's latest discard, which only one seat's river holds. */
-const latestRiver: DiscardTile[] = [...fullRiver.slice(0, -1), { face: "9s", last: true }];
+const latestRiver: DiscardTile[] = latestAfter(fullRiver.length);
+
+/** A river of `count` discards, its last the table's latest. */
+function latestAfter(count: number): DiscardTile[] {
+    return [...fullRiver.slice(0, count - 1), { face: "9s", last: true }];
+}
 
 /** Nine discards, the ninth the table's latest, laid sideways for riichi: a call's chip must lie off its row. */
 const riichiLatestRiver: DiscardTile[] = [
@@ -322,7 +327,7 @@ const riichiLatestRiver: DiscardTile[] = [
     { face: "6s", last: true, riichi: true },
 ];
 
-/** Four melds for `seat`, the widest kinds: a closed, an open and an added kan, then a pon. */
+/** Four melds for `seat`, one of each kind but a chi: a closed, an open and an added kan, then a pon. */
 function fourMelds(seat: number): [MeldInput, MeldInput, MeldInput, MeldInput] {
     return [
         {
@@ -500,15 +505,19 @@ const KANS_C_FEEDS: readonly KanFeed[] = [
 
 /**
  * Four kans a seat, one concealed tile and the drawn one beside a full river, with the worst case's long names and
- * five dora: `show` the opponents' hands, `latest` the seat whose river holds the latest discard.
+ * five dora: `show` the opponents' hands, `latest` the seat whose river holds the latest discard, its `latestAt`th.
  */
 function kanStory(
     feeds: readonly KanFeed[],
-    { latest, show }: { readonly latest: number; readonly show: "face" | "back" },
+    {
+        latest,
+        latestAt = fullRiver.length,
+        show,
+    }: { readonly latest: number; readonly latestAt?: number; readonly show: "face" | "back" },
 ): BoardDisplayState {
     function seat(index: number): SeatlessPlayer {
         return capacitySeat(1, {
-            discards: index === latest ? latestRiver : fullRiver,
+            discards: index === latest ? latestAfter(latestAt) : fullRiver,
             drawn: true,
             melds: kansOf(index, feeds),
             show: index === 0 ? "face" : show,
@@ -579,7 +588,7 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
         ]),
     },
     full_rivers: FULL_RIVERS,
-    kans_a: kanStory(KANS_A_FEEDS, { latest: 2, show: "back" }),
+    kans_a: kanStory(KANS_A_FEEDS, { latest: 2, latestAt: 14, show: "back" }),
     kans_b: kanStory(KANS_B_FEEDS, { latest: 1, show: "face" }),
     kans_c: kanStory(KANS_C_FEEDS, { latest: 3, show: "back" }),
     mixed_hands_a: mixedHands([1, 3, 2, 1]),

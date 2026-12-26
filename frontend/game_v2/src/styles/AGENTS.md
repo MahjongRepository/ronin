@@ -55,8 +55,8 @@ below).
 - **One strip primitive, four seats.** An opponent's strip is a grid area the geometry sizes to its turned
   footprint, its frame turned to the seat inside by a rotation, never `writing-mode`, which leaves each tile's SVG
   unturned. A stylesheet never fits tiles to the room content leaves: the strips' meld lengths are `stripLayout`'s
-  (`entities/table/AGENTS.md`), and the own row's melds take `--own-meld-w` from `ownMeldTile` over the melds'
-  structure, never from the hand's current width.
+  (`entities/table/AGENTS.md`), and the own row's melds take `--own-meld-w` from `ownMeldTile`, one size
+  whatever the row holds.
 - **A rack of Norths is a grid area too** (`norths-<seat>`, `game-board/_norths.scss`), inside `.board-strips` for the
   shared shadow but outside every `.board-strip`: its tile is `--geo-norths-tile`, not a strip's. Its row wraps at the
   length the geometry names (`--geo-norths-<seat>-line`), which makes the two-by-two racks.
@@ -65,7 +65,8 @@ below).
   strip's is.
 - **Places are fixed per viewport** (the spec's Fixed places). In CSS: a place beside a side strip keeps clear of the
   strip's deepest reach, never its depth as drawn.
-- A round result fits its panel whole at every supported size, and its sizes never follow the shown page or the hand
+- A round result fits its panel whole at every supported size, and its sizes never follow the shown page or, but for a
+  winner's kan on a short phone (`--stacked-hand-unit`), the hand
   (the spec's Panels and Results). Its compact form (`$result-compact-height`, `game-board/_queries.scss`) and
   large type (`$result-large-height` and `$result-large-panel-width`, `_results.scss`, on the `round-result`
   container) are container queries on the board's height and the panel's width, content-responsive and not family

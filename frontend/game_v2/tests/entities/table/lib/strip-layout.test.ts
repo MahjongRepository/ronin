@@ -17,6 +17,7 @@ import {
     ownMeldTile,
     stripLayout,
 } from "@/entities/table/lib/strip-layout";
+import { LYING_BODY } from "@/entities/tile";
 
 const CHI = { depth: UPRIGHT_DEPTH, units: MELD_UNITS };
 const KAN = { depth: STACKED_DEPTH, units: MELD_UNITS };
@@ -26,7 +27,7 @@ const ROOMS: StripRooms = {
     left: SIDE,
     right: SIDE,
     rw: 20,
-    top: { anchor: 300, start: 0 },
+    top: { anchor: 300, depth: 100, start: 0 },
 };
 
 function windowStrips(box: BoardBox): StripRooms {
@@ -162,6 +163,18 @@ describe("stripLayout", () => {
         ).toBeCloseTo(left.line, 6);
     });
 
+    it("ends a top kan's stack, its edge drawn, above the river's third row and keeps a pon at its size", () => {
+        const top = { anchor: 400, depth: 30, start: 0 };
+        const content: StripContent = { drawn: true, hand: 11, melds: [KAN] };
+        const [kan] = stripLayout("top", content, { ...ROOMS, top }).melds;
+        const [pon] = stripLayout("top", { ...content, melds: [CHI] }, { ...ROOMS, top }).melds;
+        const tile = kan?.tile ?? Number.NaN;
+
+        expect((STACKED_DEPTH * LYING_Y_SHARE + LYING_BODY.edge) * tile).toBeLessThanOrEqual(30);
+        expect(tile).toBeLessThan(ROOMS.rw);
+        expect(pon?.tile).toBe(tile);
+    });
+
     it("slides the top strip's melds in by its line's inset at their size while a drawn tile fits beside the hand, else shrinks them", () => {
         const content: StripContent = { drawn: false, hand: 4, melds: [KAN, KAN] };
         function lastEnd(inset: number): { readonly end: number; readonly tile: number } {
@@ -278,26 +291,27 @@ describe("stripLayout", () => {
 describe("ownMeldTile", () => {
     const ROW = { cap: 52, gap: 10, ow: 68, width: 1200 };
 
-    it("shrinks the own melds from their cap to end within the row beside the hand at its fullest, drawn tile and gap counted", () => {
-        const roomy = ownMeldTile(ROW, [CHI, CHI]);
-        const tile = ownMeldTile({ ...ROW, width: 900 }, [CHI, CHI]);
-        const handWithDrawn = 8 * ROW.ow + (7 * ROW.ow) / 60 + 0.35 * ROW.ow;
-        const melds = 0.35 * ROW.ow + 2 * CHI.units * tile + ROW.gap + 2;
-
-        expect({
-            fits: handWithDrawn + melds <= 900,
-            roomy,
-            shrunk: tile < ROW.cap,
-        }).toEqual({
-            fits: true,
-            roomy: ROW.cap,
-            shrunk: true,
+    it("shrinks the own melds from their cap to one size at which any count of them ends within the row beside the hand at its fullest, drawn tile and gap counted", () => {
+        const width = 900;
+        const tile = ownMeldTile({ ...ROW, width });
+        const ends = [1, 2, 3, 4].map((count) => {
+            const tiles = 14 - 3 * count;
+            const handWithDrawn = tiles * ROW.ow + ((tiles - 1) * ROW.ow) / 60 + 0.35 * ROW.ow;
+            return (
+                handWithDrawn +
+                0.35 * ROW.ow +
+                count * MELD_UNITS * tile +
+                (count - 1) * (ROW.gap + 2)
+            );
         });
+
+        expect(ownMeldTile(ROW)).toBe(ROW.cap);
+        expect(tile).toBeLessThan(ROW.cap);
+        expect(tile).toBeGreaterThan(FACE_FLOOR);
+        expect(ends.filter((end) => end > width)).toEqual([]);
     });
 
-    it("keeps four kans in a tight row at the face floor", () => {
-        const melds = [KAN, KAN, KAN, KAN];
-
-        expect(ownMeldTile({ ...ROW, cap: 24, ow: 40, width: 300 }, melds)).toBe(FACE_FLOOR);
+    it("keeps the melds of a tight row at the face floor", () => {
+        expect(ownMeldTile({ ...ROW, cap: 24, ow: 40, width: 300 })).toBe(FACE_FLOOR);
     });
 });

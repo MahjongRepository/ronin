@@ -314,8 +314,9 @@ instead.
   kan's middle two between its two end tiles, face down. An added kan's fourth tile lies head to foot against the called
   one, every other pair the same way round. A player reads who fed a meld from its shape and tells a closed kan from the
   others; an added one from an open one only by that turn, which a face alike upside down (most pins and sous, the white
-  dragon) does not show. The seat across's stack may stand in the air kept above its river's third row, and meet the edge
-  of the latest discard lying there on a phone, but it covers no face. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
+  dragon) does not show. The seat across's stack ends above its river's third row, and where that seat has one, the latest
+  discard in that row lies apart along the row alone, never up under the stack; only a browser-boxed phone under about
+  250px high lets a stack meet a discard. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
   wrapping, and a call moves no meld already laid. A kan just declared, while a chankan may still rob it, reads as
   declared, not completed.
 - **Own hand.** Sorted unless the player laid it by hand (Input), from the fixed start of its full reach, the drawn tile set apart at the right (nothing is set

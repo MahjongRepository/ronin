@@ -214,6 +214,19 @@ const COMPASS_DORA_GAP = 6;
 const COMPASS_DORA_SCALE = 0.9;
 const COMPASS_HEIGHT_FLOOR = 48;
 
+/** A compass with its dora in it stands every river this much farther out (px), a top or bottom one less a wide gap's trim. */
+const COMPASS_RIVER_EXTRA = 2;
+const COMPASS_RIVER_TRIM_FROM = 5;
+
+function compassRiverTrim(gap: number): number {
+    return Math.min(COMPASS_RIVER_EXTRA, Math.max(0, gap - COMPASS_RIVER_TRIM_FROM));
+}
+
+/** How far a compass with its dora in it may raise the top river over its reserve's place (px). */
+function compassRiverRise(at: (name: string) => number): number {
+    return Math.max(0, at("compass-river-extra") - at("compass-river-trim") - at("compass-inset"));
+}
+
 /**
  * The core's lengths: the centre (`cx`/`cy` its middle, `c`/`h` its height and half, `w`/`hx` its width and half), the
  * river tile, the gaps between the centre and the rivers (the top one's `g-top`), and the rivers' reserved reach, a
@@ -253,6 +266,8 @@ function coreLengths(
         ["compass-dora-row", indicatorRow],
         ["compass-inset", (panelRoom - panelHeight) / 2],
         ["compass-panel-height", panelHeight],
+        ["compass-river-extra", COMPASS_RIVER_EXTRA],
+        ["compass-river-trim", compassRiverTrim(gap)],
         ["compass-top", compassMid - (indicatorRow + panelHeight) / 2],
         ["cx", cx],
         ["cy", cy],
@@ -410,7 +425,10 @@ function opponentStrips(
             left: { deepLine: leftLine, line: leftLine, obstacles: [pastLine] },
             right: { deepLine: rightLine, line: rightLine, obstacles: [] },
             rw,
-            top,
+            top: {
+                ...top,
+                depth: at("core-top") + at("latest-drop-gap") - compassRiverRise(at) - m,
+            },
         },
     };
 }

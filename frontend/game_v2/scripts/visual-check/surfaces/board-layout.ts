@@ -478,6 +478,13 @@ export function checkStripsApart(board: BoardMeasure, report: PageReport): void 
         adjacent.size === 0,
         `strips within ${MIN_STRIP_GAP}px of a river: ${[...adjacent].map(([pair, gap]) => `${pair} ${gap.toFixed(1)}px`).join(", ")}`,
     );
+    const covered = board.riverTiles.filter((river) =>
+        board.topStackBodies.some((body) => near(body, river.box, -SHOWN_FACE_SLACK)),
+    );
+    report.expect(
+        covered.length === 0,
+        `the top strip's stacked kans cover ${covered.length} discard(s): ${covered.map(({ box }) => describeBox(box)).join(", ")}`,
+    );
 }
 
 /**

@@ -1,3 +1,5 @@
+import { LYING_BODY } from "@/entities/tile";
+
 import {
     FACE_FLOOR,
     LYING_Y_SHARE,
@@ -42,10 +44,14 @@ interface SideStripRoom {
     readonly obstacles: readonly StripObstacle[];
 }
 
-/** The top strip's room (px): its anchor (where its hand ends, its area's right edge) and its line's start. */
+/**
+ * The top strip's room (px): its anchor (where its hand ends, its area's right edge), its line's start, and its depth to
+ * its river's third row at rest, which a kan's stack must end above.
+ */
 interface TopStripRoom {
     readonly anchor: number;
     readonly start: number;
+    readonly depth: number;
     /** How far in from its start the line's melds must end, clear of what stands in under its end (px). */
     readonly inset?: number;
 }
@@ -300,6 +306,9 @@ function sideMeldsLayout(
     });
 }
 
+/** How deep a top strip's stack is drawn, in its tiles' widths: its two slots and the edge the nearer tile shows below. */
+const STACK_PAINTED_DEPTH = STACKED_DEPTH * LYING_Y_SHARE + LYING_BODY.edge;
+
 /** The top strip's melds' tile and gap on a line, and how far along it they end. */
 interface TopMeldLine extends MeldLine {
     readonly end: number;
@@ -330,10 +339,10 @@ function placeTopMelds(
 
 /**
  * The top strip's melds' line `room` long: at the one size that fits any count of melds, so a call never resizes those
- * laid, never under the face floor. A kan's stack may stand in the margin kept above the river's third row. Where the floor does not fit beside the hand at the room's gap, the melds close their gaps at the floor,
+ * laid, and a kan's stack ends above the river's third row, never under the face floor. Where the floor does not fit beside the hand at the room's gap, the melds close their gaps at the floor,
  * else shrink under it at the tightest gap, as a side strip's do.
  */
-function topMeldLine(content: StripContent, rooms: StripRooms, room: number): TopMeldLine {
+function topMeldLine(content: StripContent, rooms: StripRooms, room: number): MeldLine {
     const { gap, rw } = rooms;
     const floor = rooms.floor ?? FACE_FLOOR;
     function fit(lineGap: number): number {
@@ -343,14 +352,15 @@ function topMeldLine(content: StripContent, rooms: StripRooms, room: number): To
         const steady = MELD_COUNTS.map((count) =>
             topLineTile(kansContent(count), rw, { gap, room }),
         );
-        return { end: room, gap, tile: Math.max(floor, Math.min(rw, fit(gap), ...steady)) };
+        const clear = rooms.top.depth / STACK_PAINTED_DEPTH;
+        return { gap, tile: Math.max(floor, Math.min(rw, clear, fit(gap), ...steady)) };
     }
     const closed = getTighterGaps(gap).find((tighter) => fit(tighter) >= floor);
     if (closed !== undefined) {
-        return { end: room, gap: closed, tile: floor };
+        return { gap: closed, tile: floor };
     }
     const tightest = Math.min(gap, MELD_GAP_TIGHT);
-    return { end: room, gap: tightest, tile: Math.max(0, fit(tightest)) };
+    return { gap: tightest, tile: Math.max(0, fit(tightest)) };
 }
 
 /**
@@ -431,24 +441,23 @@ interface OwnRow {
     readonly cap: number;
 }
 
-/**
- * The own melds' one tile from their structure alone: their cap where they fit beside the hand at its fullest with its
- * drawn tile and gap, never under the face floor; so a draw, a discard or anything but a call never resizes them.
- */
-function ownMeldTile(row: OwnRow, melds: readonly MeldShape[]): number {
-    const { cap, gap, ow, width } = row;
-    const units = sum(melds.map((meld) => meld.units));
-    if (units === 0) {
-        return cap;
-    }
-    const tiles = FULL_HAND_TILES - TILES_PER_MELD * melds.length;
+/** The largest tile (px) at which `count` own melds `units` long fit beside the hand at its fullest, never under the face floor. */
+function ownMeldFit(
+    { cap, gap, ow, width }: OwnRow,
+    { count, units }: Readonly<Record<"count" | "units", number>>,
+): number {
+    const tiles = FULL_HAND_TILES - TILES_PER_MELD * count;
     const hand = tiles * ow + (tiles - 1) * (ow / TILE_UNITS) + 2 * OWN_DRAWN_GAP * ow;
-    const gaps = (melds.length - 1) * (gap + MELD_GAP_EXTRA) + OWN_MELDS_SLACK;
-    const room = width - hand - gaps;
-    return Math.max(FACE_FLOOR, Math.min(cap, room / units));
+    const gaps = (count - 1) * (gap + MELD_GAP_EXTRA) + OWN_MELDS_SLACK;
+    return Math.max(FACE_FLOOR, Math.min(cap, (width - hand - gaps) / (count * units)));
 }
 
-export { drawnGap, handLength, ownMeldTile, stripLayout, stripLengths };
+/** The own melds' one tile, at which any count of them fits beside the hand, so no call resizes those laid. */
+function ownMeldTile(row: OwnRow): number {
+    return Math.min(...MELD_COUNTS.map((count) => ownMeldFit(row, { count, units: MELD_UNITS })));
+}
+
+export { drawnGap, handLength, ownMeldFit, ownMeldTile, stripLayout, stripLengths };
 export type {
     MeldShape,
     MeldPlace,

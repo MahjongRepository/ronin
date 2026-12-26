@@ -69,4 +69,8 @@
     :is(.board-river--left, .board-river--right) .discard-tile--last.discard-tile--bordered {
         translate: calc(var(--latest-discard-gap) + var(--latest-lip)) var(--latest-discard-gap);
     }
+
+    .board-river--under-stack .discard-row:nth-child(3) .discard-tile--last.discard-tile {
+        translate: var(--latest-discard-gap) 0;
+    }
 }

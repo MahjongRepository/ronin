@@ -61,8 +61,8 @@ button.board-dora__tiles {
 }
 
 .game-board[data-compass-dora] {
-    --river-gap-trim: clamp(0px, var(--geo-g) - 5px, 2px);
-    --river-gap-extra: 2px;
+    --river-gap-trim: var(--geo-compass-river-trim);
+    --river-gap-extra: var(--geo-compass-river-extra);
 }
 
 .game-board[data-compass-dora] .board-zones {

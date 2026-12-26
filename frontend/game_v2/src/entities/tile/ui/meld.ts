@@ -21,7 +21,7 @@ function slotWrapperStyle(layout: MeldLayout, paint: string | typeof nothing): s
 }
 
 /**
- * An added kan's pair: on the bottom and top strips one tile lies on screen below the other, laid against its edge
+ * A kan's stacked pair: on the bottom and top strips one tile lies on screen below the other, laid against its edge
  * and painted over it; on a side strip they lie side by side, joined only as the whole slot is.
  */
 interface MeldSlot {

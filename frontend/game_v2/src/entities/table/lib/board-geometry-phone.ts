@@ -17,7 +17,6 @@ import {
     TABLE_COLUMN_TILES,
     TILE_ASPECT,
     TILE_EDGE_SHARE,
-    UPRIGHT_DEPTH,
 } from "./board-constants";
 import {
     FIELD_GAP,
@@ -74,20 +73,15 @@ import {
     sideRiverReach,
     tightMeldsReach,
 } from "./board-geometry-table";
-import { type MeldShape, ownMeldTile as fitOwnMelds } from "./strip-layout";
+import { ownMeldFit } from "./strip-layout";
 
 /** No phone's river tile passes this share of its height, nor goes under `PHONE_SMALLEST_RIVER` (px). */
 const PHONE_MAX_RIVER_SHARE = 10;
 const PHONE_SMALLEST_RIVER = 2;
 
-/** The own melds a row reserves its length for. */
-const FOUR_RESERVED_MELDS: readonly MeldShape[] = Array.from({ length: 4 }, () => ({
-    depth: UPRIGHT_DEPTH,
-    units: RESERVED_MELD_UNITS,
-}));
-
+/** The own melds' tile on a row that reserves its length for four. */
 function fourMeldsOwnTile(row: Readonly<Record<"cap" | "gap" | "ow" | "width", number>>): number {
-    return fitOwnMelds(row, FOUR_RESERVED_MELDS);
+    return ownMeldFit(row, { count: 4, units: RESERVED_MELD_UNITS });
 }
 
 /**

@@ -186,7 +186,8 @@ const RIVER_OVERFLOW: Readonly<Record<SeatPosition, RiverOverflow>> = {
  * seat from the area's corner where the first row starts.
  */
 function River(seat: SeatPosition, player: BoardPlayerDisplay | null): TemplateResult {
-    return html`<div class="board-area board-river board-river--${seat}" data-area="${seat}-discards">
+    const underStack = seat === "top" && meldShapes(player).some(isStacked);
+    return html`<div class="board-area board-river board-river--${seat}${underStack ? " board-river--under-stack" : ""}" data-area="${seat}-discards">
         <div class="board-river__frame">${player ? Discards(player.discards, RIVER_OVERFLOW[seat], SEAT_TURNS[seat]) : ""}</div>
     </div>`;
 }
@@ -216,6 +217,10 @@ function meldShape(tiles: readonly MeldTile[]): MeldShape {
     const units = meldUnits(tiles);
     const stacked = tiles.some((tile) => tile.kind === "stacked");
     return { depth: stacked ? STACKED_DEPTH : UPRIGHT_DEPTH, units };
+}
+
+function isStacked({ depth }: MeldShape): boolean {
+    return depth === STACKED_DEPTH;
 }
 
 /** A seat's melds' shapes, newest first. */
@@ -631,7 +636,6 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 },
                 {
                     left: stripContent(seatPlayer(state, "left")),
-                    own: meldShapes(seatPlayer(state, "bottom")),
                     right: stripContent(seatPlayer(state, "right")),
                     top: stripContent(seatPlayer(state, "top")),
                 },

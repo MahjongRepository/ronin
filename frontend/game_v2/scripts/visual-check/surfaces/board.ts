@@ -108,7 +108,7 @@ const SANMA_BOARD_PAGES: readonly PageCase[] = [
 
 /**
  * The board's worst cases. The full hands with five offers bind the decisions' band and the worst case is the densest table, so
- * both stand at the viewports guarding a path of the layout, as the longest strips (four open kans a seat) do where a
+ * both stand at the viewports guarding a path of the layout, as the fullest strips (four open kans a seat) do where a
  * strip binds and the riichi call at every seat where a call's words do; a story they cover in a harsher form is left
  * out (full rivers, concealed hands, a tsumo at every seat), and every other dense story is checked once at the
  * floor, where density binds, or also where its own path does.
