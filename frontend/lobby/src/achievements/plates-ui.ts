@@ -2,6 +2,7 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import { COIN_DISC, COIN_HOLE, COIN_RING } from "@/achievements/coin-shape";
 import { type MessageKey, catalogueText, t } from "@/achievements/i18n";
 import {
     type Grade,
@@ -39,17 +40,8 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
 }
 
 export function coinTemplate(): TemplateResult {
-    return html`<svg class="achievement-coin" viewBox="0 0 48 48" aria-hidden="true">
-        <path
-            class="achievement-coin-face"
-            fill-rule="evenodd"
-            d="M24 1a23 23 0 1 0 0 46a23 23 0 1 0 0-46zM17 17h14v14h-14z"
-        />
-        <path
-            class="achievement-coin-relief"
-            d="M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36zM15.5 15.5h17v17h-17z"
-        />
-        <circle class="achievement-coin-rim" cx="24" cy="24" r="22" />
+    return html`<svg class="achievement-coin" viewBox="-0.3 1.1 48 48" aria-hidden="true">
+        <path fill-rule="evenodd" d=${COIN_DISC + COIN_HOLE + COIN_RING} />
     </svg>`;
 }
 
@@ -108,8 +100,8 @@ function flatPlate(plate: Plate): TemplateResult {
     </li>`;
 }
 
-function tierLabel(tier: Tier): TemplateResult {
-    return html`<span class="achievement-tier" data-tier=${tier} aria-hidden="true"
+function tierLabel({ tier, unlocked }: Pick<Grade, "tier" | "unlocked">): TemplateResult {
+    return html`<span class="achievement-tier" data-tier=${tier} aria-hidden=${unlocked ? "true" : "false"}
         >${t(TIER_NAMES[tier])}</span
     >`;
 }
@@ -121,7 +113,7 @@ export function earnedPlate(grade: Grade): TemplateResult {
         name: catalogueText("name", grade.id),
         progress: nothing,
         tier: grade.tier,
-        trailing: tierLabel(grade.tier),
+        trailing: tierLabel(grade),
     });
 }
 
@@ -132,7 +124,7 @@ function openSinglePlate(single: OpenSingle): TemplateResult {
         name: catalogueText("name", single.id),
         progress: progressTemplate(single.value, single),
         tier: single.unlocked ? single.tier : null,
-        trailing: html`<span class="achievement-pips">${pip(single)}</span>`,
+        trailing: tierLabel(single),
     });
 }
 

@@ -114,10 +114,6 @@
         width: 1rem;
         height: 1rem;
     }
-
-    .achievement-coin-relief {
-        display: none;
-    }
 }
 
 .achievements-layout {
@@ -309,6 +305,7 @@
     flex: none;
     width: 2.5rem;
     height: 2.5rem;
+    fill: var(--achievement-tier);
 
     .achievement-plate > & {
         grid-row: 1 / span 3;
@@ -317,26 +314,6 @@
 
     [data-tier="none"] & {
         --achievement-tier: var(--ronin-border);
-    }
-}
-
-.achievement-coin-face {
-    fill: var(--achievement-tier);
-}
-
-.achievement-coin-relief {
-    fill: none;
-    stroke: color-mix(in srgb, var(--achievement-tier) 65%, black);
-    stroke-width: 1.25;
-}
-
-.achievement-coin-rim {
-    fill: none;
-    stroke: color-mix(in srgb, var(--achievement-tier) 65%, white);
-    stroke-width: 1.5;
-
-    [data-tier="none"] & {
-        stroke: color-mix(in srgb, var(--achievement-tier) 85%, white);
     }
 }
 
@@ -409,15 +386,15 @@
     flex-wrap: wrap;
     align-self: start;
     justify-content: flex-end;
-    gap: 0.1875rem;
+    gap: 4px;
     max-width: 5.25rem;
     padding-top: 0.375rem;
 }
 
 .achievement-pip {
     flex: none;
-    width: 0.4375rem;
-    height: 0.4375rem;
+    width: 8px;
+    height: 8px;
     border: 1px solid var(--achievement-tier);
     border-radius: 50%;
 

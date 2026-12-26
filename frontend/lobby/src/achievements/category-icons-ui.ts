@@ -1,35 +1,44 @@
 import { type TemplateResult, html, svg } from "lit-html";
 
+import { COIN_DISC, COIN_HOLE } from "@/achievements/coin-shape";
+
+const COIN_SIZE = "scale(.71) translate(-24.14 -24)";
+const COIN_WITH_GAP_SIZE = "scale(.884) translate(-24.14 -24)";
+
+const TOP_COIN = "translate(21.2 14)";
+const RIGHT_COIN = "translate(34.3 29.8) rotate(8)";
+const FRONT_COIN = "translate(13.7 34.3) rotate(-6)";
+
+function coinAt(place: string): TemplateResult<2> {
+    return svg`<path transform="${place} ${COIN_SIZE}" fill-rule="evenodd" d=${COIN_DISC + COIN_HOLE} />`;
+}
+
+function coinGap(place: string): TemplateResult<2> {
+    return svg`<path transform="${place} ${COIN_WITH_GAP_SIZE}" fill="black" d=${COIN_DISC} />`;
+}
+
 const THREE_COINS = svg`
-    <mask id="achievement-three-coins-cut-1" maskUnits="userSpaceOnUse" x="-30" y="-30" width="110" height="110">
-        <path d="M-30-30h110v110h-110z" fill="white"/>
-        <g fill="black">
-            <circle cx="13" cy="34" r="13"/>
-            <circle cx="33.5" cy="29.5" r="13"/>
-        </g>
+    <mask id="achievement-three-coins-cut-1" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+        <path d="M0 0H48V48H0Z" fill="white"/>
+        ${coinGap(RIGHT_COIN)}${coinGap(FRONT_COIN)}
     </mask>
-    <g mask="url(#achievement-three-coins-cut-1)">
-        <path d="M20.5 3a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0 -21ZM17.6 10.6h5.8v5.8h-5.8Z" fill-rule="evenodd"/>
-    </g>
-    <mask id="achievement-three-coins-cut-2" maskUnits="userSpaceOnUse" x="-30" y="-30" width="110" height="110">
-        <path d="M-30-30h110v110h-110z" fill="white"/>
-        <g fill="black">
-            <circle cx="13" cy="34" r="13"/>
-        </g>
+    <g mask="url(#achievement-three-coins-cut-1)">${coinAt(TOP_COIN)}</g>
+    <mask id="achievement-three-coins-cut-2" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
+        <path d="M0 0H48V48H0Z" fill="white"/>
+        ${coinGap(FRONT_COIN)}
     </mask>
-    <g mask="url(#achievement-three-coins-cut-2)">
-        <path d="M33.5 19a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0 -21ZM30.6 26.6h5.8v5.8h-5.8Z" fill-rule="evenodd"/>
-    </g>
-    <path d="M13 23.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0 -21ZM10.1 31.1h5.8v5.8h-5.8Z" fill-rule="evenodd"/>
-    <path d="M24 45.1C24.4 45.2 25.4 45.4 26.4 45.5C27.4 45.6 28.7 45.9 29.9 45.9C31 46 32.3 46.1 33.3 46C34.3 45.8 35.2 45.5 36.1 45.1C36.9 44.8 37.6 44.3 38.3 44C38.9 43.7 39.4 43.4 40.1 43.3C40.8 43.2 41.6 43.2 42.4 43.2C43.2 43.2 44.3 43.4 45.1 43.4C45.8 43.5 46.6 43.6 47 43.6L47 43.4C46.8 43.2 46 42.8 45.3 42.5C44.6 42.2 43.7 41.6 42.8 41.3C41.9 41 40.8 40.7 39.9 40.7C39 40.7 38.1 41 37.2 41.2C36.4 41.5 35.6 41.9 34.9 42.2C34.1 42.5 33.6 42.8 32.7 43C31.8 43.3 30.8 43.5 29.7 43.7C28.7 43.9 27.3 44.2 26.4 44.4C25.4 44.6 24.4 44.8 24 44.9Z"/>
+    <g mask="url(#achievement-three-coins-cut-2)">${coinAt(RIGHT_COIN)}</g>
+    ${coinAt(FRONT_COIN)}
 `;
 
 const BLACK_BELT = svg`
-    <g transform="translate(2.9 1.5) scale(.88)">
+    <g transform="translate(-.3 -3.4)">
         <mask id="achievement-black-belt-cut-1" maskUnits="userSpaceOnUse" x="-30" y="-30" width="110" height="110">
             <path d="M-30-30h110v110h-110z" fill="white"/>
             <g fill="black">
                 <path d="M17.5 14.5L29 12.5C31.5 16 31.8 21 30.5 25.5L19 27.5C16.5 24 16.2 19 17.5 14.5Z" stroke="black" stroke-width="5"/>
+                <path d="M-9 0L6 6L1 22L-9 22Z"/>
+                <path d="M60 0L42.5 6L48.3 20L60 22Z"/>
             </g>
         </mask>
         <g mask="url(#achievement-black-belt-cut-1)">
@@ -61,16 +70,8 @@ const BLACK_BELT = svg`
 
 const FAN = svg`
     <g transform="rotate(-7 24 24)">
-        <mask id="achievement-fan-cut" maskUnits="userSpaceOnUse" x="-30" y="-30" width="110" height="110">
-            <path d="M-30-30h110v110h-110z" fill="white"/>
-            <g fill="black">
-                <path d="M41.8 36.2C41.9 35.8 42.1 34.7 42.2 33.6C42.4 32.5 42.7 31 42.8 29.7C42.8 28.4 42.8 27 42.5 25.8C42.1 24.5 41.3 23.4 40.6 22.2C39.8 21.1 38.7 20 38 19.1C37.2 18.2 36.4 17.3 36.1 16.9L35.9 17.1C36.2 17.5 36.8 18.5 37.4 19.5C37.9 20.5 38.8 21.8 39.3 22.9C39.9 24.1 40.3 25.1 40.5 26.2C40.7 27.3 40.6 28.4 40.5 29.6C40.3 30.7 40 32.1 39.8 33.2C39.6 34.2 39.3 35.3 39.2 35.8Z"/>
-            </g>
-        </mask>
-        <g mask="url(#achievement-fan-cut)">
-            <path d="M13.7 30.4L1.2 23.7Q3.2 17.6 7 13.2L15.9 26.4Q14.3 28 13.7 30.4ZM17.1 25L8.4 11.6Q12.3 7.4 17.2 5.7L20.5 22.8Q18.6 23.2 17.1 25ZM22.1 22.3L19 5.2Q24 3.7 29 5.2L25.9 22.3Q24 21.5 22.1 22.3ZM27.5 22.8L30.8 5.7Q35.7 7.4 39.6 11.6L30.9 25Q29.4 23.2 27.5 22.8ZM32.1 26.4L41 13.2Q44.8 17.6 46.8 23.7L34.3 30.4Q33.7 28 32.1 26.4Z"/>
-        </g>
-        <path d="M24 37L16.7 30.2M24 37L19.9 26.6M24 37L24 25.3M24 37L28.1 26.6M24 37L31.3 30.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M13.7 30.4L1.2 23.7Q3.2 17.6 7 13.2L15.9 26.4Q14.3 28 13.7 30.4ZM17.1 25L8.4 11.6Q12.3 7.4 17.2 5.7L20.5 22.8Q18.6 23.2 17.1 25ZM22.1 22.3L19 5.2Q24 3.7 29 5.2L25.9 22.3Q24 21.5 22.1 22.3ZM27.5 22.8L30.8 5.7Q35.7 7.4 39.6 11.6L30.9 25Q29.4 23.2 27.5 22.8ZM32.1 26.4L41 13.2Q44.8 17.6 46.8 23.7L34.3 30.4Q33.7 28 32.1 26.4Z"/>
+        <path d="M24 37L16.2 29.7M24 37L24 24.3M24 37L31.8 29.7" fill="none" stroke="currentColor" stroke-width="2.2"/>
         <circle cx="24" cy="37" r="3.3"/>
     </g>
     <path d="M24.1 38.3C24.2 38.5 24.5 39.2 24.9 39.8C25.2 40.4 25.6 41.3 26.1 42C26.7 42.6 27.3 43.4 28.1 43.7C28.8 44 29.8 43.8 30.5 43.7C31.2 43.6 31.8 43.1 32.4 42.9C32.9 42.7 33.2 42.5 33.8 42.6C34.3 42.6 35 43 35.8 43.3C36.5 43.6 37.5 44.2 38.2 44.6C38.9 45 39.6 45.5 39.9 45.6L40.1 45.4C39.9 45.1 39.3 44.5 38.7 43.9C38.1 43.4 37.4 42.5 36.6 41.9C35.9 41.3 35.1 40.7 34.2 40.4C33.4 40.2 32.5 40.3 31.8 40.4C31.1 40.6 30.4 40.9 29.9 41.1C29.4 41.2 29.3 41.4 28.9 41.3C28.6 41.2 28.2 40.9 27.7 40.5C27.2 40.1 26.5 39.4 26.1 38.9C25.6 38.5 25.1 37.9 24.9 37.7Z"/>
@@ -101,10 +102,10 @@ const TEA_CUP = svg`
         <path d="M-30-30h110v110h-110z" fill="white"/>
         <g fill="black">
             <path d="M3.6 29.6C4 29.8 5 30.2 6.1 30.7C7.1 31.1 8.5 31.7 9.8 32.1C11.1 32.4 12.5 32.8 13.9 32.9C15.3 33 16.6 32.9 18 32.7C19.4 32.6 20.8 32.3 22.2 31.9C23.6 31.6 25 31.2 26.4 30.6C27.8 30.1 29.3 29.3 30.8 28.5C32.2 27.7 33.9 26.7 35.1 26C36.3 25.2 37.6 24.4 38.1 24.1L37.9 23.9C37.4 24.1 36 24.6 34.7 25.1C33.4 25.7 31.6 26.4 30.1 26.9C28.6 27.5 27 28 25.6 28.4C24.2 28.8 23 29 21.6 29.3C20.3 29.6 19 29.8 17.7 29.9C16.4 30.1 15.3 30.2 14.1 30.1C12.9 30 11.7 29.8 10.5 29.5C9.3 29.1 8 28.6 7 28.3C5.9 27.9 4.8 27.5 4.4 27.4Z"/>
-            <path d="M10 40.5Q22 43.5 35 40.5V41.8Q22 44.8 10 41.8Z"/>
+            <path d="M8 39.2Q22 42.2 37 39.2V41.4Q22 44.4 8 41.4Z"/>
         </g>
     </mask>
-    <g mask="url(#achievement-tea-cup-cut)">
+    <g transform="translate(1.75 0)" mask="url(#achievement-tea-cup-cut)">
         <path d="M7 20.5H37.5C38 30 36.5 37 32.5 41.5V45H12V41.5C8 37 6.5 30 7 20.5Z"/>
     </g>
     <path d="M17.2 16.3C17 16.1 16.4 15.4 16 14.9C15.6 14.3 14.9 13.4 14.7 13C14.4 12.5 14.3 12.5 14.5 12.3C14.6 12.1 14.8 12.2 15.4 11.9C16 11.6 17.2 11.1 18 10.5C18.7 9.8 19.9 8.9 20 7.9C20.2 7 19.6 5.8 19.1 4.9C18.6 4.1 17.7 3.4 17.1 2.8C16.5 2.2 15.9 1.6 15.6 1.4L15.4 1.6C15.5 1.9 15.8 2.7 16.1 3.4C16.4 4.1 16.8 5.3 16.9 5.9C17.1 6.5 17.1 6.7 17 7.1C16.8 7.4 16.5 7.4 15.9 7.7C15.3 8.1 14.2 8.5 13.5 9.2C12.7 9.9 11.6 10.8 11.5 11.7C11.4 12.5 12.3 13.7 12.9 14.4C13.5 15 14.5 15.4 15.2 15.8C15.9 16.2 16.6 16.5 16.8 16.7Z"/>
