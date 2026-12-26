@@ -77,13 +77,13 @@ function bodyTemplate(
 ): TemplateResult | typeof nothing {
     const { loadFailed, players } = results;
     if (players === null) {
-        return loadFailed ? nothing : listLoadingTemplate("rows", LOADING_ROWS);
+        return loadFailed ? nothing : listLoadingTemplate("compact-rows", LOADING_ROWS);
     }
     if (players.length === 0) {
         return loadFailed
             ? nothing
             : html`<div class="lobby-empty lobby-empty--boxed">
-                  <p class="lobby-empty-title">${t("tournament.past.empty")}</p>
+                  <p class="lobby-empty-title">${t("tournament.results.empty")}</p>
               </div>`;
     }
     return tableTemplate(players, results, actions.sortResults);

@@ -19,6 +19,16 @@
     animation: appear-late 0.2s ease-out 0.2s both;
 }
 
+.tournament-page .lobby-tabs {
+    @media (width <= 360px) {
+        gap: 0.75rem;
+
+        [role="tab"] {
+            font-size: 0.875rem;
+        }
+    }
+}
+
 .tournament-name-loading {
     display: inline-block;
     width: 12rem;
@@ -78,6 +88,10 @@
 
     &--negative {
         color: var(--ronin-score-negative);
+
+        .ranking-own > & {
+            color: var(--ronin-danger-text);
+        }
     }
 }
 

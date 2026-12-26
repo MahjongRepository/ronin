@@ -567,6 +567,7 @@
     "tournament.past.empty": "終了した対局はまだありません",
     "tournament.past.load_failed": "最新の対局を読み込めませんでした",
     "tournament.past.title": "対局履歴",
+    "tournament.results.empty": "成績はまだありません",
     "tournament.results.games": "対局数",
     "tournament.results.load_failed": "成績を読み込めませんでした",
     "tournament.results.place": "順位",

@@ -587,6 +587,7 @@
     "tournament.past.empty": "No games have finished yet",
     "tournament.past.load_failed": "The latest games couldn't be loaded",
     "tournament.past.title": "Game history",
+    "tournament.results.empty": "No results yet",
     "tournament.results.games": "Games",
     "tournament.results.load_failed": "The results couldn't be loaded",
     "tournament.results.place": "Place",

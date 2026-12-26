@@ -627,6 +627,7 @@
     "tournament.past.empty": "Завершённых игр пока нет",
     "tournament.past.load_failed": "Не удалось загрузить последние игры",
     "tournament.past.title": "История игр",
+    "tournament.results.empty": "Результатов пока нет",
     "tournament.results.games": "Игры",
     "tournament.results.load_failed": "Не удалось загрузить результаты",
     "tournament.results.place": "Место",
