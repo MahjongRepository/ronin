@@ -49,16 +49,22 @@ func TestReadAchievements_WhenAWholeGameIsRead_ShouldGivePlacesOneHanchanAndTheW
 
 	facts := readFacts(t, records)
 
-	wins, foldedWins := 0, 0
+	tableWins := 0
 	for s, stats := range fold(t, records).Seats {
-		foldedWins += stats.WinsRiichi + stats.WinsOpen + stats.WinsDama
-		wins += facts[s].Counts[achievements.SlotRon] + facts[s].Counts[achievements.SlotTsumo]
+		wins := stats.WinsRiichi + stats.WinsOpen + stats.WinsDama
+		tableWins += wins
+		if got := facts[s].Counts[achievements.SlotTsumo]; got != stats.Tsumo {
+			t.Errorf("seat %d has %d tsumo wins, want Fold's %d", s, got, stats.Tsumo)
+		}
+		if got := facts[s].Counts[achievements.SlotRon]; got != wins-stats.Tsumo {
+			t.Errorf("seat %d has %d ron wins, want Fold's %d", s, got, wins-stats.Tsumo)
+		}
 		if got := facts[s].Counts[achievements.SlotHanchanGames]; got != 1 {
 			t.Errorf("seat %d has %d hanchan games, want 1", s, got)
 		}
 	}
-	if wins != foldedWins || wins == 0 {
-		t.Errorf("ron and tsumo wins = %d, want Fold's %d and some", wins, foldedWins)
+	if tableWins == 0 {
+		t.Error("the replay has no wins to compare")
 	}
 
 	places := make([]int, 0, len(facts))
