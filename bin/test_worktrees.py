@@ -23,18 +23,24 @@ class WorktreesTest(unittest.TestCase):
         (self.main / "bin").mkdir(parents=True)
         for script in ("worktree-settings.sh", "guard-thoughts.py"):
             shutil.copy(BIN / script, self.main / "bin" / script)
+
+        shutil.copy(BIN.parent / "Makefile", self.main / "Makefile")
         (self.main / ".gitignore").write_text("thoughts\n")
         git(self.main, "init", "--quiet")
         git(self.main, "add", ".")
         git(self.main, "commit", "--quiet", "-m", "start")
+
         for entry in ("plans/old", "screenshots"):
             (self.main / "thoughts" / entry).mkdir(parents=True)
 
     def add_worktree(self, name: str) -> Path:
         worktree = self.main.parent / name
         git(self.main, "worktree", "add", "--quiet", "--detach", str(worktree))
-        (worktree / "thoughts").symlink_to(self.main / "thoughts")
+        self.assertEqual(self.link_thoughts(worktree), 0)
         return worktree
+
+    def link_thoughts(self, worktree: Path) -> int:
+        return subprocess.run(["make", "-C", str(worktree), "link-thoughts"], capture_output=True, check=False).returncode
 
     def read_settings(self, *checkouts: Path) -> list[dict[str, str]]:
         runs = [
@@ -74,6 +80,24 @@ class WorktreesTest(unittest.TestCase):
         self.assertEqual(reused, freed)
         self.assertEqual(self.read_settings(second)[0], kept)
 
+    def test_settings_loaded_in_one_worktree_do_not_reach_another(self) -> None:
+        first, second = self.add_worktree("first"), self.add_worktree("second")
+        own = self.read_settings(second)[0]
+
+        both = f'eval "$({first}/bin/worktree-settings.sh)"; LOBBY_PORT=1 {first}/bin/worktree-settings.sh; {second}/bin/worktree-settings.sh'
+        output = subprocess.run(["sh", "-c", both], capture_output=True, text=True, check=True).stdout
+
+        self.assertIn("export LOBBY_PORT=1\n", output)
+        self.assertTrue(output.endswith("".join(f"export {name}={value}\n" for name, value in own.items())))
+
+    def test_a_separate_thoughts_folder_stops_the_setup(self) -> None:
+        worktree = self.main.parent / "w"
+        git(self.main, "worktree", "add", "--quiet", "--detach", str(worktree))
+        (worktree / "thoughts").mkdir()
+
+        self.assertNotEqual(self.link_thoughts(worktree), 0)
+        self.assertFalse(self.is_refused(worktree, "rmdir thoughts"))
+
     def test_the_guard_refuses_what_takes_all_of_thoughts(self) -> None:
         worktree = self.add_worktree("w")
         shared = self.main / "thoughts"
@@ -82,9 +106,28 @@ class WorktreesTest(unittest.TestCase):
             "rm -rf thoughts/",
             "rm thoughts",
             "rm -rf ./thoughts/*",
-            "rm -r -f thoughts/{plans,x}/.. thoughts/",
+            "rm -rf {var,thoughts}/*",
+            "rm -rf thoughts/*/*",
+            "(cd bin && ls) && rm -rf thoughts/",
+            "(cd bin; ls); rm -rf thoughts/*",
+            "cd bin & rm -rf thoughts/",
+            "cd bin && ls; cd -; rm -rf thoughts/",
+            'cd "$(git rev-parse --show-toplevel)" && rm -rf thoughts/',
+            'rm -rf "$(git rev-parse --show-toplevel)/thoughts/"',
+            'rm -rf "$(pwd)/thoughts/"',
+            "sudo -n rm -rf thoughts/",
+            "timeout 60 rm -rf thoughts/",
+            'for d in thoughts/*; do rm -rf "$d"; done',
+            "find thoughts/ -mindepth 1 -print0 | xargs -0 rm -rf",
+            "ls -d thoughts/* | xargs rm -rf",
+            "cd thoughts && ls | xargs rm -rf",
+            "# don't keep the old notes\nrm -rf thoughts/*\n# it's empty now\nls",
+            "ls # don't\nrm -rf thoughts/* # it's empty now",
+            'rm -rf "thoughts/$unset_topic"/*',
+            "rm -rf thoughts/ 2>/dev/null",
+            "git clean -fdx 2>&1",
             f"rm -rf {shared}",
-            f"rm -rf {self.main}",
+            f"rm -r -f {self.main}",
             "make test && rm -rf 'thoughts/'",
             "cd bin\nrm -rf ../thoughts/",
             "T=thoughts; rm -rf $T/*",
@@ -98,8 +141,10 @@ class WorktreesTest(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertTrue(self.is_refused(worktree, command))
-        with self.subTest("from the main checkout"):
-            self.assertTrue(self.is_refused(self.main, "rm -rf *"))
+
+        for command in ("rm -rf *", "git clean -fdX -e thoughts", "git clean -fdx -- ':/'", "git clean -fdX > /dev/null"):
+            with self.subTest("from the main checkout", command=command):
+                self.assertTrue(self.is_refused(self.main, command))
 
     def test_the_guard_leaves_other_work_alone(self) -> None:
         worktree = self.add_worktree("w")
@@ -108,6 +153,16 @@ class WorktreesTest(unittest.TestCase):
             "rm -rf thoughts/plans",
             "rm -rf thoughts/plans/*",
             "rm -rf thoughts/scr*",
+            "rm -rf thoughts/*/*.png",
+            "for n in a b; do rm -rf thoughts/plans/$n; done",
+            "find thoughts/ -name '*.png' | xargs rm",
+            "ls thoughts/* | xargs wc -l",
+            "export topic=plans; rm -rf thoughts/$topic",
+            "ls -d thoughts/scr* | while read -r found; do rm -rf thoughts/$found; done",
+            'topic=$(ls thoughts | head -1); rm -rf "thoughts/$topic"',
+            "echo 'a # b' > thoughts/note.md",
+            "cd bin && rm -rf *",
+            f"cd {self.main.parent}/other && rm -rf bin/*",
             "find thoughts/ -name '*.png' -delete",
             "find thoughts/ -type f",
             "mv thoughts/plans/old thoughts/plans/new",

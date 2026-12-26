@@ -41,8 +41,9 @@ and state before (the base commit) on top and after (the working tree) below.
 
 ## Running the app
 
-Each checkout has its own ports, so start every shell command that names one with
-`eval "$(bin/worktree-settings.sh)"`, from the checkout's root. It sets `$LOBBY_PORT` and the other ports, and
+Each checkout has its own ports, so start every shell command that names one or runs
+`agent-browser` with `eval "$(bin/worktree-settings.sh)"`, from the checkout's root: variables do not carry over
+to the next command. It sets `$LOBBY_PORT` and the other ports, and
 `$AGENT_BROWSER_SESSION`, which keeps two worktrees' agents out of each other's browser.
 
 1. If `:$LOBBY_PORT` is already listening, the app is running — do not start a second one:
@@ -80,9 +81,10 @@ agent-browser wait 1000 && agent-browser get url
   identity, so each extra guest (a new `Nanashi-NNNN`) needs its own `--session`.
 - Still on `/login` means the user does not exist yet: register it at `/register` the same way
   (`#username`, `#password`, `#confirm_password`), which also logs in.
-- Cookies on `localhost` are shared across ports, so logging in to a second stack (the base
-  worktree in `frontend/AGENTS.md` *UI changes*) logs the first one out. Drive the second stack in
-  its own browser with `agent-browser --session base …` on every command, and log in there too.
+- Drive a second stack (the base worktree in `frontend/AGENTS.md` *UI changes*) in its own browser, with
+  `agent-browser --session "$AGENT_BROWSER_SESSION-base" …` on every command, and log in there too. Cookies
+  on `localhost` are shared across ports; each worktree names its session cookie apart, but a base
+  without `bin/worktree-settings.sh` uses the main checkout's name, and one of the two gets logged out.
 
 ## Reaching the pages
 

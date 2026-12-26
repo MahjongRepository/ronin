@@ -20,7 +20,7 @@ setup-worktree: link-thoughts install-frontend
 link-thoughts:
 	@shared="$$(dirname "$$(git rev-parse --path-format=absolute --git-common-dir)")/thoughts" && mkdir -p "$$shared" && \
 		{ [ -e thoughts ] || ln -s "$$shared" thoughts; } && \
-		{ [ thoughts -ef "$$shared" ] || { echo "thoughts/ here is a separate folder: move its files into $$shared and remove it"; exit 1; }; }
+		{ [ thoughts -ef "$$shared" ] || { echo "thoughts/ here is a separate folder: move its entries by name into $$shared, then rmdir thoughts"; exit 1; }; }
 
 test-worktrees:
 	python3 bin/test_worktrees.py

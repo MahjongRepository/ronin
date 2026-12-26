@@ -229,7 +229,7 @@ start_lobby_server() {
         mkdir -p "$PROFILE_DIR/lobby"
         profile_args=(-profiledir "$PROFILE_DIR/lobby")
     fi
-    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" "${profile_args[@]}" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log" &
+    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" "${profile_args[@]}" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log" {BOT_LOGS_LOCK}>&- &
     SERVER_PIDS+=($!)
     await_server lobby "$LOBBY_PORT" "$LOBBY_LOG_DIR"
 }
@@ -241,7 +241,7 @@ start_go_game_server() {
         mkdir -p "$PROFILE_DIR/game"
         profile_args=(-profiledir "$PROFILE_DIR/game")
     fi
-    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/gameserver" -addr "0.0.0.0:$GAME_PORT" "${profile_args[@]}" > "$GAME_LOG_DIR/stdout.log" 2> "$GAME_LOG_DIR/stderr.log" &
+    cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/gameserver" -addr "0.0.0.0:$GAME_PORT" "${profile_args[@]}" > "$GAME_LOG_DIR/stdout.log" 2> "$GAME_LOG_DIR/stderr.log" {BOT_LOGS_LOCK}>&- &
     SERVER_PIDS+=($!)
     await_server game "$GAME_PORT" "$GAME_LOG_DIR"
 }
@@ -683,6 +683,13 @@ on_exit() {
     exit "$status"
 }
 
+mkdir -p "$BOT_ROOT/var"
+exec {BOT_LOGS_LOCK}> "$BOT_ROOT/var/run-games.lock"
+if ! flock -n "$BOT_LOGS_LOCK"; then
+    echo "another run is using the bot logs of $BOT_ROOT: wait for it, or set BOT_ROOT to another checkout of the bot"
+    exit 1
+fi
+
 trap on_exit EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -712,13 +719,6 @@ fi
 export GAME_LOG_DIR="$PROJECT_ROOT/var/logs/game"
 export LOBBY_LOG_DIR="$PROJECT_ROOT/var/logs/lobby"
 NET_LOG_DIR="$PROJECT_ROOT/var/logs/net"
-
-mkdir -p "$BOT_ROOT/var"
-exec {BOT_LOGS_LOCK}> "$BOT_ROOT/var/run-games.lock"
-if ! flock -n "$BOT_LOGS_LOCK"; then
-    echo "another run-games is using the bot logs of $BOT_ROOT: wait for it, or set BOT_ROOT to another checkout of the bot"
-    exit 1
-fi
 
 for dir in "$GAME_LOG_DIR" "$LOBBY_LOG_DIR" "$BOT_LOG_DIR" "$NET_LOG_DIR"; do
     find "$dir" -mindepth 1 -delete 2>/dev/null || true

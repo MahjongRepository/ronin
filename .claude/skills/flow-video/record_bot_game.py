@@ -5,6 +5,7 @@
 # ///
 import argparse
 import contextlib
+import fcntl
 import io
 import json
 import os
@@ -267,6 +268,20 @@ def find_bot() -> Path:
     return bot
 
 
+@contextlib.contextmanager
+def sharing_bot_logs(bot: Path) -> Iterator[None]:
+    """sharing_bot_logs keeps a run-games, which wipes and checks the logs of every bot built there, from running."""
+    lock = bot.parents[3] / "var/run-games.lock"
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("w") as held:
+        try:
+            fcntl.flock(held, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError as err:
+            raise StackError(f"a run-games is using the bot logs beside {lock}; wait for it") from err
+
+        yield
+
+
 def start_display(owned: list[Child], size: tuple[int, int], logs: Path) -> tuple[Child, str]:
     width, height = size
     child = start_child(
@@ -431,6 +446,7 @@ def capture_game(args: argparse.Namespace, root: Path, binaries: Path, run_dir: 
     observe_url = f"ws://localhost:{GAME_PORT}/ws/{game_id}/observe"
 
     with (
+        sharing_bot_logs(bot),
         running_stack(root, binaries, run_dir / "stack", internal_secret=internal_secret) as stack,
         owned_children() as owned,
         sync_playwright() as playwright,

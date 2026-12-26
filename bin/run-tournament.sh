@@ -66,7 +66,7 @@ await_server() {
 
 start_lobby_server() {
     echo "starting lobby server on port $LOBBY_PORT..."
-    (cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log") &
+    (cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/lobby" -addr "0.0.0.0:$LOBBY_PORT" > /dev/null 2> "$LOBBY_LOG_DIR/stderr.log") {BOT_LOGS_LOCK}>&- &
     SERVER_PIDS+=($!)
     await_server lobby "$LOBBY_PORT" "$LOBBY_LOG_DIR"
 }
@@ -83,7 +83,7 @@ build_go_servers() {
 start_game_server() {
     echo "starting game server on port $GAME_PORT..."
     (cd "$PROJECT_ROOT" && "$GO_BUILD_DIR/gameserver" -addr "0.0.0.0:$GAME_PORT" > "$GAME_LOG_DIR/stdout.log" \
-        2> "$GAME_LOG_DIR/stderr.log") &
+        2> "$GAME_LOG_DIR/stderr.log") {BOT_LOGS_LOCK}>&- &
     SERVER_PIDS+=($!)
     await_server game "$GAME_PORT" "$GAME_LOG_DIR"
 }

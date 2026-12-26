@@ -10,25 +10,47 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
-from collections.abc import Iterator
+from dataclasses import dataclass, field
+from itertools import product
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LINK = ROOT / "thoughts"
+LINK = Path(__file__).resolve().parent.parent / "thoughts"
+SHARED = os.path.realpath(LINK)
 REFUSAL = """Refused: this command would delete or move the shared thoughts/ folder ({target}).
 All worktrees and the main checkout share it and git does not keep it. Delete only what your work made, by name:
 rm -rf thoughts/<folder>/<entry>."""
 
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", re.DOTALL | re.MULTILINE)
+UNREAD = re.compile(
+    r"""(?P<kept>\\.|'[^']*'|"(?:\\.|[^"\\])*")
+    |(?<![^\s;&|()])\#[^\n]*
+    |(?:(?<![^\s;&|()])\d+)?(?:&>>?|<<<|>>|>\||<>|[<>]&?)[ \t]*(?:"[^"]*"|'[^']*'|[^\s;&|()"'])+""",
+    re.DOTALL | re.VERBOSE,
+)
 ASSIGNMENT = re.compile(r"^([A-Za-z_]\w*)=(.*)$", re.DOTALL)
 VARIABLE = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+BRACES = re.compile(r"\{([^{}]*,[^{}]*)\}")
+TOP_LEVEL = re.compile(r"\$\(\s*git rev-parse --show-toplevel\s*\)")
+WORKING_DIRECTORY = re.compile(r"\$\(\s*pwd\s*\)")
 SEPARATORS = ";&|()\n"
-KEYWORDS = {"do", "then", "else", "if", "while", "until", "!", "{", "time"}
-WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "nice"}
+DECLARATIONS = {"export", "local", "declare", "typeset", "readonly"}
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "time"}
+WRAPPERS = {"sudo", "env", "command", "exec", "nohup", "nice", "timeout"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
+REMOVERS = {"rm", "unlink", "trash"}
+WRAPPED = REMOVERS | SHELLS | {"mv", "find", "git", "xargs"}
 FIND_ACTIONS = {"-delete", "-exec", "-execdir", "-ok", "-okdir"}
 FIND_UNSELECTIVE = {"-mindepth", "-maxdepth", "-depth", "-print", "-print0", "-xdev", "-mount", "-type"}
+
+
+@dataclass
+class Shell:
+    cwd: str
+    variables: dict[str, list[str]] = field(default_factory=dict)
+    previous: str = ""
+    outer: list[str] = field(default_factory=list)
 
 
 def split_words(command: str) -> list[str]:
@@ -43,46 +65,90 @@ def read_words(command: str) -> list[str]:
     try:
         return split_words(command)
     except ValueError:
-        words: list[str] = []
-        for line in command.splitlines():
-            try:
-                words += split_words(line)
-            except ValueError:
-                words += line.split()
-            words.append("\n")
-        return words
+        pass
+
+    words: list[str] = []
+    for line in command.splitlines():
+        try:
+            words += split_words(line)
+        except ValueError:
+            words += line.split()
+
+        words.append("\n")
+
+    return words
 
 
-def split_commands(command: str) -> Iterator[list[str]]:
+def split_commands(command: str) -> list[tuple[list[str], str]]:
+    """split_commands gives each simple command with the separator that ends it, an empty one at the end.
+
+    Heredoc bodies, comments and redirections are left out.
+    """
+    text = HEREDOC.sub(r"\3\n", command.replace("\\\n", " "))
+    text = UNREAD.sub(lambda match: match["kept"] or " ", text)
+    text = WORKING_DIRECTORY.sub("${PWD}", TOP_LEVEL.sub("${TOP_LEVEL}", text))
+    commands: list[tuple[list[str], str]] = []
     current: list[str] = []
-    for word in read_words(HEREDOC.sub(r"\3\n", command.replace("\\\n", " "))):
+    for word in read_words(text):
         if word and all(char in SEPARATORS for char in word):
-            yield current
+            commands.append((current, word))
             current = []
         else:
             current.append(word)
-    yield current
+
+    return [*commands, (current, "")]
 
 
-def expand_word(word: str, variables: dict[str, str]) -> str:
-    def value(match: re.Match[str]) -> str:
-        name = match[1] or match[2]
-        return variables.get(name, os.environ.get(name, match[0]))
+def find_top_level(cwd: str) -> str:
+    done = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=False)
+    return done.stdout.strip() or cwd
 
-    return os.path.expanduser(VARIABLE.sub(value, word))
+
+def read_variable(name: str, shell: Shell) -> list[str]:
+    if name == "PWD":
+        return [shell.cwd]
+
+    if name == "TOP_LEVEL":
+        return [find_top_level(shell.cwd)]
+
+    if name in shell.variables:
+        return shell.variables[name]
+
+    return [os.environ.get(name, "")]
+
+
+def expand_braces(word: str) -> list[str]:
+    match = BRACES.search(word)
+    if match is None:
+        return [word]
+
+    return [
+        expanded
+        for part in match[1].split(",")
+        for expanded in expand_braces(word[: match.start()] + part + word[match.end() :])
+    ]
+
+
+def expand_word(word: str, shell: Shell) -> list[str]:
+    names = {match[1] or match[2] for match in VARIABLE.finditer(word)}
+    known = {name: read_variable(name, shell) for name in sorted(names)}
+
+    expanded: list[str] = []
+    for values in product(*known.values()):
+        chosen = dict(zip(known, values, strict=True))
+        text = VARIABLE.sub(lambda match, chosen=chosen: chosen[match[1] or match[2]], word)
+        expanded += [os.path.expanduser(part) for part in expand_braces(text)]
+
+    return expanded
 
 
 def is_whole(path: str) -> bool:
     """is_whole tells whether path is thoughts/ itself, this checkout's link or the folder behind it."""
-    return os.path.normpath(path) == str(LINK) or os.path.realpath(path) == os.path.realpath(LINK)
+    return os.path.normpath(path) == str(LINK) or os.path.realpath(path) == SHARED
 
 
 def is_above(path: str) -> bool:
-    return os.path.realpath(LINK).startswith(os.path.realpath(path).rstrip("/") + "/")
-
-
-def visible_entries(folder: str) -> set[str]:
-    return {entry.name for entry in os.scandir(folder) if not entry.name.startswith(".")}
+    return SHARED.startswith(os.path.realpath(path).rstrip("/") + "/")
 
 
 def takes_all(path: str, *, recursive: bool) -> bool:
@@ -95,103 +161,166 @@ def takes_all(path: str, *, recursive: bool) -> bool:
     if not glob.has_magic(path):
         return is_above(path)
 
-    matches = glob.glob(path)
+    pattern = path.rstrip("/")
+    while os.path.basename(pattern) in {"*", "**"} and glob.has_magic(os.path.dirname(pattern)):
+        pattern = os.path.dirname(pattern)
+
+    matches = glob.glob(pattern)
     if any(is_whole(match) or is_above(match) for match in matches):
         return True
 
-    inside = {os.path.basename(match.rstrip("/")) for match in matches if is_whole(os.path.dirname(match.rstrip("/")))}
-    return bool(inside) and inside >= visible_entries(os.path.realpath(LINK))
+    inside = {os.path.basename(match) for match in matches if is_whole(os.path.dirname(match))}
+    return bool(inside) and inside >= {entry for entry in os.listdir(SHARED) if not entry.startswith(".")}
 
 
-def has_flag(options: list[str], short: str, long: str) -> bool:
+def has_flag(options: list[str], short: str, long: str = "") -> bool:
     return any(o == long or (re.match(r"^-[A-Za-z]+$", o) and any(c in o for c in short)) for o in options)
 
 
-def find_targets(words: list[str]) -> list[str]:
+def split_options(words: list[str]) -> tuple[list[str], list[str]]:
+    options = [word for word in words if word.startswith("-")]
+    return options, [word for word in words if not word.startswith("-")]
+
+
+def list_found(words: list[str], *, piped_to_remover: bool) -> list[str]:
+    """list_found gives the folders a find empties: those it walks with no test that selects among their entries."""
     start = 1
     while start < len(words) and words[start] in {"-L", "-H", "-P"}:
         start += 1
+
     rest = words[start:]
     count = next((i for i, word in enumerate(rest) if word.startswith("-") or word == "!"), len(rest))
-    tests = [word for word in rest[count:] if word.startswith("-")]
-    action = next((word for word in tests if word in FIND_ACTIONS), None)
-    if action is None or (action != "-delete" and "rm" not in [os.path.basename(word) for word in rest[count:]]):
+    tests, _ = split_options(rest[count:])
+    action = next((i for i, word in enumerate(tests) if word in FIND_ACTIONS), len(tests))
+    removes = action < len(tests) and (tests[action] == "-delete" or "rm" in map(os.path.basename, rest[count:]))
+    if not removes and not piped_to_remover:
         return []
 
-    selective = [word for word in tests[: tests.index(action)] if word not in FIND_UNSELECTIVE]
+    selective = [word for word in tests[:action] if word not in FIND_UNSELECTIVE]
     return [] if selective else rest[:count] or ["."]
 
 
-def git_clean_target(words: list[str], cwd: str) -> str | None:
+def find_cleaned(words: list[str], cwd: str) -> str | None:
+    """find_cleaned returns the path through which a `git clean` of ignored files would take thoughts/, or None."""
     folder, index = cwd, 1
     while index < len(words) and words[index].startswith("-"):
         if words[index] in {"-C", "-c"}:
             if words[index] == "-C" and index + 1 < len(words):
                 folder = os.path.join(folder, words[index + 1])
+
             index += 1
+
         index += 1
+
     if words[index : index + 1] != ["clean"]:
         return None
 
     arguments = words[index + 1 :]
-    options = [word for word in arguments if word.startswith("-")]
-    if not has_flag(options, "xX", "") or has_flag(options, "n", "--dry-run"):
+    options, _ = split_options(arguments)
+    if not has_flag(options, "xX") or has_flag(options, "n", "--dry-run"):
         return None
 
     excluded = {i + 1 for i, word in enumerate(arguments) if word in {"-e", "--exclude"}}
     patterns = [arguments[i] for i in excluded if i < len(arguments)]
     patterns += [word.partition("=")[2] for word in options if word.startswith("--exclude=")]
-    if any(pattern.strip("/") == LINK.name for pattern in patterns):
+    if not has_flag(options, "X") and any(pattern.lstrip("/") == LINK.name for pattern in patterns):
         return None
 
     named = [word for i, word in enumerate(arguments) if i not in excluded and not word.startswith("-")]
-    paths = [os.path.join(folder, word) for word in named] or [folder]
-    link = os.path.realpath(LINK.parent) + "/thoughts"
-    main = os.path.realpath(LINK)
-    for path in paths:
-        real = os.path.realpath(path)
-        if is_whole(path) or any(f"{kept}/".startswith(f"{real}/") for kept in (link, main)):
+    for path in named or ["."]:
+        whole_tree = path.startswith(":") or glob.has_magic(path)
+        real = os.path.realpath(find_top_level(folder) if whole_tree else os.path.join(folder, path))
+        if is_whole(real) or any(f"{kept}/".startswith(f"{real}/") for kept in (str(LINK), SHARED)):
             return path
 
     return None
 
 
-def find_refused(command: str, cwd: str) -> str | None:
-    """find_refused returns the target through which command would take the whole of thoughts/, or None."""
-    variables: dict[str, str] = {}
-    for raw in split_commands(command):
-        words = [expand_word(word, variables) for word in raw]
-        while words and (words[0] in KEYWORDS | WRAPPERS or ASSIGNMENT.match(words[0])):
-            if assigned := ASSIGNMENT.match(words[0]):
-                variables[assigned[1]] = assigned[2]
-            words = words[1:]
-        if not words:
-            continue
+def change_folder(paths: list[str], options: list[str], shell: Shell) -> None:
+    target = paths[0] if paths else os.path.expanduser("~")
+    if "-" in options:
+        target = shell.previous or shell.cwd
 
-        name = os.path.basename(words[0])
-        options = [word for word in words[1:] if word.startswith("-")]
-        paths = [word for word in words[1:] if not word.startswith("-")]
-        targets: list[str] = []
-        recursive = True
-        match name:
-            case "cd":
-                cwd = os.path.join(cwd, paths[0]) if paths else os.path.expanduser("~")
-            case "rm" | "rmdir" | "unlink" | "trash":
-                targets, recursive = paths, name == "trash" or has_flag(options, "rR", "--recursive")
-            case "mv":
-                targets = paths[:-1]
+    moved = os.path.normpath(os.path.join(shell.cwd, target))
+    if os.path.isdir(moved):
+        shell.previous, shell.cwd = shell.cwd, moved
+
+
+def bind_names(words: list[str], shell: Shell) -> list[str]:
+    """bind_names records the variables a command sets and returns the words from its name on."""
+    while words and (words[0] in KEYWORDS | WRAPPERS or ASSIGNMENT.match(words[0])):
+        if assigned := ASSIGNMENT.match(words[0]):
+            shell.variables[assigned[1]] = [assigned[2]]
+
+        start = 1
+        if words[0] in WRAPPERS:
+            start = next((i for i, word in enumerate(words) if os.path.basename(word) in WRAPPED), len(words))
+
+        words = words[start:]
+
+    if words and words[0] in DECLARATIONS:
+        for assigned in filter(None, map(ASSIGNMENT.match, words[1:])):
+            shell.variables[assigned[1]] = [assigned[2]]
+
+    if words[:1] == ["read"]:
+        for name in split_options(words[1:])[1]:
+            shell.variables[name] = [f"${name}"]
+
+    if words[:1] == ["for"] and words[2:3] == ["in"]:
+        shell.variables[words[1]] = words[3:]
+
+    return words
+
+
+def find_target(words: list[str], piped: list[str], shell: Shell) -> str | None:
+    """find_target returns the target through which one simple command would take the whole of thoughts/, or None."""
+    name = os.path.basename(words[0])
+    options, paths = split_options(words[1:])
+    targets: list[str] = []
+    recursive = True
+    if name == "cd":
+        change_folder(paths, options, shell)
+    elif name in REMOVERS:
+        targets, recursive = paths, name == "trash" or has_flag(options, "rR", "--recursive")
+    elif name == "mv":
+        targets = paths[:-1]
+    elif name == "find":
+        targets = list_found(words, piped_to_remover=False)
+    elif name == "xargs" and piped and REMOVERS & set(map(os.path.basename, paths)):
+        listed = split_options(piped[1:])[1]
+        match os.path.basename(piped[0]):
             case "find":
-                targets = find_targets(words)
-            case "git":
-                if target := git_clean_target(words, cwd):
-                    return target
-            case _ if name in SHELLS and has_flag(options, "c", "") and paths:
-                if target := find_refused(paths[0], cwd):
-                    return target
+                targets = list_found(piped, piped_to_remover=True)
+            case "ls":
+                targets = listed or ["."]
+            case _:
+                targets = listed
+    elif name == "git":
+        return find_cleaned(words, shell.cwd)
+    elif name in SHELLS and has_flag(options, "c") and paths:
+        return find_refused(paths[0], shell.cwd)
 
-        for target in targets:
-            if takes_all(os.path.join(cwd, target), recursive=recursive):
-                return target
+    return next((t for t in targets if t and takes_all(os.path.join(shell.cwd, t), recursive=recursive)), None)
+
+
+def find_refused(command: str, cwd: str) -> str | None:
+    shell = Shell(cwd=cwd)
+    piped: list[str] = []
+    for raw, separator in split_commands(command):
+        before = shell.cwd
+        words = bind_names([part for word in raw for part in expand_word(word, shell)], shell)
+        if words and (target := find_target(words, piped, shell)):
+            return target
+
+        if separator.strip() in {"&", "|"}:
+            shell.cwd = before
+
+        piped = words if separator.strip() == "|" else []
+        for char in separator:
+            if char == "(":
+                shell.outer.append(shell.cwd)
+            elif char == ")" and shell.outer:
+                shell.cwd = shell.outer.pop()
 
     return None
 

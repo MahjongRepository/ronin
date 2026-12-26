@@ -239,7 +239,7 @@ start_bad_network() {
     done
     bad_net_wait_for "$BAD_NET_PUBLIC_ORIGIN$BAD_NET_READINESS_PATH"
 
-    bad_net_controller &
+    bad_net_controller {BOT_LOGS_LOCK}>&- &
     BAD_NET_CONTROLLER_PID=$!
     echo "proxy chain ready, toxics logged to $NET_LOG_DIR/toxics.log"
 }

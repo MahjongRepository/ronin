@@ -39,6 +39,7 @@ def read_worktree_settings() -> dict[str, str]:
 SETTINGS = read_worktree_settings()
 LOBBY_PORT = int(SETTINGS.get("VIDEO_LOBBY_PORT", "8720"))
 GAME_PORT = int(SETTINGS.get("VIDEO_GAME_PORT", "8722"))
+SESSION_COOKIE = f"{SETTINGS.get('AUTH_SESSION_COOKIE', 'session_id')}_video"
 BASE_URL = f"http://localhost:{LOBBY_PORT}"
 GAME_URL = f"http://localhost:{GAME_PORT}"
 STACK_PREFIXES = ("LOBBY_", "GAME_", "AUTH_")
@@ -179,6 +180,7 @@ def stack_environment(root: Path, data: Path, internal_secret: str) -> dict[str,
         "LOG_LEVEL": "INFO",
         "AUTH_INTERNAL_API_SECRET": internal_secret,
         "AUTH_COOKIE_SECURE": "false",
+        "AUTH_SESSION_COOKIE": SESSION_COOKIE,
         "AUTH_DATABASE_PATH": str(data / "storage.db"),
         "LOBBY_ALLOWED_HOSTS": "localhost,127.0.0.1",
         "LOBBY_ASSETS_DIR": str(root / "frontend/lobby/dist"),

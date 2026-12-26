@@ -16,7 +16,7 @@ find_worktree_slot() (
     flock 9 || exit 1
     if [ ! -s "$git_dir/ronin-slot" ]; then
         slot=1
-        while cat "$common_dir"/worktrees/*/ronin-slot 2>/dev/null | grep -qx "$slot"; do
+        while grep -qxs "$slot" "$common_dir"/worktrees/*/ronin-slot; do
             slot=$((slot + 1))
         done
         echo "$slot" > "$git_dir/ronin-slot" || exit 1
@@ -24,7 +24,14 @@ find_worktree_slot() (
     cat "$git_dir/ronin-slot"
 )
 
+SETTINGS="LOBBY_PORT GAME_PORT VITE_PORT GAME_V2_VITE_PORT VIDEO_LOBBY_PORT VIDEO_GAME_PORT
+BAD_NET_PUBLIC_PORT BAD_NET_TRAEFIK_PORT BAD_NET_TOXIPROXY_PORT GAME_PROJECT AUTH_SESSION_COOKIE AGENT_BROWSER_SESSION"
+
+inherited_slot="${WORKTREE_SLOT:-}"
 WORKTREE_SLOT=$(find_worktree_slot "${PROJECT_ROOT:-.}") || exit 1
+if [ -n "$inherited_slot" ] && [ "$inherited_slot" != "$WORKTREE_SLOT" ]; then
+    unset $SETTINGS
+fi
 
 if [ "$WORKTREE_SLOT" = 0 ]; then
     : "${LOBBY_PORT:=8710}" "${GAME_PORT:=8712}" "${VITE_PORT:=5173}" "${GAME_V2_VITE_PORT:=5175}"
@@ -42,15 +49,11 @@ else
     : "${AGENT_BROWSER_SESSION:=ronin-w$WORKTREE_SLOT}"
 fi
 
-export WORKTREE_SLOT LOBBY_PORT GAME_PORT VITE_PORT GAME_V2_VITE_PORT VIDEO_LOBBY_PORT VIDEO_GAME_PORT
-export BAD_NET_PUBLIC_PORT BAD_NET_TRAEFIK_PORT BAD_NET_TOXIPROXY_PORT
-export GAME_PROJECT AUTH_SESSION_COOKIE AGENT_BROWSER_SESSION
+export WORKTREE_SLOT $SETTINGS
 
 case "$0" in
     */worktree-settings.sh)
-        for name in WORKTREE_SLOT LOBBY_PORT GAME_PORT VITE_PORT GAME_V2_VITE_PORT VIDEO_LOBBY_PORT VIDEO_GAME_PORT \
-            BAD_NET_PUBLIC_PORT BAD_NET_TRAEFIK_PORT BAD_NET_TOXIPROXY_PORT GAME_PROJECT AUTH_SESSION_COOKIE \
-            AGENT_BROWSER_SESSION; do
+        for name in WORKTREE_SLOT $SETTINGS; do
             eval "echo \"export $name=\$$name\""
         done
         ;;
