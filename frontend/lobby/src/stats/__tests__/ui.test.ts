@@ -72,13 +72,18 @@ const PLAYERS = {
     ],
 };
 
+const NO_MEDALS = { bronze: 0, gold: 0, silver: 0 };
+
 const DEV_SESSION = { user: { character: 1, is_guest: false, username: "dev" } };
 const GUEST_SESSION = { user: { character: null, is_guest: true, username: "Nanashi-4821" } };
 
 function renderedCategories(categories: readonly object[]): Element[] {
     const state = createPlayerStatsState();
     const parsed = parseStats({ categories });
-    state.card = parsed === null ? null : { categories: parsed, isBot: false, username: "dev" };
+    state.card =
+        parsed === null
+            ? null
+            : { categories: parsed, isBot: false, medals: NO_MEDALS, username: "dev" };
     state.viewer = "dev";
     const host = document.createElement("main");
     document.body.append(host);
@@ -265,6 +270,7 @@ describe("mountPlayerStatsView", () => {
             Response.json({
                 categories: [HANCHAN, SANMA, unknown],
                 is_bot: false,
+                medals: NO_MEDALS,
                 username: "amy",
             }),
         );
@@ -281,7 +287,12 @@ describe("mountPlayerStatsView", () => {
     });
 
     it("gives each mode switch its own history entry, but none for the mode already shown", async () => {
-        const card = { categories: [HANCHAN, SANMA], is_bot: false, username: "amy" };
+        const card = {
+            categories: [HANCHAN, SANMA],
+            is_bot: false,
+            medals: NO_MEDALS,
+            username: "amy",
+        };
         const page = await mountedPlayerPage("amy", Response.json(card));
         const list = await mountedList("/stats/players");
         const entries = window.history.length;
@@ -298,7 +309,12 @@ describe("mountPlayerStatsView", () => {
         window.history.replaceState(null, "", "?type=sanma_hanchan");
         const host = await mountedPlayerPage(
             "amy",
-            Response.json({ categories: [HANCHAN], is_bot: false, username: "amy" }),
+            Response.json({
+                categories: [HANCHAN],
+                is_bot: false,
+                medals: NO_MEDALS,
+                username: "amy",
+            }),
         );
 
         expect(placeRates(host)).toEqual([]);
@@ -308,7 +324,7 @@ describe("mountPlayerStatsView", () => {
     });
 
     it("opens on sanma for a player who finished no hanchan and keeps a chosen hanchan in the address", async () => {
-        const card = { categories: [SANMA], is_bot: false, username: "san" };
+        const card = { categories: [SANMA], is_bot: false, medals: NO_MEDALS, username: "san" };
         const host = await mountedPlayerPage("san", Response.json(card));
 
         expect(placeRates(host)).toHaveLength(3);
@@ -326,6 +342,7 @@ describe("mountStatsView", () => {
             "/api/lobby/stats": Response.json({
                 categories: [HANCHAN],
                 is_bot: false,
+                medals: NO_MEDALS,
                 username: "dev",
             }),
         });
@@ -349,6 +366,7 @@ describe("mountStatsView", () => {
             "/api/lobby/stats": Response.json({
                 categories: [HANCHAN],
                 is_bot: false,
+                medals: NO_MEDALS,
                 username: "bob",
             }),
         });
@@ -368,7 +386,12 @@ describe("the stats tabs", () => {
         const list = await mountedList("/stats/players?page=2&bots=1", {
             players: crowdOfPlayers(51),
         });
-        const card = { categories: [HANCHAN, SANMA], is_bot: false, username: "dev" };
+        const card = {
+            categories: [HANCHAN, SANMA],
+            is_bot: false,
+            medals: NO_MEDALS,
+            username: "dev",
+        };
         const page = await mountedPlayerPage("dev", Response.json(card));
 
         clickMode(page, "3 players");
@@ -460,7 +483,7 @@ describe("mountPlayersListView", () => {
         expect(window.location.search).toBe("?sort=avgPlace&order=asc");
         const page = await mountedPlayerPage(
             "amy",
-            Response.json({ categories: [], is_bot: false, username: "amy" }),
+            Response.json({ categories: [], is_bot: false, medals: NO_MEDALS, username: "amy" }),
         );
         expect(sectionLinks(page)[1]).toBe("/stats/players?sort=avgPlace&order=asc");
     });

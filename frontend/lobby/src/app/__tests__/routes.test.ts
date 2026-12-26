@@ -11,6 +11,7 @@ function signedOutFetch(path: string): Promise<Response> {
 }
 
 afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
     history.replaceState(null, "", "/");
@@ -22,7 +23,10 @@ function playerStatsFetch(path: string): Promise<Response> {
             Response.json({ user: { character: 1, is_guest: false, username: "dev" } }),
         );
     }
-    return Promise.resolve(Response.json({ categories: [], is_bot: false, username: "50%" }));
+    const medals = { bronze: 0, gold: 0, silver: 0 };
+    return Promise.resolve(
+        Response.json({ categories: [], is_bot: false, medals, username: "50%" }),
+    );
 }
 
 function startedRouter(): Router {
@@ -52,6 +56,20 @@ describe("lobbyRoutes", () => {
             expect(document.querySelector(".stats-player-header h2")?.textContent).toBe("50%");
         });
         expect(fetchMock).toHaveBeenCalledWith("/api/lobby/stats/players/50%25", expect.anything());
+    });
+
+    it("opens a player's own achievements, category kept, at the bare achievements address", async () => {
+        vi.stubGlobal("fetch", vi.fn(playerStatsFetch));
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        history.replaceState(null, "", "/achievements?category=2");
+
+        startedRouter();
+
+        await vi.waitFor(() => {
+            expect(window.location.pathname + window.location.search).toBe(
+                "/stats/players/dev/achievements?category=2",
+            );
+        });
     });
 
     it("sends a signed-out internal navigation to settings to the login page with settings as next", async () => {

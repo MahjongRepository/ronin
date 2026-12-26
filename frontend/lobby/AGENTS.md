@@ -210,7 +210,9 @@ user sees lobby, loader, board.
 * The achievements page (`achievements/`) has a translator and a catalog of its own, in its lazy chunk, so no other page
   loads the achievements' texts. Inside the folder use only `@/achievements/i18n`, never `@/i18n`: `check-i18n` checks
   the folder against that catalog. A Go test holds the catalog to the achievements of
-  `backend/internal/achievements`.
+  `backend/internal/achievements`. The page belongs to a player (`/stats/players/<name>/achievements`), under the stats tabs;
+  `/achievements` sends a registered player to their own and shows a guest the locked catalogue. What the stats card
+  also draws, the medals and their coin, lives outside the folder (`medals.ts`, `medals-ui.ts`) with the lobby's texts.
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,
   stored type, the value a room request sends); a view never asks which mode it is. Player
   count and game length are separate facts and never stand in for each other: a game shows its length (南 or 東,

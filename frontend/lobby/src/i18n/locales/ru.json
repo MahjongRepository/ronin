@@ -495,6 +495,7 @@
     "stats.place.fourth": "4-е место",
     "stats.place.second": "2-е место",
     "stats.place.third": "3-е место",
+    "stats.player.achievements": "Все достижения →",
     "stats.player.bot": "Бот",
     "stats.player.empty": "У этого игрока пока нет завершённых ханчанов на четверых.",
     "stats.player.empty_sanma": "У этого игрока пока нет завершённых ханчанов на троих.",
@@ -616,6 +617,9 @@
     "table_settings.timer_value": "{timer} с",
     "table_settings.title": "Настройки стола",
     "table_settings.title_short": "Настройки",
+    "tier.bronze": "Бронза",
+    "tier.gold": "Золото",
+    "tier.silver": "Серебро",
     "tournament.chat.only_you": "Пишете только вы",
     "tournament.chat.owner": "Владелец",
     "tournament.chat.unread": {

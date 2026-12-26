@@ -373,6 +373,27 @@
     margin-bottom: 1.25rem;
 }
 
+.stats-player-achievements {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    margin-left: auto;
+    color: var(--pico-muted-color);
+    font-size: 0.8125rem;
+    text-decoration: none;
+
+    &:hover {
+        color: var(--pico-color);
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        flex-basis: 100%;
+        min-height: var(--ronin-touch-target);
+        margin-left: 0;
+    }
+}
+
 .stats-player-games {
     margin-left: auto;
     color: var(--pico-muted-color);

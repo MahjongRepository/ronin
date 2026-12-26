@@ -461,6 +461,7 @@
     "stats.place.fourth": "4th",
     "stats.place.second": "2nd",
     "stats.place.third": "3rd",
+    "stats.player.achievements": "All achievements →",
     "stats.player.bot": "Bot",
     "stats.player.empty": "This player has no completed 4-player hanchan games yet.",
     "stats.player.empty_sanma": "This player has no completed 3-player hanchan games yet.",
@@ -578,6 +579,9 @@
     "table_settings.timer_value": "{timer}s",
     "table_settings.title": "Table settings",
     "table_settings.title_short": "Settings",
+    "tier.bronze": "Bronze",
+    "tier.gold": "Gold",
+    "tier.silver": "Silver",
     "tournament.chat.only_you": "Only you can write",
     "tournament.chat.owner": "Owner",
     "tournament.chat.unread": {

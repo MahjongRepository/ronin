@@ -1,12 +1,15 @@
 {
     "achievements.almost_there": "Почти готово",
     "achievements.back": "Все категории",
+    "achievements.best": "Лучшие достижения",
     "achievements.categories": "Категории достижений",
     "achievements.gold": "Золотые достижения",
     "achievements.guest_hint": "{register}, чтобы собирать достижения.",
     "achievements.guest_register_link": "Зарегистрируйтесь",
     "achievements.guest_title": "Достижения ведутся только для зарегистрированных аккаунтов",
     "achievements.new": "Новое",
+    "achievements.none": "Достижений пока нет",
+    "achievements.private_category": "Эту категорию видите только вы",
     "achievements.secret": "Секретное достижение",
     "achievements.summary": "Обзор",
     "achievements.title": "Достижения",
@@ -506,8 +509,5 @@
     "series.4083": "Сухим из воды",
     "series.4086": "Из грязи в князи",
     "series.5001": "Снова тот же постоялый двор",
-    "series.5014": "В ожидании луны",
-    "tier.bronze": "Бронза",
-    "tier.gold": "Золото",
-    "tier.silver": "Серебро"
+    "series.5014": "В ожидании луны"
 }

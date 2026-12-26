@@ -153,6 +153,25 @@ describe("startRouter", () => {
         expect(otherMount).toHaveBeenCalledOnce();
     });
 
+    it("remounts a view that takes updates when its route's parameters change", () => {
+        const view = { rerender: vi.fn(), unmount: vi.fn(), update: vi.fn<(url: URL) => void>() };
+        const mount = vi.fn<Route["mount"]>(() => view);
+        history.replaceState(null, "", "/players/amy");
+        const router = startRouter(
+            document.createElement("div"),
+            [{ mount, pattern: /^\/players\/(?<name>[^/]+)$/ }],
+            vi.fn(),
+        );
+
+        router.navigate("/players/bob");
+
+        expect(view.update).not.toHaveBeenCalled();
+        expect(mount.mock.calls.map(([, params]) => params)).toEqual([
+            { name: "amy" },
+            { name: "bob" },
+        ]);
+    });
+
     it("leaves the mounted view alone on a claimed pop and resolves an unclaimed one", () => {
         const unmount = vi.fn();
         const mount = vi.fn<Route["mount"]>(() => unmount);

@@ -1,9 +1,11 @@
 package account_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -101,6 +103,73 @@ func TestAchievements_WhenTheCallerIsAGuest_ShouldShowEveryAchievementLocked(t *
 	if answer["guest"] != true || answer["unlocked"] != 0.0 || answer["total"] == 0.0 {
 		t.Errorf("a guest's achievements = guest %v, %v of %v unlocked, want a guest's 0 of all",
 			answer["guest"], answer["unlocked"], answer["total"])
+	}
+}
+
+func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSecretTexts(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "game-first.db")
+	loadDump(t, path, filepath.Join("..", "..", "..", "internal", "testdata", "game_server_rows.sql"))
+	l := lobbytest.New(t, lobbytest.Options{DatabasePath: path})
+	owner := l.NewClient(t)
+	owner.Register("collector", "collector-password")
+	owner.Get("/api/lobby/session", nil)
+	_, err := l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET user_id = ?, data = json_set(data, ?, 1)",
+		l.UserID(t, "collector"), fmt.Sprintf("$[%d]", achievements.SlotFinishedAtZero))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	viewer := l.NewClient(t)
+	viewer.Register("viewer", "viewer-password")
+
+	const visitsGroup, secretsGroup = 5.0, 4.0
+	look := func(c *lobbytest.Client) (answer map[string]any, groups map[float64]map[string]any) {
+		t.Helper()
+		answer = c.Get("/api/lobby/stats/players/COLLECTOR/achievements", nil).JSON(t)
+		groups = map[float64]map[string]any{}
+		for _, group := range answer["groups"].([]any) {
+			groups[group.(map[string]any)["id"].(float64)] = group.(map[string]any)
+		}
+
+		card := c.Get("/api/lobby/stats/players/collector", nil).JSON(t)
+		if diff := cmp.Diff(answer["medals"], card["medals"]); diff != "" {
+			t.Errorf("medals of the page and of the stats card (-page +card):\n%s", diff)
+		}
+
+		return answer, groups
+	}
+
+	own, ownGroups := look(owner)
+	seen, seenGroups := look(viewer)
+	if own["own"] != true || seen["own"] != false || seen["username"] != "collector" {
+		t.Errorf("own = %v for the owner, %v for the viewer of %v", own["own"], seen["own"], seen["username"])
+	}
+
+	if ownGroups[visitsGroup] == nil || seenGroups[visitsGroup] != nil {
+		t.Errorf("visits group: owner %v, viewer %v; want it for the owner alone", ownGroups[visitsGroup], seenGroups[visitsGroup])
+	}
+
+	const visitGrades, unlockedVisitGrades = 14.0, 1.0
+	if own["total"].(float64)-seen["total"].(float64) != visitGrades ||
+		own["unlocked"].(float64)-seen["unlocked"].(float64) != unlockedVisitGrades {
+		t.Errorf("owner's %v of %v, viewer's %v of %v; want them to differ by the visits alone",
+			own["unlocked"], own["total"], seen["unlocked"], seen["total"])
+	}
+
+	var secrets []any
+	for _, single := range seenGroups[secretsGroup]["singles"].([]any) {
+		if single.(map[string]any)["secret"] != nil {
+			secrets = append(secrets, single)
+		}
+	}
+
+	want := []any{map[string]any{"secret": true, "tier": "bronze"}, map[string]any{"secret": true}}
+	if diff := cmp.Diff(want, secrets); diff != "" {
+		t.Errorf("secrets another player sees (-want +got):\n%s", diff)
+	}
+
+	if body, _ := json.Marshal(seen); strings.Contains(string(body), `"new":true`) {
+		t.Errorf("another player sees new marks: %s", body)
 	}
 }
 

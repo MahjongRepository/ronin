@@ -1,12 +1,15 @@
 {
     "achievements.almost_there": "Almost there",
     "achievements.back": "All categories",
+    "achievements.best": "Best achievements",
     "achievements.categories": "Achievement categories",
     "achievements.gold": "Gold achievements",
     "achievements.guest_hint": "{register} to collect achievements.",
     "achievements.guest_register_link": "Register",
     "achievements.guest_title": "Achievements are kept for registered accounts",
     "achievements.new": "New",
+    "achievements.none": "No achievements yet",
+    "achievements.private_category": "Only you can see this category",
     "achievements.secret": "Secret achievement",
     "achievements.summary": "Summary",
     "achievements.title": "Achievements",
@@ -506,8 +509,5 @@
     "series.4083": "Dry Through the Rain",
     "series.4086": "Up in the World",
     "series.5001": "Back to the Same Inn",
-    "series.5014": "Waiting for the Moon",
-    "tier.bronze": "Bronze",
-    "tier.gold": "Gold",
-    "tier.silver": "Silver"
+    "series.5014": "Waiting for the Moon"
 }

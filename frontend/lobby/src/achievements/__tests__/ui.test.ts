@@ -46,30 +46,69 @@ const ANSWER = {
     groups: [
         {
             id: 2,
+            private: false,
             series: [HALF_DONE, FINISHED],
             singles: [NEW_SINGLE, MADE_OF_PARTS, NAMING_ITS_PARTS],
         },
-        { id: 4, series: [], singles: [{ secret: true }] },
+        { id: 4, private: false, series: [], singles: [{ secret: true }] },
     ],
     guest: false,
+    medals: { bronze: 3, gold: 0, silver: 1 },
+    own: true,
     total: 9,
     unlocked: 4,
+    username: "dev",
 };
 
 const GUEST_ANSWER = {
     groups: [
-        { id: 2, series: [], singles: [{ ...NEW_SINGLE, new: false, unlocked: false, value: 0 }] },
-        { id: 4, series: [], singles: [{ secret: true }] },
+        {
+            id: 2,
+            private: false,
+            series: [],
+            singles: [{ ...NEW_SINGLE, new: false, unlocked: false, value: 0 }],
+        },
+        { id: 4, private: false, series: [], singles: [{ secret: true }] },
     ],
     guest: true,
+    medals: { bronze: 0, gold: 0, silver: 0 },
+    own: true,
     total: 2,
     unlocked: 0,
+    username: "Nanashi-4821",
+};
+
+const OTHER_PLAYER_ANSWER = {
+    groups: [
+        {
+            id: 2,
+            private: false,
+            series: [],
+            singles: [
+                { ...NEW_SINGLE, new: false },
+                { ...MADE_OF_PARTS, unlocked: true },
+            ],
+        },
+        {
+            id: 4,
+            private: false,
+            series: [],
+            singles: [{ secret: true, tier: "bronze" }, { secret: true }],
+        },
+    ],
+    guest: false,
+    medals: { bronze: 2, gold: 1, silver: 0 },
+    own: false,
+    total: 4,
+    unlocked: 3,
+    username: "bob",
 };
 
 const DEV_SESSION = { user: { character: 1, is_guest: false, username: "dev" } };
 const SEEN = "/api/lobby/achievements/seen";
-const SUMMARY = new URL("http://localhost/achievements");
-const ARTS = new URL("http://localhost/achievements?category=2");
+const DEV_API = "/api/lobby/stats/players/dev/achievements";
+const SUMMARY = new URL("http://localhost/stats/players/dev/achievements");
+const ARTS = new URL("http://localhost/stats/players/dev/achievements?category=2");
 
 interface Request {
     readonly body: unknown;
@@ -83,6 +122,8 @@ function stubApi(seenAnswer: Response, answer: object = ANSWER): Request[] {
     const answers: Readonly<Record<string, Response>> = {
         "/api/lobby/achievements": Response.json(answer),
         "/api/lobby/session": Response.json(DEV_SESSION),
+        "/api/lobby/stats/players/bob/achievements": Response.json(answer),
+        [DEV_API]: Response.json(answer),
         [SEEN]: seenAnswer,
     };
     vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
@@ -120,7 +161,7 @@ describe("mountAchievementsView", () => {
         const host = newHost();
         const sessionLoaded = settled().then(() => requests.push(SLOW_SESSION));
 
-        const view = mountAchievementsView(host, sessionLoaded, SUMMARY);
+        const view = mountAchievementsView(host, sessionLoaded, SUMMARY, "dev");
         await sessionLoaded;
         await settled();
 
@@ -138,7 +179,7 @@ describe("mountAchievementsView", () => {
         expect(reported).not.toHaveBeenCalled();
         expect(requests).toEqual([
             SLOW_SESSION,
-            { body: null, path: "/api/lobby/achievements" },
+            { body: null, path: DEV_API },
             { body: { ids: [2001, 2017, 2055] }, path: SEEN },
             { body: null, path: "/api/lobby/session" },
         ]);
@@ -148,18 +189,46 @@ describe("mountAchievementsView", () => {
         stubApi(Response.json({ error: "guest_account" }, { status: 403 }), GUEST_ANSWER);
         const host = newHost();
 
-        mountAchievementsView(host, Promise.resolve(), SUMMARY);
+        mountAchievementsView(
+            host,
+            Promise.resolve(),
+            new URL("http://localhost/achievements"),
+            null,
+        );
         await settled();
 
         expect(host.querySelectorAll(".achievement-item")).toHaveLength(2);
         expect(host.querySelector("a[href^='/register']")).not.toBeNull();
     });
 
+    it("shows another player's best achievements, gold first, and marks nothing as seen", async () => {
+        const requests = stubApi(Response.json({}), OTHER_PLAYER_ANSWER);
+        const host = newHost();
+        const bobsPage = new URL("http://localhost/stats/players/bob/achievements");
+
+        const view = mountAchievementsView(host, Promise.resolve(), bobsPage, "bob");
+        await settled();
+
+        const tiers = [...host.querySelectorAll<HTMLElement>(".achievement-item")].map(
+            (card) => card.dataset.tier,
+        );
+        expect(tiers).toEqual(["gold", "bronze"]);
+        expect(requests.map(({ path }) => path)).toEqual([
+            "/api/lobby/stats/players/bob/achievements",
+        ]);
+
+        view.update?.(new URL("?category=4", bobsPage));
+        const secrets = [...host.querySelectorAll<HTMLElement>(".achievement-item")].map(
+            (card) => card.dataset.tier,
+        );
+        expect(secrets).toEqual(["bronze", "none"]);
+    });
+
     it("asks for no session when marking the new ids fails", async () => {
         const requests = stubApi(Response.json({ error: "http_500" }, { status: 500 }));
         vi.spyOn(console, "error").mockImplementation(() => {});
 
-        mountAchievementsView(newHost(), Promise.resolve(), SUMMARY);
+        mountAchievementsView(newHost(), Promise.resolve(), SUMMARY, "dev");
         await settled();
 
         expect(requests.at(-1)?.path).toBe(SEEN);

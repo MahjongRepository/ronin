@@ -139,10 +139,10 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1},
 		Yakuman:   []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
 	}
-	wantCard := &statsCard{Username: "alice", Categories: []statsCategory{
+	wantCard := &statsCard{userID: aliceID, Username: "alice", Categories: []statsCategory{
 		{GameType: "hanchan", Stats: stats}, {GameType: "sanma_hanchan", Stats: sanmaStats},
 	}}
-	if diff := cmp.Diff(wantCard, card); diff != "" {
+	if diff := cmp.Diff(wantCard, card, cmp.AllowUnexported(statsCard{})); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
 	}
 

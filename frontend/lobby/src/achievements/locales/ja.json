@@ -1,12 +1,15 @@
 {
     "achievements.almost_there": "あと少し",
     "achievements.back": "分類一覧",
+    "achievements.best": "主な実績",
     "achievements.categories": "実績の分類",
     "achievements.gold": "金の実績",
     "achievements.guest_hint": "{register}すると実績を集められます。",
     "achievements.guest_register_link": "アカウント登録",
     "achievements.guest_title": "実績は登録アカウントにのみ記録されます",
     "achievements.new": "新着",
+    "achievements.none": "まだ実績がありません",
+    "achievements.private_category": "この分類は自分にだけ表示されます",
     "achievements.secret": "隠し実績",
     "achievements.summary": "まとめ",
     "achievements.title": "実績",
@@ -506,8 +509,5 @@
     "series.4083": "雨にも濡れず",
     "series.4086": "出世街道",
     "series.5001": "またあの宿へ",
-    "series.5014": "月待ち",
-    "tier.bronze": "銅",
-    "tier.gold": "金",
-    "tier.silver": "銀"
+    "series.5014": "月待ち"
 }

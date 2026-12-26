@@ -11,9 +11,18 @@ import { renderAchievements } from "@/achievements/ui";
 import { type ApiResult, apiGet, apiPost } from "@/api";
 import { fetchSession } from "@/app/session";
 
+const PLAYER_NOT_FOUND = "player_not_found";
+
+function achievementsApi(username: string | null): string {
+    return username === null
+        ? "/api/lobby/achievements"
+        : `/api/lobby/stats/players/${encodeURIComponent(username)}/achievements`;
+}
+
 function applyAnswer(state: AchievementsState, result: ApiResult): void {
     state.achievements = result.ok ? parseAchievements(result.data) : null;
-    if (state.achievements === null) {
+    state.isNotFound = !result.ok && result.error === PLAYER_NOT_FOUND;
+    if (state.achievements === null && !state.isNotFound) {
         state.isFailed = true;
         console.error("achievements not loaded", result.ok ? "invalid answer" : result.error);
     }
@@ -32,8 +41,9 @@ export function mountAchievementsView(
     host: HTMLElement,
     sessionLoaded: Promise<unknown>,
     url: URL,
+    username: string | null,
 ): MountedView {
-    const state = createAchievementsState(url);
+    const state = createAchievementsState(url, username);
     let disposed = false;
     function render(): void {
         renderAchievements(host, state);
@@ -44,7 +54,7 @@ export function mountAchievementsView(
         if (disposed) {
             return;
         }
-        const result = await apiGet("/api/lobby/achievements");
+        const result = await apiGet(achievementsApi(username));
         if (disposed) {
             return;
         }

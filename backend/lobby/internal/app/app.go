@@ -115,7 +115,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	router.Public("GET /health", health(cfg))
 	accounts.Register(router)
 	gameServer := gameserver.New(cfg.GameServerURL, cfg.InternalAPISecret, logger)
-	games.New(conn, site, gameServer, games.Config{
+	games.New(conn, accounts, site, gameServer, games.Config{
 		ReplayDir:       cfg.ReplayDir,
 		GameServerWSURL: cfg.GameServerWSURL,
 		GameClientURL:   cfg.GameClientURL,

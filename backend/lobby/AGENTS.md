@@ -31,6 +31,8 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   server: lobby code writes none of them.
 * `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC) and the unlocked ids
   their page has shown. Unlocks are never stored: they are derived on read from it and `player_achievements`.
+  Any signed-in user may read a player's achievements, but a catalogue group marked `Private` (the visits) reaches only
+  its owner, in the list, the totals and the medals alike, and another player's unlocked secret stays masked.
 * The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
   it counts. Its columns and meaning change only with the game server's, and
   `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.

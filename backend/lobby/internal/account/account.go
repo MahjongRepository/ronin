@@ -59,7 +59,8 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 
 func (a *Accounts) Register(router *Router) {
 	for _, page := range [...]string{
-		"/{$}", "/games", "/stats", "/stats/players", "/stats/players/{username}", "/stats/yakuman",
+		"/{$}", "/games", "/stats", "/stats/players", "/stats/players/{username}",
+		"/stats/players/{username}/achievements", "/stats/yakuman",
 		"/rooms/{room_id}", "/settings", "/tournaments", "/tournaments/{tournament_id}", "/achievements",
 	} {
 		router.ProtectedHTML("GET "+page, a.shell)
@@ -82,6 +83,7 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("POST /api/lobby/api-token", a.issueAPIToken)
 	router.ProtectedJSON("POST /api/lobby/character", a.setCharacter)
 	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
+	router.ProtectedJSON("GET /api/lobby/stats/players/{username}/achievements", a.playerAchievements)
 	router.ProtectedJSON("POST /api/lobby/achievements/seen", a.achievementsSeen)
 }
 

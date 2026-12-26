@@ -444,6 +444,7 @@
     "stats.place.fourth": "4位",
     "stats.place.second": "2位",
     "stats.place.third": "3位",
+    "stats.player.achievements": "すべての実績 →",
     "stats.player.bot": "ボット",
     "stats.player.empty": "このプレイヤーの終了した四人麻雀（半荘戦）はまだありません。",
     "stats.player.empty_sanma": "このプレイヤーの終了した三人麻雀（半荘戦）はまだありません。",
@@ -559,6 +560,9 @@
     "table_settings.timer_value": "{timer}秒",
     "table_settings.title": "卓の設定",
     "table_settings.title_short": "設定",
+    "tier.bronze": "銅",
+    "tier.gold": "金",
+    "tier.silver": "銀",
     "tournament.chat.only_you": "書き込めるのはあなただけです",
     "tournament.chat.owner": "主催者",
     "tournament.chat.unread": {

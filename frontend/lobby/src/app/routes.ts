@@ -21,6 +21,7 @@ import {
     mountStatsView,
     mountYakumanView,
 } from "@/stats";
+import { playerAchievementsPath } from "@/stats/state";
 import { mountTournamentView } from "@/tournament";
 import { mountTournamentsView } from "@/tournaments";
 
@@ -58,20 +59,35 @@ function mountSignedInOnly(
     };
 }
 
-function achievementsRoute(deps: RouteDeps): Route {
-    const pattern = /^\/achievements\/?$/;
+function lazyAchievementsRoute(
+    pattern: RegExp,
+    deps: RouteDeps,
+    onSession: (session: Session | null) => void = () => {},
+): Route {
     return {
         mount: (host, params, url) => {
+            const username = params.username ?? null;
             let latestUrl = url;
             let view: MountedView | null = null;
+            let disposed = false;
             const mounted = mountSignedInOnly(url, deps, (sessionLoaded) => {
-                renderAchievementsLoading(host);
+                const sessionHandled = sessionLoaded.then((session) => {
+                    if (!disposed) {
+                        onSession(session);
+                    }
+                });
+                renderAchievementsLoading(host, username);
                 return lazyRoute(
                     pattern,
                     async () => {
                         const { mountAchievementsView } = await import("@/achievements");
                         return (viewHost) => {
-                            view = mountAchievementsView(viewHost, sessionLoaded, latestUrl);
+                            view = mountAchievementsView(
+                                viewHost,
+                                sessionHandled,
+                                latestUrl,
+                                username,
+                            );
                             return view;
                         };
                     },
@@ -80,6 +96,10 @@ function achievementsRoute(deps: RouteDeps): Route {
             });
             return {
                 ...mounted,
+                unmount: () => {
+                    disposed = true;
+                    mounted.unmount();
+                },
                 update: (next) => {
                     latestUrl = next;
                     view?.update?.(next);
@@ -88,6 +108,20 @@ function achievementsRoute(deps: RouteDeps): Route {
         },
         pattern,
     };
+}
+
+function achievementsRoutes(deps: RouteDeps): Route[] {
+    function openOwnPage(session: Session | null): void {
+        const user = session?.user ?? null;
+        if (user !== null && !user.isGuest) {
+            const address = playerAchievementsPath(user.username) + window.location.search;
+            deps.navigate(address, { replace: true });
+        }
+    }
+    return [
+        lazyAchievementsRoute(/^\/achievements\/?$/, deps, openOwnPage),
+        lazyAchievementsRoute(/^\/stats\/players\/(?<username>[^/]+)\/achievements\/?$/, deps),
+    ];
 }
 
 function developmentRoutes(): Route[] {
@@ -175,7 +209,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                 mountSignedInOnly(url, deps, () => mountYakumanView(host, url)),
             pattern: /^\/stats\/yakuman\/?$/,
         },
-        achievementsRoute(deps),
+        ...achievementsRoutes(deps),
         lazyRoute(
             /^\/admin\/monitoring\/?$/,
             async () => {

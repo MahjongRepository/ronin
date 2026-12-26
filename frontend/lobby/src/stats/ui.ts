@@ -8,6 +8,8 @@ import { hintedText } from "@/hint";
 import { type HistoryGameType, historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { type Medals } from "@/medals";
+import { medalsTemplate } from "@/medals-ui";
 import { modeSwitchTemplate } from "@/mode-switch";
 import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
@@ -24,6 +26,7 @@ import {
     categoryOfMode,
     isOwnCard,
     ownStatsHref,
+    playerAchievementsPath,
     playerFigures,
     playerStatsPath,
     playersListPage,
@@ -603,10 +606,13 @@ function playerGamesUrl(username: string, gameType: HistoryGameType): string {
     });
 }
 
-function playerHeader(username: string, isBot: boolean): TemplateResult {
+function playerHeader(username: string, isBot: boolean, medals: Medals | null): TemplateResult {
     return html`<div class="lobby-section-header stats-player-header">
         <h2>${username}</h2>
         ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
+        <a class="stats-player-achievements" href=${playerAchievementsPath(username)}
+            >${medalsTemplate(medals)}<span>${t("stats.player.achievements")}</span></a
+        >
     </div>`;
 }
 
@@ -618,7 +624,7 @@ function loadingPanel(className: string): TemplateResult {
 }
 
 function statsLoadingTemplate(username: string | null): TemplateResult {
-    return html`${username === null ? nothing : playerHeader(username, false)}
+    return html`${username === null ? nothing : playerHeader(username, false, null)}
         <div class="list-loading list-loading--stats" role="status">
             <span class="lobby-visually-hidden">${t("common.loading")}</span>
             <div class="list-loading-items" aria-hidden="true">
@@ -626,6 +632,7 @@ function statsLoadingTemplate(username: string | null): TemplateResult {
                     username === null
                         ? html`<div class="lobby-section-header stats-player-header stats-loading-heading">
                               <span class="list-loading-bar list-loading-bar--lead"></span>
+                              <span class="stats-player-achievements">${medalsTemplate(null)}</span>
                           </div>`
                         : nothing
                 }
@@ -640,22 +647,26 @@ function statsLoadingTemplate(username: string | null): TemplateResult {
         </div>`;
 }
 
+export function playerNotFoundTemplate(): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed">
+        <p class="lobby-empty-title">${t("stats.player.not_found")}</p>
+    </div>`;
+}
+
 function playerStatsTemplate(
     state: PlayerStatsState,
     username: string,
     select: (mode: GameMode) => void,
 ): TemplateResult {
     if (state.notFound) {
-        return html`<div class="lobby-empty lobby-empty--boxed">
-            <p class="lobby-empty-title">${t("stats.player.not_found")}</p>
-        </div>`;
+        return playerNotFoundTemplate();
     }
     const { card } = state;
     if (card === null) {
         return statsLoadingTemplate(username);
     }
     const shown = shownMode(card, state.chosenMode);
-    return html`${playerHeader(card.username, card.isBot)}
+    return html`${playerHeader(card.username, card.isBot, card.medals)}
     ${cardTemplate(card, { select, shown }, isOwnCard(state))}`;
 }
 

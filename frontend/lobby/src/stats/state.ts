@@ -2,6 +2,7 @@ import { isCount, isRecord } from "@/api";
 import { type ColumnSort, nextColumnSort } from "@/column-sort";
 import { FOUR_PLAYER, GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
+import { type Medals, parseMedals } from "@/medals";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -294,6 +295,10 @@ export function playerStatsPath(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
         modeParams(mode, bareAddressMode),
     );
+}
+
+export function playerAchievementsPath(username: string): string {
+    return `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}/achievements`;
 }
 
 export interface YakumanListParams {
@@ -596,6 +601,7 @@ export function parsePlayers(data: unknown): readonly StatsPlayer[] | null {
 export interface PlayerStatsCard {
     readonly categories: readonly StatsCategory[];
     readonly isBot: boolean;
+    readonly medals: Medals;
     readonly username: string;
 }
 
@@ -632,7 +638,10 @@ export function parsePlayerStatsCard(data: unknown): PlayerStatsCard | null {
         return null;
     }
     const categories = parseStats(data);
-    return categories === null ? null : { categories, isBot: data.is_bot, username: data.username };
+    const medals = parseMedals(data.medals);
+    return categories === null || medals === null
+        ? null
+        : { categories, isBot: data.is_bot, medals, username: data.username };
 }
 
 export function playersListPage(

@@ -49,6 +49,49 @@ type Evaluation struct {
 	Unlocked IDSet
 }
 
+type Medals struct {
+	Gold   int `json:"gold"`
+	Silver int `json:"silver"`
+	Bronze int `json:"bronze"`
+}
+
+func (e Evaluation) Medals(withPrivate bool) Medals {
+	var medals Medals
+
+	count := func(id int, tier Tier) {
+		if !e.Unlocked.Has(id) {
+			return
+		}
+
+		switch tier {
+		case Gold:
+			medals.Gold++
+		case Silver:
+			medals.Silver++
+		case Bronze:
+			medals.Bronze++
+		}
+	}
+
+	for _, group := range catalogue {
+		if group.Private && !withPrivate {
+			continue
+		}
+
+		for _, series := range group.Series {
+			for _, grade := range series.Grades {
+				count(grade.ID, grade.Tier)
+			}
+		}
+
+		for _, single := range group.Singles {
+			count(single.ID, single.Tier)
+		}
+	}
+
+	return medals
+}
+
 func Evaluate(progress Progress, visits Visits) Evaluation {
 	values := make(map[int]int)
 

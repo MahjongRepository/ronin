@@ -20,6 +20,7 @@ type Config struct {
 
 type Games struct {
 	db         *sql.DB
+	accounts   *account.Accounts
 	site       *web.Site
 	gameServer *gameserver.Client
 	replays    replayfile.Dir
@@ -28,9 +29,10 @@ type Games struct {
 	logger     *slog.Logger
 }
 
-func New(conn *sql.DB, site *web.Site, gameServer *gameserver.Client, cfg Config, logger *slog.Logger) *Games {
+func New(conn *sql.DB, accounts *account.Accounts, site *web.Site, gameServer *gameserver.Client, cfg Config, logger *slog.Logger) *Games {
 	return &Games{
 		db:         conn,
+		accounts:   accounts,
 		site:       site,
 		gameServer: gameServer,
 		replays:    replayfile.New(cfg.ReplayDir),

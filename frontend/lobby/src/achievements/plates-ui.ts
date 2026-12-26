@@ -2,14 +2,7 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { COIN_DISC, COIN_HOLE } from "@/achievements/coin-shape";
-import {
-    type MessageKey,
-    catalogueText,
-    conditionNamesParts,
-    conditionWithParts,
-    t,
-} from "@/achievements/i18n";
+import { catalogueText, conditionNamesParts, conditionWithParts, t } from "@/achievements/i18n";
 import {
     type Achievements,
     type Grade,
@@ -17,8 +10,8 @@ import {
     type Part,
     type Series,
     type Single,
-    type Tier,
     hasNewGrade,
+    isMaskedSecret,
     isSeries,
     latestUnlockedGrade,
     nextOrLastGrade,
@@ -26,12 +19,8 @@ import {
 } from "@/achievements/state";
 import { chevronIcon } from "@/chevron";
 import { hintedText } from "@/hint";
-
-export const TIER_NAMES: Readonly<Record<Tier, MessageKey>> = {
-    bronze: "tier.bronze",
-    gold: "tier.gold",
-    silver: "tier.silver",
-};
+import { type Tier } from "@/medals";
+import { coinTemplate, tierName } from "@/medals-ui";
 
 type Condition = string | readonly (string | TemplateResult)[];
 
@@ -50,19 +39,6 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
               ><span class="lobby-visually-hidden">${t("achievements.new")}</span></span
           >`
         : nothing;
-}
-
-export function coinTemplate(): TemplateResult {
-    return html`<svg class="achievement-coin" viewBox="0 0 48 48" aria-hidden="true">
-        <g transform="rotate(-10 24 24)">
-            <path class="achievement-coin-face" fill-rule="evenodd" d=${COIN_DISC + COIN_HOLE} />
-            <path
-                class="achievement-coin-relief"
-                d="M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36zM15.5 15.5h17v17h-17z"
-            />
-            <circle class="achievement-coin-rim" cx="24" cy="24" r="22" />
-        </g>
-    </svg>`;
 }
 
 export function barTemplate(value: number, target: number): TemplateResult {
@@ -96,7 +72,7 @@ function unlockedText(tier: Tier | null): TemplateResult | typeof nothing {
     return tier === null
         ? nothing
         : html`<span class="lobby-visually-hidden"
-              >${t("achievements.unlocked")}, ${t(TIER_NAMES[tier])}</span
+              >${t("achievements.unlocked")}, ${tierName(tier)}</span
           >`;
 }
 
@@ -129,7 +105,7 @@ function flatPlate(plate: Plate): TemplateResult {
 
 function tierLabel({ tier, unlocked }: Pick<Grade, "tier" | "unlocked">): TemplateResult {
     return html`<span class="achievement-tier" data-tier=${tier} aria-hidden=${unlocked ? "true" : "false"}
-        >${t(TIER_NAMES[tier])}</span
+        >${tierName(tier)}</span
     >`;
 }
 
@@ -238,14 +214,17 @@ function openSinglePlate(achievements: Achievements, single: OpenSingle): Templa
 }
 
 export function singlePlate(achievements: Achievements, single: Single): TemplateResult {
-    return single === "locked_secret"
+    return isMaskedSecret(single)
         ? flatPlate({
               condition: null,
               isNew: false,
               name: t("achievements.secret"),
               progress: nothing,
-              tier: null,
-              trailing: nothing,
+              tier: single.maskedTier,
+              trailing:
+                  single.maskedTier === null
+                      ? nothing
+                      : tierLabel({ tier: single.maskedTier, unlocked: true }),
           })
         : openSinglePlate(achievements, single);
 }

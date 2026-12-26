@@ -98,7 +98,7 @@ describe("startChrome", () => {
         const { chrome, nav } = chromeOnPage();
         const user = { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" };
         const buttonAndLinkDots =
-            ".lobby-account-toggle .lobby-new-dot, a[href='/achievements'] .lobby-new-dot";
+            ".lobby-account-toggle .lobby-new-dot, a[href='/stats/players/dev/achievements'] .lobby-new-dot";
 
         const seeded = parseSession({
             user: {

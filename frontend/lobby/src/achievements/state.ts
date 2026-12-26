@@ -1,8 +1,5 @@
 import { isCount, isRecord } from "@/api";
-
-const TIERS = ["bronze", "silver", "gold"] as const;
-
-export type Tier = (typeof TIERS)[number];
+import { type Medals, TIERS, type Tier, parseMedals } from "@/medals";
 
 export interface Grade {
     readonly id: number;
@@ -26,10 +23,15 @@ export interface OpenSingle extends Part {
     readonly parts: readonly number[];
 }
 
-export type Single = OpenSingle | "locked_secret";
+export interface MaskedSecret {
+    readonly maskedTier: Tier | null;
+}
+
+export type Single = OpenSingle | MaskedSecret;
 
 export interface Group {
     readonly id: number;
+    readonly isPrivate: boolean;
     readonly series: readonly Series[];
     readonly singles: readonly Single[];
 }
@@ -37,14 +39,20 @@ export interface Group {
 export interface Achievements {
     readonly groups: readonly Group[];
     readonly isGuest: boolean;
+    readonly isOwn: boolean;
+    readonly medals: Medals;
     readonly total: number;
     readonly unlocked: number;
+    readonly username: string;
 }
 
 export interface AchievementsState {
     achievements: Achievements | null;
     category: number | null;
     isFailed: boolean;
+    isNotFound: boolean;
+    readonly path: string;
+    readonly username: string | null;
 }
 
 export interface Tally {
@@ -59,12 +67,19 @@ export function categoryOf(url: URL): number | null {
     return isCount(id) && id > 0 ? id : null;
 }
 
-export function categoryAddress(id: number | null): string {
-    return id === null ? "/achievements" : `/achievements?${CATEGORY_PARAM}=${String(id)}`;
+export function categoryAddress(path: string, id: number | null): string {
+    return id === null ? path : `${path}?${CATEGORY_PARAM}=${String(id)}`;
 }
 
-export function createAchievementsState(url: URL): AchievementsState {
-    return { achievements: null, category: categoryOf(url), isFailed: false };
+export function createAchievementsState(url: URL, username: string | null): AchievementsState {
+    return {
+        achievements: null,
+        category: categoryOf(url),
+        isFailed: false,
+        isNotFound: false,
+        path: url.pathname,
+        username,
+    };
 }
 
 function parseAll<Item>(
@@ -78,17 +93,21 @@ function parseAll<Item>(
     return items.includes(null) ? null : items.filter((item) => item !== null);
 }
 
+function parseTier(value: unknown): Tier | null {
+    return TIERS.find((known) => known === value) ?? null;
+}
+
 function parseGrade(value: unknown): Grade | null {
     if (!isRecord(value)) {
         return null;
     }
     const { id, new: isNew, target, unlocked } = value;
-    const tier = TIERS.find((known) => known === value.tier);
+    const tier = parseTier(value.tier);
     if (
         !isCount(id) ||
         typeof isNew !== "boolean" ||
         !isCount(target) ||
-        tier === undefined ||
+        tier === null ||
         typeof unlocked !== "boolean"
     ) {
         return null;
@@ -111,7 +130,7 @@ function parseSingle(value: unknown): Single | null {
         return null;
     }
     if (value.secret === true) {
-        return "locked_secret";
+        return { maskedTier: parseTier(value.tier) };
     }
     const grade = parseGrade(value);
     const parts = parseAll(value.parts ?? [], (id) => (isCount(id) ? id : null));
@@ -121,27 +140,40 @@ function parseSingle(value: unknown): Single | null {
 }
 
 function parseGroup(value: unknown): Group | null {
-    if (!isRecord(value) || !isCount(value.id)) {
+    if (!isRecord(value) || !isCount(value.id) || typeof value.private !== "boolean") {
         return null;
     }
     const series = parseAll(value.series, parseSeries);
     const singles = parseAll(value.singles, parseSingle);
-    return series === null || singles === null ? null : { id: value.id, series, singles };
+    return series === null || singles === null
+        ? null
+        : { id: value.id, isPrivate: value.private, series, singles };
 }
 
 export function parseAchievements(data: unknown): Achievements | null {
     if (
         !isRecord(data) ||
         typeof data.guest !== "boolean" ||
+        typeof data.own !== "boolean" ||
+        typeof data.username !== "string" ||
         !isCount(data.total) ||
         !isCount(data.unlocked)
     ) {
         return null;
     }
     const groups = parseAll(data.groups, parseGroup);
-    return groups === null
+    const medals = parseMedals(data.medals);
+    return groups === null || medals === null
         ? null
-        : { groups, isGuest: data.guest, total: data.total, unlocked: data.unlocked };
+        : {
+              groups,
+              isGuest: data.guest,
+              isOwn: data.own,
+              medals,
+              total: data.total,
+              unlocked: data.unlocked,
+              username: data.username,
+          };
 }
 
 export function latestUnlockedGrade({ grades }: Series): Grade | null {
@@ -156,8 +188,12 @@ export function hasNewGrade({ grades }: Series): boolean {
     return grades.some(({ isNew }) => isNew);
 }
 
+export function isMaskedSecret(single: Single): single is MaskedSecret {
+    return "maskedTier" in single;
+}
+
 function openSingles({ singles }: Group): readonly OpenSingle[] {
-    return singles.filter((single) => single !== "locked_secret");
+    return singles.filter((single): single is OpenSingle => !isMaskedSecret(single));
 }
 
 function gradesOf(group: Group): readonly Grade[] {
@@ -177,10 +213,12 @@ export function partsOf({ groups }: Achievements, id: number): readonly Part[] {
 
 export function groupTally(group: Group): Tally {
     const grades = gradesOf(group);
-    const lockedSecrets = group.singles.length - openSingles(group).length;
+    const secrets = group.singles.filter(isMaskedSecret);
     return {
-        total: grades.length + lockedSecrets,
-        unlocked: grades.filter(({ unlocked }) => unlocked).length,
+        total: grades.length + secrets.length,
+        unlocked:
+            grades.filter(({ unlocked }) => unlocked).length +
+            secrets.filter(({ maskedTier }) => maskedTier !== null).length,
     };
 }
 
@@ -208,6 +246,15 @@ export function newIds(achievements: Achievements): readonly number[] {
 
 export function earnedOfTier({ groups }: Achievements, tier: Tier): readonly Grade[] {
     return groups.flatMap(gradesOf).filter((grade) => grade.unlocked && grade.tier === tier);
+}
+
+export function bestEarned({ groups }: Achievements, atLeast: number): readonly Grade[] {
+    const earned = groups
+        .flatMap(gradesOf)
+        .filter(({ unlocked }) => unlocked)
+        .toSorted(highestTierFirst);
+    const gold = earned.filter(({ tier }) => tier === "gold").length;
+    return earned.slice(0, Math.max(gold, atLeast));
 }
 
 export function isSeries(entry: Series | OpenSingle): entry is Series {

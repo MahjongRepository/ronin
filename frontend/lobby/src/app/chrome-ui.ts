@@ -6,6 +6,7 @@ import { type Session, type SessionUser } from "@/app/session";
 import { chevronIcon } from "@/chevron";
 import { HAND_ANALYSIS_PATH } from "@/hand-analysis/state";
 import { pageLocale, t } from "@/i18n";
+import { playerAchievementsPath } from "@/stats/state";
 
 export interface Menu {
     readonly open: boolean;
@@ -297,15 +298,16 @@ function toolsItems(path: string, menu: Menu, folding: boolean): TemplateResult 
 }
 
 function achievementsLink(user: SessionUser, path: string): TemplateResult {
+    const href = user.isGuest ? ACHIEVEMENTS_PATH : playerAchievementsPath(user.username);
     const newDot = user.hasNewAchievements
         ? html`<span class="lobby-new-dot"
               ><span class="lobby-visually-hidden">${t("nav.achievements_new")}</span></span
           >`
         : nothing;
     return html`<a
-        href=${ACHIEVEMENTS_PATH}
+        href=${href}
         class="lobby-menu-item"
-        aria-current=${currentPage(path, ACHIEVEMENTS_PATH)}
+        aria-current=${currentPage(path, href)}
         >${trophyIcon()}<span>${t("nav.achievements")}${newDot}</span></a
     >`;
 }

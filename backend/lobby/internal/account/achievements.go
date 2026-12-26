@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -91,8 +92,20 @@ func recordVisit(ctx context.Context, conn *sql.DB, userID string, utcDay int64)
 	return nil
 }
 
+func (a *Accounts) Medals(ctx context.Context, userID string, own bool) (achievements.Medals, error) {
+	state, err := a.accountState(ctx, userID)
+	if err != nil {
+		return achievements.Medals{}, err
+	}
+
+	return state.evaluate().Medals(own), nil
+}
+
 type achievementsAnswer struct {
+	Username string                   `json:"username"`
+	Own      bool                     `json:"own"`
 	Guest    bool                     `json:"guest"`
+	Medals   achievements.Medals      `json:"medals"`
 	Unlocked int                      `json:"unlocked"`
 	Total    int                      `json:"total"`
 	Groups   []achievementGroupAnswer `json:"groups"`
@@ -100,6 +113,7 @@ type achievementsAnswer struct {
 
 type achievementGroupAnswer struct {
 	ID      int                       `json:"id"`
+	Private bool                      `json:"private"`
 	Series  []achievementSeriesAnswer `json:"series"`
 	Singles []any                     `json:"singles"`
 }
@@ -125,13 +139,24 @@ type achievementSingleAnswer struct {
 	Parts []int `json:"parts,omitempty"`
 }
 
-type lockedSecretAnswer struct {
-	Secret bool `json:"secret"`
+type maskedSecretAnswer struct {
+	Secret bool              `json:"secret"`
+	Tier   achievements.Tier `json:"tier,omitempty"`
 }
 
-func achievementsAnswerOf(state accountState) achievementsAnswer {
+func maskedSecret(single achievementSingleAnswer) maskedSecretAnswer {
+	if !single.Unlocked {
+		return maskedSecretAnswer{Secret: true}
+	}
+
+	return maskedSecretAnswer{Secret: true, Tier: single.Tier}
+}
+
+func achievementsAnswerOf(username string, own bool, state accountState) achievementsAnswer {
 	evaluation := state.evaluate()
-	answer := achievementsAnswer{Groups: []achievementGroupAnswer{}}
+	answer := achievementsAnswer{
+		Username: username, Own: own, Medals: evaluation.Medals(own), Groups: []achievementGroupAnswer{},
+	}
 	gradeAnswer := func(id, target int, tier achievements.Tier) achievementGradeAnswer {
 		unlocked := evaluation.Unlocked.Has(id)
 		answer.Total++
@@ -140,12 +165,18 @@ func achievementsAnswerOf(state accountState) achievementsAnswer {
 		}
 
 		return achievementGradeAnswer{
-			ID: id, Target: target, Tier: tier, Unlocked: unlocked, New: unlocked && !state.Seen.Has(id),
+			ID: id, Target: target, Tier: tier, Unlocked: unlocked, New: own && unlocked && !state.Seen.Has(id),
 		}
 	}
 
 	for _, group := range achievements.Catalogue() {
-		groupAnswer := achievementGroupAnswer{ID: group.ID, Series: []achievementSeriesAnswer{}, Singles: []any{}}
+		if group.Private && !own {
+			continue
+		}
+
+		groupAnswer := achievementGroupAnswer{
+			ID: group.ID, Private: group.Private, Series: []achievementSeriesAnswer{}, Singles: []any{},
+		}
 		for _, series := range group.Series {
 			seriesAnswer := achievementSeriesAnswer{ID: series.ID(), Value: evaluation.Values[series.ID()]}
 			for _, grade := range series.Grades {
@@ -161,8 +192,8 @@ func achievementsAnswerOf(state accountState) achievementsAnswer {
 				Value:                  evaluation.Values[single.ID],
 				Parts:                  single.Parts,
 			}
-			if single.Secret && !singleAnswer.Unlocked {
-				groupAnswer.Singles = append(groupAnswer.Singles, lockedSecretAnswer{Secret: true})
+			if single.Secret && (!own || !singleAnswer.Unlocked) {
+				groupAnswer.Singles = append(groupAnswer.Singles, maskedSecret(singleAnswer))
 				continue
 			}
 
@@ -177,20 +208,38 @@ func achievementsAnswerOf(state accountState) achievementsAnswer {
 
 func (a *Accounts) achievements(w http.ResponseWriter, r *http.Request, p *Principal) {
 	if p.IsGuest {
-		answer := achievementsAnswerOf(accountState{})
+		answer := achievementsAnswerOf(p.Username, true, accountState{})
 		answer.Guest = true
 		web.NoStoreJSON(w, http.StatusOK, answer)
 
 		return
 	}
 
-	state, err := a.accountState(r.Context(), p.UserID)
+	a.answerAchievements(w, r, p.UserID, p.Username, true)
+}
+
+func (a *Accounts) answerAchievements(w http.ResponseWriter, r *http.Request, userID, username string, own bool) {
+	state, err := a.accountState(r.Context(), userID)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}
 
-	web.NoStoreJSON(w, http.StatusOK, achievementsAnswerOf(state))
+	web.NoStoreJSON(w, http.StatusOK, achievementsAnswerOf(username, own, state))
+}
+
+func (a *Accounts) playerAchievements(w http.ResponseWriter, r *http.Request, p *Principal) {
+	var userID, username string
+	err := a.db.QueryRowContext(r.Context(), "SELECT id, username FROM players WHERE username = ? COLLATE NOCASE",
+		r.PathValue("username")).Scan(&userID, &username)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: "player_not_found"})
+	case err != nil:
+		a.site.Fail(w, r, fmt.Errorf("read an achievements page's player: %w", err))
+	default:
+		a.answerAchievements(w, r, userID, username, userID == p.UserID)
+	}
 }
 
 func unlockedCatalogueIDs(unlocked achievements.IDSet) []int {

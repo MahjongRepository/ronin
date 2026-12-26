@@ -11,6 +11,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -36,16 +37,17 @@ func decodeStats(gameType, data string) (statsCategory, error) {
 }
 
 type statsCard struct {
-	Username   string          `json:"username"`
-	IsBot      bool            `json:"is_bot"`
-	Categories []statsCategory `json:"categories"`
+	userID     string
+	Username   string              `json:"username"`
+	IsBot      bool                `json:"is_bot"`
+	Medals     achievements.Medals `json:"medals"`
+	Categories []statsCategory     `json:"categories"`
 }
 
 func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (card *statsCard, err error) {
-	var userID string
 	card = &statsCard{Categories: []statsCategory{}}
 	err = conn.QueryRowContext(ctx, "SELECT id, username, account_type = 'bot' FROM players WHERE "+where, value).
-		Scan(&userID, &card.Username, &card.IsBot)
+		Scan(&card.userID, &card.Username, &card.IsBot)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -54,7 +56,7 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 		return nil, fmt.Errorf("read a stats card's player: %w", err)
 	}
 
-	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ?", userID)
+	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ?", card.userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
 	}
@@ -79,7 +81,12 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 	return card, rows.Err()
 }
 
-func (g *Games) answerCard(w http.ResponseWriter, r *http.Request, card *statsCard, err error) {
+func (g *Games) answerCardWhere(w http.ResponseWriter, r *http.Request, p *account.Principal, where, value string) {
+	card, err := statsCardWhere(r.Context(), g.db, where, value)
+	if card != nil && err == nil {
+		card.Medals, err = g.accounts.Medals(r.Context(), card.userID, card.userID == p.UserID)
+	}
+
 	switch {
 	case err != nil:
 		g.site.Fail(w, r, err)
@@ -96,13 +103,11 @@ func (g *Games) ownStats(w http.ResponseWriter, r *http.Request, p *account.Prin
 		return
 	}
 
-	card, err := statsCardWhere(r.Context(), g.db, "id = ?", p.UserID)
-	g.answerCard(w, r, card, err)
+	g.answerCardWhere(w, r, p, "id = ?", p.UserID)
 }
 
-func (g *Games) playerStats(w http.ResponseWriter, r *http.Request, _ *account.Principal) {
-	card, err := statsCardWhere(r.Context(), g.db, "username = ? COLLATE NOCASE", r.PathValue("username"))
-	g.answerCard(w, r, card, err)
+func (g *Games) playerStats(w http.ResponseWriter, r *http.Request, p *account.Principal) {
+	g.answerCardWhere(w, r, p, "username = ? COLLATE NOCASE", r.PathValue("username"))
 }
 
 type playersTableRow struct {

@@ -34,6 +34,7 @@ type Single struct {
 
 type Group struct {
 	ID      int
+	Private bool
 	Series  []Series
 	Singles []Single
 }
@@ -388,7 +389,8 @@ var catalogue = []Group{
 		},
 	},
 	{
-		ID: 5,
+		ID:      5,
+		Private: true,
 		Series: []Series{
 			{rule: rule{kind: visitDays}, Grades: []Grade{
 				{ID: 5001, Target: 1, Tier: Bronze},
