@@ -127,6 +127,8 @@ export interface BoardMeasure {
     /** Whether the board keeps a place for set-aside Norths, laid or not. */
     readonly keepsNorths: boolean;
     readonly northsTileWidths: readonly number[];
+    /** The player's sticker button. */
+    readonly stickerButton: readonly Box[];
     /** The labels counting a seat's set-aside Norths, by seat. */
     readonly northsCounts: readonly GroupedBox[];
     readonly center: Box | null;
@@ -534,6 +536,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                     group: seatOf(meld, ".board-strip"),
                 };
             }),
+            stickerButton: [...board.querySelectorAll(".board-sticker-picker")].map(box),
             stripTiles: bySeat(board, ".board-strip .tile", ".board-strip"),
             switches,
             switchesForm: board.getAttribute("data-board-switches") ?? "",

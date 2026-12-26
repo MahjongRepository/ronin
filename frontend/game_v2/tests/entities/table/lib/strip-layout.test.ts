@@ -21,7 +21,7 @@ import { LYING_BODY } from "@/entities/tile";
 
 const CHI = { depth: UPRIGHT_DEPTH, units: MELD_UNITS };
 const KAN = { depth: STACKED_DEPTH, units: MELD_UNITS };
-const SIDE = { deepLine: 300, line: 300, obstacles: [] };
+const SIDE = { handLine: 300, line: 300, obstacles: [] };
 const ROOMS: StripRooms = {
     gap: 8,
     left: SIDE,
@@ -146,7 +146,7 @@ describe("stripLayout", () => {
 
     it("fits a lone kan past the switches once scaling makes its stack shallow enough", () => {
         const left = {
-            deepLine: 245,
+            handLine: 245,
             line: 400,
             obstacles: [{ depth: 30, from: 245, to: 400 }],
         };
@@ -197,7 +197,7 @@ describe("stripLayout", () => {
     });
 
     it("centres a side seat's full hand on its line, keeps it there through a call and slides it toward the line's start only as far as four kans need", () => {
-        const side = { deepLine: 320, line: 320, obstacles: [] };
+        const side = { handLine: 320, line: 320, obstacles: [] };
         const rooms: StripRooms = { ...ROOMS, left: side, right: side };
         const full = handLength({ drawn: true, rw: rooms.rw, seat: "right", tiles: 14 });
         function laid(hand: number, melds: StripContent["melds"]): ReturnType<typeof stripLayout> {

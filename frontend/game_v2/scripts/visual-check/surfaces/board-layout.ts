@@ -429,9 +429,9 @@ export function checkNorthsCounts(board: BoardMeasure, report: PageReport): void
                     intersects(count, box),
             )
             .map(({ group }) => `${seat} count x ${group}`),
-        ...board.menu
+        ...[...board.menu, ...board.stickerButton]
             .filter((button) => intersects(count, button))
-            .map(() => `${seat} count x menu`),
+            .map(() => `${seat} count x button`),
     ]);
     report.expect(
         covered.length === 0,

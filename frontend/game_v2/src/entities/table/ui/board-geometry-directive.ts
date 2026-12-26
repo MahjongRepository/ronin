@@ -301,7 +301,7 @@ function solveBoard(
     setsNorthsAside: boolean,
 ): { geometry: BoardGeometry; view: TableView } {
     const board = boardGeometry(input);
-    const geometry = setsNorthsAside ? norths(board) : board;
+    const geometry = setsNorthsAside ? norths(board, input.slots) : board;
     return { geometry, view: tableView(geometry) };
 }
 

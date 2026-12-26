@@ -159,8 +159,13 @@ function tallestCallButton(decisionHeight: number): number {
     return Math.max(CALL_MIN_HEIGHT, decisionHeight * CALL_BUTTON_SCALE * FULL_CALL_SCALE.size);
 }
 
+/** What a decision's buttons are fitted from: the board's lengths, its family and what its page holds. */
+interface DecisionRoom extends Pick<ShellRoom, "at"> {
+    readonly frame: Pick<ShellRoom["frame"], "family" | "slots">;
+}
+
 /** Fit the same buttons throughout a decision, including its widest tile picker. */
-function fitCallButtons({ at, frame }: ShellRoom, band: BoardRect): [string, number][] {
+function fitCallButtons({ at, frame }: DecisionRoom, band: BoardRect): [string, number][] {
     const count = frame.slots.decisionCapacity ?? 0;
     if (count === 0) {
         return [];

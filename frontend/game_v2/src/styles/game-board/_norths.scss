@@ -38,13 +38,11 @@
 
 .board-norths__count {
     position: absolute;
-    width: 1.9em;
     text-align: center;
     border-radius: var(--ronin-corner-label);
     background: var(--ronin-badge);
     color: var(--ronin-text);
     font-weight: 700;
-    line-height: 1.25;
     white-space: nowrap;
     transform: translate(-50%, 50%) rotate(calc(-1 * var(--frame-turn, 0deg)));
 
@@ -55,6 +53,8 @@
     .board-norths--#{$seat} > .board-norths__count {
         left: var(--geo-norths-count-#{$seat}-along);
         bottom: var(--geo-norths-count-#{$seat}-inward);
+        width: var(--geo-norths-count-#{$seat}-width);
         font-size: var(--geo-norths-count-#{$seat}-text);
+        line-height: var(--geo-norths-count-#{$seat}-height);
     }
 }

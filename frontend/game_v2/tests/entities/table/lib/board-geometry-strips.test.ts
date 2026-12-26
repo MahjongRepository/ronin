@@ -19,6 +19,7 @@ import {
 } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry } from "@/entities/table/lib/board-geometry";
 import { type StripRooms, type StripSeat, stripLayout } from "@/entities/table/lib/strip-layout";
+import { LYING_BODY } from "@/entities/tile";
 
 /**
  * Whether a desktop replay's controls stand in one row along the live decisions' band's foot from its start, or as far left
@@ -377,6 +378,38 @@ describe("boardGeometry's strips", () => {
                 form: replay.replay,
                 placed: form === "row" ? replayInRow(live, replay) : replayInColumn(replay),
             }).toEqual({ control: true, form, placed: true });
+        },
+    );
+
+    it.each([
+        { gutter: 0, height: 331, width: 667 },
+        { gutter: 0, height: 390, width: 844 },
+        { gutter: 0, height: 331, width: 891 },
+        { gutter: PAGE_GUTTER, height: 768, width: 1024 },
+        { gutter: PAGE_GUTTER, height: 900, width: 1440 },
+        { gutter: PAGE_GUTTER, height: 1080, width: 1920 },
+    ])(
+        "ends the top seat's stacked kans above the top river's third row at $width x $height, the dora in the centre pushing it out",
+        ({ gutter, height, width }) => {
+            const { areas, lengths, strips } = windowGeometry({ height, width }, gutter);
+            const kan = { depth: STACKED_DEPTH, units: MELD_UNITS };
+            const { melds } = stripLayout(
+                "top",
+                { drawn: true, hand: 2, melds: [kan, kan, kan, kan] },
+                strips!,
+            );
+            const painted = STACKED_DEPTH * LYING_Y_SHARE + LYING_BODY.edge;
+            const foot = areas["strip-top"]!.top + painted * melds[0]!.tile;
+            const pushedOut = Math.max(
+                0,
+                lengths["compass-river-extra"]! -
+                    lengths["compass-river-trim"]! -
+                    lengths["compass-inset"]!,
+            );
+            const thirdRow =
+                lengths["reach-top-row3"]! - LYING_Y_SHARE * lengths["rh"]! - pushedOut;
+
+            expect(foot).toBeLessThanOrEqual(thirdRow + 0.01);
         },
     );
 });

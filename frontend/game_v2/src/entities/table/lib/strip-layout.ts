@@ -53,9 +53,8 @@ interface StripObstacle {
  * where its melds may lie on past that.
  */
 interface SideStripRoom {
-    readonly handLine?: number;
+    readonly handLine: number;
     readonly line: number;
-    readonly deepLine: number;
     /** The North's tile lies behind the line's end, on the felt past its seat's own edge, so its line keeps its room. */
     readonly northBehind?: boolean;
     readonly obstacles: readonly StripObstacle[];
@@ -111,8 +110,6 @@ interface StripLayout extends LineLayout {
     readonly north: MeldPlace | null;
 }
 
-/** A meld deeper than this many river-tile widths takes its side strip's stacked room. */
-const SHALLOW_DEPTH = 1.5;
 const LAYOUT_EPSILON = 0.001;
 
 interface LaidMeld extends MeldPlace {
@@ -134,7 +131,7 @@ function drawnGap(rw: number, seat: StripSeat): number {
     return Math.round((seat === "top" ? OPPONENT_DRAWN_GAP : SIDE_DRAWN_GAP) * rw);
 }
 
-/** A hand on its seat's line: its tiles, a drawn one counted, at the river tile's width (px). */
+/** A hand on its seat's line: its tiles, a drawn one counted, at their width (px). */
 interface HandLine {
     readonly tiles: number;
     readonly drawn: boolean;
@@ -226,10 +223,7 @@ function fitSideMelds(
 ): Omit<LineLayout, "hand"> | null {
     const { handEnd, handGap, rw } = fit;
     const offsets = placeSideMelds(shapes, fit, 0);
-    const endLimits = offsets.map((meld) => {
-        const limit = meld.depth < SHALLOW_DEPTH * rw ? room.line : room.deepLine;
-        return limit - meld.end;
-    });
+    const endLimits = offsets.map((meld) => room.line - meld.end);
     let end = Math.min(...endLimits);
     const minimumEnd = Math.max(...offsets.map((meld) => handEnd + handGap - meld.along));
     while (end + LAYOUT_EPSILON >= minimumEnd) {
@@ -282,7 +276,7 @@ function shrunkSideMelds(
     room: SideStripRoom,
     { gap, handEnd, rw }: Omit<SideFit, "handGap" | "tile">,
 ): Omit<LineLayout, "hand"> {
-    const line = Math.min(room.line, room.deepLine);
+    const { line } = room;
     const units = sum(shapes.map((shape) => shape.units));
     const tile = Math.max(0, (line - handEnd - shapes.length * gap) / (units * LYING_Y_SHARE));
     const melds = placeSideMelds(shapes, { gap, tile }, line);
@@ -317,7 +311,7 @@ function sideHandStart(
 function sideLayout(seat: "left" | "right", content: StripContent, rooms: StripRooms): LineLayout {
     const laid = sideMeldsLayout(seat, content, rooms);
     const hand = sideHandStart(seat, content, {
-        line: rooms[seat].handLine ?? rooms[seat].line,
+        line: rooms[seat].handLine,
         melds: laid.melds,
         rooms,
     });
@@ -592,9 +586,11 @@ function ownMeldTile(row: OwnRow): number {
 export {
     drawnGap,
     handLength,
+    kansContent,
     ownMeldFit,
     ownMeldTile,
     sideLineNeed,
+    steadyCounts,
     stripLayout,
     stripLengths,
     topLineNeed,

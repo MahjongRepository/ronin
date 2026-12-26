@@ -175,8 +175,9 @@ East and West feed each other from across.
   are full, so a side seat's Norths lie behind their line's end, on the felt past the table column, and only the smallest
   phones keep them in line. A phone's felt widens a little into its rails for the own ones. The top hand slides toward
   the right strip as far as its line needs.
-- Where that leaves too little room, the hands and the melds give up a little of their size together, never the rivers and
-  never more than a tenth.
+- Where that leaves too little room, the hands and the melds give up a little of their size together, about a tenth at
+  most, and never the rivers. Only in a cramped window (a phone about 300px high, a small desktop one) does the right
+  seat, whose line clears the own Norths too, give up to a fifth of its melds, never under the face floor.
 - They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
   while a ron on one is offered (Never marked).
 

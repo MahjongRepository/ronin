@@ -6,9 +6,11 @@ import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     MELD_UNITS,
+    OWN_DRAWN_GAP,
     PAGE_GUTTER,
     STACKED_DEPTH,
     TILE_ASPECT,
+    TILE_UNITS,
 } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
@@ -21,6 +23,7 @@ import {
     ownMeldTile,
     stripLayout,
 } from "@/entities/table/lib/strip-layout";
+import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
 import { LYING_BODY } from "@/entities/tile";
 
 const STRIP_SEATS: readonly StripSeat[] = ["left", "right", "top"];
@@ -135,6 +138,34 @@ function lineEnd(board: BoardGeometry, seat: StripSeat, count: number): number {
         : last.along + MELD_UNITS * last.tile * (seat === "top" ? 1 : LYING_Y_SHARE);
 }
 
+/** A seat's count's label on the board, over its Norths' own tile. */
+function countOf(board: BoardGeometry, seat: SeatPosition): BoardRect {
+    const [along, inward, width, height] = ["along", "inward", "width", "height"].map(
+        (name) => board.lengths[`norths-count-${seat}-${name}`]!,
+    ) as [number, number, number, number];
+    function around(across: number, down: number): BoardRect {
+        return {
+            bottom: down + height / 2,
+            left: across - width / 2,
+            right: across + width / 2,
+            top: down - height / 2,
+        };
+    }
+    if (seat === "bottom") {
+        const { left } = ownRow(board).north;
+        const foot = board.areas["hand"]!.bottom - (board.lengths["own-meld-lift"] ?? 0);
+        return around(left + along, foot - inward);
+    }
+    const { north } = layoutOf(board, seat, 0);
+    const { bottom, left, right, top } = board.areas[`strip-${seat}`]!;
+    if (seat === "top") {
+        return around(right - north!.along - along, top + inward);
+    }
+    return seat === "left"
+        ? around(left + north!.rise + inward, top + north!.along + along)
+        : around(right - north!.rise - inward, bottom - north!.along - along);
+}
+
 function meets(first: BoardRect, second: BoardRect): boolean {
     return overlaps(
         {
@@ -149,8 +180,10 @@ function meets(first: BoardRect, second: BoardRect): boolean {
 
 const WINDOWS = [
     [568, 320, 0],
+    [667, 236, 0],
     [667, 252, 0],
     [667, 375, 0],
+    [750, 236, 0],
     [750, 390, 0],
     [808, 275, 0],
     [844, 390, 0],
@@ -159,7 +192,9 @@ const WINDOWS = [
     [768, 954, PAGE_GUTTER],
     [820, 1180, PAGE_GUTTER],
     [1024, 768, PAGE_GUTTER],
+    [1024, 1070, PAGE_GUTTER],
     [1100, 1040, PAGE_GUTTER],
+    [1110, 1100, PAGE_GUTTER],
     [1280, 720, PAGE_GUTTER],
     [1366, 657, PAGE_GUTTER],
     [1440, 900, PAGE_GUTTER],
@@ -168,11 +203,14 @@ const WINDOWS = [
     [2560, 1440, PAGE_GUTTER],
 ] as const;
 
+/** The windows whose side lines hold four melds at the face floor: under them calls refit a side seat's melds. */
+const ROOMY_WINDOWS = WINDOWS.filter(([, height]) => height > 236);
+
 describe("norths", () => {
     it.each(WINDOWS)(
         "keeps a %ix%i window's Norths clear of every hand, meld, river and control, whatever the seats have called",
         (width, height, gutter) => {
-            const board = norths(boardOf(width, height, gutter));
+            const board = norths(boardOf(width, height, gutter), SEATED_SLOTS);
             const own = ownRow(board);
             const stickers = {
                 bottom: board.lengths["stickers-top"]! + board.lengths["menu-size"]!,
@@ -185,6 +223,7 @@ describe("norths", () => {
                 ["cog", cogSquare(board)!],
                 ["stickers", stickers],
                 ["switches", board.areas["switches"]!],
+                ["furiten", board.areas["furiten"]!],
                 ["own row", own.row],
                 ...STRIP_SEATS.flatMap((seat) =>
                     MELD_COUNTS.flatMap((count) => handAndMelds(board, seat, count)),
@@ -204,15 +243,24 @@ describe("norths", () => {
                     .map(([other]) => `${seat} North x ${other} North`),
             ]);
 
+            const held = SEAT_POSITIONS.filter((seat) => seat !== "top" || height > 236);
+            const covered = held.flatMap((seat) =>
+                places
+                    .filter(([name]) => !name.startsWith("river") && !name.startsWith(seat))
+                    .filter(([, place]) => meets(countOf(board, seat), place))
+                    .map(([name]) => `${seat} count x ${name}`),
+            );
+
             expect(met).toEqual([]);
+            expect(covered).toEqual([]);
         },
     );
 
-    it.each(WINDOWS)(
+    it.each(ROOMY_WINDOWS)(
         "moves no North laid on a %ix%i window and resizes no meld as calls come, the rivers as at a table of four",
         (width, height, gutter) => {
             const four = boardOf(width, height, gutter);
-            const board = norths(four);
+            const board = norths(four, SEATED_SLOTS);
 
             for (const seat of STRIP_SEATS) {
                 const layouts = MELD_COUNTS.map((count) => layoutOf(board, seat, count));
@@ -238,7 +286,7 @@ describe("norths", () => {
         "takes at most a tenth off a tile of a %ix%i window for the Norths' room",
         (width, height, gutter) => {
             const four = boardOf(width, height, gutter);
-            const board = norths(four);
+            const board = norths(four, SEATED_SLOTS);
             function ownMelds({ lengths }: BoardGeometry, keepsNorth: boolean): number {
                 return ownMeldTile({
                     cap: lengths["own-meld-tile"]!,
@@ -275,6 +323,29 @@ describe("norths", () => {
             ];
 
             expect(Math.min(...kept)).toBeGreaterThanOrEqual(0.9);
+        },
+    );
+
+    it.each([
+        [667, 375],
+        [750, 390],
+        [844, 390],
+        [932, 430],
+    ])(
+        "ends a %ix%i phone's decisions at the own hand's thirteenth tile where the Norths' room leaves it, the timer over the drawn one",
+        (width, height) => {
+            const slots = { ...SEATED_SLOTS, decisionCapacity: 5 };
+            const { areas, lengths } = norths(
+                boardGeometry({ ...windowInput({ height, width }, 0, NO_INSETS), slots }),
+                slots,
+            );
+            const ow = lengths["ow"]!;
+            const thirteenth = lengths["own-start"]! + 13 * ow + (12 * ow) / TILE_UNITS;
+            const drawn = thirteenth + ow / TILE_UNITS + OWN_DRAWN_GAP * ow + ow / 2;
+            const timerRight = areas["actions"]!.right + lengths["timer-shift"]!;
+
+            expect(areas["actions"]!.right).toBeCloseTo(thirteenth, 6);
+            expect(timerRight - lengths["timer-w"]! / 2).toBeCloseTo(drawn, 6);
         },
     );
 });

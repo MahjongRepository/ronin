@@ -19,6 +19,7 @@ import {
     NOTCH_PHONE,
     SAFARI_PHONE,
     SQUARE_DESKTOP,
+    TALL_WINDOW,
     ULTRAWIDE,
     WIDER_PHONES,
     WORST_CASES,
@@ -58,6 +59,7 @@ const SANMA_DENSE_VIEWPORTS: readonly string[] = [
     ...SANMA_VIEWPORTS,
     NOTCH_PHONE,
     SQUARE_DESKTOP,
+    TALL_WINDOW,
     LARGE_DESKTOP,
 ];
 

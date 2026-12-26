@@ -383,7 +383,7 @@ function sideRoom(
     obstacles: SideStripRoom["obstacles"],
 ): SideStripRoom {
     const line = handLine + meldsPast;
-    return { deepLine: line, handLine, line, obstacles };
+    return { handLine, line, obstacles };
 }
 
 /** The length four melds take beside a side hand's last two tiles at the river tile, `felt` shown at every gap (px). */

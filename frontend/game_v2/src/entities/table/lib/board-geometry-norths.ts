@@ -4,25 +4,26 @@ import { LYING_BODY } from "@/entities/tile";
 import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
-    MELD_UNITS,
     OWN_DRAWN_GAP,
     SIDE_EDGE_SHARE,
     SIDE_LANE_GAP,
-    STACKED_DEPTH,
     TILE_ASPECT,
     TILE_EDGE_SHARE,
     TILE_UNITS,
 } from "./board-constants";
 import { type BoardGeometry, shellTracks } from "./board-geometry";
 import { PLATE_GAP } from "./board-geometry-controls";
-import { type BoardRect } from "./board-geometry-frame";
+import { fitCallButtons, ownThirteenthEnd, phoneTimer } from "./board-geometry-decisions";
+import { type BoardRect, type BoardSlots } from "./board-geometry-frame";
 import { HAND_TILES, fullReach, sideLane } from "./board-geometry-table";
 import {
     type SideStripRoom,
     type StripRooms,
     type StripSeat,
     drawnGap,
+    kansContent,
     sideLineNeed,
+    steadyCounts,
     stripLayout,
     topLineNeed,
 } from "./strip-layout";
@@ -49,11 +50,10 @@ const TOP_COUNT_LAP = 0.45;
 
 /** The steps an opponents' hand's tile is tried at, down to the least share of the river tile (px). */
 const HAND_STEP = 0.5;
-const HAND_LEAST = 0.8;
+const HAND_LEAST = 0.9;
 
 const LYING_DEPTH = TILE_ASPECT * LYING_Y_SHARE;
 const STRIP_SEATS: readonly StripSeat[] = ["left", "right", "top"];
-const FULL_MELDS = Array.from({ length: 4 }, () => ({ depth: STACKED_DEPTH, units: MELD_UNITS }));
 
 /** A board's lengths by name, those it has not named none. */
 function lengthsOf({ lengths }: BoardGeometry): (name: string) => number {
@@ -153,17 +153,8 @@ function extendOwnRow(board: BoardGeometry, hand: BoardRect): BoardGeometry {
 
 /** The least tile a seat's melds take at any count of kans beside a hand at its turn, its Norths' too where it `keepsNorth`. */
 function steadyTile(seat: StripSeat, rooms: StripRooms, keepsNorth: boolean): number {
-    const tiles = [0, ...FULL_MELDS.keys()].flatMap((_unused, count) => {
-        const { melds, north } = stripLayout(
-            seat,
-            {
-                drawn: true,
-                hand: HAND_TILES - 3 * count,
-                keepsNorth,
-                melds: FULL_MELDS.slice(0, count),
-            },
-            rooms,
-        );
+    const tiles = steadyCounts(true).flatMap((count) => {
+        const { melds, north } = stripLayout(seat, kansContent(count, keepsNorth), rooms);
         return [...melds, ...(north === null ? [] : [north])].map(({ tile }) => tile);
     });
     return Math.min(...tiles);
@@ -199,7 +190,14 @@ function slideTopStrip(board: BoardGeometry, { areas, rooms }: Strips): Strips {
 /** How far down the table a desktop's side seat's line may run: clear of the controls in its lane and, the right one's, of the own Norths. */
 function sideSpan(board: BoardGeometry, seat: SideSeat): Readonly<Record<"from" | "to", number>> {
     const at = lengthsOf(board);
-    const { corner, hand, "strip-left": lane, "strip-right": rightLane, switches } = board.areas;
+    const {
+        corner,
+        furiten,
+        hand,
+        "strip-left": lane,
+        "strip-right": rightLane,
+        switches,
+    } = board.areas;
     const edge = SIDE_EDGE_SHARE * at("rw");
     const foot = tableFoot(board);
     if (seat === "right") {
@@ -220,18 +218,18 @@ function sideSpan(board: BoardGeometry, seat: SideSeat): Readonly<Record<"from" 
                 LEAST_AIR,
         };
     }
+    const foots = [switches, furiten].flatMap((control) =>
+        control !== undefined && lane !== undefined && control.left < lane.right
+            ? [control.top - AIR]
+            : [],
+    );
     const countersOverLane =
         lane !== undefined &&
         at("counters-x") < lane.right &&
         at("counters-x") + at("counters-w") > lane.left;
-    const switchesInLane =
-        board.arrangement !== "bars" &&
-        switches !== undefined &&
-        lane !== undefined &&
-        switches.left < lane.right;
     return {
         from: countersOverLane ? at("counters-top") + at("counters-h") + PLATE_GAP : 0,
-        to: (switchesInLane ? switches.top - AIR : foot) - edge,
+        to: Math.min(foot, ...(board.arrangement === "bars" ? [] : foots)) - edge,
     };
 }
 
@@ -249,7 +247,7 @@ function extendSideStrip(board: BoardGeometry, { areas, rooms }: Strips, seat: S
             ? Math.max(from, Math.min(area.top, to - line))
             : Math.max(from + line, Math.min(area.bottom, to));
     const handLine = 2 * Math.abs((area.top + area.bottom) / 2 - origin);
-    const room: SideStripRoom = { deepLine: line, handLine, line, obstacles: [] };
+    const room: SideStripRoom = { handLine, line, obstacles: [] };
     return {
         areas: {
             ...areas,
@@ -319,55 +317,94 @@ function fitHandTile(rooms: StripRooms, without: StripRooms): number {
         );
         return Math.min(handTile / rw, ...kept);
     }
-    const steps = Math.floor(((1 - HAND_LEAST) * rw) / HAND_STEP);
-    const tiles = Array.from({ length: steps }, (_unused, step) => rw - (step + 1) * HAND_STEP);
-    return tiles.reduce((best, tile) => (leastKept(tile) > leastKept(best) ? tile : best), rw);
+    let best = { kept: leastKept(rw), tile: rw };
+    for (
+        let tile = rw - HAND_STEP;
+        tile / rw > Math.max(best.kept, HAND_LEAST);
+        tile -= HAND_STEP
+    ) {
+        const kept = leastKept(tile);
+        best = kept > best.kept ? { kept, tile } : best;
+    }
+    return best.tile;
 }
 
 /**
- * Where a seat's count stands from its tile's corner in its frame, along its line and toward the table, and its text's
- * size (px).
+ * Where the middle of a seat's count stands from its tile's corner in its frame, along its line and toward the table,
+ * its text's size and its label's box (px).
  */
-type CountPlace = Readonly<Record<"along" | "inward" | "text", number>>;
+type CountPlace = Readonly<Record<"along" | "height" | "inward" | "text" | "width", number>>;
 
-/** The own count: beside its tile in the free corner under the right strip, else over it, a desktop's from the end of its hand or melds, off the right hand. */
+function placeCount(text: number, along: number, inward: number): CountPlace {
+    return {
+        along,
+        height: 2 * COUNT_HALF_HEIGHT * text,
+        inward,
+        text,
+        width: COUNT_WIDTH * text,
+    };
+}
+
+/** Where a count beside the own North may run to: the table column's edge, or a control standing in that corner (px). */
+function ownCornerEnd(board: BoardGeometry): number {
+    const at = lengthsOf(board);
+    const stickers = board.lengths["stickers-top"];
+    const foot = at("hand-top") + at("oh");
+    const inCorner =
+        stickers !== undefined && stickers < foot + at("own-meld-tile") * TILE_EDGE_SHARE;
+    return Math.min(at("col-right"), inCorner ? at("stickers-left") - LEAST_AIR : Infinity);
+}
+
+/** The own count: beside its tile where the corner under the right strip holds it, else over it, a desktop's from the end of its hand or melds, off the right hand. */
 function ownCountPlace(board: BoardGeometry): CountPlace {
     const at = lengthsOf(board);
     const tile = at("own-meld-tile");
     const text = countText(tile);
-    if (board.arrangement === "bars" || board.arrangement === "corner") {
-        const along = tile + (COUNT_WIDTH / 2 - COUNT_LAP) * text;
-        return { along, inward: (LYING_DEPTH * tile) / 2, text };
+    const end = (board.areas.hand?.right ?? 0) + (COUNT_WIDTH - COUNT_LAP) * text;
+    if (board.family !== "phone" && end <= ownCornerEnd(board)) {
+        const beside = tile + (COUNT_WIDTH / 2 - COUNT_LAP) * text;
+        return placeCount(text, beside, (LYING_DEPTH * tile) / 2);
     }
     const offHand = (COUNT_WIDTH / 2) * text - at("g") - 1;
-    const along = board.family === "phone" ? tile / 2 : offHand;
-    return { along, inward: LYING_DEPTH * tile + (COUNT_HALF_HEIGHT - COUNT_LAP) * text, text };
+    const over = LYING_DEPTH * tile + (COUNT_HALF_HEIGHT - COUNT_LAP) * text;
+    return placeCount(text, board.family === "phone" ? tile / 2 : offHand, over);
 }
 
-/** An opponent's count: on its tile's side toward the table, a tile's behind its line away from it. */
-function countPlace(seat: StripSeat, rooms: StripRooms): CountPlace {
+/** An opponent's count: on its tile's side toward the table, a tile's behind its line away from it, and the left one's back over its tile where the own hand stands beside it. */
+function countPlace(seat: StripSeat, { areas, rooms }: Strips): CountPlace {
     const tile = steadyTile(seat, rooms, true);
     const text = countText(tile);
     if (seat === "top") {
         const depth = (LYING_DEPTH + LYING_BODY.edge) * tile;
-        return {
-            along: tile / 2,
-            inward: depth + (COUNT_HALF_HEIGHT - TOP_COUNT_LAP) * text,
+        const offLeftLane = tile + LEAST_AIR - (COUNT_WIDTH / 2) * text;
+        return placeCount(
             text,
-        };
+            Math.min(tile / 2, offLeftLane),
+            depth + (COUNT_HALF_HEIGHT - TOP_COUNT_LAP) * text,
+        );
     }
+    const middle = (LYING_Y_SHARE * tile) / 2;
     const past = (COUNT_WIDTH / 2 - COUNT_LAP) * text;
-    const inward = rooms[seat].northBehind === true ? -past : TILE_ASPECT * tile + past;
-    return { along: (LYING_Y_SHARE * tile) / 2, inward, text };
+    if (rooms[seat].northBehind === true) {
+        return placeCount(text, middle, -past);
+    }
+    const { hand, "strip-left": lane } = areas;
+    const besideHand =
+        seat === "left" &&
+        hand !== undefined &&
+        lane !== undefined &&
+        lane.top + rooms.left.line > hand.top;
+    const room = besideHand ? hand.left - lane.left - 1 - (COUNT_WIDTH / 2) * text : Infinity;
+    return placeCount(text, middle, Math.min(TILE_ASPECT * tile + past, room));
 }
 
 /** Every seat's count's place as the lengths its stylesheet reads (px). */
-function countLengths(board: BoardGeometry, rooms: StripRooms): Readonly<Record<string, number>> {
+function countLengths(board: BoardGeometry, strips: Strips): Readonly<Record<string, number>> {
     const places: Readonly<Record<SeatPosition, CountPlace>> = {
         bottom: ownCountPlace(board),
-        left: countPlace("left", rooms),
-        right: countPlace("right", rooms),
-        top: countPlace("top", rooms),
+        left: countPlace("left", strips),
+        right: countPlace("right", strips),
+        top: countPlace("top", strips),
     };
     const lengths = Object.entries(places).flatMap(([seat, place]) =>
         Object.entries(place).map(
@@ -383,13 +420,41 @@ function presentAreas(areas: Areas): Readonly<Record<string, BoardRect>> {
     );
 }
 
+/** A phone's decisions ending at the own hand's thirteenth tile where it now stands, starting as much further left as the left lane leaves, their buttons fitted again and their timer over the drawn tile. */
+function moveDecisions(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
+    const { actions } = board.areas;
+    if (board.family !== "phone" || slots.band === "replay" || actions === undefined) {
+        return board;
+    }
+    const at = lengthsOf(board);
+    const right = ownThirteenthEnd(at);
+    const laneEnd = at("col-left") + sideLane(at("rw"));
+    const left = Math.min(actions.left, Math.max(laneEnd, actions.left + right - actions.right));
+    const band = { ...actions, left, right };
+    const timer = phoneTimer(at);
+    return {
+        ...board,
+        areas: { ...board.areas, actions: band },
+        lengths: {
+            ...board.lengths,
+            ...Object.fromEntries(
+                fitCallButtons({ at, frame: { family: board.family, slots } }, band),
+            ),
+            "actions-left": left,
+            "actions-right": board.box.width - right,
+            "timer-shift": timer.right - right,
+            "timer-w": timer.right - timer.left,
+        },
+    };
+}
+
 /** A board with a place for every seat's set-aside Norths, one tile past the far end of its melds, held from the round's start. */
-export function norths(board: BoardGeometry): BoardGeometry {
+export function norths(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
     const { hand } = board.areas;
     if (board.lengths["rw"] === undefined || board.strips === null || hand === undefined) {
         return board;
     }
-    const own = extendOwnRow(widenFelt(board), hand);
+    const own = moveDecisions(extendOwnRow(widenFelt(board), hand), slots);
     const { areas, rooms } = placeStrips(own, board.strips);
     const handTile = fitHandTile(rooms, board.strips);
     const strips = { ...rooms, handTile };
@@ -402,7 +467,7 @@ export function norths(board: BoardGeometry): BoardGeometry {
         areas: Object.freeze(areas),
         lengths: Object.freeze({
             ...own.lengths,
-            ...countLengths(own, strips),
+            ...countLengths(own, { areas, rooms: strips }),
             dg: drawnGap(handTile, "top"),
             "full-reach": fullReach(handTile, "left"),
             "opponent-tile": handTile,
