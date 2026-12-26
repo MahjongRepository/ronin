@@ -27,13 +27,14 @@ var (
 	}
 	liveDelaysInMinutes = []int{0, 5}
 	errStoredTable      = errors.New("not table settings the lobby knows")
-	standardTable       = TableSettings{Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
+	standardTable       = TableSettings{Length: gameserver.Hanchan, Timer: "10+20", LiveDelayMinutes: 5, Hints: true}
 )
 
 type TableSettings struct {
-	Timer            string `json:"timer"`
-	LiveDelayMinutes int    `json:"live_delay_minutes"`
-	Hints            bool   `json:"hints"`
+	Length           gameserver.GameLength `json:"length"`
+	Timer            string                `json:"timer"`
+	LiveDelayMinutes int                   `json:"live_delay_minutes"`
+	Hints            bool                  `json:"hints"`
 }
 
 func (t TableSettings) Value() (driver.Value, error) {
@@ -75,12 +76,14 @@ func (t TableSettings) applyTo(game *gameserver.NewGame) {
 	game.BankSeconds = new(timer.bank)
 	game.ObserveDelaySeconds = new(t.ObserveDelaySeconds())
 	game.Hints = new(t.Hints)
+	game.Length = new(t.Length)
 }
 
 type TableChange struct {
-	Timer            *string `json:"timer"`
-	LiveDelayMinutes *int    `json:"live_delay_minutes"`
-	Hints            *bool   `json:"hints"`
+	Length           *gameserver.GameLength `json:"length"`
+	Timer            *string                `json:"timer"`
+	LiveDelayMinutes *int                   `json:"live_delay_minutes"`
+	Hints            *bool                  `json:"hints"`
 }
 
 func (c TableChange) isEmpty() bool {
@@ -92,10 +95,14 @@ func (c TableChange) IsApplicable() bool {
 }
 
 func (c TableChange) isComplete() bool {
-	return c.Timer != nil && c.LiveDelayMinutes != nil && c.Hints != nil
+	return c.Length != nil && c.Timer != nil && c.LiveDelayMinutes != nil && c.Hints != nil
 }
 
 func (c TableChange) isValid() bool {
+	if c.Length != nil && !c.Length.IsKnown() {
+		return false
+	}
+
 	if c.Timer != nil {
 		if _, known := tableTimers[*c.Timer]; !known {
 			return false
@@ -106,6 +113,10 @@ func (c TableChange) isValid() bool {
 }
 
 func (c TableChange) MergedOnto(table TableSettings) TableSettings {
+	if c.Length != nil {
+		table.Length = *c.Length
+	}
+
 	if c.Timer != nil {
 		table.Timer = *c.Timer
 	}

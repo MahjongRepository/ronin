@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
 
@@ -71,6 +72,10 @@ type game struct {
 	EndedAt      *float64              `json:"ended_at"`
 	EndReason    *string               `json:"end_reason"`
 	Result       []standing            `json:"result"`
+}
+
+func (g game) gameType() string {
+	return gameserver.FourPlayer.GameType(g.Table.Length)
 }
 
 type gameCounts struct {

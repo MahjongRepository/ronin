@@ -44,7 +44,7 @@ function tile(): HTMLButtonElement | null {
 
 const LAST_TABLE: LastTable = {
     bots: { medium: 2 },
-    table: { hints: false, live_delay_minutes: 0, timer: "3+5" },
+    table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "3+5" },
     tsumogiri: 1,
 };
 

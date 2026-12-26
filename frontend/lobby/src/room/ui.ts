@@ -41,6 +41,7 @@ import {
     offersKick,
 } from "@/room/state";
 import { gameLoaderTemplate } from "@/session";
+import { lengthLabel } from "@/table-settings";
 import {
     tableControlsTemplate,
     tableSettingsTemplate,
@@ -510,7 +511,7 @@ function actionBarTemplate(page: RoomPage): TemplateResult {
             : { editable: isHosting(state), open: actions.handleOpenTableSettings };
     return html`
         <div class="room-action">
-            ${tableSummaryTemplate(state.table, pageMode(page), summaryLink)}
+            ${tableSummaryTemplate(state.table, summaryLink)}
             ${actionButtonTemplate(state, actions, hint)}
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
@@ -636,14 +637,14 @@ function shareIconTemplate(outcome: ShareOutcome | null): TemplateResult {
 
 function shareButtonTemplate(page: RoomPage): TemplateResult {
     const { actions, roomName, roomUrl, state } = page;
-    const { mode } = state;
+    const { mode, table } = state;
     const outcome = state.shareOutcome === null ? null : t(SHARE_OUTCOME_LABEL[state.shareOutcome]);
     const text =
-        mode === null || roomUrl === null || roomName === null
+        mode === null || table === null || roomUrl === null || roomName === null
             ? null
             : t("room.share.text", {
                   name: roomName,
-                  rules: `${t(mode.playersKey)} · ${t(mode.lengthKey)}`,
+                  rules: `${t(mode.playersKey)} · ${lengthLabel(table.length)}`,
                   url: roomUrl,
               });
     return html`

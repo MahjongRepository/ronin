@@ -477,7 +477,9 @@ describe("renderRoom table settings", () => {
         handleMessage(handlersFor(state, draw), {
             can_start: false,
             players: state.players,
-            settings: { table: { hints: false, live_delay_minutes: 0, timer: "600+0" } },
+            settings: {
+                table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "600+0" },
+            },
             type: "settings_changed",
         });
 
@@ -489,6 +491,7 @@ describe("renderRoom table settings", () => {
                 (value) => value.textContent,
             ),
         ).toEqual([
+            t("game_type.tonpusen"),
             t("table_settings.timer_value", { timer: "600+0" }),
             t("table_settings.live_delay_value", { minutes: 0 }),
             t("table_settings.hints_value_off"),

@@ -187,7 +187,7 @@ describe("createRoom", () => {
                 chatMaxLength: 1000,
                 mode: FOUR_PLAYER,
                 roomName: "Starry Bonsai",
-                table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
+                table: { hints: true, length: "hanchan", live_delay_minutes: 5, timer: "10+20" },
                 wsUrl: "ws://lobby/ws/rooms/r2",
             },
             preview: { playerName: "Nanashi-1089" },
@@ -195,7 +195,12 @@ describe("createRoom", () => {
     });
 
     it("sends the set of settings saved on this device with the next new table", () => {
-        const saved: TableSettings = { hints: false, live_delay_minutes: 0, timer: "3+5" };
+        const saved: TableSettings = {
+            hints: false,
+            length: "tonpusen",
+            live_delay_minutes: 0,
+            timer: "3+5",
+        };
         savedTableStore.save(saved);
         answerCreate();
 

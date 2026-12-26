@@ -71,7 +71,7 @@ request that got no answer.
 
 ### Settings and answer
 
-The games play on the tournament's table settings (timer, live delay, hints), which the owner changes on its page; a
+The games play on the tournament's table settings (length, timer, live delay, hints), which the owner changes on its page; a
 change reaches the games of the next request. The API neither takes nor reports them.
 
 Otherwise the answer is `200` with one result per table, in request order. The tables start one after another and
@@ -151,6 +151,7 @@ four; the page's chat never reaches it:
 - `{"type": "presence", "players": [...], "count": n}`: who is online. Sent first on connect, then on
   every change.
 - `{"type": "game_started", "game_id": "...", "game_type": "hanchan", "players": [east, south, west, north]}`.
+  `game_type` is `hanchan` or `tonpusen`, by the tournament's table settings.
 - `{"type": "game_ended", "game_id": "...", "players": [east, south, west, north], "ended_at": ...,
   "end_reason": "...", "result": [...]}`, with `ended_at`, `end_reason` and `result` as in the snapshot, except that
   `result` entries carry no `user_id`. It arrives within a few seconds of the game's end.

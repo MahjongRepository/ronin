@@ -636,7 +636,7 @@ motion; its word is the cog's title. While the server stops answering, the notic
   place, then the tiles, then the table, then the reset. Every change applies at once.
 - The Game info row opens a dialog with the game's rules and, where the server sent one, the hash of the round's wall, a
   button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (always
-  Standard for now), the length (Hanchan, in a sanma game too), the seconds a turn and a hand's whole time bank give,
+  Standard for now), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole time bank give,
   and whether hints are on. It blocks the board as Help does while the game goes on behind it, so it takes the focus
   itself, its cross one Tab away with no ring until then; a click or tap on the board beside it closes it too, and does
   nothing else. If the next deal comes while it is open, it shows the new round's hash.

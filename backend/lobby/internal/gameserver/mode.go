@@ -9,6 +9,25 @@ const (
 	Sanma      Mode = "sanma"
 )
 
+type GameLength string
+
+const (
+	Hanchan  GameLength = "hanchan"
+	Tonpusen GameLength = "tonpusen"
+)
+
+func (l GameLength) IsKnown() bool {
+	return l == Hanchan || l == Tonpusen
+}
+
+func (m Mode) GameType(length GameLength) string {
+	if m == FourPlayer {
+		return string(length)
+	}
+
+	return string(m) + "_" + string(length)
+}
+
 func (m Mode) SeatCount() int {
 	if m == Sanma {
 		return 3

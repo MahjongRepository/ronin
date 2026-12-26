@@ -332,7 +332,7 @@ describe("renderTournament", () => {
                     "#tournament-tabpanel-settings [data-setting]",
                 ),
             ].map(({ dataset }) => dataset.setting),
-        ).toEqual(["timer", "liveDelay", "hints"]);
+        ).toEqual(["length", "timer", "liveDelay", "hints"]);
         expect(player.querySelector("#tournament-tabpanel-settings :is(button, input)")).toBeNull();
         expect(player.querySelector(".tournament-start-games")).toBeNull();
         expect(player.querySelector(".tournament-chat")).not.toBeNull();

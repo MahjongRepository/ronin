@@ -38,7 +38,7 @@ function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
             { isBot: true, name: "ai-4" },
         ],
         roomId,
-        table: { hints: false, live_delay_minutes: 0, timer: "600+0" },
+        table: { hints: false, length: "tonpusen", live_delay_minutes: 0, timer: "600+0" },
     };
 }
 
@@ -160,7 +160,7 @@ describe("renderLobby", () => {
             [...host.querySelectorAll(".lobby-room-label .lobby-label-part")].map(
                 (part) => part.textContent,
             ),
-        ).toEqual(["600+0s", "Live", "Hints off"]);
+        ).toEqual(["Tonpuu", "600+0s", "Live", "Hints off"]);
     });
 
     it("keeps a focused Join on its own table when the table above it goes away", () => {

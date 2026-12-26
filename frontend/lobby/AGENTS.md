@@ -206,8 +206,8 @@ user sees lobby, loader, board.
 
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,
   stored type, the value a room request sends); a view never asks which mode it is. Player
-  count and game length are separate facts and never stand in for each other: a table or game shows its length (南,
-  Hanchan) the same way in both modes and carries no mode badge, since its seats already show the count. Where no
+  count and game length are separate facts and never stand in for each other: a game shows its length (南 or 東,
+  Hanchan) the same way in both modes, a listed table names it only when it is a tonpusen, and neither carries a mode badge, since its seats already show the count. Where no
   seats are in sight (the home sections, the last table, an invite's text) the count is written as in the switch.
 * Every page that splits its content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode
   at a time, the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs

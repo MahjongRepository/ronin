@@ -61,6 +61,25 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Errorf("alice's sanma games = %d of %d, want 1 of 2", sanmaPage.total, sanmaPage.scopeTotal)
 	}
 
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) "+
+		"SELECT 'game-sanma-tonpusen', started_at, ended_at, end_reason, replace(replace(data, 'sanma_hanchan', 'sanma_tonpusen'), 'game-sanma', 'game-sanma-tonpusen') "+
+		"FROM played_games WHERE id = 'game-sanma'")
+	if err != nil {
+		t.Fatalf("insert a sanma tonpusen: %v", err)
+	}
+
+	for gameType, want := range map[string]int{"hanchan": 1, "sanma_hanchan": 2} {
+		filtered, filterErr := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {gameType}, "scope": {"all"}}, aliceID), "")
+		if filterErr != nil || filtered.total != want {
+			t.Errorf("history of %s's player count = %d games, %v; want %d, both lengths", gameType, filtered.total, filterErr, want)
+		}
+	}
+
+	_, err = conn.ExecContext(t.Context(), "DELETE FROM played_games WHERE id = 'game-sanma-tonpusen'")
+	if err != nil {
+		t.Fatalf("delete the sanma tonpusen: %v", err)
+	}
+
 	strangerPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
 	if err != nil || strangerPage.total != 0 || strangerPage.scopeTotal != 0 {
 		t.Errorf("a stranger's sanma games = %d of %d, %v; want 0 of 0", strangerPage.total, strangerPage.scopeTotal, err)

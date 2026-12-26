@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -20,13 +21,15 @@ const historyPageSize = 24
 
 type gameTypeInfo struct {
 	name string
+	mode gameserver.Mode
 	wind string
 }
 
 var knownGameTypes = [...]gameTypeInfo{
-	{name: "hanchan", wind: "南"},
-	{name: "sanma_hanchan", wind: "南"},
-	{name: "tonpusen", wind: "東"},
+	{name: gameserver.FourPlayer.GameType(gameserver.Hanchan), mode: gameserver.FourPlayer, wind: "南"},
+	{name: gameserver.Sanma.GameType(gameserver.Hanchan), mode: gameserver.Sanma, wind: "南"},
+	{name: gameserver.FourPlayer.GameType(gameserver.Tonpusen), mode: gameserver.FourPlayer, wind: "東"},
+	{name: gameserver.Sanma.GameType(gameserver.Tonpusen), mode: gameserver.Sanma, wind: "東"},
 }
 
 func gameTypeRank(gameType string) int {
@@ -156,9 +159,9 @@ func (f historyFilter) where() (string, []any) {
 		args = append(args, "%"+likeEscaper.Replace(f.playerName)+"%")
 	}
 
-	if f.gameType != "" {
-		conditions = append(conditions, "json_extract(played_games.data, '$.game_type') = ?")
-		args = append(args, f.gameType)
+	if gameType, known := knownGameType(f.gameType); known {
+		conditions = append(conditions, "json_extract(played_games.data, '$.game_type') IN (?, ?)")
+		args = append(args, gameType.mode.GameType(gameserver.Hanchan), gameType.mode.GameType(gameserver.Tonpusen))
 	}
 
 	if f.tournamentOnly {

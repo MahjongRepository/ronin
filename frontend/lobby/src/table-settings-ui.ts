@@ -1,7 +1,7 @@
 import { ChoiceRow, SettingsGroup, SwitchRow, ValueRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { type GameMode } from "@/game-modes";
+import { GAME_LENGTHS } from "@/game-modes";
 import { t } from "@/i18n";
 import {
     LIVE_DELAYS,
@@ -10,6 +10,7 @@ import {
     type TableSettings,
     hintsLabel,
     isSameTable,
+    lengthLabel,
     liveDelayLabel,
     tableSummaryParts,
     timerLabel,
@@ -52,6 +53,12 @@ function tableSettingsTemplate(table: TableSettings | null): TemplateResult {
     return html`
         <div class="settings table-settings">
             ${SettingsGroup([
+                ValueRow({
+                    hint: t("table_settings.length_hint"),
+                    name: t("table_settings.length"),
+                    setting: "length",
+                    value: table === null ? UNKNOWN_VALUE : lengthLabel(table.length),
+                }),
                 ValueRow({
                     hint: t("table_settings.timer_hint"),
                     name: t("table_settings.timer"),
@@ -174,6 +181,19 @@ function tableControlsTemplate(table: TableSettings, editing: TableEditing): Tem
             ${SettingsGroup([
                 canSavePreset ? nothing : presets,
                 ChoiceRow({
+                    choices: GAME_LENGTHS.map((length) =>
+                        optionTemplate(editing, {
+                            change: { length },
+                            label: lengthLabel(length),
+                            selected: length === table.length,
+                        }),
+                    ),
+                    disabled,
+                    hint: t("table_settings.length_hint"),
+                    name: t("table_settings.length"),
+                    setting: "length",
+                }),
+                ChoiceRow({
                     choices: TABLE_TIMERS.map((timer) =>
                         optionTemplate(editing, {
                             change: { timer },
@@ -221,14 +241,10 @@ interface SummaryLink {
     readonly open: () => void;
 }
 
-function summaryLineTemplate(
-    table: TableSettings,
-    mode: GameMode,
-    link: SummaryLink | null,
-): TemplateResult {
+function summaryLineTemplate(table: TableSettings, link: SummaryLink | null): TemplateResult {
     const warning = liveWarningText(table);
     const parts = html`
-        ${tableSummaryParts(table, mode).map(
+        ${tableSummaryParts(table).map(
             (part) => html`<span class="room-table-summary-part">${part}</span>`,
         )}
         ${
@@ -256,12 +272,11 @@ function summaryLineTemplate(
 
 function tableSummaryTemplate(
     table: TableSettings | null,
-    mode: GameMode,
     link: SummaryLink | null,
 ): TemplateResult {
     return html`
         <div class="room-table-summary">
-            ${table === null ? nothing : summaryLineTemplate(table, mode, link)}
+            ${table === null ? nothing : summaryLineTemplate(table, link)}
         </div>
         <div class="lobby-visually-hidden" role="status">${liveWarningText(table) ?? nothing}</div>
     `;

@@ -224,13 +224,20 @@ flowchart LR
 
 | Area | Where the mode becomes behaviour |
 |---|---|
-| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the stored type, the names. Three places list the modes or their stored types by hand: the create tiles (`CREATE_TILES`, `lobby/ui.ts`), the history filter (`HISTORY_GAME_TYPES`, `history/state.ts`) and the name and wind of each stored type (`game-types.ts`) |
+| Lobby pages | `frontend/lobby/src/game-modes.ts`: what a room request sends, the seat count, the stored type of each length, the names |
 | Lobby server | `gameserver.Mode` (`backend/lobby/internal/gameserver/mode.go`): the seat count and whether a bot account may join its rooms as a member. A room holds it from its creation, and its follow room keeps it; an idle standby bot holds the one it plays |
 | Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
 | Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Ronin4P` and `rules.Ronin3P` the settings (`backend/game/AGENTS.md`, Rulesets) |
 | Wire and replays | `GameModeOf`, and `RulesProfileOf` for the rules a replay is verified under (`backend/game/internal/wire/replay.go`) |
 | Stored type | `gameTypeOf` in `backend/game/internal/session/start.go`, the seats of a stored game in `backend/game/internal/store/game_types.go`; the lobby lists the types it knows in `backend/lobby/internal/games/history.go` |
 | Game client | the `GameMode` descriptor (`frontend/game_v2/src/shared/game-mode/`), read from `GAME_MODE` or, before an observed game's first record, from the stored type. `seating.ts` there maps seats to the four sides of the board, where the missing North's chair stays vacant |
+
+The game's length, a hanchan or a tonpusen, is a table setting beside the mode (Rooms), so rooms, bot games with their own settings
+and tournaments all have it, and every bot plays both. `POST /games` takes it as `length`, and an absent one is a
+hanchan. With the mode it picks the `play.Ruleset`, whose `Length` says how many winds are played; on the wire it is
+`GAME_TYPE` (`GameTypeOf`), and it gives the stored type its second half (`tonpusen`, `sanma_tonpusen`). The history's filter by
+player count takes both lengths of a mode; `player_stats` keeps them apart, and the stats pages show the hanchan ones only,
+but for the yakuman list.
 
 Setting a North aside has files of its own, named `nuki` or `norths`, in the engine and in the client.
 
@@ -250,7 +257,7 @@ for four players. The owner, the earliest arrival still seated, is the only one 
 Nothing starts automatically, and a room stays open while anyone is seated in it.
 What the rest of the system depends on:
 
-* A room holds its table settings (timer, live delay, hints): the standard set, or the one its creation names.
+* A room holds its table settings (length, timer, live delay, hints): the standard set, or the one its creation names.
   The owner changes them with `change_settings`, which resets the ready flags; every room state message, the
   room's config and the lobby's list carry them.
 * The owner picks a bot (tsumogiri, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
@@ -258,7 +265,7 @@ What the rest of the system depends on:
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
   turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then claims exactly
   that many idle standby bots of its mode at each level, all or none, and calls the shared `seating.StartGame` (Game start).
-  The tsumogiri picks become the game's AI seats, and the table settings its timer, observe delay and hints.
+  The tsumogiri picks become the game's AI seats, and the table settings its length, timer, observe delay and hints.
   A bot account that joins a sanma room as a member is refused as `room_full`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
@@ -339,7 +346,7 @@ sequenceDiagram
     C->>T: StartGame(players, options: mode, AI players, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, mode?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, mode?, turn_seconds?, bank_seconds?, observe_delay_seconds?, hints?, length?}
     GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)

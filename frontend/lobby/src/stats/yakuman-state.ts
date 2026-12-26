@@ -1,5 +1,5 @@
 import { isCount, isRecord } from "@/api";
-import { FOUR_PLAYER, type GameMode } from "@/game-modes";
+import { FOUR_PLAYER, type GameMode, gameModeOfType } from "@/game-modes";
 import { parseStartedAt } from "@/history/state";
 import { type YakumanListParams, gameModeParam, showBotsParam } from "@/stats/state";
 
@@ -61,5 +61,5 @@ export function shownWins(
     wins: readonly YakumanWin[],
     { mode, showBots }: YakumanListParams,
 ): readonly YakumanWin[] {
-    return wins.filter((win) => win.gameType === mode.gameType && (showBots || !win.isBot));
+    return wins.filter((win) => gameModeOfType(win.gameType) === mode && (showBots || !win.isBot));
 }

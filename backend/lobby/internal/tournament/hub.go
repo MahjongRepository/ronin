@@ -150,7 +150,7 @@ func (t *Tournaments) currentGamesLocked(tournamentID string) []currentGame {
 	for _, g := range t.tracked {
 		if g.TournamentID == tournamentID {
 			current = append(current, currentGame{
-				GameID: g.GameID, GameType: gameType, Players: g.Players, StartedAt: g.CreatedAt,
+				GameID: g.GameID, GameType: g.gameType(), Players: g.Players, StartedAt: g.CreatedAt,
 				ObserveDelaySeconds: g.Table.ObserveDelaySeconds(),
 			})
 		}

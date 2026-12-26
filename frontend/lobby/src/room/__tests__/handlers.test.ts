@@ -226,8 +226,8 @@ describe("the last table", () => {
     const guest = { is_bot: false, is_owner: false, name: "Bob", ready: true };
     const hardBot = { bot: "hard", is_bot: true, is_owner: false, name: "ai", ready: true };
     const tsumogiriBot = { ...hardBot, bot: "tsumogiri" };
-    const hintsOn = { hints: true, live_delay_minutes: 5, timer: "10+20" };
-    const hintsOff = { ...hintsOn, hints: false };
+    const hintsOn = { hints: true, length: "hanchan", live_delay_minutes: 5, timer: "10+20" };
+    const hintsOff = { ...hintsOn, hints: false, length: "tonpusen" };
 
     function startTable(
         players: object[],
@@ -303,7 +303,7 @@ describe("the last table", () => {
     test("is kept when a table with a guest or one a home page tile starts is started, or a start is refused", () => {
         const previous: LastTable = {
             bots: { medium: 3 },
-            table: { hints: true, live_delay_minutes: 0, timer: "60+0" },
+            table: { hints: true, length: "hanchan", live_delay_minutes: 0, timer: "60+0" },
             tsumogiri: 0,
         };
         lastTableStore.save(previous);

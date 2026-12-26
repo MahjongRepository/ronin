@@ -23,11 +23,12 @@ type createdGame struct {
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
-	NumAIPlayers        int   `json:"num_ai_players"`
-	TurnSeconds         *int  `json:"turn_seconds"`
-	BankSeconds         *int  `json:"bank_seconds"`
-	ObserveDelaySeconds *int  `json:"observe_delay_seconds"`
-	Hints               *bool `json:"hints"`
+	NumAIPlayers        int     `json:"num_ai_players"`
+	TurnSeconds         *int    `json:"turn_seconds"`
+	BankSeconds         *int    `json:"bank_seconds"`
+	ObserveDelaySeconds *int    `json:"observe_delay_seconds"`
+	Hints               *bool   `json:"hints"`
+	Length              *string `json:"length"`
 }
 
 type fakeGameServer struct {

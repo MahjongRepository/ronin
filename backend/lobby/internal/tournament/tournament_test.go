@@ -35,10 +35,11 @@ type createdGame struct {
 }
 
 type tableOptions struct {
-	TurnSeconds         *int  `json:"turn_seconds"`
-	BankSeconds         *int  `json:"bank_seconds"`
-	ObserveDelaySeconds *int  `json:"observe_delay_seconds"`
-	Hints               *bool `json:"hints"`
+	TurnSeconds         *int    `json:"turn_seconds"`
+	BankSeconds         *int    `json:"bank_seconds"`
+	ObserveDelaySeconds *int    `json:"observe_delay_seconds"`
+	Hints               *bool   `json:"hints"`
+	Length              *string `json:"length"`
 }
 
 type fakeGameServer struct {
@@ -288,7 +289,7 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
 		}
 
-		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true)}
+		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan")}
 		if diff := cmp.Diff(standard, created.tableOptions); diff != "" {
 			t.Errorf("settings of creation %d in a tournament that never set any (-want +got):\n%s", i, diff)
 		}
@@ -503,10 +504,10 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Errorf("another user's change answered %d %s, want 404", refused.Status, refused.Body)
 	}
 
-	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0}})
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen"}})
 	want := map[string]any{
 		"name": "Spring Cup", "players_can_chat": false,
-		"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false},
+		"table": map[string]any{"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"},
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
 		t.Errorf("settings the owner is answered (-want +got):\n%s", diff)
@@ -527,13 +528,13 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false)}
+	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen")}
 	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
 
-	if started := readMessageOfType(t, page, "game_started"); started["observe_delay_seconds"] != float64(0) {
-		t.Errorf("a game spectators watch live was announced as %v, want observe_delay_seconds 0", started)
+	if started := readMessageOfType(t, page, "game_started"); started["observe_delay_seconds"] != float64(0) || started["game_type"] != "tonpusen" {
+		t.Errorf("a tonpusen spectators watch live was announced as %v, want observe_delay_seconds 0 and its game_type", started)
 	}
 
 	changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 5}})

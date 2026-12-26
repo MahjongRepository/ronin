@@ -68,7 +68,7 @@ const PLAYERS = {
         },
         { ...TONPUSEN, is_bot: false, username: "cat" },
         { ...SANMA, is_bot: false, username: "san" },
-        { game_type: "sanma_tonpusen", is_bot: false, places: [1, 0, 0], username: "new" },
+        { game_type: "one_round", is_bot: false, places: [1, 0, 0], username: "new" },
     ],
 };
 
@@ -259,7 +259,7 @@ describe("renderPlayerStats", () => {
 
 describe("mountPlayerStatsView", () => {
     it("switches a player's card between four and three players, skipping a type it does not know", async () => {
-        const unknown = { game_type: "sanma_tonpusen", places: [1, 0, 0] };
+        const unknown = { game_type: "one_round", places: [1, 0, 0] };
         const host = await mountedPlayerPage(
             "amy",
             Response.json({
@@ -525,6 +525,12 @@ describe("mountYakumanView", () => {
                         replay_url: "/play/history/c?seat=2&round=0",
                         yaku: [100],
                     },
+                    {
+                        ...win,
+                        game_type: "sanma_tonpusen",
+                        replay_url: "/play/history/d?seat=0&round=1",
+                        yaku: [100],
+                    },
                 ],
             }),
         });
@@ -538,7 +544,10 @@ describe("mountYakumanView", () => {
         host.querySelector<HTMLButtonElement>(".games-switch")?.click();
         expect(yakumanNames(host)[1]).toBe(t("stats.yakuman.kazoe"));
         clickMode(host, "3 players");
-        expect(yakumanReplays(host)).toEqual(["/play/history/c?seat=2&round=0"]);
+        expect(yakumanReplays(host)).toEqual([
+            "/play/history/c?seat=2&round=0",
+            "/play/history/d?seat=0&round=1",
+        ]);
         expect(window.location.search).toBe("?type=sanma_hanchan&bots=1");
     });
 });

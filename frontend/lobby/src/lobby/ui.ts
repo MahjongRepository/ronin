@@ -201,7 +201,7 @@ function lastTableTemplate(
                 >${mixParts(last).map((part) => html`<span class="last-table-mix-part">${part}</span> `)}</span
             >
             ${roomLabelTemplate([
-                ...tableSummaryParts(last.table, mode),
+                ...tableSummaryParts(last.table),
                 ...(warning === null
                     ? []
                     : [html`<span class="room-live-warning">${warning}</span>`]),

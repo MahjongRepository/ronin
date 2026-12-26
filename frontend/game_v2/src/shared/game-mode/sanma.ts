@@ -14,7 +14,7 @@ export const SANMA: GameMode = {
     placeCount: 3,
     seatCount: 3,
     setsNorthsAside: true,
-    storedGameTypes: { hanchan: "sanma_hanchan" },
+    storedGameTypes: { hanchan: "sanma_hanchan", tonpusen: "sanma_tonpusen" },
     tileKinds: FOUR_PLAYER.tileKinds.filter(
         (kind) => kind <= ONE_MAN_KIND || kind >= NINE_MAN_KIND,
     ),
