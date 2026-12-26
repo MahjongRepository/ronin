@@ -278,6 +278,25 @@
     }
 }
 
+.lobby-nav .lobby-account-toggle {
+    position: relative;
+
+    .lobby-new-dot {
+        top: 0.2rem;
+        right: 0.2rem;
+        margin: 0;
+    }
+}
+
+.lobby-new-dot {
+    position: absolute;
+    margin: 0.05rem 0 0 0.2rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--ronin-danger);
+}
+
 .lobby-language-name {
     white-space: nowrap;
 }

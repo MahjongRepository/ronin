@@ -31,6 +31,7 @@ export interface Menus {
 const TOURNAMENTS_PATH = "/tournaments";
 export const SETTINGS_PATH = "/settings";
 const STATS_PATH = "/stats";
+const ACHIEVEMENTS_PATH = "/achievements";
 
 const DISCORD_URL = "https://discord.gg/8daz26RxzW";
 const TELEGRAM_URL = "https://t.me/ronin_mahjong";
@@ -209,6 +210,23 @@ function santaHat(): TemplateResult {
     </svg>`;
 }
 
+function trophyIcon(): TemplateResult {
+    return html`<svg
+        class="lobby-menu-item-icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+    >
+        <path d="M4.75 2.5h6.5v4a3.25 3.25 0 0 1-6.5 0z" />
+        <path d="M4.75 3.75h-2.5c0 2.25 1 3.5 2.75 3.5M11.25 3.75h2.5c0 2.25-1 3.5-2.75 3.5" />
+        <path d="M8 9.75v3.5M5.25 13.5h5.5" />
+    </svg>`;
+}
+
 function logoutIcon(): TemplateResult {
     return html`<svg
         class="lobby-menu-item-icon"
@@ -292,6 +310,20 @@ function toolsItems(path: string, menu: Menu, folding: boolean): TemplateResult 
     </li>`;
 }
 
+function achievementsLink(user: SessionUser, path: string): TemplateResult {
+    const newDot = user.hasNewAchievements
+        ? html`<span class="lobby-new-dot"
+              ><span class="lobby-visually-hidden">${t("nav.achievements_new")}</span></span
+          >`
+        : nothing;
+    return html`<a
+        href=${ACHIEVEMENTS_PATH}
+        class="lobby-menu-item"
+        aria-current=${currentPage(path, ACHIEVEMENTS_PATH)}
+        >${trophyIcon()}<span>${t("nav.achievements")}${newDot}</span></a
+    >`;
+}
+
 function accountPanel(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
     return html`<div
         id=${ACCOUNT_PANEL_ID}
@@ -301,6 +333,7 @@ function accountPanel(user: SessionUser, path: string, menu: AccountMenu): Templ
     >
         <p class="lobby-account-name">${user.username}</p>
         ${foldedPanelItems(path)}
+        ${achievementsLink(user, path)}
         <a
             href=${SETTINGS_PATH}
             class="lobby-menu-item"
@@ -319,6 +352,10 @@ function accountPanel(user: SessionUser, path: string, menu: AccountMenu): Templ
 }
 
 function accountItems(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
+    const { username } = user;
+    const label = user.hasNewAchievements
+        ? t("nav.account_menu_new_achievements", { username })
+        : t("nav.account_menu", { username });
     return html`<li
         class="lobby-account-menu"
         @keydown=${closeOnEscape(menu)}
@@ -329,11 +366,11 @@ function accountItems(user: SessionUser, path: string, menu: AccountMenu): Templ
             class="lobby-account-toggle"
             aria-expanded=${menu.open ? "true" : "false"}
             aria-controls=${ACCOUNT_PANEL_ID}
-            aria-label=${t("nav.account_menu", { username: user.username })}
+            aria-label=${label}
             @click=${menu.toggle}
         >
-            ${personIcon()}<span class="lobby-username" title=${user.username}>${user.username}</span
-            >${chevronIcon()}
+            ${personIcon()}<span class="lobby-username" title=${username}>${username}</span
+            >${chevronIcon()}${user.hasNewAchievements ? html`<span class="lobby-new-dot"></span>` : nothing}
         </button>
         ${accountPanel(user, path, menu)}
     </li>`;

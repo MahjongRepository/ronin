@@ -93,6 +93,19 @@ describe("startChrome", () => {
         expect(getGameSession("game-1")).toBeNull();
     });
 
+    it("marks the account button and the link while the account has unseen achievements", () => {
+        const { chrome, nav } = chromeOnPage();
+        const user = { character: DEFAULT_CHARACTER, isGuest: false, username: "dev" };
+        const buttonAndLinkDots =
+            ".lobby-account-toggle .lobby-new-dot, a[href='/achievements'] .lobby-new-dot";
+
+        chrome.showSession({ user: { ...user, hasNewAchievements: true } });
+        expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(2);
+
+        chrome.showSession({ user });
+        expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(0);
+    });
+
     it("closes a menu once the keyboard's focus leaves it, not while it moves inside", () => {
         const { chrome, nav } = chromeOnPage();
         chrome.showSession({

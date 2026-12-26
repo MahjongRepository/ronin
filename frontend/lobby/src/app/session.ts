@@ -4,6 +4,7 @@ import { apiGet, isRecord } from "@/api";
 
 export interface SessionUser {
     readonly character: CharacterId | null;
+    readonly hasNewAchievements?: boolean;
     readonly isGuest: boolean;
     readonly username: string;
 }
@@ -24,7 +25,12 @@ function parseUser(value: unknown): SessionUser | undefined {
     ) {
         return undefined;
     }
-    return { character, isGuest, username };
+    return {
+        character,
+        hasNewAchievements: value.has_new_achievements === true,
+        isGuest,
+        username,
+    };
 }
 
 export function parseSession(data: unknown): Session | null {

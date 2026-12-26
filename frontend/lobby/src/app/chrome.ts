@@ -45,7 +45,9 @@ function isSameAccount(shown: Session | undefined, loaded: Session): boolean {
         return shown.user === loaded.user;
     }
     return (
-        shown.user.username === loaded.user.username && shown.user.isGuest === loaded.user.isGuest
+        shown.user.username === loaded.user.username &&
+        shown.user.isGuest === loaded.user.isGuest &&
+        (shown.user.hasNewAchievements ?? false) === (loaded.user.hasNewAchievements ?? false)
     );
 }
 
