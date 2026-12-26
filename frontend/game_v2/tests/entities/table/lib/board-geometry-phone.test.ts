@@ -232,6 +232,19 @@ describe("boardGeometry in a phone's browser", () => {
         },
     );
 
+    it.each([236, 253, 261])(
+        "keeps a replay's controls under the settings button on a 750 x %i phone board, where a smaller own tile at the same river tile makes them room",
+        (height) => {
+            const { areas, lengths } = boardGeometry({
+                ...windowInput({ height, width: 750 }, 0, NO_INSETS),
+                slots: REPLAY_SLOTS,
+            });
+            const buttonFoot = (lengths["m"] ?? Number.NaN) + (lengths["menu-size"] ?? Number.NaN);
+
+            expect(areas["actions"]?.top).toBeGreaterThanOrEqual(buttonFoot);
+        },
+    );
+
     it.each([{ height: 275, insets: { bottom: 0, left: 44, right: 44, top: 0 }, width: 896 }])(
         "stands a $width x $height box's side lanes beside its own row where above it they would cost the river tile, not hold three kans at the face floor or not leave the decisions' band the widest prompt's rows, both lines and the bars down to the board's foot, its felt holding the column within rails that hold the controls, held as the box grows a pixel taller, the counters crossing its rim",
         ({ height, insets, width }) => {

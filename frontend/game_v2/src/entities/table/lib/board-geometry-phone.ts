@@ -449,13 +449,23 @@ function phoneSolveHoldingPrompt(frame: BoardFrame, ownFloor: number): BoardLeng
         : holding;
 }
 
+/** Whether a phone's smaller own tile buys a larger river tile, or at the same one a replay's controls their place. */
+function winsOver(frame: BoardFrame, smaller: BoardLengths, larger: BoardLengths): boolean {
+    function holdsReplay(lengths: BoardLengths): boolean {
+        const tiles = { ow: lengths["ow"] ?? 0, rw: lengths["rw"] ?? 0 };
+        return phoneLaid(frame, tiles).holdsReplay;
+    }
+    const gained = (smaller["rw"] ?? 0) - (larger["rw"] ?? 0);
+    return gained > 0 || (gained === 0 && holdsReplay(smaller) && !holdsReplay(larger));
+}
+
 function phoneLengthsRiverFirst(frame: BoardFrame): BoardLengths {
     const solved = phoneSolveHoldingPrompt(frame, PHONE_OWN_FLOOR);
     if (solved !== null && (solved["rw"] ?? 0) >= FACE_FLOOR) {
         return withEdgeRoom(frame, solved);
     }
     const tapFloored = phoneSolveHoldingPrompt(frame, PHONE_OWN_TAP_FLOOR);
-    if (tapFloored !== null && (tapFloored["rw"] ?? 0) > (solved?.["rw"] ?? 0)) {
+    if (tapFloored !== null && (solved === null || winsOver(frame, tapFloored, solved))) {
         return withEdgeRoom(frame, tapFloored);
     }
     return solved === null
