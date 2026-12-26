@@ -34,7 +34,11 @@ export const NO_RESULTS: TournamentResults = {
 
 export function nextResultsSort(sort: ResultsSort, column: ResultsColumn): ResultsSort {
     const main = nextColumnSort(sort.main, column, LOW_FIRST_COLUMNS);
-    return sort.main.column === column ? { ...sort, main } : { main, tieBreak: sort.main };
+    if (sort.main.column !== column) {
+        return { main, tieBreak: sort.main };
+    }
+    const isReversed = sort.main.descending === LOW_FIRST_COLUMNS.has(column);
+    return isReversed ? NO_RESULTS.sort : { ...sort, main };
 }
 
 function compareBy(

@@ -286,7 +286,7 @@ function results(
 }
 
 describe("the results", () => {
-    it("sort by the chosen column and break its ties by the column chosen before it", async () => {
+    it("sort by the chosen column and break its ties by the column chosen before it, until a third press cancels it", async () => {
         await joinOpenTournament();
         press("#tournament-tab-results");
         await answer(
@@ -305,6 +305,12 @@ describe("the results", () => {
         sortBy("tournament.results.points");
         sortBy("tournament.results.games");
         expect(shownPlayers()).toEqual(["Dave", "Bob", "Alice", "Carol"]);
+
+        sortBy("tournament.results.games");
+        expect(shownPlayers()).toEqual(["Alice", "Carol", "Dave", "Bob"]);
+        sortBy("tournament.results.games");
+        expect(shownPlayers()).toEqual(["Alice", "Bob", "Carol", "Dave"]);
+        expect(host.querySelector("[data-tie-break]")).toBeNull();
     });
 
     it("stay open and catch up when a game ends and when the tournament finishes", async () => {

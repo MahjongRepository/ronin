@@ -87,7 +87,7 @@ hands it the current games (`joined`) and the chat (`history`). Its lists are th
 (`current-games.ts`) and the games history's cards (`history/games-list-ui.ts`), whose data comes from the history API
 filtered by the tournament. They are asked for again after every join and `game_ended`, as many as were shown, so a
 reload or reconnect loses nothing. The results are asked for when their tab opens and, while it is open, with the
-history. A chosen column sorts first and the one chosen before it breaks the ties; the place shown is always the
+history. A chosen column sorts first and the one chosen before it breaks the ties; a third press on it drops both; the place shown is always the
 server's. The history grows without end, so it stays last on the page, below the chat.
 
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
