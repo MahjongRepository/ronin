@@ -232,6 +232,20 @@ func (f fixture) clearTotals(t *testing.T) {
 	}
 }
 
+func (f fixture) dropEndTimeOffset(t *testing.T, gameID string) {
+	t.Helper()
+	updated, err := openConn(t, f.path).ExecContext(t.Context(),
+		"UPDATE played_games SET data = json_set(data, '$.ended_at', rtrim(data ->> '$.ended_at', 'Z')) "+
+			"WHERE id = ? AND data ->> '$.ended_at' LIKE '%Z'", gameID)
+	if err != nil {
+		t.Fatalf("drop the offset of %s's ended_at: %v", gameID, err)
+	}
+
+	if rows, rowsErr := updated.RowsAffected(); rowsErr != nil || rows != 1 {
+		t.Fatalf("dropped the offset of %d games, %v; want 1", rows, rowsErr)
+	}
+}
+
 func (f fixture) playerStatsRows(t *testing.T) map[string]string {
 	t.Helper()
 	return f.dataByKey(t, "SELECT user_id || ' ' || game_type, data FROM player_stats")
@@ -389,6 +403,7 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 		seat int
 	}{{"game-4", loser}, {"game-3", winner}, {"game-2", winner}, {"game-1", winner}} {
 		if i == 3 {
+			f.dropEndTimeOffset(t, "game-3")
 			var err error
 			snapshot, err = f.db.CompletedGames(t.Context())
 			if err != nil {

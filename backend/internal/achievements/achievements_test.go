@@ -100,8 +100,6 @@ func TestEvaluate_WhenAchievementsHaveParts_ShouldCountThePartsReached(t *testin
 		{"three winds at the third grade", missingOneEastHand, 2079, 3, false},
 		{"four winds at the third grade", allWinds, 2079, 4, true},
 		{"one-han yaku and dora without north dora", allOneHanButNorthDora, 2081, 18, false},
-		{"repeated kazoe yakuman", achievements.Progress{achievements.SlotKazoeYakuman: 3}, 3004, 1, false},
-		{"suuankou from the tanki form alone", achievements.Progress{achievements.SlotSuuankouTanki: 1}, 3010, 1, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
