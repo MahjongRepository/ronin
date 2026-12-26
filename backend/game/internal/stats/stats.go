@@ -398,16 +398,7 @@ func (f *folder) gameEnded(record wire.Map) {
 		}
 
 		listed[s] = true
-		place := i + 1
-		if _, ok := standing.Get(wire.KeyPlace); ok {
-			place = f.int(standing, wire.KeyPlace)
-		}
-
-		if place < 1 || place > len(f.game.Seats) {
-			f.fail(fmt.Errorf("seat %d has place %d", s, place))
-			return
-		}
-
+		place := f.place(standing, i)
 		seat := &f.game.Seats[s]
 		seat.Places[place-1]++
 		seat.FinalScoreTenths += f.int(standing, wire.KeyFinalScore)
@@ -422,6 +413,20 @@ func (f *folder) gameEnded(record wire.Map) {
 	}
 
 	f.ended = true
+}
+
+func (f *folder) place(standing wire.Map, index int) int {
+	place := index + 1
+	if _, ok := standing.Get(wire.KeyPlace); ok {
+		place = f.int(standing, wire.KeyPlace)
+	}
+
+	if place < 1 || place > len(f.game.Seats) {
+		f.fail(fmt.Errorf("seat %d has place %d", f.seat(standing, wire.KeySeat), place))
+		return 1
+	}
+
+	return place
 }
 
 func (f *folder) fail(err error) {
