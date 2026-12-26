@@ -94,7 +94,7 @@ The owner starts games in a dialog (`tournament/round-dialog.ts`, its state and 
 numbers is the results in the server's order, then the players online without a result; it is loaded when the dialog
 opens and after a game's end, but only grows once a number is typed, so a typed number never changes its player.
 Closing the dialog drops the typed numbers. Everyone online is
-picked at first but an owner without a result, who may only be running the tournament. The page sends names, never numbers.
+picked at first, the owner too. The page sends names, never numbers.
 
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which
 owns the socket, the pending retry, the attempt count and the one binding to `page-lifetime.ts`, and reports its status

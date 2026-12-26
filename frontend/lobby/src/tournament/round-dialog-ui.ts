@@ -32,7 +32,6 @@ export interface RoundActions {
 
 export interface RoundView {
     readonly actions: RoundActions;
-    readonly owner: string;
     readonly state: TournamentState;
 }
 
@@ -87,7 +86,7 @@ function scoreTemplate({ finalScore }: LadderRow): TemplateResult {
     return html`<span class="round-player-score">${finalScore === null ? nothing : finalScoreText(finalScore)}</span>`;
 }
 
-function pickRowTemplate({ actions, owner, state }: RoundView, row: LadderRow): TemplateResult {
+function pickRowTemplate({ actions, state }: RoundView, row: LadderRow): TemplateResult {
     function toggle(event: Event): void {
         if (event.currentTarget instanceof HTMLInputElement) {
             actions.pick(row.name, event.currentTarget.checked);
@@ -95,7 +94,7 @@ function pickRowTemplate({ actions, owner, state }: RoundView, row: LadderRow): 
     }
     return html`<li>
         <label class="round-player">
-            <input type="checkbox" name="player" value=${row.name} .checked=${live(isPicked(state.round, row, owner))} ?disabled=${state.round.starting} @change=${toggle} />
+            <input type="checkbox" name="player" value=${row.name} .checked=${live(isPicked(state.round, row))} ?disabled=${state.round.starting} @change=${toggle} />
             <span class="round-player-name">${row.name}</span>
             ${scoreTemplate(row)}
         </label>
@@ -166,9 +165,9 @@ function statusTemplate(draft: RoundDraft, plan: RoundPlan): TemplateResult {
 }
 
 function dialogTemplate(view: RoundView): TemplateResult {
-    const { actions, owner, state } = view;
+    const { actions, state } = view;
     const { round } = state;
-    const plan = planRound(round, state.players, owner);
+    const plan = planRound(round, state.players);
     const canStart =
         round.ladder !== null &&
         plan.problem === null &&

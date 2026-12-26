@@ -218,7 +218,7 @@ function openTournament(
     let disposed = false;
     const { navigate, reload, tournamentId } = mount;
     const lists = createLists(state, tournamentId, draw);
-    const roundDialog = createRoundDialog({ config, state, tournamentId });
+    const roundDialog = createRoundDialog({ state, tournamentId });
     const logCopy = createLogCopy((status) => {
         state.pastGames.copyStatus = status;
         draw();

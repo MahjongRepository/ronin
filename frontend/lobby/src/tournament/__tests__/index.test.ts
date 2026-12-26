@@ -32,7 +32,6 @@ const OPEN_CONFIG = {
     is_owner: true,
     name_max_length: 50,
     settings: SETTINGS,
-    username: "Owner",
     ws_url: "ws://lobby/cup",
 };
 
@@ -613,14 +612,14 @@ describe("starting the games", () => {
         });
     });
 
-    it("leaves out an owner who has not played, holds an incomplete round, and names the tables that failed", async () => {
+    it("picks everyone online, the owner too, holds an incomplete round, and names the tables that failed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        const socket = await openDialog(["Owner", "Amy", "Bob", "Cid"], []);
+        const socket = await openDialog(["Owner", "Amy", "Bob"], []);
         await submit();
         expect(requestsTo(START_PATH)).toHaveLength(0);
 
-        const players = ["Amy", "Bob", "Cid", "Dan"];
-        socket?.receive({ players: ["Owner", ...players], type: "presence" });
+        const players = ["Owner", "Amy", "Bob", "Cid"];
+        socket?.receive({ players, type: "presence" });
         await submit();
         await submit();
         expect(requestsTo(START_PATH).map(({ body }) => body)).toEqual([

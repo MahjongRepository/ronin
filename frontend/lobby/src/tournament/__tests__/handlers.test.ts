@@ -292,7 +292,6 @@ describe("renderTournament", () => {
         isOwner: true,
         nameMaxLength: 80,
         settings: SETTINGS,
-        username: "Owner",
         wsUrl: "wss://ronin.test/ws/tournaments/cup",
     };
 

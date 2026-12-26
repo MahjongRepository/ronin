@@ -39,7 +39,6 @@ type pageAnswer struct {
 	ChatMaxLength int                `json:"chat_max_length"`
 	NameMaxLength int                `json:"name_max_length"`
 	IsOwner       bool               `json:"is_owner"`
-	Username      string             `json:"username"`
 }
 
 type settingsAnswer struct {
@@ -163,7 +162,6 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 		ChatMaxLength: socket.ChatMaxLength,
 		NameMaxLength: nameMaxLength,
 		IsOwner:       found.OwnerUserID == p.UserID,
-		Username:      p.Username,
 	})
 }
 

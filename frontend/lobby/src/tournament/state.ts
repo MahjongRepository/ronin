@@ -48,7 +48,6 @@ interface TournamentConfig {
     readonly isOwner: boolean;
     readonly nameMaxLength: number;
     readonly settings: TournamentSettings;
-    readonly username: string;
     readonly wsUrl: string;
 }
 
@@ -231,13 +230,11 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         finished_at: finishedAt,
         is_owner: isOwner,
         name_max_length: nameMaxLength,
-        username,
         ws_url: wsUrl,
     } = data;
     const settings = readTournamentSettings(data);
     if (
         settings === null ||
-        !isFilledString(username) ||
         !isFilledString(wsUrl) ||
         typeof isOwner !== "boolean" ||
         (finishedAt !== null && typeof finishedAt !== "number") ||
@@ -252,7 +249,6 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         isOwner,
         nameMaxLength,
         settings,
-        username,
         wsUrl,
     };
 }

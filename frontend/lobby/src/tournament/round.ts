@@ -85,22 +85,17 @@ export function buildLadder(
     return withNewcomers(ranked, online);
 }
 
-function organizesOnly(row: LadderRow, owner: string): boolean {
-    return row.name === owner && row.finalScore === null;
-}
-
-export function isPicked(draft: RoundDraft, row: LadderRow, owner: string): boolean {
-    return draft.picks.get(row.name) ?? !organizesOnly(row, owner);
+export function isPicked(draft: RoundDraft, row: LadderRow): boolean {
+    return draft.picks.get(row.name) ?? true;
 }
 
 function planPicked(
     draft: RoundDraft,
     ladder: readonly LadderRow[],
     online: ReadonlySet<string>,
-    owner: string,
 ): RoundPlan {
     const players = ladder
-        .filter((row) => online.has(row.name) && isPicked(draft, row, owner))
+        .filter((row) => online.has(row.name) && isPicked(draft, row))
         .map((row) => row.name);
     const isComplete = players.length > 0 && players.length % SEATS_PER_TABLE === 0;
     return {
@@ -152,13 +147,13 @@ function planPositions(
     };
 }
 
-export function planRound(draft: RoundDraft, online: readonly string[], owner: string): RoundPlan {
+export function planRound(draft: RoundDraft, online: readonly string[]): RoundPlan {
     const ladder = draft.ladder ?? [];
     const onlineNames = new Set(online);
     const plan =
         draft.seating === "manual"
             ? planPositions(draft.positions, ladder, onlineNames)
-            : planPicked(draft, ladder, onlineNames, owner);
+            : planPicked(draft, ladder, onlineNames);
     return plan.problem === null && plan.tableCount > MAX_TABLES
         ? { ...plan, problem: { count: MAX_TABLES, kind: "too_many" } }
         : plan;

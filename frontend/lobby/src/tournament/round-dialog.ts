@@ -14,7 +14,7 @@ import {
     positionsOf,
 } from "@/tournament/round";
 import { type RoundActions, drawRoundDialog } from "@/tournament/round-dialog-ui";
-import { type TournamentConfig, type TournamentState, hasEnded, isLive } from "@/tournament/state";
+import { type TournamentState, hasEnded, isLive } from "@/tournament/state";
 
 export interface RoundDialog {
     readonly close: () => void;
@@ -24,7 +24,6 @@ export interface RoundDialog {
 }
 
 interface RoundDialogDeps {
-    readonly config: TournamentConfig;
     readonly state: TournamentState;
     readonly tournamentId: string;
 }
@@ -66,7 +65,7 @@ function readFailure(result: ApiResult): RoundFailure | null {
     return tables.length === 0 ? null : { kind: "unstarted", tables };
 }
 
-export function createRoundDialog({ config, state, tournamentId }: RoundDialogDeps): RoundDialog {
+export function createRoundDialog({ state, tournamentId }: RoundDialogDeps): RoundDialog {
     let dialog: HTMLDialogElement | null = null;
 
     function change(next: Partial<RoundDraft>): void {
@@ -88,7 +87,7 @@ export function createRoundDialog({ config, state, tournamentId }: RoundDialogDe
     }
 
     async function start(): Promise<void> {
-        const plan = planRound(state.round, state.players, config.username);
+        const plan = planRound(state.round, state.players);
         const isReady = plan.problem === null && plan.tableCount > 0;
         if (!isReady || state.round.starting || !isLive(state)) {
             return;
@@ -140,15 +139,14 @@ export function createRoundDialog({ config, state, tournamentId }: RoundDialogDe
             dialog.close();
             return;
         }
-        drawRoundDialog(dialog, { actions, owner: config.username, state });
+        drawRoundDialog(dialog, { actions, state });
     }
 
     return {
         close: () => dialog?.close(),
         open: () => {
             dialog = openLobbyDialog({
-                draw: (element) =>
-                    drawRoundDialog(element, { actions, owner: config.username, state }),
+                draw: (element) => drawRoundDialog(element, { actions, state }),
                 onClose: () => {
                     dialog = null;
                     shown = null;
