@@ -2,10 +2,10 @@ import { type TemplateResult, html, svg } from "lit-html";
 
 import { COIN_DISC, COIN_HOLE } from "@/achievements/coin-shape";
 
-const COIN_SIZE = "scale(.71) translate(-24.14 -24)";
-const COIN_WITH_GAP_SIZE = "scale(.884) translate(-24.14 -24)";
+const COIN_SIZE = "scale(.457) translate(-24 -24)";
+const COIN_WITH_GAP_SIZE = "scale(.568) translate(-24 -24)";
 
-const TOP_COIN = "translate(21.2 14)";
+const TOP_COIN = "translate(21.2 14) rotate(-10)";
 const RIGHT_COIN = "translate(34.3 29.8) rotate(8)";
 const FRONT_COIN = "translate(13.7 34.3) rotate(-6)";
 

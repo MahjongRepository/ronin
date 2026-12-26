@@ -2,7 +2,7 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { COIN_DISC, COIN_HOLE, COIN_RING } from "@/achievements/coin-shape";
+import { COIN_DISC, COIN_HOLE } from "@/achievements/coin-shape";
 import {
     type MessageKey,
     catalogueText,
@@ -53,8 +53,15 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
 }
 
 export function coinTemplate(): TemplateResult {
-    return html`<svg class="achievement-coin" viewBox="-0.3 1.1 48 48" aria-hidden="true">
-        <path fill-rule="evenodd" d=${COIN_DISC + COIN_HOLE + COIN_RING} />
+    return html`<svg class="achievement-coin" viewBox="0 0 48 48" aria-hidden="true">
+        <g transform="rotate(-10 24 24)">
+            <path class="achievement-coin-face" fill-rule="evenodd" d=${COIN_DISC + COIN_HOLE} />
+            <path
+                class="achievement-coin-relief"
+                d="M24 6a18 18 0 1 0 0 36a18 18 0 1 0 0-36zM15.5 15.5h17v17h-17z"
+            />
+            <circle class="achievement-coin-rim" cx="24" cy="24" r="22" />
+        </g>
     </svg>`;
 }
 
