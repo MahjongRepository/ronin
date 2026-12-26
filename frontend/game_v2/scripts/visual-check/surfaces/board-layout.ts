@@ -50,6 +50,8 @@ export const SHOWN_FACE_SLACK = 0.25;
  * screen.
  */
 const MIN_STRIP_GAP = 4;
+/** The least felt a desktop shows between two of a side seat's melds, past their drawn edges (px). */
+const MIN_MELD_FELT = 3;
 /** A top seat's stacked kan may come down to its river's third row, never onto a tile there at rest. */
 const MIN_STACK_GAP = 0;
 
@@ -456,6 +458,20 @@ function withDrawnEdge(quad: readonly Point[], share: number): readonly Point[] 
     const height = Math.max(...tops) - Math.min(...tops);
     const edge = share * (height > width ? width : (width * 3) / 4);
     return convexHull([...quad, ...quad.map(({ left, top }) => ({ left, top: top + edge }))]);
+}
+
+/** A desktop's side melds show felt between them, so one never reads as the next one's tiles. */
+export function checkSideMeldsApart(board: BoardMeasure, report: PageReport): void {
+    const touching = board.sideMelds.flatMap((meld, index) =>
+        board.sideMelds
+            .slice(index + 1)
+            .filter((next) => next.group === meld.group && near(meld.box, next.box, MIN_MELD_FELT))
+            .map((next) => `${meld.group} ${boxGap(meld.box, next.box).toFixed(1)}px`),
+    );
+    report.expect(
+        touching.length === 0,
+        `side melds within ${MIN_MELD_FELT}px of each other: ${touching.join(", ")}`,
+    );
 }
 
 /**

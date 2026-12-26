@@ -9,6 +9,7 @@ import {
     OPPONENT_DRAWN_GAP,
     OWN_DRAWN_GAP,
     SIDE_DRAWN_GAP,
+    SIDE_EDGE_SHARE,
     STACKED_DEPTH,
     TILE_UNITS,
     UPRIGHT_DEPTH,
@@ -37,8 +38,12 @@ interface StripObstacle {
     readonly depth: number;
 }
 
-/** A side strip's length limits and the nearby controls its melds must clear. */
+/**
+ * A side strip's length limits and the nearby controls its melds must clear; its hand stands centred on `handLine`,
+ * where its melds may lie on past that.
+ */
 interface SideStripRoom {
+    readonly handLine?: number;
     readonly line: number;
     readonly deepLine: number;
     readonly obstacles: readonly StripObstacle[];
@@ -56,8 +61,12 @@ interface TopStripRoom {
     readonly inset?: number;
 }
 
-/** What the viewport leaves the opponents' strips: their rooms, the river tile and the gap between melds (px). */
+/**
+ * What the viewport leaves the opponents' strips: their rooms, the river tile, the gap between melds and the felt a side
+ * strip shows at least between two of its pieces, past the edge the upper one draws into their gap (px).
+ */
 interface StripRooms {
+    readonly sideFelt?: number;
     readonly rw: number;
     readonly floor?: number;
     readonly gap: number;
@@ -140,6 +149,20 @@ interface MeldLine {
 interface SideFit extends MeldLine {
     readonly rw: number;
     readonly handEnd: number;
+    readonly handGap: number;
+}
+
+/** The gap between a side strip's melds, whose edges run into it, at their tile (px). */
+function sideMeldGap({ gap, sideFelt }: StripRooms, tile: number): number {
+    return sideFelt === undefined ? gap : Math.max(gap, sideFelt + LYING_BODY.edge * tile);
+}
+
+/** The gap between a side hand and its melds (px): the upper of the two draws its edge into it, the left seat's its hand. */
+function sideHandGap(seat: "left" | "right", rooms: StripRooms, tile: number): number {
+    const { gap, rw, sideFelt } = rooms;
+    return sideFelt === undefined || seat === "right"
+        ? sideMeldGap(rooms, tile)
+        : Math.max(gap, sideFelt + SIDE_EDGE_SHARE * rw);
 }
 
 function placeSideMelds(
@@ -168,14 +191,14 @@ function fitSideMelds(
     room: SideStripRoom,
     fit: SideFit,
 ): Omit<StripLayout, "hand"> | null {
-    const { handEnd, gap, rw } = fit;
+    const { handEnd, handGap, rw } = fit;
     const offsets = placeSideMelds(shapes, fit, 0);
     const endLimits = offsets.map((meld) => {
         const limit = meld.depth < SHALLOW_DEPTH * rw ? room.line : room.deepLine;
         return limit - meld.end;
     });
     let end = Math.min(...endLimits);
-    const minimumEnd = Math.max(...offsets.map((meld) => handEnd + gap - meld.along));
+    const minimumEnd = Math.max(...offsets.map((meld) => handEnd + handGap - meld.along));
     while (end + LAYOUT_EPSILON >= minimumEnd) {
         const melds = placeSideMelds(shapes, fit, end);
         let shift = 0;
@@ -224,7 +247,7 @@ function getTighterGaps(gap: number): readonly number[] {
 function shrunkSideMelds(
     shapes: readonly MeldShape[],
     room: SideStripRoom,
-    { gap, handEnd, rw }: Omit<SideFit, "tile">,
+    { gap, handEnd, rw }: Omit<SideFit, "handGap" | "tile">,
 ): Omit<StripLayout, "hand"> {
     const line = Math.min(room.line, room.deepLine);
     const units = sum(shapes.map((shape) => shape.units));
@@ -245,7 +268,8 @@ function sideHandStart(
     content: StripContent,
     { line, melds, rooms }: { line: number; melds: readonly MeldPlace[]; rooms: StripRooms },
 ): number {
-    const { gap, rw } = rooms;
+    const { rw } = rooms;
+    const gap = sideHandGap(seat, rooms, melds[0]?.tile ?? rw);
     const centred = (line - handLength({ drawn: true, rw, seat, tiles: FULL_HAND_TILES })) / 2;
     const meldsStart = Math.min(Infinity, ...melds.map((meld) => meld.along));
     const room = meldsStart - gap - reservedHandLength(content, rw, seat);
@@ -258,7 +282,11 @@ function sideHandStart(
  */
 function sideLayout(seat: "left" | "right", content: StripContent, rooms: StripRooms): StripLayout {
     const laid = sideMeldsLayout(seat, content, rooms);
-    const hand = sideHandStart(seat, content, { line: rooms[seat].line, melds: laid.melds, rooms });
+    const hand = sideHandStart(seat, content, {
+        line: rooms[seat].handLine ?? rooms[seat].line,
+        melds: laid.melds,
+        rooms,
+    });
     return { ...laid, hand };
 }
 
@@ -274,8 +302,9 @@ function sideMeldsLayout(
     function fitAt(held: StripContent, tile: number): Omit<StripLayout, "hand"> | null {
         const heldEnd = reservedHandLength(held, rw, seat);
         return fitSideMelds(held.melds, rooms[seat], {
-            gap: rooms.gap,
+            gap: sideMeldGap(rooms, tile),
             handEnd: heldEnd,
+            handGap: sideHandGap(seat, rooms, tile),
             rw,
             tile,
         });
@@ -294,7 +323,7 @@ function sideMeldsLayout(
     }
     const floor = { handEnd, rw, tile: faceFloor };
     for (const gap of getTighterGaps(rooms.gap)) {
-        const layout = fitSideMelds(content.melds, rooms[seat], { ...floor, gap });
+        const layout = fitSideMelds(content.melds, rooms[seat], { ...floor, gap, handGap: gap });
         if (layout) {
             return layout;
         }

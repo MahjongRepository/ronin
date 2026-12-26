@@ -1,6 +1,6 @@
 import { STANDING_OVERHANG } from "@/entities/tile";
 
-import { FULL_HAND, PAGE_GUTTER } from "./board-constants";
+import { FULL_HAND, PAGE_GUTTER, SIDE_EDGE_SHARE } from "./board-constants";
 import {
     BAR_GAP,
     type ControlSlots,
@@ -38,6 +38,7 @@ import {
 } from "./board-geometry-replay";
 import {
     STRIP_ROOM_GAP,
+    fourMeldsLine,
     leftRiverReach,
     leftWrapReach,
     opponentStrips,
@@ -64,6 +65,30 @@ function barlessStickersTop(room: ShellRoom): number {
     return below >= cog + 2 * BAR_GAP
         ? frame.box.height + PAGE_GUTTER + (below - cog) / 2
         : ownRowStickersTop(room);
+}
+
+/** The felt a desktop's side strip shows between two of its pieces, in river tiles, and at least (px). */
+const SIDE_FELT_SHARE = 0.1;
+const SIDE_FELT_LEAST = 4;
+
+/**
+ * A desktop's side strips' felt between their pieces, and how far past their lines their melds may lie for it: as far as
+ * four melds at the river tile need, within the lanes, the left one's down to the table's foot and the right one's up to
+ * its top, alike; none where a barless desktop's controls stand in the lanes (px).
+ */
+function desktopMeldRoom(
+    { at, frame }: ShellRoom,
+    arrangement: DesktopArrangement,
+    { end, start }: Readonly<Record<"end" | "start", number>>,
+): Readonly<Record<"meldsPast" | "sideFelt", number>> {
+    const rw = at("rw");
+    const sideFelt = Math.max(SIDE_FELT_LEAST, Math.round(SIDE_FELT_SHARE * rw));
+    const wanted = fourMeldsLine(rw, sideFelt) - (end - start);
+    const held = Math.min(start, frame.box.height - SIDE_EDGE_SHARE * rw - end);
+    return {
+        meldsPast: arrangement === "bars" ? Math.max(0, Math.min(wanted, held)) : 0,
+        sideFelt,
+    };
 }
 
 /** A desktop's notices' toasts stand this far under the left river's longest reach (px). */
@@ -461,6 +486,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
         leftEnd: lines.end,
         leftStart: lines.start,
         lineClear: STRIP_ROOM_GAP,
+        ...desktopMeldRoom(room, arrangement, lines),
         ownStart,
         rightEnd: lines.end,
         rightStart: lines.start,

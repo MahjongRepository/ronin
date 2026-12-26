@@ -27,7 +27,7 @@ import {
     WRAP_LAST_ROW_TILES,
 } from "./board-constants";
 import { type BoardRect, type BoardShell, type ShellRoom } from "./board-geometry-frame";
-import { type StripSeat, drawnGap, handLength } from "./strip-layout";
+import { type SideStripRoom, type StripSeat, drawnGap, handLength } from "./strip-layout";
 
 /** The switches step in this far past an opponent's tile height (px). */
 const STEP_IN_GAP = 6;
@@ -372,6 +372,24 @@ interface StripPlaces {
     readonly ownStart: number;
     readonly topEnd: number;
     readonly topStart?: number;
+    /** How far past their lines the side strips' melds may lie, their hands kept centred on them. */
+    readonly meldsPast?: number;
+    readonly sideFelt?: number;
+}
+
+function sideRoom(
+    handLine: number,
+    meldsPast: number,
+    obstacles: SideStripRoom["obstacles"],
+): SideStripRoom {
+    const line = handLine + meldsPast;
+    return { deepLine: line, handLine, line, obstacles };
+}
+
+/** The length four melds take beside a side hand's last two tiles at the river tile, `felt` shown at every gap (px). */
+function fourMeldsLine(rw: number, felt: number): number {
+    const melds = 4 * MELD_UNITS * LYING_Y_SHARE + 3 * LYING_BODY.edge + SIDE_EDGE_SHARE;
+    return handLength({ drawn: true, rw, seat: "left", tiles: 2 }) + melds * rw + 4 * felt;
 }
 
 /**
@@ -389,7 +407,7 @@ function opponentStrips(
     const colLeft = at("col-left");
     const colRight = at("col-right");
     const lane = sideLane(rw);
-    const { leftEnd, leftStart, rightEnd, rightStart } = places;
+    const { leftEnd, leftStart, meldsPast = 0, rightEnd, rightStart } = places;
     const leftLine = leftEnd - leftStart;
     const rightLine = rightEnd - rightStart;
     const top = topLine(at, places.topEnd, places.topStart);
@@ -422,9 +440,10 @@ function opponentStrips(
         strips: {
             floor: frame.faceFloor,
             gap: at("g") + MELD_GAP_EXTRA,
-            left: { deepLine: leftLine, line: leftLine, obstacles: [pastLine] },
-            right: { deepLine: rightLine, line: rightLine, obstacles: [] },
+            left: sideRoom(leftLine, meldsPast, [pastLine]),
+            right: sideRoom(rightLine, meldsPast, []),
             rw,
+            sideFelt: places.sideFelt,
             top: {
                 ...top,
                 depth: at("core-top") + at("latest-drop-gap") - compassRiverRise(at) - m,
@@ -486,6 +505,7 @@ export {
     STRIP_ROOM_GAP,
     coreLengths,
     desktopRiverGap,
+    fourMeldsLine,
     fullReach,
     meldsLineReach,
     latestDropGap,

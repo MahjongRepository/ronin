@@ -316,9 +316,10 @@ instead.
   others; an added one from an open one only by that turn, which a face alike upside down (most pins and sous, the white
   dragon) does not show. The seat across's stack ends above its river's third row, and where that seat has one, the latest
   discard in that row lies apart along the row alone, never up under the stack; only a browser-boxed phone under about
-  250px high lets a stack meet a discard. A visible gap separates the hand from its melds and each meld from the next. Melds stay in one line, never
-  wrapping, and a call moves no meld already laid. A kan just declared, while a chankan may still rob it, reads as
-  declared, not completed.
+  250px high lets a stack meet a discard. Felt shows between the hand and its melds and between each meld and the next,
+  past the edge a side seat's upper tile draws into that gap; a desktop's side melds lie on past their hand's line for
+  it. Melds stay in one line, never wrapping, and a call moves no meld already laid. A kan just declared, while a chankan
+  may still rob it, reads as declared, not completed.
 - **Own hand.** Sorted unless the player laid it by hand (Input), from the fixed start of its full reach, the drawn tile set apart at the right (nothing is set
   apart after a pon or chi), its melds at the row's right end. After riichi the locked hand keeps its normal colours.
   Tile states are told apart at a glance: selectable, selected, held back by a rule (kuikae, a riichi discard that

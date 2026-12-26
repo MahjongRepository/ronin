@@ -104,6 +104,8 @@ export interface BoardMeasure {
     readonly riverQuads: readonly GroupedQuad[];
     readonly stripTiles: readonly GroupedBox[];
     readonly topStackTiles: readonly Box[];
+    /** Each side seat's melds as drawn, their tiles' edges included, down the screen. */
+    readonly sideMelds: readonly GroupedBox[];
     /** The top strip's stacked kan tiles as drawn, their edges included. */
     readonly topStackBodies: readonly Box[];
     readonly cutNames: readonly string[];
@@ -510,6 +512,22 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                 ".board-river :not(.discard-tile--last) > .tile",
                 ".board-river",
             ),
+            sideMelds: [
+                ...board.querySelectorAll(":is(.board-strip--left, .board-strip--right) .meld"),
+            ].map((meld) => {
+                const bodies = [...meld.querySelectorAll(".tile__body")].map(box);
+                const top = Math.min(...bodies.map((body) => body.top));
+                const left = Math.min(...bodies.map((body) => body.left));
+                return {
+                    box: {
+                        height: Math.max(...bodies.map((body) => body.top + body.height)) - top,
+                        left,
+                        top,
+                        width: Math.max(...bodies.map((body) => body.left + body.width)) - left,
+                    },
+                    group: seatOf(meld, ".board-strip"),
+                };
+            }),
             stripTiles: bySeat(board, ".board-strip .tile", ".board-strip"),
             switches,
             switchesForm: board.getAttribute("data-board-switches") ?? "",

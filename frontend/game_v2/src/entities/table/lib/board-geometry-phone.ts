@@ -429,11 +429,24 @@ function phoneSolve(
     return null;
 }
 
+/** What a prompt's rows held in the decisions' band may cost the river tile under the face floor (px). */
+const PROMPT_RIVER_COST = 1;
+
+/**
+ * A phone's lengths above `ownFloor`, its band holding `call_prompt`'s rows, unless that takes the river tile under the
+ * face floor and more than `PROMPT_RIVER_COST` under what a band short of them keeps: the rows of a wide prompt then
+ * reach over the river for its moment, where a river too small to read would last the game.
+ */
 function phoneSolveHoldingPrompt(frame: BoardFrame, ownFloor: number): BoardLengths | null {
-    return (
-        phoneSolve(frame, { holdingPrompt: true, ownFloor }) ??
-        phoneSolve(frame, { holdingPrompt: false, ownFloor })
-    );
+    const holding = phoneSolve(frame, { holdingPrompt: true, ownFloor });
+    const river = holding?.["rw"] ?? 0;
+    if (river >= FACE_FLOOR) {
+        return holding;
+    }
+    const short = phoneSolve(frame, { holdingPrompt: false, ownFloor });
+    return (short?.["rw"] ?? 0) > river + (holding === null ? 0 : PROMPT_RIVER_COST)
+        ? short
+        : holding;
 }
 
 function phoneLengthsRiverFirst(frame: BoardFrame): BoardLengths {

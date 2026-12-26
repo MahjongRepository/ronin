@@ -249,6 +249,49 @@ describe("stripLayout", () => {
         expect(resized).toEqual([]);
     });
 
+    it("shows felt between a desktop side seat's melds and between them and its hand, past the edges drawn into the gaps, its hand kept in place through every call", () => {
+        const boxes = [
+            { height: 748, width: 1004 },
+            { height: 637, width: 1346 },
+            { height: 880, width: 1420 },
+            { height: 1060, width: 1900 },
+            { height: 1420, width: 2540 },
+        ];
+        const seats = boxes.flatMap((box) =>
+            (["left", "right"] as const).map((seat) => ({ rooms: windowStrips(box), seat })),
+        );
+        const felts = seats.flatMap(({ rooms, seat }) =>
+            [1, 2, 3, 4].flatMap((count) => {
+                const hand = 14 - 3 * count;
+                const melds = Array.from({ length: count }, () => KAN);
+                const laid = stripLayout(seat, { drawn: true, hand, melds }, rooms);
+                const handEnd =
+                    laid.hand + handLength({ drawn: true, rw: rooms.rw, seat, tiles: hand });
+                const ends = laid.melds.map(
+                    ({ along, tile }) => along + MELD_UNITS * LYING_Y_SHARE * tile,
+                );
+                return laid.melds.map(({ along, tile }, index) => {
+                    const edge =
+                        LYING_BODY.edge * (seat === "left" && index === 0 ? rooms.rw : tile);
+                    return along - (ends[index - 1] ?? handEnd) - edge;
+                });
+            }),
+        );
+        const hands = seats.map(({ rooms, seat }) =>
+            [0, 1, 2, 3, 4].map((count) => {
+                const melds = Array.from({ length: count }, () => KAN);
+                return stripLayout(
+                    seat,
+                    { drawn: true, hand: 14 - 3 * count, melds },
+                    rooms,
+                ).hand.toFixed(3);
+            }),
+        );
+
+        expect(Math.min(...felts)).toBeGreaterThanOrEqual(4 - 0.001);
+        expect(hands.filter((starts) => new Set(starts).size > 1)).toEqual([]);
+    });
+
     it("lays every opponent's strip out alike whether its hand has just discarded, drawn or called", () => {
         const boxes = [
             { height: 375, width: 667 },

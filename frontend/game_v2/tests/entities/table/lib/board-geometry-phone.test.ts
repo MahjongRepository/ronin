@@ -220,6 +220,18 @@ describe("boardGeometry in a phone's browser", () => {
         },
     );
 
+    it.each([667, 750, 844])(
+        "never shrinks the river tile of a %ipx wide phone board as its browser's bars leave it taller, up to a face it reads at",
+        (width) => {
+            const rivers = [236, 240, 244, 248, 252, 256, 260, 264, 268, 272].map(
+                (height) => windowGeometry({ height, width }).lengths["rw"] ?? Number.NaN,
+            );
+
+            expect(rivers).toEqual(rivers.toSorted((one, other) => one - other));
+            expect(rivers.at(-1)).toBeGreaterThanOrEqual(FACE_FLOOR);
+        },
+    );
+
     it.each([{ height: 275, insets: { bottom: 0, left: 44, right: 44, top: 0 }, width: 896 }])(
         "stands a $width x $height box's side lanes beside its own row where above it they would cost the river tile, not hold three kans at the face floor or not leave the decisions' band the widest prompt's rows, both lines and the bars down to the board's foot, its felt holding the column within rails that hold the controls, held as the box grows a pixel taller, the counters crossing its rim",
         ({ height, insets, width }) => {

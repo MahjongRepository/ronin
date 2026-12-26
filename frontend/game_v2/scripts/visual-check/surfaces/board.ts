@@ -46,6 +46,7 @@ import {
     checkNorthsFaces,
     checkPlacement,
     checkRiverGaps,
+    checkSideMeldsApart,
     checkStripsApart,
 } from "./board-layout.ts";
 import { checkSeparatedHandDepth } from "./hand-depth.ts";
@@ -300,6 +301,9 @@ async function checkBoard({
     checkPlatesClear(board, report);
     checkWaitsClear(board, report);
     checkStripsApart(board, report);
+    if (viewport.desktop) {
+        checkSideMeldsApart(board, report);
+    }
     checkTopBadgeAlignment(board, report);
     BADGE_ANCHORS.keep(report, badgeAnchors(board));
     checkSettingsCog(board, screen, report);
