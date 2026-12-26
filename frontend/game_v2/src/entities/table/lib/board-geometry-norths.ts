@@ -1,14 +1,11 @@
-import { type SeatPosition } from "@/entities/table/model/board-types";
-import { LYING_BODY } from "@/entities/tile";
-
 import {
+    FACE_FLOOR,
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
     OWN_DRAWN_GAP,
     SIDE_EDGE_SHARE,
     SIDE_LANE_GAP,
     TILE_ASPECT,
-    TILE_EDGE_SHARE,
     TILE_UNITS,
 } from "./board-constants";
 import { type BoardGeometry, shellTracks } from "./board-geometry";
@@ -38,19 +35,8 @@ const OWN_HAND = HAND_TILES + (HAND_TILES - 1) / TILE_UNITS + OWN_DRAWN_GAP;
 const AIR = 4;
 const LEAST_AIR = 2;
 
-/** The Norths' count: its text by its tile and at least (px), and its label's width and half height in that text. */
-const COUNT_TEXT_SHARE = 0.42;
-const COUNT_TEXT_LEAST = 11;
-const COUNT_WIDTH = 1.9;
-const COUNT_HALF_HEIGHT = 0.625;
-
-/** How much of its text the count's label laps over its tile's edge, the top one more, over the left plate's corner. */
-const COUNT_LAP = 0.2;
-const TOP_COUNT_LAP = 0.45;
-
-/** The steps an opponents' hand's tile is tried at, down to the least share of the river tile (px). */
-const HAND_STEP = 0.5;
-const HAND_LEAST = 0.9;
+/** The steps the opponents' tile is tried at (px). */
+const TILE_STEP = 0.5;
 
 const LYING_DEPTH = TILE_ASPECT * LYING_Y_SHARE;
 const STRIP_SEATS: readonly StripSeat[] = ["left", "right", "top"];
@@ -64,8 +50,19 @@ function tableFoot(board: BoardGeometry): number {
     return board.lengths["table-h"] ?? board.box.height;
 }
 
-function countText(tile: number): number {
-    return Math.max(COUNT_TEXT_LEAST, COUNT_TEXT_SHARE * tile);
+/** The cog where it stands on a desktop's felt, not in a bar or over the table. */
+function cogOnFelt({
+    areas: { corner },
+    arrangement,
+    family,
+    lengths,
+}: BoardGeometry): BoardRect | null {
+    const cog = lengths["menu-size"] ?? 0;
+    const inTheWay =
+        family !== "phone" && arrangement !== "bars" && (lengths["menu-rise"] ?? 0) === 0;
+    return corner === undefined || !inTheWay
+        ? null
+        : { ...corner, bottom: corner.top + cog, left: corner.right - cog };
 }
 
 /** The own row's end past its hand or melds that its Norths take: a gap and their tile. */
@@ -127,25 +124,24 @@ function ownRowSpan(board: BoardGeometry): Readonly<Record<"from" | "to", number
     };
 }
 
-/** The own row with its Norths' place at its end: moved within its span to hold both, its hand's tile smaller only where it cannot. */
+/** The own row with its Norths' place in the board's corner, its melds beside them: moved left only as far as its full hand needs, its hand's tile smaller only where that is not enough. */
 function extendOwnRow(board: BoardGeometry, hand: BoardRect): BoardGeometry {
     const at = lengthsOf(board);
     const { from, to } = ownRowSpan(board);
     const north = ownNorthLength(board);
     const ow = Math.min(at("ow"), Math.floor((to - from - north) / OWN_HAND));
-    const width = OWN_HAND * ow + north;
-    const left = Math.max(from, Math.min(at("own-start"), to - width));
+    const left = Math.max(from, Math.min(at("own-start"), to - north - OWN_HAND * ow));
     const oh = ow * TILE_ASPECT;
     const top = hand.bottom - oh;
     return {
         ...board,
-        areas: { ...board.areas, hand: { bottom: hand.bottom, left, right: left + width, top } },
+        areas: { ...board.areas, hand: { bottom: hand.bottom, left, right: to, top } },
         lengths: {
             ...board.lengths,
             "hand-top": top,
             oh,
             ow,
-            "own-row-w": width,
+            "own-row-w": to - left,
             "own-start": left,
         },
     };
@@ -160,6 +156,19 @@ function steadyTile(seat: StripSeat, rooms: StripRooms, keepsNorth: boolean): nu
     return Math.min(...tiles);
 }
 
+/** A desktop's cog on the felt moved out of the right strip's lane, whose corner is its seat's Norths', where the top strip's line leaves it the room beside the lane. */
+function moveCog(board: BoardGeometry, rooms: StripRooms): BoardGeometry {
+    const at = lengthsOf(board);
+    const cog = cogOnFelt(board);
+    const right = at("col-right") - sideLane(rooms.rw);
+    const left = right - at("menu-size");
+    const { anchor, start } = rooms.top;
+    const topEnd = Math.max(anchor, start + topLineNeed(rooms, steadyTile("top", rooms, false)));
+    return cog === null || topEnd > left - AIR
+        ? board
+        : { ...board, areas: { ...board.areas, corner: { ...cog, left, right } } };
+}
+
 /** The opponents' strips as they are being placed: their areas and the rooms their melds are laid out in. */
 interface Strips {
     readonly areas: Areas;
@@ -169,16 +178,16 @@ interface Strips {
 /** The top strip slid toward the right strip's lane as far as its line with a North needs and the page's button leaves. */
 function slideTopStrip(board: BoardGeometry, { areas, rooms }: Strips): Strips {
     const at = lengthsOf(board);
-    const { corner, "strip-top": area } = areas;
+    const { "strip-top": area } = areas;
     if (area === undefined) {
         return { areas, rooms };
     }
     const { anchor, start } = rooms.top;
-    const button =
-        corner === undefined || board.family === "phone" || board.arrangement === "bars"
-            ? Infinity
-            : corner.right - at("menu-size") - AIR;
-    const last = Math.min(at("col-right") - sideLane(rooms.rw), button);
+    const cog = cogOnFelt(board);
+    const last = Math.min(
+        at("col-right") - sideLane(rooms.rw),
+        cog === null ? Infinity : cog.left - AIR,
+    );
     const need = topLineNeed(rooms, steadyTile("top", rooms, false));
     const end = Math.max(anchor, Math.min(last, start + need));
     return {
@@ -187,33 +196,26 @@ function slideTopStrip(board: BoardGeometry, { areas, rooms }: Strips): Strips {
     };
 }
 
-/** How far down the table a desktop's side seat's line may run: clear of the controls in its lane and, the right one's, of the own Norths. */
+/** How far down the table a side seat's line may run: clear of the controls in its lane and, the right one's, of the own Norths, or over a phone's own row where its lanes end there. */
 function sideSpan(board: BoardGeometry, seat: SideSeat): Readonly<Record<"from" | "to", number>> {
     const at = lengthsOf(board);
-    const {
-        corner,
-        furiten,
-        hand,
-        "strip-left": lane,
-        "strip-right": rightLane,
-        switches,
-    } = board.areas;
+    const { furiten, hand, "strip-left": lane, "strip-right": rightLane, switches } = board.areas;
     const edge = SIDE_EDGE_SHARE * at("rw");
     const foot = tableFoot(board);
+    if (board.family === "phone" && !rightBesideOwnRow(board)) {
+        const overhang = seat === "left" ? edge : 0;
+        return { from: at("m"), to: (hand?.top ?? foot) - overhang - LEAST_AIR };
+    }
     if (seat === "right") {
         const tile = at("own-meld-tile");
-        const count = board.family === "phone" ? 2 * COUNT_HALF_HEIGHT * countText(tile) : 0;
-        const cogInLane =
-            corner !== undefined &&
-            rightLane !== undefined &&
-            corner.right - at("menu-size") < rightLane.right;
+        const cog = cogOnFelt(board);
+        const inLane = cog !== null && rightLane !== undefined && cog.right > rightLane.left;
         return {
-            from: cogInLane ? corner.top + at("menu-size") + AIR : at("m"),
+            from: inLane ? cog.bottom + AIR : at("m"),
             to:
                 (hand?.bottom ?? foot) -
                 LYING_DEPTH * tile -
                 at("own-meld-lift") -
-                count -
                 edge -
                 LEAST_AIR,
         };
@@ -233,7 +235,7 @@ function sideSpan(board: BoardGeometry, seat: SideSeat): Readonly<Record<"from" 
     };
 }
 
-/** A desktop's side strip, its line as long as any count of melds and a North need, slid within its span to hold them; its hand stays centred where it was. */
+/** A side strip, slid within its span to hold any count of melds and a North, its line running on to the corner at its seat's right; its hand stays centred where it was. */
 function extendSideStrip(board: BoardGeometry, { areas, rooms }: Strips, seat: SideSeat): Strips {
     const area = areas[`strip-${seat}`];
     if (area === undefined) {
@@ -241,11 +243,12 @@ function extendSideStrip(board: BoardGeometry, { areas, rooms }: Strips, seat: S
     }
     const { from, to } = sideSpan(board, seat);
     const need = sideLineNeed(seat, rooms, steadyTile(seat, rooms, false));
-    const line = Math.min(to - from, Math.max(need, rooms[seat].line));
+    const held = Math.min(to - from, Math.max(need, rooms[seat].line));
     const origin =
         seat === "left"
-            ? Math.max(from, Math.min(area.top, to - line))
-            : Math.max(from + line, Math.min(area.bottom, to));
+            ? Math.max(from, Math.min(area.top, to - held))
+            : Math.max(from + held, Math.min(area.bottom, to));
+    const line = seat === "left" ? to - origin : origin - from;
     const handLine = 2 * Math.abs((area.top + area.bottom) / 2 - origin);
     const room: SideStripRoom = { handLine, line, obstacles: [] };
     return {
@@ -257,28 +260,8 @@ function extendSideStrip(board: BoardGeometry, { areas, rooms }: Strips, seat: S
     };
 }
 
-/** Whether a phone's side strips' Norths and count fit behind their lines' ends, on the felt past the table column. */
-function fitsBehind(board: BoardGeometry, { areas, rooms }: Strips): boolean {
-    const at = lengthsOf(board);
-    const { "strip-left": left, switches } = areas;
-    const tile = steadyTile("left", rooms, false);
-    const depth = TILE_ASPECT * tile + rooms.gap + COUNT_WIDTH * countText(tile);
-    const underSwitches =
-        left !== undefined &&
-        switches !== undefined &&
-        switches.right > left.left - depth &&
-        switches.bottom > left.bottom - LYING_Y_SHARE * tile - AIR &&
-        switches.top < left.bottom + TILE_EDGE_SHARE * tile;
-    return (
-        !underSwitches &&
-        depth <= at("col-left") - at("felt-left") &&
-        depth <= at("felt-right") - at("col-right")
-    );
-}
-
 /** Whether a phone's right strip runs down past the own row's top, beside its Norths. */
-function rightBesideOwnRow({ areas }: Strips, { areas: { hand } }: BoardGeometry): boolean {
-    const right = areas["strip-right"];
+function rightBesideOwnRow({ areas: { hand, "strip-right": right } }: BoardGeometry): boolean {
     return (
         hand !== undefined &&
         right !== undefined &&
@@ -287,131 +270,25 @@ function rightBesideOwnRow({ areas }: Strips, { areas: { hand } }: BoardGeometry
     );
 }
 
+/** The opponents' strips with their Norths' room, a phone's left one as it was where the lanes stand beside the own row. */
 function placeStrips(board: BoardGeometry, rooms: StripRooms): Strips {
-    const strips = slideTopStrip(board, { areas: board.areas, rooms });
-    if (board.family !== "phone") {
-        return extendSideStrip(board, extendSideStrip(board, strips, "left"), "right");
-    }
-    if (rightBesideOwnRow(strips, board)) {
-        return extendSideStrip(board, strips, "right");
-    }
-    const northBehind = fitsBehind(board, strips);
-    return {
-        ...strips,
-        rooms: {
-            ...strips.rooms,
-            left: { ...strips.rooms.left, northBehind },
-            right: { ...strips.rooms.right, northBehind },
-        },
-    };
+    const slid = slideTopStrip(board, { areas: board.areas, rooms });
+    const strips = extendSideStrip(board, slid, "right");
+    return board.family === "phone" && rightBesideOwnRow(board)
+        ? strips
+        : extendSideStrip(board, strips, "left");
 }
 
-/** The opponents' hands' tile at which neither they nor any seat's melds give up more of their size `without` Norths than they must (px). */
-function fitHandTile(rooms: StripRooms, without: StripRooms): number {
-    const { rw } = rooms;
-    const melds = STRIP_SEATS.map((seat) => steadyTile(seat, without, false));
-    function leastKept(handTile: number): number {
-        const kept = STRIP_SEATS.map(
-            (seat, index) =>
-                steadyTile(seat, { ...rooms, handTile }, true) / (melds[index] ?? Infinity),
-        );
-        return Math.min(handTile / rw, ...kept);
+/** The largest tile, the river's at most, that every opponent's hand and melds can all take, at any count of melds (px). */
+function fitTile(rooms: StripRooms): number {
+    const { floor = FACE_FLOOR, rw } = rooms;
+    for (let tile = rw; tile > floor; tile -= TILE_STEP) {
+        const shared = { ...rooms, rw: tile };
+        if (STRIP_SEATS.every((seat) => steadyTile(seat, shared, true) >= tile)) {
+            return tile;
+        }
     }
-    let best = { kept: leastKept(rw), tile: rw };
-    for (
-        let tile = rw - HAND_STEP;
-        tile / rw > Math.max(best.kept, HAND_LEAST);
-        tile -= HAND_STEP
-    ) {
-        const kept = leastKept(tile);
-        best = kept > best.kept ? { kept, tile } : best;
-    }
-    return best.tile;
-}
-
-/**
- * Where the middle of a seat's count stands from its tile's corner in its frame, along its line and toward the table,
- * its text's size and its label's box (px).
- */
-type CountPlace = Readonly<Record<"along" | "height" | "inward" | "text" | "width", number>>;
-
-function placeCount(text: number, along: number, inward: number): CountPlace {
-    return {
-        along,
-        height: 2 * COUNT_HALF_HEIGHT * text,
-        inward,
-        text,
-        width: COUNT_WIDTH * text,
-    };
-}
-
-/** Where a count beside the own North may run to: the table column's edge, or a control standing in that corner (px). */
-function ownCornerEnd(board: BoardGeometry): number {
-    const at = lengthsOf(board);
-    const stickers = board.lengths["stickers-top"];
-    const foot = at("hand-top") + at("oh");
-    const inCorner =
-        stickers !== undefined && stickers < foot + at("own-meld-tile") * TILE_EDGE_SHARE;
-    return Math.min(at("col-right"), inCorner ? at("stickers-left") - LEAST_AIR : Infinity);
-}
-
-/** The own count: beside its tile where the corner under the right strip holds it, else over it, a desktop's from the end of its hand or melds, off the right hand. */
-function ownCountPlace(board: BoardGeometry): CountPlace {
-    const at = lengthsOf(board);
-    const tile = at("own-meld-tile");
-    const text = countText(tile);
-    const end = (board.areas.hand?.right ?? 0) + (COUNT_WIDTH - COUNT_LAP) * text;
-    if (board.family !== "phone" && end <= ownCornerEnd(board)) {
-        const beside = tile + (COUNT_WIDTH / 2 - COUNT_LAP) * text;
-        return placeCount(text, beside, (LYING_DEPTH * tile) / 2);
-    }
-    const offHand = (COUNT_WIDTH / 2) * text - at("g") - 1;
-    const over = LYING_DEPTH * tile + (COUNT_HALF_HEIGHT - COUNT_LAP) * text;
-    return placeCount(text, board.family === "phone" ? tile / 2 : offHand, over);
-}
-
-/** An opponent's count: on its tile's side toward the table, a tile's behind its line away from it, and the left one's back over its tile where the own hand stands beside it. */
-function countPlace(seat: StripSeat, { areas, rooms }: Strips): CountPlace {
-    const tile = steadyTile(seat, rooms, true);
-    const text = countText(tile);
-    if (seat === "top") {
-        const depth = (LYING_DEPTH + LYING_BODY.edge) * tile;
-        const offLeftLane = tile + LEAST_AIR - (COUNT_WIDTH / 2) * text;
-        return placeCount(
-            text,
-            Math.min(tile / 2, offLeftLane),
-            depth + (COUNT_HALF_HEIGHT - TOP_COUNT_LAP) * text,
-        );
-    }
-    const middle = (LYING_Y_SHARE * tile) / 2;
-    const past = (COUNT_WIDTH / 2 - COUNT_LAP) * text;
-    if (rooms[seat].northBehind === true) {
-        return placeCount(text, middle, -past);
-    }
-    const { hand, "strip-left": lane } = areas;
-    const besideHand =
-        seat === "left" &&
-        hand !== undefined &&
-        lane !== undefined &&
-        lane.top + rooms.left.line > hand.top;
-    const room = besideHand ? hand.left - lane.left - 1 - (COUNT_WIDTH / 2) * text : Infinity;
-    return placeCount(text, middle, Math.min(TILE_ASPECT * tile + past, room));
-}
-
-/** Every seat's count's place as the lengths its stylesheet reads (px). */
-function countLengths(board: BoardGeometry, strips: Strips): Readonly<Record<string, number>> {
-    const places: Readonly<Record<SeatPosition, CountPlace>> = {
-        bottom: ownCountPlace(board),
-        left: countPlace("left", strips),
-        right: countPlace("right", strips),
-        top: countPlace("top", strips),
-    };
-    const lengths = Object.entries(places).flatMap(([seat, place]) =>
-        Object.entries(place).map(
-            ([name, length]) => [`norths-count-${seat}-${name}`, length] as const,
-        ),
-    );
-    return Object.fromEntries(lengths);
+    return Math.min(rw, floor);
 }
 
 function presentAreas(areas: Areas): Readonly<Record<string, BoardRect>> {
@@ -454,10 +331,11 @@ export function norths(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
     if (board.lengths["rw"] === undefined || board.strips === null || hand === undefined) {
         return board;
     }
-    const own = moveDecisions(extendOwnRow(widenFelt(board), hand), slots);
+    const row = moveDecisions(extendOwnRow(widenFelt(board), hand), slots);
+    const own = moveCog(row, board.strips);
     const { areas, rooms } = placeStrips(own, board.strips);
-    const handTile = fitHandTile(rooms, board.strips);
-    const strips = { ...rooms, handTile };
+    const tile = fitTile(rooms);
+    const strips = { ...rooms, rw: tile };
     const tracks = shellTracks(presentAreas(areas), {
         height: tableFoot(board),
         width: board.box.width,
@@ -467,12 +345,11 @@ export function norths(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
         areas: Object.freeze(areas),
         lengths: Object.freeze({
             ...own.lengths,
-            ...countLengths(own, { areas, rooms: strips }),
-            dg: drawnGap(handTile, "top"),
-            "full-reach": fullReach(handTile, "left"),
-            "opponent-tile": handTile,
-            "opponent-tile-h": TILE_ASPECT * handTile,
-            "side-dg": drawnGap(handTile, "left"),
+            dg: drawnGap(tile, "top"),
+            "full-reach": fullReach(tile, "left"),
+            "opponent-tile": tile,
+            "opponent-tile-h": TILE_ASPECT * tile,
+            "side-dg": drawnGap(tile, "left"),
         }),
         strips,
         tracks: Object.freeze(tracks),

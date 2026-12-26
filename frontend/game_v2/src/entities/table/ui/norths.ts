@@ -5,7 +5,7 @@ import { Tile } from "@/entities/tile";
 
 /**
  * A seat's set-aside Norths: one tile's place at the far end of its melds, kept from the round's start, every North laid
- * on the last, and from the second on their count beside it. The tiles speak for themselves, so the count is not read out.
+ * on the last, and from the second on their count in its corner. The tiles speak for themselves, so the count is not read out.
  */
 function Norths(
     seat: SeatPosition,

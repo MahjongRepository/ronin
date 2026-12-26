@@ -257,11 +257,11 @@ export function checkHandReach(board: BoardMeasure, report: PageReport): void {
 }
 
 /** The least share of the river tile an opponent's hand keeps where the table also holds set-aside Norths. */
-const HAND_BESIDE_NORTHS = 0.9;
+const HAND_BESIDE_NORTHS = 0.83;
 
 /**
  * An opponent's concealed hand stands at the river tile's size, or in a mode that sets Norths aside at one size for every
- * seat, little under it (the spec's Proportions).
+ * seat, at most a sixth under it (the spec's Proportions).
  */
 export function checkHandScale(board: BoardMeasure, report: PageReport): void {
     const { hands, river } = board.tileScale;

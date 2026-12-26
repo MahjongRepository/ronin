@@ -151,6 +151,7 @@ $plate-seats: bottom, right, top, left;
 
 .board-menu {
     position: relative;
+    top: calc(-1 * var(--geo-menu-rise, 0px));
     grid-area: corner;
     place-self: start end;
     z-index: layer(controls);

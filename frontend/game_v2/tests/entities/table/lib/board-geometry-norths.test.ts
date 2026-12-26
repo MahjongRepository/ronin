@@ -23,7 +23,6 @@ import {
     ownMeldTile,
     stripLayout,
 } from "@/entities/table/lib/strip-layout";
-import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
 import { LYING_BODY } from "@/entities/tile";
 
 const STRIP_SEATS: readonly StripSeat[] = ["left", "right", "top"];
@@ -138,34 +137,6 @@ function lineEnd(board: BoardGeometry, seat: StripSeat, count: number): number {
         : last.along + MELD_UNITS * last.tile * (seat === "top" ? 1 : LYING_Y_SHARE);
 }
 
-/** A seat's count's label on the board, over its Norths' own tile. */
-function countOf(board: BoardGeometry, seat: SeatPosition): BoardRect {
-    const [along, inward, width, height] = ["along", "inward", "width", "height"].map(
-        (name) => board.lengths[`norths-count-${seat}-${name}`]!,
-    ) as [number, number, number, number];
-    function around(across: number, down: number): BoardRect {
-        return {
-            bottom: down + height / 2,
-            left: across - width / 2,
-            right: across + width / 2,
-            top: down - height / 2,
-        };
-    }
-    if (seat === "bottom") {
-        const { left } = ownRow(board).north;
-        const foot = board.areas["hand"]!.bottom - (board.lengths["own-meld-lift"] ?? 0);
-        return around(left + along, foot - inward);
-    }
-    const { north } = layoutOf(board, seat, 0);
-    const { bottom, left, right, top } = board.areas[`strip-${seat}`]!;
-    if (seat === "top") {
-        return around(right - north!.along - along, top + inward);
-    }
-    return seat === "left"
-        ? around(left + north!.rise + inward, top + north!.along + along)
-        : around(right - north!.rise - inward, bottom - north!.along - along);
-}
-
 function meets(first: BoardRect, second: BoardRect): boolean {
     return overlaps(
         {
@@ -206,6 +177,9 @@ const WINDOWS = [
 /** The windows whose side lines hold four melds at the face floor: under them calls refit a side seat's melds. */
 const ROOMY_WINDOWS = WINDOWS.filter(([, height]) => height > 236);
 
+/** The windows whose river tile is no smaller than the face floor, which melds never go under. */
+const FLOORED_WINDOWS = WINDOWS.filter(([, height]) => height > 252);
+
 describe("norths", () => {
     it.each(WINDOWS)(
         "keeps a %ix%i window's Norths clear of every hand, meld, river and control, whatever the seats have called",
@@ -243,16 +217,7 @@ describe("norths", () => {
                     .map(([other]) => `${seat} North x ${other} North`),
             ]);
 
-            const held = SEAT_POSITIONS.filter((seat) => seat !== "top" || height > 236);
-            const covered = held.flatMap((seat) =>
-                places
-                    .filter(([name]) => !name.startsWith("river") && !name.startsWith(seat))
-                    .filter(([, place]) => meets(countOf(board, seat), place))
-                    .map(([name]) => `${seat} count x ${name}`),
-            );
-
             expect(met).toEqual([]);
-            expect(covered).toEqual([]);
         },
     );
 
@@ -282,8 +247,25 @@ describe("norths", () => {
         },
     );
 
+    it.each(FLOORED_WINDOWS)(
+        "draws every opponent's hand and melds of a %ix%i window at one tile, near the rivers', whatever the seats have called",
+        (width, height, gutter) => {
+            const board = norths(boardOf(width, height, gutter), SEATED_SLOTS);
+            const { lengths } = board;
+            const tiles = STRIP_SEATS.flatMap((seat) =>
+                MELD_COUNTS.flatMap((count) => {
+                    const { melds, north } = layoutOf(board, seat, count);
+                    return [...melds, north!].map(({ tile }) => tile);
+                }),
+            );
+
+            expect(new Set(tiles)).toEqual(new Set([lengths["opponent-tile"]]));
+            expect(lengths["opponent-tile"]! / lengths["rw"]!).toBeGreaterThanOrEqual(0.83);
+        },
+    );
+
     it.each(WINDOWS)(
-        "takes at most a tenth off a tile of a %ix%i window for the Norths' room",
+        "takes at most a tenth off the own tiles of a %ix%i window for the Norths' room",
         (width, height, gutter) => {
             const four = boardOf(width, height, gutter);
             const board = norths(four, SEATED_SLOTS);
@@ -297,32 +279,8 @@ describe("norths", () => {
                 });
             }
 
-            const kept = [
-                board.lengths["ow"]! / four.lengths["ow"]!,
-                board.lengths["opponent-tile"]! / four.lengths["rw"]!,
-                ownMelds(board, true) / ownMelds(four, false),
-                ...STRIP_SEATS.map((seat) => {
-                    const [before, after] = [four, board].map(
-                        (shownBoard) =>
-                            stripLayout(
-                                seat,
-                                {
-                                    drawn: true,
-                                    hand: 2,
-                                    keepsNorth: shownBoard === board,
-                                    melds: Array.from({ length: 4 }, () => ({
-                                        depth: STACKED_DEPTH,
-                                        units: MELD_UNITS,
-                                    })),
-                                },
-                                shownBoard.strips!,
-                            ).melds[0]!.tile,
-                    );
-                    return after! / before!;
-                }),
-            ];
-
-            expect(Math.min(...kept)).toBeGreaterThanOrEqual(0.9);
+            expect(board.lengths["ow"]! / four.lengths["ow"]!).toBeGreaterThanOrEqual(0.9);
+            expect(ownMelds(board, true) / ownMelds(four, false)).toBeGreaterThanOrEqual(0.9);
         },
     );
 

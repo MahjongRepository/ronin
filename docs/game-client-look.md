@@ -167,17 +167,19 @@ East and West feed each other from across.
 
 - **Set-aside Norths.** Decision: a seat's Norths are its rightmost meld, whenever they were set aside: one upright tile at
   the far end of its line, past its oldest meld, at its melds' size and turned toward the owner. A second North lies on
-  the first, and from then on a small label beside the tile counts them (×2 to ×4), upright for every seat. The label
-  laps only its own tile; a phone's may touch a plate.
+  the first, and from then on a small label counts them (×2 to ×4) in the tile's own top left corner, turned
+  with the tile toward its owner.
 - The place is held from the round's start, empty or full, so neither a North nor a call moves or resizes anything laid.
-- It stands in the corner at its owner's right, which the lines leave free. On a desktop the own one lies past the own
-  row, under the right strip, whose hand starts above it; the side seats' lie at their lanes' ends. On a phone the side lines
-  are full, so a side seat's Norths lie behind their line's end, on the felt past the table column, and only the smallest
-  phones keep them in line. A phone's felt widens a little into its rails for the own ones. The top hand slides toward
-  the right strip as far as its line needs.
-- Where that leaves too little room, the hands and the melds give up a little of their size together, about a tenth at
-  most, and never the rivers. Only in a cramped window (a phone about 300px high, a small desktop one) does the right
-  seat, whose line clears the own Norths too, give up to a fifth of its melds, never under the face floor.
+- It stands in the corner at its owner's right, which the lines leave free, never a gap short of it. On a desktop the
+  own one lies at the board's edge, its melds beside it, under the right strip, whose hand starts above it; the side
+  seats' lie at their lanes' ends. A cog on the felt makes way for the right seat's: it stands beside the lane where
+  the top strip leaves it the room, else over that North. On a phone the side seats' lie at their lines' ends with
+  their melds, the lines let down to just over the own row. A phone's felt widens a little into its rails for the own
+  ones. The top hand slides toward the right strip as far as its line needs.
+- Every opponent's hand and melds take one tile, the largest that holds four melds and the Norths at every seat: the river
+  tile less a twentieth on a wide desktop, up to a sixth less on a phone or in a squarish window. The rivers keep theirs,
+  since they are read the most, and the own hand and melds give up a tenth at most. Only on the shortest phones, where
+  the face floor does not fit, do a side seat's melds shrink past it.
 - They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
   while a ron on one is offered (Never marked).
 
@@ -230,7 +232,8 @@ names its English text.
 - **A window taller than its table needs** never spreads the table over the spare height: the table keeps its aspect,
   centred, framed by the surround on all four sides.
 - **A barless desktop.** Where the width binds the river tile and standing the controls over the table reaches a larger
-  tile, the felt runs edge to edge: the counters at the table's top-left corner, the cog at the right lane's top, the
+  tile, the felt runs edge to edge: the counters at the table's top-left corner, the cog on the surround over the
+  table's top right corner, as the sticker button is under its foot, or at the right lane's top where the surround cannot hold it, the
   switches and the furiten mark at the left lane's foot, or, where the lane's foot cannot hold them (a squarish
   window), the switches' letter column over the own row's start, under the left river's wrapped last row, with the own
   plate and the furiten mark over it beside the column's foot; a replay's status then stands in the free pocket left of
@@ -623,7 +626,7 @@ offers a call, riichi, kita or a win, and the recorded voices as their callouts 
 
 ### Settings
 
-A small cog at the right bar's top (the board's top-right corner where the bar is too narrow) opens the settings menu.
+A small cog at the right bar's top (over or in the table's top-right corner where the bar is too narrow, Board shapes) opens the settings menu.
 It reserves no room. While the connection status has something to say the cog carries a dot in its tone, so a drop shows
 without opening the menu. A slow round trip, an ongoing state the player only needs to notice, takes a larger badge of
 its own inside the cog's corner instead: signal bars and a mark on the warning colour, never a cause's symbol, with no

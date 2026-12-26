@@ -55,6 +55,16 @@ function ownRowStickersTop({ at }: ShellRoom): number {
 }
 
 /**
+ * How far over its slot a barless desktop's cog stands: centred between the window's top and the felt's where that
+ * holds it with a gap over and under it, as the stickers' button is at the foot, else none (px).
+ */
+function barlessCogRise({ at }: ShellRoom): number {
+    const cog = at("menu-size");
+    const above = at("table-top");
+    return above >= cog + 2 * BAR_GAP ? BAR_GAP + PAGE_GUTTER + (above + cog) / 2 : 0;
+}
+
+/**
  * A barless desktop's stickers' button's top: centred between the felt's foot and the window's where that holds it with
  * a gap over and under it, else beside the own row (px).
  */
@@ -276,6 +286,7 @@ function desktopLaneControls(
             ["actions-bottom", actions.bottom],
             ["actions-left", actions.left],
             ["actions-right", width - actions.right],
+            ["menu-rise", barlessCogRise(room)],
             ["notice-text", Math.max(TOAST_TEXT_MIN, NOTICE_TEXT_SHARE * tier.text)],
             ["replay-b", replaying ? replay.side : wantedReplaySide(at)],
             ["replay-gap", tier.replayGap],

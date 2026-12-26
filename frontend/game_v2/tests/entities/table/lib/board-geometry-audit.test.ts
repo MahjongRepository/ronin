@@ -183,6 +183,12 @@ function centredUnderFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boo
     return over > 0 && Math.abs(over - under) <= 0.001;
 }
 
+function centredOverFelt(rect: BoardRect, { lengths }: BoardGeometry): boolean {
+    const over = rect.top + (lengths["table-top"] ?? 0) + PAGE_GUTTER;
+    const under = -PAGE_GUTTER - rect.bottom;
+    return under > 0 && Math.abs(over - under) <= 0.001;
+}
+
 function underFelt(rect: BoardRect, { box, lengths }: BoardGeometry): boolean {
     return rect.top >= (lengths["table-h"] ?? box.height) + PAGE_GUTTER;
 }
@@ -288,7 +294,7 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(shrinks).toStrictEqual([]);
     });
 
-    it("keeps a barless desktop's counters, cog and pocket controls in its table, off the side lines' full reach, the top strip, the centre and the rivers' reserves, live and replay", () => {
+    it("keeps a barless desktop's counters, cog and pocket controls in its table or the cog centred over its felt, off the side lines' full reach, the top strip, the centre and the rivers' reserves, live and replay", () => {
         const barless = auditedBoards().filter(
             ([, geometry]) =>
                 geometry.arrangement === "corner" || geometry.arrangement === "pocket",
@@ -299,7 +305,8 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
                 rect === undefined
                     ? [`${control} missing at ${size}`]
                     : [
-                          ...(inTable(rect, geometry)
+                          ...(inTable(rect, geometry) ||
+                          (control === "cog" && centredOverFelt(rect, geometry))
                               ? []
                               : [`${control} off the table at ${size}`]),
                           ...reserves

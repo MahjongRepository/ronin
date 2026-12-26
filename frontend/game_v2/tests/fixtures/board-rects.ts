@@ -81,10 +81,11 @@ export function cogSquare({ areas, lengths }: BoardGeometry): BoardRect | undefi
     }
     const side = lengths["menu-size"] ?? Number.NaN;
     const middle = (slot.left + slot.right) / 2;
+    const top = slot.top - (lengths["menu-rise"] ?? 0);
     return {
-        bottom: slot.top + side,
+        bottom: top + side,
         left: middle - side / 2,
         right: middle + side / 2,
-        top: slot.top,
+        top,
     };
 }

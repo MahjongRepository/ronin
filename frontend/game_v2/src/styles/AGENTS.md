@@ -58,8 +58,8 @@ below).
   (`entities/table/AGENTS.md`), and the own row's melds take `--own-meld-w` from `ownMeldTile`, one size
   whatever the row holds.
 - **A seat's Norths stand beside its melds, not among them** (`.board-norths`, `game-board/_norths.scss`): in an
-  opponent's strip frame at `stripLayout`'s `--<seat>-north-*` lengths, in the own row its last item. Their count's place
-  and text size are the geometry's (`--geo-norths-count-<seat>-*`). `--bw`, an opponent's hand tile, is the river tile but
+  opponent's strip frame at `stripLayout`'s `--<seat>-north-*` lengths, in the own row its last item. Their count
+  stands in the tile's own top left corner and turns with it. `--bw`, an opponent's hand tile, is the river tile but
   for a table that keeps places for Norths (`--geo-opponent-tile`).
 - **One river primitive, four seats.** A river's overflow is an explicit per-seat policy (`RIVER_OVERFLOW`,
   `entities/table/ui/game-board.ts`), never a stylesheet's wrap; its frame is turned to the seat by a rotation, as a
