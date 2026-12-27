@@ -118,12 +118,16 @@ func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAch
 	c := l.NewClient(t)
 	c.Register("student", "student-password")
 
-	post := func(posted, wantCompleted []string, wantNew ...int) {
+	post := func(posted []string, wantCompleted []any, wantNew ...int) {
 		t.Helper()
 		answer := c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": posted})
-		want, _ := json.Marshal(map[string]any{"completed": wantCompleted, "has_new_achievements": true})
-		if got, _ := json.Marshal(answer.JSON(t)); string(got) != string(want) {
-			t.Errorf("answer to %v = %d %s, want %s", posted, answer.Status, got, want)
+		if answer.Status != http.StatusOK {
+			t.Errorf("status of the answer to %v = %d, want 200", posted, answer.Status)
+		}
+
+		want := map[string]any{"completed": wantCompleted, "has_new_achievements": true}
+		if diff := cmp.Diff(want, answer.JSON(t)); diff != "" {
+			t.Errorf("answer to %v (-want +got):\n%s", posted, diff)
 		}
 
 		if diff := cmp.Diff(wantNew, newAchievementIDs(t, c)); diff != "" {
@@ -131,9 +135,9 @@ func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAch
 		}
 	}
 
-	post([]string{}, []string{}, 6001)
-	post([]string{"how-to-win", "unknown"}, []string{"how-to-win"}, 6001, 6002)
-	post([]string{}, []string{"how-to-win"}, 6001, 6002)
+	post([]string{}, []any{}, 6001)
+	post([]string{"how-to-win", "unknown"}, []any{"how-to-win"}, 6001, 6002)
+	post([]string{}, []any{"how-to-win"}, 6001, 6002)
 
 	guest := l.NewClient(t)
 	guest.LoginAsGuest()

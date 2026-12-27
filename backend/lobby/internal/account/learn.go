@@ -13,8 +13,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
-var knownLessons = []string{achievements.LessonHowToWin}
-
 func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted []string) (state accountState, err error) {
 	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
 		var txErr error
@@ -23,7 +21,8 @@ func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted 
 			return txErr
 		}
 
-		completed := slices.DeleteFunc(slices.Clone(knownLessons), func(lesson string) bool {
+		knownLessons := []string{achievements.LessonHowToWin}
+		completed := slices.DeleteFunc(knownLessons, func(lesson string) bool {
 			return !slices.Contains(state.Learning.Lessons, lesson) && !slices.Contains(posted, lesson)
 		})
 		state.Learning = achievements.Learning{Visited: true, Lessons: completed}
