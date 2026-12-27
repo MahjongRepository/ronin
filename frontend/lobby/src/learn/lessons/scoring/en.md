@@ -98,7 +98,7 @@ The player in the East seat is the dealer. The dealer wins about 1.5 times as ma
 
 If the tiles run out before anyone wins, the round is a draw. Players not in tenpai pay those who are, 3,000 points in all. Nobody but you is in tenpai. What do you get?
 
-`hand 234678m11789p46s`
+`hand 234m 678m 11p / 789p 46s`
 
 - [ ] Nothing: Points stay where they are only when nobody is in tenpai, or everybody is.
 - [ ] 1,000 points: 1,000 is what each of the other three pays. All of it goes to you.

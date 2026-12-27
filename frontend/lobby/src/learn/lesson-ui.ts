@@ -240,9 +240,12 @@ function tableTemplate({ table }: ChooseStep | PickStep): TemplateResult | typeo
           </dl>`;
 }
 
-function heldTemplate({ called, tiles, wrap }: HeldTiles, mostCalled?: number): TemplateResult {
+function heldTemplate(
+    { called, groupSizes, tiles, wrap }: HeldTiles,
+    { isSplit, mostCalled }: { readonly isSplit?: boolean; readonly mostCalled?: number } = {},
+): TemplateResult {
     return called.length === 0
-        ? handTemplate(tiles, { wrap })
+        ? handTemplate(tiles, { groupSizes, isSplit, wrap })
         : html`<div class="lesson-hand">
               ${openRowTemplate({ called, mostCalled, wrap }, tiles.map(lessonTile))}
           </div>`;
@@ -293,23 +296,23 @@ function handWithLastTile(
 
 function offerTemplate(
     { hand, lastTile, options }: ChooseStep,
-    tapped: number | null,
+    visit: StepVisit,
 ): TemplateResult | typeof nothing {
     if (hand === undefined) {
         return nothing;
     }
     if (lastTile === undefined) {
-        return heldTemplate(hand);
+        return heldTemplate(hand, { isSplit: isAnswered(visit) });
     }
     const outcomes = options.map(({ leadsTo }) => leadsTo);
     const mostCalled = Math.max(...[hand, ...outcomes].map((held) => held?.called.length ?? 0));
-    const chosen = tapped === null ? undefined : outcomes[tapped];
+    const chosen = visit.tapped === null ? undefined : outcomes[visit.tapped];
     return html`<div class="lesson-offer">
         <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(hand, lastTile, mostCalled)}</div>
         ${outcomes.map((held) =>
             held === undefined
                 ? nothing
-                : html`<div ?data-hidden=${held !== chosen}>${heldTemplate(held, mostCalled)}</div>`,
+                : html`<div ?data-hidden=${held !== chosen}>${heldTemplate(held, { mostCalled })}</div>`,
         )}
     </div>`;
 }
@@ -427,7 +430,7 @@ function chooseTemplate(
             ${mark === null ? nothing : MARK_ICONS[mark]()}${label}
         </button>`;
     }
-    return html`${shownDiscards(step)}${offerTemplate(step, visit.tapped)}
+    return html`${shownDiscards(step)}${offerTemplate(step, visit)}
         <div class="lesson-options" ?data-last-tile-above=${step.lastTile !== undefined}>${step.options.map(optionButton)}</div>`;
 }
 

@@ -334,10 +334,15 @@ function handToChooseBy({ heading, tiles }: Task): Pick<ChooseStep, "hand" | "la
         return fail(heading, "needs `hand …`, or `hand … + tile` with a label after it");
     }
     checkHand(heading, tiles.row);
-    const { called, tiles: hand, wrap } = tiles.row;
+    const { called, groupSizes, tiles: hand, wrap } = tiles.row;
     const lastTile = lastTileOf(heading, tiles);
     return {
-        hand: { called, tiles: hand, ...(wrap !== undefined && { wrap }) },
+        hand: {
+            called,
+            tiles: hand,
+            ...(groupSizes !== undefined && { groupSizes }),
+            ...(wrap !== undefined && { wrap }),
+        },
         ...(lastTile !== null && { lastTile }),
     };
 }

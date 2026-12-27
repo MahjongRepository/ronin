@@ -57,6 +57,7 @@ interface TaskTexts extends StepTexts {
 
 export interface HeldTiles {
     readonly called: readonly CalledGroup[];
+    readonly groupSizes?: readonly number[];
     readonly tiles: readonly TileFace[];
     readonly wrap?: number;
 }
