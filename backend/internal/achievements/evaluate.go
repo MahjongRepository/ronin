@@ -100,14 +100,30 @@ func (e Evaluation) Medals(withPrivate bool) Medals {
 	return medals
 }
 
-func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
-	values := make(map[int]int)
+var catalogueValues, catalogueGrades = catalogueSize()
 
-	var reached []int
+func catalogueSize() (int, int) {
+	values, grades := 0, 0
+
+	for _, group := range catalogue {
+		values += len(group.Series) + len(group.Singles)
+		grades += len(group.Singles)
+
+		for _, series := range group.Series {
+			grades += len(series.Grades)
+		}
+	}
+
+	return values, grades
+}
+
+func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
+	values := make(map[int]int, catalogueValues)
+	reached := make([]int, 0, catalogueGrades)
 
 	for _, group := range catalogue {
 		for _, series := range group.Series {
-			value := series.rule.value(progress, visits, learning)
+			value := series.rule.value(&progress, visits, &learning)
 			values[series.ID()] = value
 
 			for _, grade := range series.Grades {
@@ -122,7 +138,7 @@ func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
 				continue
 			}
 
-			value := single.rule.value(progress, visits, learning)
+			value := single.rule.value(&progress, visits, &learning)
 			values[single.ID] = value
 
 			if value >= single.Target {
@@ -195,7 +211,7 @@ func (s IDSet) count(ids []int) int {
 	return count
 }
 
-func (r rule) value(progress Progress, visits Visits, learning Learning) int {
+func (r rule) value(progress *Progress, visits Visits, learning *Learning) int {
 	value := 0
 
 	switch r.kind {
