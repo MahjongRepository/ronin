@@ -51,8 +51,12 @@ func GameIDs(games []store.CompletedGame) []string {
 }
 
 func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.CompletedGame) (store.Totals, error) {
-	totals := store.Totals{Stats: store.StatsTotals{}, Achievements: map[string]achievements.Progress{}}
+	totals := store.Totals{
+		Stats: store.StatsTotals{}, TournamentStats: store.TournamentStatsTotals{},
+		Achievements: map[string]achievements.Progress{},
+	}
 	maps.Copy(totals.Stats, onto.Stats)
+	maps.Copy(totals.TournamentStats, onto.TournamentStats)
 	maps.Copy(totals.Achievements, onto.Achievements)
 	var refused []error
 	for _, game := range games {
@@ -80,8 +84,13 @@ func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.Co
 				continue
 			}
 
-			key := store.StatsKey{UserID: userID, GameType: game.GameType}
+			key := store.StatsKey{UserID: userID, GameType: game.GameType, WithBots: game.WithBots}
 			totals.Stats[key] = totals.Stats[key].Merge(seatStats[seat])
+			if game.TournamentID != "" {
+				tournamentKey := store.TournamentStatsKey{TournamentID: game.TournamentID, UserID: userID}
+				totals.TournamentStats[tournamentKey] = totals.TournamentStats[tournamentKey].Merge(seatStats[seat])
+			}
+
 			totals.Achievements[userID] = totals.Achievements[userID].Add(seatAchievements[seat])
 		}
 	}

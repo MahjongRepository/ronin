@@ -166,7 +166,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	}
 
 	counters := playersTableCounters{
-		Places: [4]int{1, 2, 3, 4}, Rounds: 5, WinsRiichi: 6, WinsOpen: 7, WinsDama: 8, DealIns: 9, Riichi: 10, Called: 11, ScoreDelta: 12,
+		Places: [4]int{2, 4, 6, 8}, Rounds: 10, WinsRiichi: 12, WinsOpen: 14, WinsDama: 16, DealIns: 18, Riichi: 20, Called: 22, ScoreDelta: 24,
 	}
 	written, err := json.Marshal(playerstats.Stats{
 		Places: [4]int{1, 2, 3, 4}, Rounds: 5, WinsRiichi: 6, WinsOpen: 7, WinsDama: 8, DealIns: 9, Riichi: 10, Called: 11, ScoreDelta: 12,
@@ -178,6 +178,20 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	_, err = conn.ExecContext(t.Context(), "UPDATE player_stats SET data = ? WHERE user_id = ? AND game_type = 'hanchan'", string(written), aliceID)
 	if err != nil {
 		t.Fatalf("rewrite alice's stats: %v", err)
+	}
+
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO player_stats (user_id, game_type, with_bots, data) "+
+		"SELECT user_id, game_type, NOT with_bots, data FROM player_stats WHERE game_type = 'hanchan'")
+	if err != nil {
+		t.Fatalf("add alice's other slice: %v", err)
+	}
+
+	card, err = statsCardWhere(t.Context(), conn, "id = ?", aliceID)
+	if err != nil {
+		t.Fatalf("statsCardWhere of two slices: %v", err)
+	}
+	if len(card.Categories) != 2 || card.Categories[0].Places != counters.Places || card.Categories[0].Rounds != counters.Rounds {
+		t.Errorf("alice's categories = %+v, want one hanchan total of both slices and the sanma one", card.Categories)
 	}
 
 	table, err := playersTableRows(t.Context(), conn)

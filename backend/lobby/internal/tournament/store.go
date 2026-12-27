@@ -212,13 +212,18 @@ func finishTournament(ctx context.Context, conn *sql.DB, id string, finishedAt f
 
 func deleteTournament(ctx context.Context, conn *sql.DB, id string) error {
 	return db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "DELETE FROM tournament_games WHERE tournament_id = ?", id)
-		if err != nil {
-			return err
+		for _, query := range [...]string{
+			"DELETE FROM tournament_games WHERE tournament_id = ?",
+			"DELETE FROM tournament_player_stats WHERE tournament_id = ?",
+			"DELETE FROM tournaments WHERE id = ?",
+		} {
+			_, err := tx.ExecContext(ctx, query, id)
+			if err != nil {
+				return err
+			}
 		}
 
-		_, err = tx.ExecContext(ctx, "DELETE FROM tournaments WHERE id = ?", id)
-		return err
+		return nil
 	})
 }
 

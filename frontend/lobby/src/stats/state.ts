@@ -52,11 +52,14 @@ export interface StatsCounters {
     readonly winsUradora: number;
 }
 
-export interface StatsCategory extends StatsCounters {
-    readonly gameType: string;
+export interface StatsTotals extends StatsCounters {
     readonly places: readonly number[];
     readonly winLimits: Readonly<Record<WinLimit, number>>;
     readonly yaku: readonly YakuCount[];
+}
+
+export interface StatsCategory extends StatsTotals {
+    readonly gameType: string;
 }
 
 export interface StatsFigures {
@@ -378,11 +381,11 @@ function ratio(part: number, whole: number): number | null {
     return whole === 0 ? null : part / whole;
 }
 
-function yakuCount(category: StatsCategory, id: number): number {
+function yakuCount(category: StatsTotals, id: number): number {
     return category.yaku.find((entry) => entry.id === id)?.count ?? 0;
 }
 
-export function statsFigures(category: StatsCategory): StatsFigures {
+export function statsFigures(category: StatsTotals): StatsFigures {
     const games = category.places.reduce((sum, count) => sum + count, 0);
     const placeSum = category.places.reduce((sum, count, index) => sum + (index + 1) * count, 0);
     const topTwo = category.places.slice(0, 2).reduce((sum, count) => sum + count, 0);
@@ -535,8 +538,8 @@ function parseCounters(value: Record<string, unknown>): StatsCounters | null {
     return valid ? counters : null;
 }
 
-function parseCategory(value: unknown): StatsCategory | null {
-    if (!isRecord(value) || typeof value.game_type !== "string") {
+export function parseTotals(value: unknown): StatsTotals | null {
+    if (!isRecord(value)) {
         return null;
     }
     const counters = parseCounters(value);
@@ -546,7 +549,15 @@ function parseCategory(value: unknown): StatsCategory | null {
     if (counters === null || places === null || winLimits === null || yaku === null) {
         return null;
     }
-    return { ...counters, gameType: value.game_type, places, winLimits, yaku };
+    return { ...counters, places, winLimits, yaku };
+}
+
+function parseCategory(value: unknown): StatsCategory | null {
+    if (!isRecord(value) || typeof value.game_type !== "string") {
+        return null;
+    }
+    const totals = parseTotals(value);
+    return totals === null ? null : { ...totals, gameType: value.game_type };
 }
 
 function isOfKnownType(value: unknown): boolean {

@@ -5,6 +5,7 @@ import { type GamesListState, createGamesListState } from "@/history/state";
 import { type MessageKey } from "@/i18n";
 import { type ConnectionStatus } from "@/socket-session";
 import { type TableSettings, readTableSettings, savedTableStore } from "@/table-settings";
+import { NO_OWN_STATS, type OwnStats } from "@/tournament/own-stats";
 import { NO_RESULTS, type TournamentResults } from "@/tournament/results";
 import { NO_ROUND, type RoundDraft, withNewcomers } from "@/tournament/round";
 
@@ -15,7 +16,7 @@ const PAGE_ERROR = {
 
 const TOURNAMENT_NOT_FOUND = "tournament_not_found";
 
-const TOURNAMENT_TABS = ["tournament", "results", "settings"] as const;
+const TOURNAMENT_TABS = ["tournament", "results", "stats", "settings"] as const;
 
 type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
@@ -61,6 +62,7 @@ interface TournamentState {
     chatOpen: boolean;
     chatUnread: number;
     drafts: SettingsDrafts;
+    ownStats: OwnStats;
     ownerBusy: boolean;
     ownerFailure: OwnerFailure | null;
     savedForm: SettingsForm | null;
@@ -93,6 +95,7 @@ function createTournamentState(): TournamentState {
         games: [],
         handedOff: false,
         joined: false,
+        ownStats: NO_OWN_STATS,
         ownerBusy: false,
         ownerFailure: null,
         pageError: null,

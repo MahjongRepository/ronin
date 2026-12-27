@@ -56,7 +56,7 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 		return nil, fmt.Errorf("read a stats card's player: %w", err)
 	}
 
-	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ?", card.userID)
+	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ? ORDER BY game_type", card.userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
 	}
@@ -72,6 +72,12 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 		category, decodeErr := decodeStats(gameType, data)
 		if decodeErr != nil {
 			return nil, decodeErr
+		}
+
+		last := len(card.Categories) - 1
+		if last >= 0 && card.Categories[last].GameType == gameType {
+			card.Categories[last].Stats = card.Categories[last].Merge(category.Stats)
+			continue
 		}
 
 		card.Categories = append(card.Categories, category)
@@ -129,6 +135,22 @@ type playersTableCounters struct {
 	ScoreDelta int    `json:"score_delta"`
 }
 
+func (c playersTableCounters) merge(o playersTableCounters) playersTableCounters {
+	for i, n := range o.Places {
+		c.Places[i] += n
+	}
+
+	c.Rounds += o.Rounds
+	c.WinsRiichi += o.WinsRiichi
+	c.WinsOpen += o.WinsOpen
+	c.WinsDama += o.WinsDama
+	c.DealIns += o.DealIns
+	c.Riichi += o.Riichi
+	c.Called += o.Called
+	c.ScoreDelta += o.ScoreDelta
+	return c
+}
+
 type playersTableAnswer struct {
 	Players []playersTableRow `json:"players"`
 }
@@ -153,6 +175,12 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 		err = json.Unmarshal(data, &row.playersTableCounters)
 		if err != nil {
 			return nil, fmt.Errorf("decode %s stats: %w", row.GameType, err)
+		}
+
+		last := len(table) - 1
+		if last >= 0 && table[last].Username == row.Username && table[last].GameType == row.GameType {
+			table[last].playersTableCounters = table[last].merge(row.playersTableCounters)
+			continue
 		}
 
 		table = append(table, row)

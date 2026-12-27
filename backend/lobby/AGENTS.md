@@ -28,15 +28,19 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   `played_games`, `player_stats` and `player_achievements` on its own and may start first, so `0000_initial`,
   `0003_player_stats` and `0010_player_achievements` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
   each game, is kept by triggers on `played_games`, and `player_stats` and `player_achievements` are written only by the game
-  server: lobby code writes none of them.
+  server: lobby code writes none of them. A reader of `player_stats` merges a player's two rows of a type
+  (`backend/game/AGENTS.md`, Persistence and credentials).
+* `tournament_player_stats` holds a player's stats within one tournament. The game server writes it too, but the lobby
+  creates it and deletes a tournament's rows with the tournament.
 * `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC), the unlocked ids
   their page has shown and the lessons they finished (`learn_completed`: NULL until they open Learn, then a list, empty
   at first). The lessons are here and not in `player_achievements` because `stats-rebuild` erases that table.
   Unlocks are never stored: they are derived on read from it and `player_achievements`.
   Any signed-in user may read a player's achievements, but a catalogue group marked `Private` (the visits) reaches only
   its owner, in the list, the totals and the medals alike, and another player's unlocked secret stays masked.
-* The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
-  it counts. Its columns and meaning change only with the game server's, and
+* The `registered_accounts(id, is_bot)` and `tournament_of_game(game_id, tournament_id)` views are the game server's
+  only reads of lobby data: the accounts whose stats it counts, and the tournament a game's stats also count in.
+  Their columns and meaning change only with the game server's, and
   `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.
   SQLite refuses to rename a table into `players` while the view exists, so a migration that rebuilds
   `players` drops the view first and creates it again after.
@@ -322,6 +326,8 @@ such a leaf.
   `game_ended`.
 * The results table is added up from `tournament_games` on every request, never stored: a player is their `user_id`
   under the name of their latest game, and a game without scores (abandoned, failed) counts for nobody.
+* The page's own stats (`.../stats`) are the viewer's `tournament_player_stats` row; a guest has none and is refused
+  as `guest_account`.
 * A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
   its socket and the store (`tournamentSettings`). The owner changes any subset in one request (`.../settings`), and
   everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. Everyone

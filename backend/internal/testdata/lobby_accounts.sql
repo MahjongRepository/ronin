@@ -8,5 +8,25 @@ CREATE TABLE "players" (
     character INTEGER
 );
 
-CREATE VIEW registered_accounts (id) AS
-SELECT id FROM players;
+CREATE TABLE tournament_games (
+    game_id TEXT PRIMARY KEY,
+    tournament_id TEXT NOT NULL,
+    players TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    ended_at REAL,
+    end_reason TEXT,
+    result TEXT
+, table_settings TEXT);
+
+CREATE TABLE tournament_player_stats (
+    tournament_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    PRIMARY KEY (tournament_id, user_id)
+) WITHOUT ROWID;
+
+CREATE VIEW registered_accounts (id, is_bot) AS
+SELECT id, account_type = 'bot' FROM players;
+
+CREATE VIEW tournament_of_game (game_id, tournament_id) AS
+SELECT game_id, tournament_id FROM tournament_games;

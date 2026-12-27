@@ -16,6 +16,7 @@ import {
 } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { describeTournamentError } from "@/tournament/errors";
+import { ownStatsTemplate } from "@/tournament/own-stats-ui";
 import { type ResultsActions, resultsTemplate } from "@/tournament/results-ui";
 import {
     type OwnerSection,
@@ -37,6 +38,7 @@ interface TournamentActions extends GamesListActions, ResultsActions {
     readonly askDelete: () => void;
     readonly askFinish: () => void;
     readonly edit: (change: Partial<SettingsDrafts>) => void;
+    readonly refreshOwnStats: () => void;
     readonly refreshPastGames: () => void;
     readonly save: (form: SettingsForm) => void;
     readonly openRound: () => void;
@@ -263,6 +265,7 @@ function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
 const TAB_LABELS: Record<TournamentTab, MessageKey> = {
     results: "tournament.tab.results",
     settings: "tournament.tab.settings",
+    stats: "tournament.tab.stats",
     tournament: "tournament.tab.tournament",
 };
 
@@ -542,11 +545,23 @@ function resultsPanelTemplate({ actions, state }: TournamentPage): TemplateResul
     `;
 }
 
+function statsPanelTemplate({ actions, state }: TournamentPage): TemplateResult {
+    return html`
+        <section class="lobby-section tournament-stats" id="tournament-tabpanel-stats" role="tabpanel" aria-labelledby="tournament-tab-stats">
+            ${noticeTemplate(state)}
+            ${ownStatsTemplate(state.ownStats, actions.refreshOwnStats)}
+        </section>
+    `;
+}
+
 function otherPanelTemplate(page: TournamentPage): TemplateResult | null {
     const { config, state } = page;
     const tab = shownTab(page);
     if (tab === "results") {
         return resultsPanelTemplate(page);
+    }
+    if (tab === "stats") {
+        return statsPanelTemplate(page);
     }
     return tab === "settings" && config !== null && state.settings !== null
         ? settingsTemplate(page, config, state.settings)

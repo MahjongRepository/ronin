@@ -16,42 +16,67 @@ import (
 )
 
 const (
-	selectAccountsViewSQL = "SELECT 1 FROM sqlite_master WHERE type = 'view' AND name = 'registered_accounts'"
-	selectAccountsSQL     = "SELECT id FROM registered_accounts WHERE id IN (SELECT value FROM json_each(?))"
-	selectPlayerStatsSQL  = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ?"
-	upsertPlayerStatsSQL  = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?) " +
-		"ON CONFLICT (user_id, game_type) DO UPDATE SET data = excluded.data"
+	countLobbyViewsSQL = "SELECT count(*) FROM sqlite_master " +
+		"WHERE type = 'view' AND name IN ('registered_accounts', 'tournament_of_game')"
+	lobbyViews           = 2
+	selectAccountsSQL    = "SELECT id, is_bot FROM registered_accounts WHERE id IN (SELECT value FROM json_each(?))"
+	selectBotsSQL        = "SELECT id, is_bot FROM registered_accounts WHERE is_bot"
+	selectTournamentsSQL = "SELECT game_id, tournament_id FROM tournament_of_game"
+	selectTournamentSQL  = selectTournamentsSQL + " WHERE game_id = ?"
+	selectPlayerStatsSQL = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ? AND with_bots = ?"
+	upsertPlayerStatsSQL = "INSERT INTO player_stats (user_id, game_type, with_bots, data) VALUES (?, ?, ?, ?) " +
+		"ON CONFLICT (user_id, game_type, with_bots) DO UPDATE SET data = excluded.data"
+	selectTournamentStatsSQL = "SELECT data FROM tournament_player_stats WHERE tournament_id = ? AND user_id = ?"
+	upsertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?) " +
+		"ON CONFLICT (tournament_id, user_id) DO UPDATE SET data = excluded.data"
 	selectAchievementsSQL = "SELECT data FROM player_achievements WHERE user_id = ?"
 	upsertAchievementsSQL = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?) " +
 		"ON CONFLICT (user_id) DO UPDATE SET data = excluded.data"
-	selectCompletedGamesSQL = "SELECT id, data FROM played_games WHERE end_reason = 'completed'"
-	deletePlayerStatsSQL    = "DELETE FROM player_stats"
-	insertPlayerStatsSQL    = "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)"
-	deleteAchievementsSQL   = "DELETE FROM player_achievements"
-	insertAchievementsSQL   = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?)"
+	selectCompletedGamesSQL  = "SELECT id, data FROM played_games WHERE end_reason = 'completed'"
+	deletePlayerStatsSQL     = "DELETE FROM player_stats"
+	insertPlayerStatsSQL     = "INSERT INTO player_stats (user_id, game_type, with_bots, data) VALUES (?, ?, ?, ?)"
+	deleteTournamentStatsSQL = "DELETE FROM tournament_player_stats"
+	insertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?)"
+	deleteAchievementsSQL    = "DELETE FROM player_achievements"
+	insertAchievementsSQL    = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?)"
 )
 
-var ErrNoAccountsView = errors.New("the database has no registered_accounts view: the lobby has not migrated it")
+var ErrNoLobbyViews = errors.New(
+	"the database has no registered_accounts or no tournament_of_game view: the lobby has not migrated it")
 
 var ErrSnapshotChanged = errors.New("a completed game of the snapshot is no longer stored")
 
+// CompletedGame is a stored game to count; TournamentID is empty outside a tournament.
 type CompletedGame struct {
-	GameID   string
-	GameType string
-	EndedAt  time.Time
-	UserIDs  map[int]string
+	GameID       string
+	GameType     string
+	EndedAt      time.Time
+	UserIDs      map[int]string
+	WithBots     bool
+	TournamentID string
 }
 
+// StatsKey names one player_stats row. A game counts in one of its player's two rows of a type, so
+// their merge is the player's total.
 type StatsKey struct {
 	UserID   string
 	GameType string
+	WithBots bool
 }
 
 type StatsTotals map[StatsKey]playerstats.Stats
 
+type TournamentStatsKey struct {
+	TournamentID string
+	UserID       string
+}
+
+type TournamentStatsTotals map[TournamentStatsKey]playerstats.Stats
+
 type Totals struct {
-	Stats        StatsTotals
-	Achievements map[string]achievements.Progress
+	Stats           StatsTotals
+	TournamentStats TournamentStatsTotals
+	Achievements    map[string]achievements.Progress
 }
 
 // SeatUnlocks is what each seat's registered player unlocked in a game, by seat index.
@@ -70,8 +95,8 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 	}
 
 	accounts, err := registeredAccounts(ctx, tx, userIDs)
-	if errors.Is(err, ErrNoAccountsView) {
-		db.logger.Warn("no registered_accounts view, the game's stats and achievements are not counted: "+
+	if errors.Is(err, ErrNoLobbyViews) {
+		db.logger.Warn("no view of the lobby's accounts and tournaments, the game's stats and achievements are not counted: "+
 			"run stats-rebuild once the lobby migrates the database", "game_id", start.GameID)
 		return nil, nil
 	}
@@ -79,14 +104,21 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 		return nil, err
 	}
 
+	tournaments, err := readPairs[string](ctx, tx, selectTournamentSQL, start.GameID)
+	if err != nil {
+		return nil, fmt.Errorf("read the game's tournament: %w", err)
+	}
+
+	withBots := hasBot(userIDs, accounts)
 	unlocked := make(SeatUnlocks, len(start.Seats))
 	for seat, player := range start.Seats {
-		if !accounts[player.UserID] {
+		if _, registered := accounts[player.UserID]; !registered {
 			continue
 		}
 
 		if result.SeatStats != nil {
-			err = addSeatStats(ctx, tx, player.UserID, start.GameType, result.SeatStats[seat])
+			key := StatsKey{UserID: player.UserID, GameType: start.GameType, WithBots: withBots}
+			err = addSeatStats(ctx, tx, key, tournaments[start.GameID], result.SeatStats[seat])
 			if err != nil {
 				return nil, err
 			}
@@ -103,24 +135,42 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 	return unlocked, nil
 }
 
-func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game playerstats.Stats) error {
-	var stored playerstats.Stats
-	err := decodeStored(tx.QueryRowContext(ctx, selectPlayerStatsSQL, userID, gameType), &stored)
+func hasBot(userIDs []string, isBot map[string]bool) bool {
+	return slices.ContainsFunc(userIDs, func(id string) bool { return id == "" || isBot[id] })
+}
+
+func addSeatStats(ctx context.Context, tx *sql.Tx, key StatsKey, tournamentID string, game playerstats.Stats) error {
+	err := mergeStats(ctx, tx, selectPlayerStatsSQL, upsertPlayerStatsSQL, game, key.UserID, key.GameType, key.WithBots)
 	if err != nil {
-		return fmt.Errorf("read stats of %s: %w", userID, err)
+		return fmt.Errorf("add stats of %s: %w", key.UserID, err)
+	}
+
+	if tournamentID == "" {
+		return nil
+	}
+
+	err = mergeStats(ctx, tx, selectTournamentStatsSQL, upsertTournamentStatsSQL, game, tournamentID, key.UserID)
+	if err != nil {
+		return fmt.Errorf("add stats of %s in tournament %s: %w", key.UserID, tournamentID, err)
+	}
+
+	return nil
+}
+
+func mergeStats(ctx context.Context, tx *sql.Tx, selectSQL, upsertSQL string, game playerstats.Stats, key ...any) error {
+	var stored playerstats.Stats
+	err := decodeStored(tx.QueryRowContext(ctx, selectSQL, key...), &stored)
+	if err != nil {
+		return err
 	}
 
 	merged, err := json.Marshal(stored.Merge(game))
 	if err != nil {
-		return fmt.Errorf("encode stats of %s: %w", userID, err)
+		return err
 	}
 
-	_, err = tx.ExecContext(ctx, upsertPlayerStatsSQL, userID, gameType, string(merged))
-	if err != nil {
-		return fmt.Errorf("write stats of %s: %w", userID, err)
-	}
-
-	return nil
+	_, err = tx.ExecContext(ctx, upsertSQL, append(slices.Clone(key), string(merged))...)
+	return err
 }
 
 func addSeatAchievements(
@@ -159,13 +209,11 @@ func decodeStored(row *sql.Row, into any) error {
 	return json.Unmarshal([]byte(data), into)
 }
 
-func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (accounts map[string]bool, err error) {
-	hasView, err := hasAccountsView(ctx, q)
+// registeredAccounts tells of each id that is an account whether it is a bot's.
+func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (map[string]bool, error) {
+	err := requireLobbyViews(ctx, q)
 	if err != nil {
 		return nil, err
-	}
-	if !hasView {
-		return nil, ErrNoAccountsView
 	}
 
 	ids, err := json.Marshal(userIDs)
@@ -173,54 +221,87 @@ func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (ac
 		return nil, fmt.Errorf("encode account ids: %w", err)
 	}
 
-	rows, err := q.QueryContext(ctx, selectAccountsSQL, string(ids))
+	accounts, err := readPairs[bool](ctx, q, selectAccountsSQL, string(ids))
 	if err != nil {
 		return nil, fmt.Errorf("read accounts: %w", err)
 	}
+
+	return accounts, nil
+}
+
+func readPairs[V any](ctx context.Context, q rowQuerier, query string, args ...any) (pairs map[string]V, err error) {
+	rows, err := q.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
 
-	accounts = make(map[string]bool)
+	pairs = make(map[string]V)
 	for rows.Next() {
-		var id string
-		err = rows.Scan(&id)
+		var key string
+		var value V
+		err = rows.Scan(&key, &value)
 		if err != nil {
-			return nil, fmt.Errorf("read accounts: %w", err)
+			return nil, err
 		}
 
-		accounts[id] = true
+		pairs[key] = value
 	}
 
-	return accounts, rows.Err()
+	return pairs, rows.Err()
 }
 
-func hasAccountsView(ctx context.Context, q rowQuerier) (found bool, err error) {
-	rows, err := q.QueryContext(ctx, selectAccountsViewSQL)
+func requireLobbyViews(ctx context.Context, q rowQuerier) (err error) {
+	rows, err := q.QueryContext(ctx, countLobbyViewsSQL)
 	if err != nil {
-		return false, fmt.Errorf("find the registered_accounts view: %w", err)
+		return fmt.Errorf("find the lobby's views: %w", err)
 	}
 	defer func() { err = errors.Join(err, rows.Close()) }()
 
-	found = rows.Next()
-	return found, rows.Err()
-}
-
-func (db *DB) RequireAccountsView(ctx context.Context) error {
-	hasView, err := hasAccountsView(ctx, db.conn)
-	if err != nil {
-		return err
+	found := 0
+	for rows.Next() {
+		err = rows.Scan(&found)
+		if err != nil {
+			return fmt.Errorf("find the lobby's views: %w", err)
+		}
 	}
-	if !hasView {
-		return ErrNoAccountsView
+
+	if rows.Err() != nil {
+		return fmt.Errorf("find the lobby's views: %w", rows.Err())
+	}
+	if found != lobbyViews {
+		return ErrNoLobbyViews
 	}
 
 	return nil
 }
 
+// RequireLobbyViews returns ErrNoLobbyViews while the lobby has not migrated the file.
+func (db *DB) RequireLobbyViews(ctx context.Context) error {
+	return requireLobbyViews(ctx, db.conn)
+}
+
+// CompletedGames lists the completed games by end time; ErrNoLobbyViews as RequireLobbyViews.
 func (db *DB) CompletedGames(ctx context.Context) ([]CompletedGame, error) {
 	return completedGames(ctx, db.conn)
 }
 
 func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) {
+	err := requireLobbyViews(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+
+	bots, err := readPairs[bool](ctx, q, selectBotsSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read the bot accounts: %w", err)
+	}
+
+	tournaments, err := readPairs[string](ctx, q, selectTournamentsSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read the tournament games: %w", err)
+	}
+
 	rows, err := storedRows(ctx, q, selectCompletedGamesSQL)
 	if err != nil {
 		return nil, fmt.Errorf("read completed games: %w", err)
@@ -243,7 +324,10 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 			userIDs[standing.Seat] = standing.UserID
 		}
 
-		games = append(games, CompletedGame{GameID: row.id, GameType: game.GameType, EndedAt: endedAt, UserIDs: userIDs})
+		games = append(games, CompletedGame{
+			GameID: row.id, GameType: game.GameType, EndedAt: endedAt, UserIDs: userIDs,
+			WithBots: hasBot(slices.Collect(maps.Values(userIDs)), bots), TournamentID: tournaments[row.id],
+		})
 	}
 
 	slices.SortFunc(games, func(a, b CompletedGame) int {
@@ -315,14 +399,6 @@ func (db *DB) ReplacePlayerTotals(
 func replacePlayerTotals(
 	ctx context.Context, conn *sql.Conn, snapshot []string, totals Totals, foldLate FoldGames,
 ) (int, error) {
-	hasView, err := hasAccountsView(ctx, conn)
-	if err != nil {
-		return 0, err
-	}
-	if !hasView {
-		return 0, ErrNoAccountsView
-	}
-
 	games, err := completedGames(ctx, conn)
 	if err != nil {
 		return 0, err
@@ -334,8 +410,10 @@ func replacePlayerTotals(
 	}
 
 	stored := make(map[string]bool, len(games))
+	tournaments := make(map[string]bool)
 	for _, game := range games {
 		stored[game.GameID] = true
+		tournaments[game.TournamentID] = true
 	}
 
 	for _, id := range snapshot {
@@ -352,16 +430,15 @@ func replacePlayerTotals(
 		}
 	}
 
+	maps.DeleteFunc(totals.TournamentStats, func(key TournamentStatsKey, _ playerstats.Stats) bool {
+		return !tournaments[key.TournamentID]
+	})
 	return writePlayerTotals(ctx, conn, totals)
 }
 
 func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int, error) {
-	statsKeys := slices.SortedFunc(maps.Keys(totals.Stats), func(a, b StatsKey) int {
-		return cmp.Or(cmp.Compare(a.UserID, b.UserID), cmp.Compare(a.GameType, b.GameType))
-	})
-	achievers := slices.Sorted(maps.Keys(totals.Achievements))
-	userIDs := slices.Clone(achievers)
-	for _, key := range statsKeys {
+	userIDs := slices.Collect(maps.Keys(totals.Achievements))
+	for key := range totals.Stats {
 		userIDs = append(userIDs, key.UserID)
 	}
 
@@ -370,42 +447,59 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 		return 0, err
 	}
 
-	statsKeys = slices.DeleteFunc(statsKeys, func(key StatsKey) bool { return !accounts[key.UserID] })
-	achievers = slices.DeleteFunc(achievers, func(userID string) bool { return !accounts[userID] })
+	var statsRows, tournamentRows, achievementRows []totalsRow
+	for key, stats := range totals.Stats {
+		if _, registered := accounts[key.UserID]; registered {
+			statsRows = append(statsRows, totalsRow{key: []any{key.UserID, key.GameType, key.WithBots}, total: stats})
+		}
+	}
 
-	_, err = conn.ExecContext(ctx, deletePlayerStatsSQL)
+	for key, stats := range totals.TournamentStats {
+		if _, registered := accounts[key.UserID]; registered {
+			tournamentRows = append(tournamentRows, totalsRow{key: []any{key.TournamentID, key.UserID}, total: stats})
+		}
+	}
+
+	for userID, progress := range totals.Achievements {
+		if _, registered := accounts[userID]; registered {
+			achievementRows = append(achievementRows, totalsRow{key: []any{userID}, total: progress})
+		}
+	}
+
+	err = errors.Join(
+		replaceRows(ctx, conn, deletePlayerStatsSQL, insertPlayerStatsSQL, statsRows),
+		replaceRows(ctx, conn, deleteTournamentStatsSQL, insertTournamentStatsSQL, tournamentRows),
+		replaceRows(ctx, conn, deleteAchievementsSQL, insertAchievementsSQL, achievementRows),
+	)
 	if err != nil {
-		return 0, fmt.Errorf("delete player stats: %w", err)
+		return 0, err
 	}
 
-	for _, key := range statsKeys {
-		data, encodeErr := json.Marshal(totals.Stats[key])
-		if encodeErr != nil {
-			return 0, fmt.Errorf("encode stats of %s: %w", key.UserID, encodeErr)
-		}
+	return len(statsRows), nil
+}
 
-		_, err = conn.ExecContext(ctx, insertPlayerStatsSQL, key.UserID, key.GameType, string(data))
-		if err != nil {
-			return 0, fmt.Errorf("write stats of %s: %w", key.UserID, err)
-		}
-	}
+type totalsRow struct {
+	key   []any
+	total any
+}
 
-	_, err = conn.ExecContext(ctx, deleteAchievementsSQL)
+func replaceRows(ctx context.Context, conn *sql.Conn, deleteSQL, insertSQL string, rows []totalsRow) error {
+	_, err := conn.ExecContext(ctx, deleteSQL)
 	if err != nil {
-		return 0, fmt.Errorf("delete player achievements: %w", err)
+		return fmt.Errorf("%s: %w", deleteSQL, err)
 	}
 
-	for _, userID := range achievers {
-		data, encodeErr := json.Marshal(totals.Achievements[userID])
+	for _, row := range rows {
+		data, encodeErr := json.Marshal(row.total)
 		if encodeErr != nil {
-			return 0, fmt.Errorf("encode achievements of %s: %w", userID, encodeErr)
+			return fmt.Errorf("encode the total of %v: %w", row.key, encodeErr)
 		}
 
-		_, err = conn.ExecContext(ctx, insertAchievementsSQL, userID, string(data))
+		_, err = conn.ExecContext(ctx, insertSQL, append(slices.Clone(row.key), string(data))...)
 		if err != nil {
-			return 0, fmt.Errorf("write achievements of %s: %w", userID, err)
+			return fmt.Errorf("write the total of %v: %w", row.key, err)
 		}
 	}
 
-	return len(statsKeys), nil
+	return nil
 }

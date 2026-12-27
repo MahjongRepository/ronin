@@ -287,8 +287,8 @@ func checkGameServerRows(t *testing.T, path string) {
 		"SELECT 'INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (' || " +
 			"quote(id) || ', ' || quote(started_at) || ', ' || quote(ended_at) || ', ' || quote(end_reason) || ', ' || " +
 			"quote(data) || ');' FROM played_games ORDER BY id",
-		"SELECT 'INSERT INTO player_stats (user_id, game_type, data) VALUES (' || " +
-			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(data) || ');' FROM player_stats ORDER BY user_id, game_type",
+		"SELECT 'INSERT INTO player_stats (user_id, game_type, with_bots, data) VALUES (' || " +
+			"quote(user_id) || ', ' || quote(game_type) || ', ' || with_bots || ', ' || quote(data) || ');' FROM player_stats ORDER BY user_id, game_type",
 		"SELECT 'INSERT INTO player_achievements (user_id, data) VALUES (' || " +
 			"quote(user_id) || ', ' || quote(data) || ');' FROM player_achievements ORDER BY user_id",
 	} {
@@ -390,7 +390,7 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsT
 		t.Fatalf("record: %v", err)
 	}
 
-	want := map[string]string{fixtureSeats[0].UserID + " hanchan": `{"places":[0,1,0,0],"rounds":9}`}
+	want := map[string]string{fixtureSeats[0].UserID + " hanchan with bots": `{"places":[0,1,0,0],"rounds":9}`}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
@@ -484,8 +484,8 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 
 	want := map[string]string{
-		"bot-id hanchan": `{"places":[1,0,0,0]}`,
-		"human-id hanchan": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
+		"bot-id hanchan with bots": `{"places":[1,0,0,0]}`,
+		"human-id hanchan with bots": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
 			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"exhaustive_draws":7,"tenpai_at_draw":5,` +
 			`"deal_in_points":11900,"riichi_deal_ins":2,"called_deal_ins":4,"score_delta":-7800,` +
 			`"win_limits":{"haneman":1,"mangan":3,"none":2},"win_han":21,"dealer_rounds":11,"dealer_wins":6,` +
@@ -503,6 +503,78 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
 		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
+	}
+}
+
+func TestRecordCompleted_WhenGamesDifferInBotsAndTournament_ShouldCountEachInOneSliceAndInItsTournament(t *testing.T) {
+	db, path := openDB(t, &bytes.Buffer{})
+	migrateLobbyAccounts(t, path, map[string]string{"alice": "human", "bob": "human", "bot": "bot"})
+	insertTournamentGames(t, path, map[string]string{"cup-with-bot": "cup", "cup-of-humans": "cup", "league-of-humans": "league"})
+
+	guest := "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d"
+	for i, game := range []struct {
+		id    string
+		seats [4]string
+	}{
+		{"with-bot", [4]string{"alice", "bob", guest, "bot"}},
+		{"with-built-in-ai", [4]string{"alice", "bob", guest, ""}},
+		{"with-guests", [4]string{"alice", "bob", guest, "another guest"}},
+		{"cup-with-bot", [4]string{"alice", "bob", guest, "bot"}},
+		{"cup-of-humans", [4]string{"alice", guest, "bob", "another guest"}},
+		{"league-of-humans", [4]string{"alice", guest, "bob", "another guest"}},
+	} {
+		start := fixtureStart(game.id, fixtureStartedAt)
+		start.Seats = nil
+		for _, userID := range game.seats {
+			start.Seats = append(start.Seats, store.Player{Name: userID, UserID: userID})
+		}
+
+		result := fixtureResult
+		result.SeatStats = []playerstats.Stats{{Rounds: 1 << i}, {Tsumo: 1 << i}, {Riichi: 1 << i}, {}}
+		err := errors.Join(db.RecordStart(t.Context(), start), recordCompleted(t.Context(), db, start, fixtureEndedAt, result))
+		if err != nil {
+			t.Fatalf("record %s: %v", game.id, err)
+		}
+	}
+
+	want := map[string]string{
+		"alice hanchan":           `{"rounds":52}`,
+		"alice hanchan with bots": `{"rounds":11}`,
+		"bob hanchan":             `{"tsumo":4,"riichi":48}`,
+		"bob hanchan with bots":   `{"tsumo":11}`,
+		"bot hanchan with bots":   `{}`,
+	}
+	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
+		t.Errorf("player_stats differ (-want +got):\n%s", diff)
+	}
+
+	wantTournaments := map[string]string{
+		"cup alice":    `{"rounds":24}`,
+		"cup bob":      `{"tsumo":8,"riichi":16}`,
+		"cup bot":      `{}`,
+		"league alice": `{"rounds":32}`,
+		"league bob":   `{"riichi":32}`,
+	}
+	got := dataByKey(t, path, "SELECT tournament_id || ' ' || user_id, data FROM tournament_player_stats")
+	if diff := cmp.Diff(wantTournaments, got); diff != "" {
+		t.Errorf("tournament_player_stats differ (-want +got):\n%s", diff)
+	}
+}
+
+func insertTournamentGames(t *testing.T, path string, tournamentByGame map[string]string) {
+	t.Helper()
+	conn, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open %s: %v", path, err)
+	}
+	defer closeChecked(t, conn)
+
+	for gameID, tournamentID := range tournamentByGame {
+		_, err = conn.ExecContext(t.Context(),
+			"INSERT INTO tournament_games (game_id, tournament_id, players, created_at) VALUES (?, ?, '[]', 1)", gameID, tournamentID)
+		if err != nil {
+			t.Fatalf("insert tournament game %s: %v", gameID, err)
+		}
 	}
 }
 
@@ -557,7 +629,7 @@ func migrateLobbyAccounts(t *testing.T, path string, accountTypeByID map[string]
 
 func playerStatsRows(t *testing.T, path string) map[string]string {
 	t.Helper()
-	return dataByKey(t, path, "SELECT user_id || ' ' || game_type, data FROM player_stats")
+	return dataByKey(t, path, "SELECT user_id || ' ' || game_type || iif(with_bots, ' with bots', ''), data FROM player_stats")
 }
 
 func playerAchievementsRows(t *testing.T, path string) map[string]string {

@@ -89,6 +89,7 @@ func (t *Tournaments) Register(router *account.Router) {
 	router.ProtectedJSON("POST /api/lobby/tournaments", t.createTournament)
 	router.ProtectedJSON("GET /api/lobby/tournaments/{tournament_id}", t.tournamentPage)
 	router.ProtectedJSON("GET /api/lobby/tournaments/{tournament_id}/results", t.results)
+	router.ProtectedJSON("GET /api/lobby/tournaments/{tournament_id}/stats", t.ownStats)
 	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/settings", t.changeTournamentSettings)
 	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/games", t.startRound)
 	router.ProtectedJSON("POST /api/lobby/tournaments/{tournament_id}/finish", t.finishTournament)

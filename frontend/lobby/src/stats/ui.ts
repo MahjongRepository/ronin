@@ -23,6 +23,7 @@ import {
     type PlayersListState,
     type PlayersPage,
     type StatsFigures,
+    type StatsTotals,
     type YakuCount,
     categoryOfMode,
     isOwnPage,
@@ -396,25 +397,22 @@ function cardTools(username: string, games: number, choice: ModeChoice): Templat
     </div>`;
 }
 
-function categoryTemplate(
-    figures: StatsFigures,
-    yaku: readonly YakuCount[],
-    choice: ModeChoice,
-): TemplateResult {
+export function totalsTemplate(totals: StatsTotals, mode: GameMode): TemplateResult {
+    const figures = statsFigures(totals);
     return html`
         <section class="stats-group">
-            <div class="stats-overview">${rankingBlock(figures, choice.shown)} ${winsBlock(figures)}</div>
+            <div class="stats-overview">${rankingBlock(figures, mode)} ${winsBlock(figures)}</div>
             ${detailsBlock(overviewDetails(figures), true)}
         </section>
         ${groupSection("stats.section.riichi", detailsBlock(riichiDetails(figures)))}
         ${groupSection("stats.section.calls", detailsBlock(callsDetails(figures)))}
         ${groupSection(
             "stats.section.value",
-            html`${detailsBlock(valueDetails(figures))} ${yakuBlock(yaku)}`,
+            html`${detailsBlock(valueDetails(figures))} ${yakuBlock(totals.yaku)}`,
         )}`;
 }
 
-function guestWarning(): TemplateResult {
+export function guestWarning(): TemplateResult {
     return guestWarningTemplate({
         hint: (register) => tParts("stats.guest_hint", { register }),
         registerLabel: t("stats.guest_register_link"),
@@ -605,10 +603,9 @@ function cardTemplate(card: PlayerStatsCard, choice: ModeChoice, own: boolean): 
             ${own ? emptyTemplate(texts.ownEmpty) : html`<div class="lobby-empty lobby-empty--boxed"><p class="lobby-empty-title">${t(texts.empty)}</p></div>`}
         </section>`;
     }
-    const figures = statsFigures(category);
     return html`<section class="lobby-section stats-category">
-            ${cardTools(card.username, figures.games, choice)}
-            ${categoryTemplate(figures, category.yaku, choice)}
+            ${cardTools(card.username, statsFigures(category).games, choice)}
+            ${totalsTemplate(category, choice.shown)}
         </section>
         <p class="stats-footnote">${t(own ? texts.ownFootnote : texts.footnote)}</p>`;
 }
@@ -649,6 +646,20 @@ function loadingPanel(className: string): TemplateResult {
     </div>`;
 }
 
+function totalsLoadingPanels(): TemplateResult {
+    return html`<div class="stats-overview">
+            ${loadingPanel("stats-loading-panel")} ${loadingPanel("stats-loading-panel")}
+        </div>
+        ${loadingPanel("stats-loading-details")}`;
+}
+
+export function totalsLoadingTemplate(): TemplateResult {
+    return html`<div class="list-loading list-loading--stats" role="status">
+        <span class="lobby-visually-hidden">${t("common.loading")}</span>
+        <div class="list-loading-items" aria-hidden="true">${totalsLoadingPanels()}</div>
+    </div>`;
+}
+
 function statsLoadingTemplate(username: string | null, showsAchievements: boolean): TemplateResult {
     return html`${username === null ? nothing : playerHeader({ isBot: false, medals: null, showsAchievements, username })}
         <div class="list-loading list-loading--stats" role="status">
@@ -665,10 +676,7 @@ function statsLoadingTemplate(username: string | null, showsAchievements: boolea
                 <div class="stats-tools">
                     <span class="list-loading-bar stats-loading-switch"></span>
                 </div>
-                <div class="stats-overview">
-                    ${loadingPanel("stats-loading-panel")} ${loadingPanel("stats-loading-panel")}
-                </div>
-                ${loadingPanel("stats-loading-details")}
+                ${totalsLoadingPanels()}
             </div>
         </div>`;
 }

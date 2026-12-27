@@ -91,8 +91,11 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
 			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
 			"0010_player_achievements", "0011_achievement_marks", "0012_player_emails", "0013_learn_progress",
+			"0014_player_stats_slices",
 		),
-		"SELECT id FROM registered_accounts ORDER BY id": rowsOf(accountIDs...),
+		"SELECT id FROM registered_accounts ORDER BY id":        rowsOf(accountIDs...),
+		"SELECT id FROM registered_accounts WHERE NOT is_bot":   {{s.Human.UserID}},
+		"SELECT game_id, tournament_id FROM tournament_of_game": {{s.GameID, s.TournamentID}},
 		"SELECT id, username, password_hash IS NULL, account_type, api_key_hash, is_admin, character FROM players ORDER BY username": {
 			{s.OtherBots[0].UserID, s.OtherBots[0].Username, int64(1), "bot", sha(s.OtherBots[0].APIKey), int64(0), nil},
 			{s.OtherBots[1].UserID, s.OtherBots[1].Username, int64(1), "bot", sha(s.OtherBots[1].APIKey), int64(0), nil},
@@ -177,7 +180,8 @@ func checkAccountsSchema(t *testing.T, schema [][]any) {
 	t.Helper()
 	var statements []string
 	for _, row := range schema {
-		if row[1] == "players" || row[1] == "registered_accounts" {
+		switch row[1] {
+		case "players", "tournament_games", "tournament_player_stats", "registered_accounts", "tournament_of_game":
 			statements = append(statements, row[2].(string)+";\n")
 		}
 	}

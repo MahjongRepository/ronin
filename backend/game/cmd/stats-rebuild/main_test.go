@@ -28,8 +28,8 @@ const (
 	rewrittenDir      = "../../internal/wire/testdata/rewritten/"
 	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
 	humanID           = "human-id"
-	humanKey          = humanID + " hanchan"
-	humanSanmaKey     = humanID + " sanma_hanchan"
+	humanKey          = humanID + " hanchan with bots"
+	humanSanmaKey     = humanID + " sanma_hanchan with bots"
 	sanmaReplayPath   = "../../../../frontend/game_v2/src/fixtures/replays-sanma/game_end.msgpack"
 )
 
@@ -226,7 +226,8 @@ func (f fixture) run(t *testing.T, flags ...string) (int, string) {
 
 func (f fixture) clearTotals(t *testing.T) {
 	t.Helper()
-	_, err := openConn(t, f.path).ExecContext(t.Context(), "DELETE FROM player_stats; DELETE FROM player_achievements")
+	_, err := openConn(t, f.path).ExecContext(t.Context(),
+		"DELETE FROM player_stats; DELETE FROM tournament_player_stats; DELETE FROM player_achievements")
 	if err != nil {
 		t.Fatalf("clear player_stats and player_achievements: %v", err)
 	}
@@ -248,7 +249,21 @@ func (f fixture) dropEndTimeOffset(t *testing.T, gameID string) {
 
 func (f fixture) playerStatsRows(t *testing.T) map[string]string {
 	t.Helper()
-	return f.dataByKey(t, "SELECT user_id || ' ' || game_type, data FROM player_stats")
+	return f.dataByKey(t, "SELECT user_id || ' ' || game_type || iif(with_bots, ' with bots', ''), data FROM player_stats")
+}
+
+func (f fixture) tournamentStatsRows(t *testing.T) map[string]string {
+	t.Helper()
+	return f.dataByKey(t, "SELECT tournament_id || ' ' || user_id, data FROM tournament_player_stats")
+}
+
+func (f fixture) addToTournament(t *testing.T, gameID, tournamentID string) {
+	t.Helper()
+	_, err := openConn(t, f.path).ExecContext(t.Context(),
+		"INSERT INTO tournament_games (game_id, tournament_id, players, created_at) VALUES (?, ?, '[]', 1)", gameID, tournamentID)
+	if err != nil {
+		t.Fatalf("add %s to tournament %s: %v", gameID, tournamentID, err)
+	}
 }
 
 func (f fixture) playerAchievementsRows(t *testing.T) map[string]string {
@@ -290,10 +305,14 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	f := newFixture(t)
 	played := readFixture(t, "full_game")
 	f.saveReplay(t, played)
+	f.addToTournament(t, played.folded.GameID, "cup")
 	f.recordLive(t, played)
-	live := f.playerStatsRows(t)
+	live, liveTournament := f.playerStatsRows(t), f.tournamentStatsRows(t)
 	if len(live) != 1 || len(live[humanKey]) <= len("{}") {
 		t.Fatalf("live player_stats = %v, want one non-empty row of %s", live, humanKey)
+	}
+	if len(liveTournament) != 1 {
+		t.Fatalf("live tournament_player_stats = %v, want one row", liveTournament)
 	}
 
 	f.clearTotals(t)
@@ -305,6 +324,9 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 
 	if diff := cmp.Diff(live, f.playerStatsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+	if diff := cmp.Diff(liveTournament, f.tournamentStatsRows(t)); diff != "" {
+		t.Errorf("rebuilt tournament_player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
 	}
 }
 
@@ -352,7 +374,7 @@ func TestRun_WhenTheLobbyHasNotMigratedTheAccountsView_ShouldFailAndKeepTheStore
 	}
 
 	code, out := f.run(t)
-	if code != exitFailed || !strings.Contains(out, store.ErrNoAccountsView.Error()) {
+	if code != exitFailed || !strings.Contains(out, store.ErrNoLobbyViews.Error()) {
 		t.Errorf("run = %d, want %d naming the missing view; output:\n%s", code, exitFailed, out)
 	}
 	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
@@ -413,6 +435,7 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 
 		replay := played.withGameID(t, game.id)
 		f.saveReplay(t, replay)
+		f.addToTournament(t, game.id, "cup")
 		f.recordLiveAs(t, store.GameTypeHanchan, replay, game.seat, firstStart.Add(time.Duration(i)*2*time.Hour))
 	}
 
@@ -429,6 +452,11 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 	}
 
 	f.clearTotals(t)
+	_, err = openConn(t, f.path).ExecContext(t.Context(), "DELETE FROM tournament_games")
+	if err != nil {
+		t.Fatalf("delete the tournament: %v", err)
+	}
+
 	foldLate := func(onto store.Totals, late []store.CompletedGame) (store.Totals, error) {
 		return r.Fold(t.Context(), onto, late)
 	}
@@ -442,6 +470,9 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 	}
 	if diff := cmp.Diff(liveAchievements, f.playerAchievementsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_achievements differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+	if got := f.tournamentStatsRows(t); len(got) != 0 {
+		t.Errorf("tournament_player_stats of a tournament deleted since the snapshot = %v, want none", got)
 	}
 }
 

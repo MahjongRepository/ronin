@@ -51,7 +51,7 @@ func prune(ctx context.Context, cfg config, logger *slog.Logger, out io.Writer) 
 		return err
 	}
 
-	err = db.RequireAccountsView(ctx)
+	err = db.RequireLobbyViews(ctx)
 	if err != nil {
 		return fmt.Errorf("nothing changed: %w", err)
 	}

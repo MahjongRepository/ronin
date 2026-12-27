@@ -21,9 +21,12 @@ import {
     saveSettings,
     sendChat,
 } from "@/tournament/handlers";
+import { type LatestLoader } from "@/tournament/latest-loader";
+import { NO_OWN_STATS, type OwnStats } from "@/tournament/own-stats";
+import { createOwnStatsLoader } from "@/tournament/own-stats-loader";
 import { type PastGames, createPastGames } from "@/tournament/past-games";
 import { NO_RESULTS, type TournamentResults, nextResultsSort } from "@/tournament/results";
-import { type ResultsLoader, createResultsLoader } from "@/tournament/results-loader";
+import { createResultsLoader } from "@/tournament/results-loader";
 import { createRoundDialog } from "@/tournament/round-dialog";
 import {
     PAGE_ERROR,
@@ -54,6 +57,7 @@ interface TournamentMount {
 }
 
 interface ShownLists {
+    readonly ownStats: OwnStats;
     readonly pastGames: GamesPage | null;
     readonly results: TournamentResults;
     readonly tab: TournamentTab;
@@ -63,7 +67,12 @@ interface TournamentView extends MountedView {
     readonly shownLists: () => ShownLists;
 }
 
-const NO_LISTS: ShownLists = { pastGames: null, results: NO_RESULTS, tab: "tournament" };
+const NO_LISTS: ShownLists = {
+    ownStats: NO_OWN_STATS,
+    pastGames: null,
+    results: NO_RESULTS,
+    tab: "tournament",
+};
 
 const NO_ACTIONS: TournamentActions = {
     askDelete: () => {},
@@ -72,6 +81,7 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     openRound: () => {},
+    refreshOwnStats: () => {},
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
@@ -101,7 +111,7 @@ function buildActions(
     state: TournamentState,
     owner: OwnerContext,
     session: SocketSession | null,
-    refreshResults: () => void,
+    lists: TournamentLists,
 ): Omit<TournamentActions, keyof GamesListActions | "openRound" | "refreshPastGames"> {
     return {
         askDelete: () =>
@@ -124,7 +134,8 @@ function buildActions(
             editSettings(state, change);
             owner.render();
         },
-        refreshResults,
+        refreshOwnStats: lists.ownStats.refresh,
+        refreshResults: lists.results.refresh,
         save: (form) => void saveSettings(state, owner, form),
         selectTab: (tab) => {
             state.tab = tab;
@@ -132,9 +143,7 @@ function buildActions(
                 state.chatUnread = 0;
             }
             owner.render();
-            if (tab === "results") {
-                refreshResults();
-            }
+            lists.refreshTab();
         },
         sendChat: (text) => session !== null && sendChat(state, session, text),
         setChatOpen: (open) => {
@@ -170,9 +179,11 @@ function createSession(
 
 interface TournamentLists {
     readonly dispose: () => void;
+    readonly ownStats: LatestLoader;
     readonly pastGames: PastGames;
     readonly refresh: () => void;
-    readonly results: ResultsLoader;
+    readonly refreshTab: () => void;
+    readonly results: LatestLoader;
 }
 
 function createLists(
@@ -182,18 +193,28 @@ function createLists(
 ): TournamentLists {
     const pastGames = createPastGames(state, tournamentId, draw);
     const results = createResultsLoader(state, tournamentId, draw);
+    const ownStats = createOwnStatsLoader(state, tournamentId, draw);
+    function refreshTab(): void {
+        if (state.tab === "results") {
+            results.refresh();
+        }
+        if (state.tab === "stats") {
+            ownStats.refresh();
+        }
+    }
     return {
         dispose: () => {
+            ownStats.dispose();
             pastGames.dispose();
             results.dispose();
         },
+        ownStats,
         pastGames,
         refresh: () => {
             pastGames.refresh();
-            if (state.tab === "results") {
-                results.refresh();
-            }
+            refreshTab();
         },
+        refreshTab,
         results,
     };
 }
@@ -203,6 +224,7 @@ function createOpenState(config: TournamentConfig, shown: ShownLists): Tournamen
     showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
     state.chatOpen = window.matchMedia(WIDE_CHAT).matches;
+    state.ownStats = shown.ownStats;
     state.pastGames.page = shown.pastGames;
     state.results = shown.results;
     state.tab = shown.tab;
@@ -238,7 +260,7 @@ function openTournament(
             state,
             { isDisposed: () => disposed, navigate, reload, render: draw, tournamentId },
             session,
-            lists.results.refresh,
+            lists,
         ),
         copyLog: logCopy.copy,
         loadMore: lists.pastGames.loadMore,
@@ -259,9 +281,10 @@ function openTournament(
     return {
         rerender: draw,
         shownLists: () => ({
+            ownStats: state.ownStats,
             pastGames: state.pastGames.page,
             results: state.results,
-            tab: state.tab === "results" ? "results" : "tournament",
+            tab: state.tab === "settings" ? "tournament" : state.tab,
         }),
         unmount: () => {
             disposed = true;

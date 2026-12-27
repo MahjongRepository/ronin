@@ -224,7 +224,7 @@ run brings a replay of any older version up.
 ## Stats rebuild
 
 `cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
-`player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
+`player_stats`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
 achievement reader, which take the number of seats from the replay's game start. Run it to backfill and after any
 change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
 genuine data.
@@ -285,14 +285,19 @@ formats the lobby reads.
 
 * The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats` and `player_achievements`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
-  It reads the lobby's data for one thing, through the lobby's `registered_accounts` view: which seats are accounts,
-  human or bot, whose stats and achievement progress it keeps (none while the file has no such view: a finish then warns that `stats-rebuild` must count it later, and
+  It reads the lobby's data for two things, through the lobby's views: which seats are accounts,
+  human or bot (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
+  belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and
   `stats-rebuild` and `prune-solo-games -apply` refuse to run;
   guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
   achievements cannot be read from its records is recorded without that one of the two, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
+  A `player_stats` row is one slice of a player's games of a type: those with a bot at the table (a bot account or a
+  built-in AI seat, `with_bots`) or those without. A game counts in exactly one, so the player's total is the merge of both
+  and is never stored. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
+  game type.
   A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart and says how many
   standings the row holds, so a new mode takes its own type there; a type it does not name is a four-player one.
   `Places` is four long for every type, its last slot 0 where three play.

@@ -17,6 +17,7 @@ vi.mock("@/lobby-sounds", () => ({
 const CONFIG_PATH = "/api/lobby/tournaments/cup";
 const FINISH_PATH = `${CONFIG_PATH}/finish`;
 const RESULTS_PATH = `${CONFIG_PATH}/results`;
+const STATS_PATH = `${CONFIG_PATH}/stats`;
 const START_PATH = `${CONFIG_PATH}/games`;
 const FINISHED_AT = 1_700_000_300;
 
@@ -334,6 +335,37 @@ describe("the results", () => {
             ]),
         );
         expect(shownPlayers()).toEqual(["Bob", "Alice"]);
+    });
+});
+
+function shownPlacements(): (string | undefined)[] {
+    return [...host.querySelectorAll(".stats-bars .stats-value")].map((value) =>
+        value.textContent?.trim(),
+    );
+}
+
+describe("the player's own stats", () => {
+    it("follow the tournament's games while open, and stay up through its finish", async () => {
+        const socket = await joinOpenTournament();
+        press("#tournament-tab-stats");
+        await answer(requestsTo(STATS_PATH)[0], { stats: null });
+        expect(host.textContent).toContain(t("tournament.stats.empty"));
+
+        socket?.receive({ game_id: "g1", type: "game_ended" });
+        await answer(requestsTo(STATS_PATH)[1], { stats: { places: [1, 0, 0, 0], rounds: 9 } });
+        expect(shownPlacements()).toEqual(["100.0%", "0.0%", "0.0%", "0.0%"]);
+
+        socket?.receive({ message: "tournament_finished", type: "error" });
+        await answer(requestsTo(CONFIG_PATH)[1], { ...FINISHED_CONFIG, is_owner: false });
+        expect(shownPlacements()).toEqual(["100.0%", "0.0%", "0.0%", "0.0%"]);
+    });
+
+    it("ask a guest to register instead of failing", async () => {
+        await joinOpenTournament();
+        press("#tournament-tab-stats");
+        await answer(requestsTo(STATS_PATH)[0], { error: "guest_account" }, 403);
+        expect(host.textContent).toContain(t("stats.guest_title"));
+        expect(host.querySelector(".lobby-empty-retry")).toBeNull();
     });
 });
 

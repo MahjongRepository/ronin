@@ -59,8 +59,8 @@ func seedLobby(tb testing.TB, conn *sql.DB, viewerID, viewerName string) {
 			}
 
 			for _, gameType := range [...]string{"hanchan", "tonpusen"} {
-				_, err = tx.ExecContext(ctx, "INSERT INTO player_stats (user_id, game_type, data) VALUES (?, ?, ?)",
-					p.id, gameType, string(stats))
+				_, err = tx.ExecContext(ctx, "INSERT INTO player_stats (user_id, game_type, with_bots, data) "+
+					"VALUES (?1, ?2, FALSE, ?3), (?1, ?2, TRUE, ?3)", p.id, gameType, string(stats))
 				if err != nil {
 					return err
 				}

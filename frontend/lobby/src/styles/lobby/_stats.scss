@@ -1,10 +1,6 @@
 @use "@/styles/breakpoints";
 
 .stats-page {
-    --stats-riichi: var(--pico-primary);
-    --stats-open: var(--ronin-gold);
-    --stats-dama: var(--ronin-text-secondary);
-
     .stats-tabs {
         flex-wrap: wrap;
         gap: 0 1.5rem;
@@ -13,6 +9,10 @@
 }
 
 .stats-category {
+    --stats-riichi: var(--pico-primary);
+    --stats-open: var(--ronin-gold);
+    --stats-dama: var(--ronin-text-secondary);
+
     dl,
     dt,
     dd {

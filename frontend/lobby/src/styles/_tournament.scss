@@ -20,8 +20,15 @@
 }
 
 .tournament-page .lobby-tabs {
-    @media (width <= 360px) {
-        gap: 0.75rem;
+    flex-wrap: wrap;
+    row-gap: 0;
+
+    [role="tab"] {
+        white-space: nowrap;
+    }
+
+    @media (width <= breakpoints.$phone) {
+        column-gap: 0.875rem;
 
         [role="tab"] {
             font-size: 0.875rem;

@@ -35,6 +35,7 @@ const NO_ACTIONS: TournamentActions = {
     edit: () => {},
     loadMore: () => {},
     openRound: () => {},
+    refreshOwnStats: () => {},
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
@@ -342,6 +343,7 @@ describe("renderTournament", () => {
         expect([...finished.querySelectorAll('[role="tab"]')].map(({ id }) => id)).toEqual([
             "tournament-tab-tournament",
             "tournament-tab-results",
+            "tournament-tab-stats",
         ]);
         expect(finished.querySelector(".tournament.inactive")).toBeNull();
     });
