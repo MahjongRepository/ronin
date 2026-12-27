@@ -39,8 +39,8 @@ Inside the engine, `internal/engine/internal/*` packages import `internal/engine
 never `engine`.
 
 `internal/store`, `internal/auth`, `internal/pyjson` and the shared leaves under `backend/internal` are
-leaves beside that line; `internal/replay`, `internal/tenhou`, `internal/migrate` and `internal/stats` sit
-beside `messaging` over the wire. The live path never imports `replay` or `migrate`, and the counters type
+leaves beside that line; `internal/replay`, `internal/tenhou` and `internal/stats` sit
+beside `messaging` over the wire. The live path never imports `replay`, and the counters type
 lives in the shared `playerstats`, so the store imports only shared leaves. Lint does not keep a command off `store`:
 keep `cmd/verify` off it by hand so it links no database driver.
 
@@ -71,11 +71,9 @@ a contract.
   the lobby's `Character` and `frontend/shared/src/characters.ts` are tested against it.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
-* `internal/wire/testdata/` holds the goldens a Go test owns, the old replays that are the one home of
-  the old-format inputs (`legacy/` of `0.4-dev`, `legacy-0.5/` of `0.5-dev`, `legacy-0.6/` of `0.6-dev`)
-  and the expected output of rewriting them (`rewritten/`), which `internal/migrate` produces byte for
-  byte. `go test ./game/internal/wire -update` rewrites the goldens and
-  `go test ./game/internal/migrate -update` the rewritten replays. An update accepts whatever the code
+* `internal/wire/testdata/` holds the goldens a Go test owns and the replays a past migration rewrote from
+  `0.4-dev` (`rewritten/`), frozen copies of what production still stores: nothing regenerates them.
+  `go test ./game/internal/wire -update` rewrites the goldens. An update accepts whatever the code
   writes, so its diff is the only check that the bytes changed as intended.
 
 ## Messaging
@@ -214,12 +212,12 @@ run writes or checks every set: `make generate-fixtures` and the `make fixtures-
 
 ## Migration
 
-`cmd/migrate` is run by hand, with both servers stopped, when a release changes the stored formats
-(`docs/replay-format.md`, Migration, says what it rewrites). A new replay version adds its step there, so one
-run brings a replay of any older version up.
+No migration tool is kept: once every stored replay and row is in the current format, the tool that converted
+them is deleted. A release that changes a stored format ships a command of its own that rewrites what is stored
+(`docs/replay-format.md`, Migration), run by hand with both servers stopped, and a later change removes it.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
-  twice (`internal/migrate`); a change to it keeps both properties.
+  twice.
 
 ## Stats rebuild
 
@@ -233,8 +231,6 @@ genuine data.
   appended after the whole array, and none is ever moved or removed.
 * Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
   snapshot on top of the snapshot's progress. Two progress sums never merge.
-* `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
-  removes the finished solo games and rebuilds the three tables (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
 * `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their
   busy timeout.
 
@@ -288,7 +284,7 @@ formats the lobby reads.
   It reads the lobby's data for two things, through the lobby's views: which seats are accounts,
   human or bot (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
   belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and
-  `stats-rebuild` and `prune-solo-games -apply` refuse to run;
+  `stats-rebuild` refuses to run;
   guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
   achievements cannot be read from its records is recorded without that one of the two, for `stats-rebuild` to count.
@@ -306,7 +302,7 @@ formats the lobby reads.
   `Places` is four long for every type, its last slot 0 where three play.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
   `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
-  in tenths. A row without it holds whole points, which `cmd/migrate` converts to tenths.
+  in tenths.
 * A game's row is its id's durable claim: the start insert keeps an existing row and returns
   `store.ErrGameRecorded`, so once a game's start row is written its id is never played again. A
   game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed), and a solo game, whose row its end deletes, leave no claim in the store.

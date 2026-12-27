@@ -151,6 +151,11 @@ the user's request.
   it, and `deploy` refuses while it is down. The namespace forwards nothing to rsyslog, so its 60 days
   are the app's one long-term store; Docker's own bounded cache behind `docker compose logs` (dual
   logging) is a short second copy outside that policy.
+* **A command run in a container logs to that container's app log.** Docker's log driver sees only PID 1's output, so
+  compose points `COMMAND_LOG_FILE` at `/proc/1/fd/1`, the server's own stdout, and `lobby-admin` and
+  `stats-rebuild` write a `command started` and a `command finished` line there
+  (`backend/internal/commandlog`; `README.md`, Querying logs). A failed run is an error line, so the log check
+  reports it. It works for `docker compose exec`, as the containers' own user.
 * The log check (`backend/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
   journal's `CONTAINER_TAG=ronin` lines from before the switch, until those age out. JSON output from
   `journalctl` needs `--all`, or a line over 4 KiB reads as null.
@@ -182,7 +187,3 @@ the user's request.
   Stats rebuild). It rewrites `player_stats`, `tournament_player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
   Past `0014_player_stats_slices` every stats page is empty until it runs, so run it right after that deploy.
-* `/app/prune-solo-games` in the same container lists the stored solo games (one player, every other
-  seat an AI player's); `-apply` removes them and rebuilds what `stats-rebuild` does. The user runs it once, after the deploy
-  that stops recording them, and reruns `-apply` after any failure. Not alongside `stats-rebuild`,
-  which then fails with nothing written.

@@ -276,12 +276,8 @@ func requireLobbyViews(ctx context.Context, q rowQuerier) (err error) {
 	return nil
 }
 
-// RequireLobbyViews returns ErrNoLobbyViews while the lobby has not migrated the file.
-func (db *DB) RequireLobbyViews(ctx context.Context) error {
-	return requireLobbyViews(ctx, db.conn)
-}
-
-// CompletedGames lists the completed games by end time; ErrNoLobbyViews as RequireLobbyViews.
+// CompletedGames lists the completed games by end time. It returns ErrNoLobbyViews while the lobby
+// has not migrated the file.
 func (db *DB) CompletedGames(ctx context.Context) ([]CompletedGame, error) {
 	return completedGames(ctx, db.conn)
 }

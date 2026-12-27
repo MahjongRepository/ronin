@@ -73,6 +73,7 @@ services:
       LOBBY_SMTP_PASSWORD: ${LOBBY_SMTP_PASSWORD:?Set LOBBY_SMTP_PASSWORD in .env}
       LOBBY_SMTP_FROM: ${LOBBY_SMTP_FROM:?Set LOBBY_SMTP_FROM in .env}
       LOG_FORMAT: json
+      COMMAND_LOG_FILE: /proc/1/fd/1
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - ./data/db:/app/data/db
@@ -107,6 +108,7 @@ services:
       GAME_REPLAY_DIR: /app/data/replays
       GAME_CORS_ORIGINS: https://%%DOMAIN%%
       LOG_FORMAT: json
+      COMMAND_LOG_FILE: /proc/1/fd/1
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - ./data/db:/app/data/db

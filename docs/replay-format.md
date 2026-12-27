@@ -7,8 +7,8 @@ game client reads it (`frontend/game_v2/src/entities/table/model/replay-codec.ts
 ## Versioning
 
 The storage version is `wire.ReplayVersion`, `0.7-dev`, mirrored by the client's `REPLAY_VERSION`. Both
-readers reject any other version. A format change bumps the version and ships with a `backend/game/cmd/migrate` step
-that rewrites the stored replays: that is the normal path, and no reader carries a compatibility branch
+readers reject any other version. A format change bumps the version and ships with a command
+that rewrites the stored replays (Migration): that is the normal path, and no reader carries a compatibility branch
 for an older version. Keys, event codes and result codes are never renumbered or reused, and a `-dev`
 version takes an additive change without a bump: both rules are in `backend/game/AGENTS.md`, The wire.
 
@@ -127,24 +127,20 @@ hanchan and `1` for a tonpusen. The replay loader refuses a type or a mode that 
 
 ## Migration
 
-`backend/game/cmd/migrate` rewrites every stored replay of `0.4-dev`, `0.5-dev` or `0.6-dev` into the current
-version, and converts the `played_games` final scores in the database from whole points to tenths.
-A replay it cannot carry over whole is left as it was and reported, and the run then exits non-zero.
+Every stored replay is of the current version. A format change ships with a command under `backend/game/cmd` that
+rewrites the stored replays of the version before it, and the command is removed once production has run it
+(`backend/game/AGENTS.md`, Migration). A replay of an older version, from a backup for example, is refused by both
+readers; the image of release 0.53.0 still holds the tool (`/app/migrate`) that rewrites `0.4-dev`, `0.5-dev` and
+`0.6-dev` into `0.7-dev`.
 
-* A replay of any of these versions gets each deal's `WALL`, dealt again from its seed, mode, round
-  number and dealer, with the `WALL_SALT` and `WALL_HASH` the server would have recorded. A deal whose
-  recorded hands or first dora indicator differ from the seed's, as in a game staged on fixed walls,
-  gets none of the three. The run reports how many rounds it left without one, a dry run too.
-* A `0.5-dev` replay has `SEAT_CONTROL_REASON` and `PAYS_HONBA` moved to their own keys, under the
-  profile it names.
-* A `0.4-dev` replay takes profile 1 and keeps the game as it was scored: the whole-point `FINAL_SCORE`
-  times ten, no `SHOWN_HANDS` on an abort, a robbed kan's meld (a pon raised by the robbed tile, or the
-  four copies of a robbed closed kan) right after the declarer's last record, and `PAO_ASSIGNED` after
-  the pon or open kan that completed a seat's third dragon or fourth wind from another seat's discard,
-  checked against each win's pao seat.
+What the past migrations left in the stored replays:
 
-The old-format inputs and the expected rewrites are in `backend/game/internal/wire/testdata/`
-(its `README.md`).
+* A deal whose recorded hands or first dora indicator differ from the ones its seed gives, as in a game staged on
+  fixed walls, has no `WALL`, `WALL_SALT` or `WALL_HASH`.
+* A replay first stored as `0.4-dev` is under profile 1 and keeps the game as it was scored: no `SHOWN_HANDS` on an
+  abort, a robbed kan's meld (a pon raised by the robbed tile, or the four copies of a robbed closed kan) right after
+  the declarer's last record, and `PAO_ASSIGNED` after the pon or open kan that completed a seat's third dragon or
+  fourth wind from another seat's discard.
 
 ## Damage, unfinished games and limits
 

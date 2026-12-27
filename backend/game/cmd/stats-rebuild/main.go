@@ -7,20 +7,18 @@ import (
 	"io"
 	"log/slog"
 	"os"
-	"os/signal"
-	"syscall"
+
+	"github.com/MahjongRepository/ronin/backend/internal/commandlog"
 )
 
 const (
 	exitFailed = 1
-	exitUsage  = 2
+	exitUsage  = commandlog.ExitUsage
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := run(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(code)
+	command := commandlog.Command{Name: "stats-rebuild", Stdout: commandlog.StdoutEndsInResult, Run: run}
+	os.Exit(command.Main())
 }
 
 func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {

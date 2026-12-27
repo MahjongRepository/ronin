@@ -387,7 +387,8 @@ such a leaf.
   `lobby-admin monitoring-report` (what `spot-metrics` prints, without the plots) is one document,
   read by the monitoring page and the `read-metrics` skill.
 * `lobby-admin` writes its results to stdout and its notes and errors to stderr; the `bin/` scripts
-  parse stdout only, so a key never reaches a failure message.
+  parse stdout only, so a key never reaches a failure message. Every run is logged with its arguments and, when it
+  fails, its stderr, but never its stdout (`backend/internal/commandlog`), so no argument or error may hold a secret.
 
 ## Rules
 

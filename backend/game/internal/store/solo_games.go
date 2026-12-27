@@ -2,20 +2,10 @@ package store
 
 import (
 	"context"
-	"errors"
 	"fmt"
 )
 
-const (
-	deleteUnfinishedSQL     = "DELETE FROM played_games WHERE id = ? AND ended_at IS NULL"
-	deleteGameSQL           = "DELETE FROM played_games WHERE id = ?"
-	selectSoloCandidatesSQL = "SELECT id, data FROM played_games WHERE ended_at IS NOT NULL ORDER BY id"
-)
-
-type SoloGame struct {
-	GameID    string
-	Completed bool
-}
+const deleteUnfinishedSQL = "DELETE FROM played_games WHERE id = ? AND ended_at IS NULL"
 
 // DiscardGame deletes the row of a game that leaves no record, claimed by its start and not
 // finished since. A game already finished keeps its row, with a warning.
@@ -37,32 +27,6 @@ func (db *DB) DiscardGame(ctx context.Context, gameID string) error {
 	return nil
 }
 
-// SoloGames lists the finished games, whatever their end, whose standings name exactly one account,
-// every other seat an AI one. A game still playing is not listed.
-func (db *DB) SoloGames(ctx context.Context) ([]SoloGame, error) {
-	rows, err := storedRows(ctx, db.conn, selectSoloCandidatesSQL)
-	if err != nil {
-		return nil, fmt.Errorf("read solo games: %w", err)
-	}
-
-	var solo []SoloGame
-	for _, row := range rows {
-		game, decodeErr := decodeGame(row.data)
-		if decodeErr != nil {
-			return nil, fmt.Errorf("read game %s: %w", row.id, decodeErr)
-		}
-
-		if !isSolo(game) {
-			continue
-		}
-
-		completed := game.EndReason != nil && *game.EndReason == endCompleted
-		solo = append(solo, SoloGame{GameID: row.id, Completed: completed})
-	}
-
-	return solo, nil
-}
-
 func isSolo(game playedGameJSON) bool {
 	accounts := 0
 	for _, standing := range game.Standings {
@@ -72,35 +36,4 @@ func isSolo(game playedGameJSON) bool {
 	}
 
 	return len(game.Standings) == seatsOf(game.GameType) && accounts == 1
-}
-
-// DeleteGames deletes the rows of gameIDs in one transaction, all or none.
-func (db *DB) DeleteGames(ctx context.Context, gameIDs []string) (err error) {
-	tx, err := db.conn.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("delete games: %w", err)
-	}
-
-	committed := false
-	defer func() {
-		if !committed {
-			err = errors.Join(err, ignoreDone(tx.Rollback()))
-		}
-	}()
-
-	for _, id := range gameIDs {
-		_, err = tx.ExecContext(ctx, deleteGameSQL, id)
-		if err != nil {
-			return fmt.Errorf("delete game %s: %w", id, err)
-		}
-	}
-
-	err = tx.Commit()
-	if err != nil {
-		return fmt.Errorf("delete games: %w", err)
-	}
-
-	committed = true
-
-	return nil
 }

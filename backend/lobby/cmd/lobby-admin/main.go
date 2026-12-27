@@ -12,12 +12,11 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 
+	"github.com/MahjongRepository/ronin/backend/internal/commandlog"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -27,7 +26,7 @@ import (
 
 const (
 	exitFailed = 1
-	exitUsage  = 2
+	exitUsage  = commandlog.ExitUsage
 
 	defaultBcryptRounds = 12
 
@@ -64,10 +63,8 @@ type command struct {
 }
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	code := run(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr)
-	stop()
-	os.Exit(code)
+	command := commandlog.Command{Name: "lobby-admin", Stdout: commandlog.StdoutPrivate, Run: run}
+	os.Exit(command.Main())
 }
 
 func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {

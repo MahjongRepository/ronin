@@ -520,9 +520,9 @@ func TestReplacePlayerTotals_WhenASnapshotGameIsDeletedBeforeTheReplace_ShouldRe
 		t.Fatalf("fold the snapshot: %v", err)
 	}
 
-	err = f.db.DeleteGames(t.Context(), []string{played.folded.GameID})
+	_, err = openConn(t, f.path).ExecContext(t.Context(), "DELETE FROM played_games WHERE id = ?", played.folded.GameID)
 	if err != nil {
-		t.Fatalf("DeleteGames: %v", err)
+		t.Fatalf("delete the game: %v", err)
 	}
 
 	foldLate := func(onto store.Totals, late []store.CompletedGame) (store.Totals, error) {

@@ -202,6 +202,10 @@ make -C deploy spot-check-logs-errors SINCE="1 day ago"
 # Game server logs for a specific date range
 journalctl --namespace=ronin -t ronin-game-1 --since "2026-03-01" --until "2026-03-02"
 
+# Commands run in the containers (lobby-admin, stats-rebuild): when, for how long and how they ended.
+# A "command started" with no "command finished" of the same pid was killed
+journalctl --namespace=ronin --since "30 days ago" -o cat -g '"msg":"command (started|finished)"'
+
 # Export as JSON (--all keeps lines over 4 KiB, which JSON output otherwise prints as null)
 journalctl --namespace=ronin --since "1 day ago" -o json --all --no-pager
 
@@ -219,6 +223,8 @@ export GAME_LOG_DIR=var/logs/game
 ```
 
 When these are unset (or empty), app-level file logging is disabled and logs go to stdout only.
+
+`make` targets and scripts that run `lobby-admin` or `stats-rebuild` log each run to `var/logs/commands.log`.
 
 ## SSH authentication
 

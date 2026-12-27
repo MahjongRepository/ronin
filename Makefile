@@ -3,7 +3,7 @@ unexport GOROOT GOBIN
 
 FRONTEND_APPS := lobby game_v2
 
-.PHONY: test run-local-server lint check-i18n setup-worktree link-thoughts test-worktrees install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats prune-solo-games maintenance-on maintenance-off maintenance-status run-game-docker stop-game-docker
+.PHONY: test run-local-server lint check-i18n setup-worktree link-thoughts test-worktrees install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats maintenance-on maintenance-off maintenance-status run-game-docker stop-game-docker
 
 test: test-go
 
@@ -90,11 +90,6 @@ rebuild-stats:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
 		go build -C backend -o "$$bin_dir/stats-rebuild" ./game/cmd/stats-rebuild && \
 		. ./bin/worktree-settings.sh && . ./bin/local-settings.sh && "$$bin_dir/stats-rebuild" $(REBUILD_ARGS)
-
-prune-solo-games:
-	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
-		go build -C backend -o "$$bin_dir/prune-solo-games" ./game/cmd/prune-solo-games && \
-		. ./bin/worktree-settings.sh && . ./bin/local-settings.sh && "$$bin_dir/prune-solo-games" $(PRUNE_ARGS)
 
 maintenance-on maintenance-off maintenance-status: maintenance-%:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
