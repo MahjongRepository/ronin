@@ -14,7 +14,7 @@ A riichi is the clearest warning. But an open hand can be close too, like this o
 `discards 222678p999p` Called by the player on your left
 
 - [ ] 5m: The called groups are all circles. Characters fit this hand less often.
-- [x] 5p: Right. An open hand needs a yaku, and all tiles in one suit is one. This player seems to be collecting circles.
+- [x] 5p: Right. An open hand needs a yaku, and having all tiles in the same suit is a yaku. This player seems to be collecting circles.
 - [ ] 5s: The called groups are all circles. Bamboo fits this hand less often.
 
 ## Go on or fold
@@ -99,7 +99,7 @@ Safer does not mean safe. This is the hand that the same player was hiding. Whic
 
 ## Honors
 
-An honor fits into no sequence. It is dangerous mostly when another player holds a pair of it. You hold one of each here. Which is the safest?
+An honor fits into no sequence. It is dangerous mostly when another player holds a pair of it. You hold three different honors. Which is the safest?
 
 `discards 3z1z3z` All honors discarded so far
 
@@ -140,7 +140,7 @@ You kept folding. The round ends in a draw, and the riichi player shows this han
 
 Another round. Last turn, after this riichi, you discarded 7s, and nobody called ron. Now you draw 4p. Which discard is the safest?
 
-`discards 9p1z2s4m1p'5z` The riichi player's discards
+`discards 9p1z2s4m1p'4z` The riichi player's discards
 
 `tap 1356m2338p / 36788s + 4p`
 
