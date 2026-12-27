@@ -4,12 +4,15 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { chevronIcon } from "@/chevron";
 import { COURSES, type Course, type Lesson } from "@/learn/courses";
 import { t } from "@/learn/i18n";
+import { checkIcon } from "@/learn/icons-ui";
+import { type LessonActions, lessonTemplate } from "@/learn/lesson-ui";
 import {
     type EntryStatus,
     LEARN_PATH,
     type LearnState,
     coursePath,
     courseTally,
+    isOpen,
     lessonPath,
     lessonStatus,
 } from "@/learn/state";
@@ -25,12 +28,6 @@ interface Entry {
 function lockIcon(): TemplateResult {
     return html`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3.5 7.25h9v6h-9zM5.25 7.25v-2a2.75 2.75 0 0 1 5.5 0v2" />
-    </svg>`;
-}
-
-function checkIcon(): TemplateResult {
-    return html`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 8.5l3.25 3.25L13 5" />
     </svg>`;
 }
 
@@ -62,15 +59,15 @@ function entryTemplate(entry: Entry): TemplateResult {
 
 function courseEntry(course: Course, completed: readonly string[]): Entry {
     const { done, open } = courseTally(course, completed);
-    const isOpen = course.lessons !== undefined;
+    const hasLessons = course.lessons !== undefined;
     return {
         about: t(course.about),
         note:
             open === 0
                 ? undefined
                 : t("learn.lessons_done", { done: formatNumber(done), open: formatNumber(open) }),
-        path: isOpen ? coursePath(course) : null,
-        status: isOpen ? null : "upcoming",
+        path: hasLessons ? coursePath(course) : null,
+        status: hasLessons ? null : "upcoming",
         title: t(course.title),
     };
 }
@@ -78,7 +75,7 @@ function courseEntry(course: Course, completed: readonly string[]): Entry {
 function lessonEntry(course: Course, lesson: Lesson, completed: readonly string[]): Entry {
     return {
         about: t(lesson.about),
-        path: lesson.steps === undefined ? null : lessonPath(course, lesson),
+        path: isOpen(lesson) ? lessonPath(course, lesson) : null,
         status: lessonStatus(lesson, completed),
         title: t(lesson.title),
     };
@@ -105,7 +102,26 @@ function courseTemplate(course: Course, completed: readonly string[]): TemplateR
     </section>`;
 }
 
-export function renderLearn(host: HTMLElement, { completed, course }: LearnState): void {
-    document.title = t("page.title.with_page", { page: t(course?.title ?? "learn.title") });
-    render(course === null ? hubTemplate(completed) : courseTemplate(course, completed), host);
+function pageTemplate(
+    { completed, course, played }: LearnState,
+    actions: LessonActions,
+): TemplateResult | typeof nothing {
+    if (course === null) {
+        return hubTemplate(completed);
+    }
+    if (played === null) {
+        return courseTemplate(course, completed);
+    }
+    const place = {
+        coursePath: coursePath(course),
+        courseTitle: t(course.title),
+        lessonTitle: t(played.lesson.title),
+    };
+    return lessonTemplate(place, played.state, actions);
+}
+
+export function renderLearn(host: HTMLElement, state: LearnState, actions: LessonActions): void {
+    const title = state.played?.lesson.title ?? state.course?.title ?? "learn.title";
+    document.title = t("page.title.with_page", { page: t(title) });
+    render(pageTemplate(state, actions), host);
 }

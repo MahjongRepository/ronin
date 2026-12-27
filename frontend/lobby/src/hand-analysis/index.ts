@@ -1,9 +1,5 @@
 import { type MountedView } from "@ronin/shared/router";
 import { type TileFace } from "@ronin/shared/tile-faces";
-import { restoreTileLabels } from "@ronin/shared/tile-labels";
-import { restoreTileSet } from "@ronin/shared/tile-set";
-import { followTileSprite } from "@ronin/shared/tile-sprite";
-import { restoreWindScript } from "@ronin/shared/winds";
 
 import { type ApiResult, apiGet } from "@/api";
 import { reportUnknownAnalysisError } from "@/hand-analysis/errors";
@@ -21,8 +17,7 @@ import {
 } from "@/hand-analysis/state";
 import { type HandAnalysisActions, renderHandAnalysis } from "@/hand-analysis/ui";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
-
-const TILE_LABEL_ATTRIBUTES = ["data-tile-labels", "data-winds"];
+import { followTiles } from "@/tiles";
 
 function outcomeOf(result: ApiResult, yourDiscard: string | null): Outcome {
     if (!result.ok) {
@@ -32,19 +27,6 @@ function outcomeOf(result: ApiResult, yourDiscard: string | null): Outcome {
     return analysis === null
         ? { error: "invalid_answer", kind: "failed" }
         : { analysis, kind: "shown", yourDiscard };
-}
-
-function followTiles(redraw: () => void): () => void {
-    restoreWindScript();
-    restoreTileLabels();
-    restoreTileSet();
-    const stopSprite = followTileSprite();
-    const labels = new MutationObserver(redraw);
-    labels.observe(document.documentElement, { attributeFilter: TILE_LABEL_ATTRIBUTES });
-    return () => {
-        stopSprite();
-        labels.disconnect();
-    };
 }
 
 export function mountHandAnalysisView(host: HTMLElement, url: URL): MountedView {

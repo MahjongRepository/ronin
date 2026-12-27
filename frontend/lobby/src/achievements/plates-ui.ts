@@ -2,7 +2,6 @@ import { coinTemplate } from "@ronin/shared/achievement-coin";
 import { achievementName } from "@ronin/shared/achievement-names/index";
 import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
-import { styleMap } from "lit-html/directives/style-map.js";
 
 import { catalogueText, conditionNamesParts, conditionWithParts, t } from "@/achievements/i18n";
 import {
@@ -23,6 +22,7 @@ import { chevronIcon } from "@/chevron";
 import { hintedText } from "@/hint";
 import { type Tier } from "@/medals";
 import { tierName } from "@/medals-ui";
+import { barTemplate } from "@/progress-bar";
 
 type Condition = string | readonly (string | TemplateResult)[];
 
@@ -41,13 +41,6 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
               ><span class="lobby-visually-hidden">${t("achievements.new")}</span></span
           >`
         : nothing;
-}
-
-export function barTemplate(value: number, target: number): TemplateResult {
-    const filled = `${String(Math.min(value / target, 1) * 100)}%`;
-    return html`<span class="achievement-bar" aria-hidden="true"
-        ><span class="achievement-bar-fill" style=${styleMap({ width: filled })}></span
-    ></span>`;
 }
 
 function progressTemplate(value: number, { target, unlocked }: Grade): Plate["progress"] {

@@ -78,7 +78,7 @@ export function renderAchievementsLoading(
                 data-view=${opensCategory ? "category" : "summary"}
             >
                 ${bannerTemplate({
-                    bar: html`<span class="achievement-bar"></span>`,
+                    bar: html`<span class="lobby-progress-bar"></span>`,
                     count: null,
                     medals: null,
                     title,

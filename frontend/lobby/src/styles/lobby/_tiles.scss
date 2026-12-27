@@ -1,0 +1,32 @@
+.lobby-tile-button {
+    display: flex;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ronin-corner-label);
+    background: none;
+    line-height: 0;
+    touch-action: manipulation;
+}
+
+.lobby-tile-button[aria-pressed="true"] .tile {
+    box-shadow:
+        0 0 0 1px var(--pico-background-color),
+        0 0 0 3px var(--ronin-text);
+}
+
+.lobby-tile-button[data-mark] {
+    --lobby-tile-mark: var(--ronin-success);
+
+    position: relative;
+
+    &[data-mark="wrong"] {
+        --lobby-tile-mark: var(--ronin-danger-text);
+    }
+
+    .tile {
+        background: color-mix(in srgb, var(--ronin-tile-face) 70%, var(--lobby-tile-mark));
+        box-shadow: 0 0 0 2px var(--lobby-tile-mark);
+    }
+}

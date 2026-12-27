@@ -5,7 +5,6 @@ import { keyed } from "lit-html/directives/keyed.js";
 import { categoryIcon } from "@/achievements/category-icons-ui";
 import { catalogueText, t, tParts } from "@/achievements/i18n";
 import {
-    barTemplate,
     earnedPlate,
     entryPlate,
     newMark,
@@ -33,6 +32,7 @@ import {
 } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
 import { guestWarningTemplate } from "@/guest-warning-ui";
+import { barTemplate } from "@/progress-bar";
 import { playerNotFoundTemplate } from "@/stats/ui";
 
 const NEW_SHOWN = 6;

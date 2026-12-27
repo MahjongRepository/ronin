@@ -19,6 +19,7 @@ import {
 } from "@/hand-analysis/state";
 import { type MessageKey, formatNumber, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
+import { tileButton } from "@/tiles";
 
 export interface HandAnalysisActions {
     readonly discard: (hand: readonly TileFace[], face: TileFace) => void;
@@ -56,17 +57,6 @@ function shantenText(shanten: number): string {
         return t("analysis.complete");
     }
     return shanten === 0 ? t("analysis.tenpai") : t("analysis.shanten", { count: shanten });
-}
-
-function tileButton(face: TileFace, press: () => void, hint?: string): TemplateResult {
-    return html`<button
-        type="button"
-        class="analysis-tile-button"
-        title=${hint ?? nothing}
-        @click=${press}
-    >
-        ${FlatTile(face)}
-    </button>`;
 }
 
 function formTemplate(state: HandAnalysisState, actions: HandAnalysisActions): TemplateResult {
@@ -157,7 +147,7 @@ function improvingTemplate(
                 () => {
                     draw(tile);
                 },
-                t("analysis.tiles_left", { count: left }),
+                { hint: t("analysis.tiles_left", { count: left }) },
             )}
         </li>`;
     }

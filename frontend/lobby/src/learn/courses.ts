@@ -1,12 +1,11 @@
 import { type MessageKey } from "@/learn/i18n";
-
-export interface LessonStep {
-    readonly kind: "choose" | "explore" | "pick" | "show";
-}
+import { type LessonStep } from "@/learn/lesson-state";
+import { HOW_TO_WIN_STEPS } from "@/learn/lessons/how-to-win";
 
 export interface Lesson {
     readonly about: MessageKey;
     readonly id: string;
+    readonly isDraft?: boolean;
     readonly steps?: readonly LessonStep[];
     readonly title: MessageKey;
 }
@@ -22,6 +21,8 @@ const BASICS_LESSONS: readonly Lesson[] = [
     {
         about: "lesson.how_to_win.about",
         id: "how-to-win",
+        isDraft: true,
+        steps: HOW_TO_WIN_STEPS,
         title: "lesson.how_to_win.title",
     },
     { about: "lesson.yaku.about", id: "yaku", title: "lesson.yaku.title" },
