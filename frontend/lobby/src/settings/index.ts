@@ -85,7 +85,10 @@ function accountTabs(
 ): SettingsTabViews {
     const { apiToken, dorm, email } = sections;
     return {
-        account: email.available() ? email.template() : null,
+        account:
+            email.available() || (current === "account" && email.loading())
+                ? email.template()
+                : null,
         api: apiToken?.available() === true ? apiToken.template() : null,
         current,
         dorm: dorm.available() ? dorm.template() : null,
@@ -100,10 +103,14 @@ const achievementStore = achievementSettingStore();
 const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);
 
+function isLinkedTab(tab: string | null): tab is "account" | "board" {
+    return tab === "account" || tab === "board";
+}
+
 function showTabInUrl(tab: SettingsTab): void {
     const url = new URL(window.location.href);
-    if (tab === "board") {
-        url.searchParams.set("tab", "board");
+    if (isLinkedTab(tab)) {
+        url.searchParams.set("tab", tab);
     } else {
         url.searchParams.delete("tab");
     }
@@ -111,7 +118,8 @@ function showTabInUrl(tab: SettingsTab): void {
 }
 
 function initialTab(url: URL): SettingsTab {
-    return url.searchParams.get("tab") === "board" ? "board" : "game";
+    const tab = url.searchParams.get("tab");
+    return isLinkedTab(tab) ? tab : "game";
 }
 
 export function mountSettingsView(

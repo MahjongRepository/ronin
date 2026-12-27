@@ -1,11 +1,14 @@
 package web
 
 import (
-	"errors"
 	"fmt"
+	"html"
+	"html/template"
 	"net/http"
+	"regexp"
 	"strings"
-	"text/template"
+
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 )
 
 const (
@@ -14,15 +17,14 @@ const (
 )
 
 type emailFields struct {
+	Locale   string
 	Username string
 	Code     string
 	Link     string
 }
 
-var errNoSubjectLine = errors.New("the first line must be the subject, followed by a blank line")
-
 func emailFile(email, locale string) string {
-	return email + "." + locale + ".txt"
+	return email + "." + locale + ".html"
 }
 
 func parseEmails() (map[string]*template.Template, error) {
@@ -30,12 +32,12 @@ func parseEmails() (map[string]*template.Template, error) {
 	for _, email := range [...]string{confirmationEmail, recoveryEmail} {
 		for _, locale := range locales {
 			file := emailFile(email, locale)
-			parsed, err := template.ParseFS(templateFiles, "templates/email/"+file)
+			parsed, err := template.ParseFS(templateFiles, "templates/email/layout.html", "templates/email/"+file)
 			if err != nil {
 				return nil, fmt.Errorf("parse %s: %w", file, err)
 			}
 
-			_, _, err = wordEmail(parsed, emailFields{})
+			_, err = wordEmail(parsed, emailFields{Locale: locale})
 			if err != nil {
 				return nil, fmt.Errorf("check %s: %w", file, err)
 			}
@@ -47,19 +49,33 @@ func parseEmails() (map[string]*template.Template, error) {
 	return emails, nil
 }
 
-func wordEmail(email *template.Template, fields emailFields) (subject, text string, err error) {
-	var worded strings.Builder
-	err = email.Execute(&worded, fields)
+func wordEmail(email *template.Template, fields emailFields) (mail.Message, error) {
+	var subject, page strings.Builder
+	err := email.ExecuteTemplate(&subject, "subject", fields)
 	if err != nil {
-		return "", "", fmt.Errorf("word an email: %w", err)
+		return mail.Message{}, fmt.Errorf("word an email's subject: %w", err)
 	}
 
-	subject, text, found := strings.Cut(worded.String(), "\n\n")
-	if !found || strings.Contains(subject, "\n") {
-		return "", "", errNoSubjectLine
+	err = email.Execute(&page, fields)
+	if err != nil {
+		return mail.Message{}, fmt.Errorf("word an email: %w", err)
 	}
 
-	return subject, text, nil
+	return mail.Message{Subject: html.UnescapeString(subject.String()), HTML: page.String(), Text: plainText(page.String())}, nil
+}
+
+var (
+	emailLink     = regexp.MustCompile(`<a href="([^"]*)"[^>]*>([^<]*)</a>`)
+	emailTag      = regexp.MustCompile(`<[^>]*>`)
+	emailLineGaps = regexp.MustCompile(`\n+`)
+)
+
+// plainText is the copy of an email for a client that shows no HTML, its links written out.
+func plainText(page string) string {
+	_, body, _ := strings.Cut(page, "<body")
+	text := emailLink.ReplaceAllString("<body"+body, "$2: $1")
+	text = emailTag.ReplaceAllString(text, "")
+	return emailLineGaps.ReplaceAllString(strings.TrimSpace(html.UnescapeString(text)), "\n\n") + "\n"
 }
 
 // RequestLocale answers the language the request's page is shown in.
@@ -68,12 +84,14 @@ func RequestLocale(r *http.Request) string {
 	return locale
 }
 
-// ConfirmationEmail words the email that carries an address's confirmation code to the account username.
-func (s *Site) ConfirmationEmail(locale, username, code string) (subject, text string, err error) {
-	return wordEmail(s.emails[emailFile(confirmationEmail, locale)], emailFields{Username: username, Code: code})
+// ConfirmationEmail words the email, still without a recipient, that carries an address's confirmation code and a
+// link to the page that takes it.
+func (s *Site) ConfirmationEmail(locale, username, code, link string) (mail.Message, error) {
+	return wordEmail(s.emails[emailFile(confirmationEmail, locale)],
+		emailFields{Locale: locale, Username: username, Code: code, Link: link})
 }
 
-// RecoveryEmail words the email that carries the link to a new password for the account username.
-func (s *Site) RecoveryEmail(locale, username, link string) (subject, text string, err error) {
-	return wordEmail(s.emails[emailFile(recoveryEmail, locale)], emailFields{Username: username, Link: link})
+// RecoveryEmail words the email, still without a recipient, that carries the link to a new password.
+func (s *Site) RecoveryEmail(locale, username, link string) (mail.Message, error) {
+	return wordEmail(s.emails[emailFile(recoveryEmail, locale)], emailFields{Locale: locale, Username: username, Link: link})
 }

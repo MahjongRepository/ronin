@@ -148,7 +148,7 @@ function codeForm(
         </form>`;
 }
 
-function emailBody(state: EmailState, actions: EmailActions): TemplateResult {
+function emailBody(state: EmailState, actions: EmailActions): TemplateResult | typeof nothing {
     const { status } = state;
     if (state.loadFailed) {
         return html`<div class="lobby-alert" role="alert"><p>${t("settings.email.load_failed")}</p></div>
@@ -156,7 +156,10 @@ function emailBody(state: EmailState, actions: EmailActions): TemplateResult {
                 <button type="button" @click=${actions.reload}>${t("settings.email.retry")}</button>
             </div>`;
     }
-    if (status === null || status.email === null || state.changing) {
+    if (status === null) {
+        return nothing;
+    }
+    if (status.email === null || state.changing) {
         return addressForm(state, actions);
     }
     const saved = savedAddress(state, actions, status.email, status.confirmed);

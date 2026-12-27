@@ -3,6 +3,7 @@ package account_test
 import (
 	"net/http"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -32,6 +33,10 @@ func resetToken(t *testing.T, received lobbytest.ReceivedMail) string {
 	link := regexp.MustCompile(regexp.QuoteMeta(lobbytest.AllowedOrigin) + `/reset-password#(\S+)`).FindStringSubmatch(received.Text)
 	if link == nil {
 		t.Fatalf("email %+v carries no reset link", received)
+	}
+
+	if !strings.Contains(received.HTML, `href="`+link[0]+`"`) {
+		t.Errorf("the HTML of %+v does not link to %s", received, link[0])
 	}
 
 	return link[1]

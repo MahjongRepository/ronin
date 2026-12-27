@@ -19,6 +19,7 @@ export interface EmailState {
     changing: boolean;
     error: MessageKey | null;
     loadFailed: boolean;
+    loading: boolean;
     status: EmailStatus | null;
 }
 
@@ -69,6 +70,7 @@ async function loadEmail(state: EmailState, context: EmailContext): Promise<void
         return;
     }
     state.status = result.ok ? parseEmailStatus(result.data) : null;
+    state.loading = false;
     state.loadFailed = state.status === null && lastKnownUser()?.isGuest !== true;
     if (state.status === null) {
         console.error("email not loaded", result.ok ? "invalid answer" : result.error);
@@ -137,6 +139,7 @@ function digitsOf(code: string): string {
 export interface EmailSection {
     readonly available: () => boolean;
     readonly dispose: () => void;
+    readonly loading: () => boolean;
     readonly template: () => TemplateResult;
 }
 
@@ -146,6 +149,7 @@ export function startEmailSection(host: HTMLElement, render: () => void): EmailS
         changing: false,
         error: null,
         loadFailed: false,
+        loading: true,
         status: null,
     };
     let disposed = false;
@@ -182,6 +186,7 @@ export function startEmailSection(host: HTMLElement, render: () => void): EmailS
         dispose: () => {
             disposed = true;
         },
+        loading: () => state.loading,
         template: () => emailTemplate(state, actions),
     };
 }

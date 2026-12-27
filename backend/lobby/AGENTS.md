@@ -72,7 +72,7 @@ package only when one is needed.
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry, the email addresses and their codes, the visits and the achievements. Building the session answer for a registered player signed in by cookie
   records the day's visit; an API key never does.
-* `mail`: sends a plain-text email through the configured SMTP server; a development build without one logs the email
+* `mail`: sends an email, as HTML with a plain-text copy made from it, through the configured SMTP server; a development build without one logs the email
   instead, which is how to read a code locally.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
   count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.

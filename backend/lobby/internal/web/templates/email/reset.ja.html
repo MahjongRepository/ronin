@@ -1,0 +1,7 @@
+{{define "subject"}}Ronin：{{.Username}} のパスワード再設定{{end}}
+{{define "content"}}
+<p>Ronin のアカウント「<strong>{{.Username}}</strong>」の新しいパスワードを設定してください。</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; background: #336b3f; color: #ffffff; text-decoration: none">新しいパスワードを設定</a></p>
+<p>リンクは1時間以内に1回だけ使えます。再設定すると、ほかのすべての端末からログアウトされます。</p>
+<p style="color: #5d6660; font-size: 14px">お心当たりがない場合は、このメールを無視してください。パスワードは変わりません。</p>
+{{end}}

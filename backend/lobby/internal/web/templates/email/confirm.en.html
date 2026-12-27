@@ -1,0 +1,9 @@
+{{define "subject"}}{{.Code}} is your Ronin confirmation code{{end}}
+{{define "content"}}
+<p>This code confirms your email address for the Ronin account <strong>{{.Username}}</strong>:</p>
+{{template "code" .}}
+<p>Enter it in the settings, on the Account tab. It works for 24 hours.</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; background: #336b3f; color: #ffffff; text-decoration: none">Open settings</a></p>
+<p style="color: #5d6660; font-size: 14px">Your address is only for password recovery. We never send marketing.<br>
+If you did not ask for this, ignore this email.</p>
+{{end}}

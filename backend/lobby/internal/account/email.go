@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -123,12 +122,13 @@ func (a *Accounts) sendEmailCode(ctx context.Context, to codeRequest) (codeHash 
 	}
 
 	code := fmt.Sprintf("%0*d", emailCodeDigits, number)
-	subject, text, err := a.site.ConfirmationEmail(to.Locale, to.Username, code)
+	message, err := a.site.ConfirmationEmail(to.Locale, to.Username, code, a.cfg.PublicOrigin+"/settings?tab=account")
 	if err != nil {
 		return "", err
 	}
 
-	err = a.cfg.SendMail(ctx, mail.Message{To: to.Address, Subject: subject, Text: text})
+	message.To = to.Address
+	err = a.cfg.SendMail(ctx, message)
 	if err != nil {
 		return "", fmt.Errorf("send an email code: %w", err)
 	}

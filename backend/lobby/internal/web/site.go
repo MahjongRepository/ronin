@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	texttemplate "text/template"
 	"time"
 )
 
@@ -31,7 +30,7 @@ type Site struct {
 	globals   pageGlobals
 	devClient *http.Client
 
-	emails map[string]*texttemplate.Template
+	emails map[string]*template.Template
 }
 
 func New(cfg Config, logger *slog.Logger) (*Site, error) {

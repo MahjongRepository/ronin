@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -109,12 +108,13 @@ func (a *Accounts) sendResetLink(ctx context.Context, account recoverableAccount
 	}
 
 	link := a.cfg.PublicOrigin + "/reset-password#" + token
-	subject, text, err := a.site.RecoveryEmail(locale, account.Username, link)
+	message, err := a.site.RecoveryEmail(locale, account.Username, link)
 	if err != nil {
 		return err
 	}
 
-	err = a.cfg.SendMail(ctx, mail.Message{To: account.Address, Subject: subject, Text: text})
+	message.To = account.Address
+	err = a.cfg.SendMail(ctx, message)
 	if err != nil {
 		return fmt.Errorf("send a reset link to %s: %w", account.UserID, err)
 	}

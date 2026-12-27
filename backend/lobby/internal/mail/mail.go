@@ -1,4 +1,4 @@
-// Package mail sends the lobby's plain-text emails through one SMTP server.
+// Package mail sends the lobby's emails through one SMTP server.
 package mail
 
 import (
@@ -10,10 +10,12 @@ import (
 	"fmt"
 	"log/slog"
 	"mime"
+	"mime/multipart"
 	"mime/quotedprintable"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -36,6 +38,7 @@ type Message struct {
 	To      string
 	Subject string
 	Text    string
+	HTML    string
 }
 
 type Sender struct {
@@ -152,6 +155,8 @@ func (s *Sender) transmit(client *smtp.Client, to string, data []byte) error {
 
 func (s *Sender) encode(m Message, now time.Time) ([]byte, error) {
 	_, domain, _ := strings.Cut(s.cfg.From.Address, "@")
+	var encoded bytes.Buffer
+	parts := multipart.NewWriter(&encoded)
 	headers := [...][2]string{
 		{"From", s.cfg.From.String()},
 		{"To", (&mail.Address{Address: m.To}).String()},
@@ -160,22 +165,32 @@ func (s *Sender) encode(m Message, now time.Time) ([]byte, error) {
 		{"Message-ID", "<" + rand.Text() + "@" + domain + ">"},
 		{"Auto-Submitted", "auto-generated"},
 		{"MIME-Version", "1.0"},
-		{"Content-Type", "text/plain; charset=utf-8"},
-		{"Content-Transfer-Encoding", "quoted-printable"},
+		{"Content-Type", "multipart/alternative; boundary=" + parts.Boundary()},
 	}
 
-	var encoded bytes.Buffer
 	for _, header := range headers {
 		fmt.Fprintf(&encoded, "%s: %s\r\n", header[0], header[1])
 	}
 
 	encoded.WriteString("\r\n")
-	body := quotedprintable.NewWriter(&encoded)
-	_, err := body.Write([]byte(m.Text))
-	err = errors.Join(err, body.Close())
+	err := errors.Join(writePart(parts, "text/plain", m.Text), writePart(parts, "text/html", m.HTML), parts.Close())
 	if err != nil {
 		return nil, fmt.Errorf("encode the message: %w", err)
 	}
 
 	return encoded.Bytes(), nil
+}
+
+func writePart(parts *multipart.Writer, contentType, content string) error {
+	part, err := parts.CreatePart(textproto.MIMEHeader{
+		"Content-Type":              {contentType + "; charset=utf-8"},
+		"Content-Transfer-Encoding": {"quoted-printable"},
+	})
+	if err != nil {
+		return err
+	}
+
+	body := quotedprintable.NewWriter(part)
+	_, err = body.Write([]byte(content))
+	return errors.Join(err, body.Close())
 }

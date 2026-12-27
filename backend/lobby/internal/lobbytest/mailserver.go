@@ -3,7 +3,7 @@ package lobbytest
 import (
 	"io"
 	"mime"
-	"mime/quotedprintable"
+	"mime/multipart"
 	"net"
 	"net/mail"
 	"net/textproto"
@@ -20,6 +20,7 @@ type ReceivedMail struct {
 	To      string
 	Subject string
 	Text    string
+	HTML    string
 }
 
 type MailServer struct {
@@ -103,12 +104,29 @@ func (s *MailServer) receive(tb testing.TB, data io.Reader) {
 		tb.Errorf("decode a received subject: %v", err)
 	}
 
-	text, err := io.ReadAll(quotedprintable.NewReader(message.Body))
+	_, params, err := mime.ParseMediaType(message.Header.Get("Content-Type"))
 	if err != nil {
-		tb.Errorf("decode a received email: %v", err)
+		tb.Errorf("read a received content type: %v", err)
 	}
 
-	s.received <- ReceivedMail{To: message.Header.Get("To"), Subject: subject, Text: string(text)}
+	parts := multipart.NewReader(message.Body, params["boundary"])
+	received := ReceivedMail{To: message.Header.Get("To"), Subject: subject}
+	for _, content := range []*string{&received.Text, &received.HTML} {
+		part, partErr := parts.NextPart()
+		if partErr != nil {
+			tb.Errorf("read a part of a received email: %v", partErr)
+			break
+		}
+
+		decoded, readErr := io.ReadAll(part)
+		if readErr != nil {
+			tb.Errorf("decode a part of a received email: %v", readErr)
+		}
+
+		*content = string(decoded)
+	}
+
+	s.received <- received
 }
 
 func (s *MailServer) Next(tb testing.TB) ReceivedMail {

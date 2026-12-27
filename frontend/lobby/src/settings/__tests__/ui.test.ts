@@ -233,10 +233,8 @@ describe("mountSettingsView", () => {
                     : Response.json(ACCOUNT_SESSION),
             ),
         );
-        const host = settingsPage();
+        const host = settingsPage("/settings?tab=account");
         await settled();
-
-        click(host, "#settings-tab-account");
 
         expect(host.querySelector(".settings-email [role=alert]")).not.toBeNull();
         expect(host.querySelector(".settings-email button")?.textContent).toBe("Try again");

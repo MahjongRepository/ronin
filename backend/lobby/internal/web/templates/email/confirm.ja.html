@@ -1,0 +1,9 @@
+{{define "subject"}}Ronin の確認コード：{{.Code}}{{end}}
+{{define "content"}}
+<p>Ronin のアカウント「<strong>{{.Username}}</strong>」のメールアドレスを確認するためのコードです。</p>
+{{template "code" .}}
+<p>設定の「アカウント」タブで入力してください。コードは24時間有効です。</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; background: #336b3f; color: #ffffff; text-decoration: none">設定を開く</a></p>
+<p style="color: #5d6660; font-size: 14px">メールアドレスはパスワードの再設定にのみ使用します。宣伝メールをお送りすることはありません。<br>
+お心当たりがない場合は、このメールを無視してください。</p>
+{{end}}
