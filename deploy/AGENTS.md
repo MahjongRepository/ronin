@@ -29,7 +29,8 @@ the user's request.
 * **Deploy prunes unused images.** Once the new services are healthy, deploy removes every image no
   container, running or stopped, uses, so no local copy of the previous release survives: a rollback
   pulls its version tag from ghcr and tags it `:latest`, which both services run, before
-  `docker compose up -d`. Rolling back past the Go lobby's first release also needs the backup the
+  `docker compose up -d`. An image of 0.53.0 or older also needs that release's `config/traefik-dynamic.yml`: Traefik
+  set the hashed assets' cache header then, and under today's config that lobby's assets go out without one. Rolling back past the Go lobby's first release also needs the backup the
   deploy took first restored (`restore.sh`): its migration `0006_players_flattened` rebuilds
   `players` without the `data` column, which the older image cannot read. So does rolling back past
   `0014_player_stats_slices`, which recreates `player_stats` empty with a wider key: the older game server

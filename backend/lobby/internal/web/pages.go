@@ -34,7 +34,7 @@ func documentPage(document, locale string) string {
 }
 
 func parsePages() (map[string]*template.Template, error) {
-	layout, err := template.ParseFS(templateFiles, "templates/"+layoutTemplate, "templates/logo_sprite.html")
+	layout, err := template.ParseFS(templateFiles, "templates/"+layoutTemplate)
 	if err != nil {
 		return nil, fmt.Errorf("parse the layout: %w", err)
 	}

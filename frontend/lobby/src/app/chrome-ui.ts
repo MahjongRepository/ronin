@@ -1,6 +1,7 @@
 import { LANGUAGE_NAMES, LOCALES, type Locale } from "@ronin/shared/locale";
 import { type TemplateResult, html, nothing } from "lit-html";
 
+import { logoIcon } from "@/app/logo-ui";
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { type Session, type SessionUser } from "@/app/session";
 import { chevronIcon } from "@/chevron";
@@ -486,7 +487,7 @@ export function navTemplate(
             <li>
                 <a href="/" class="lobby-brand" aria-label="Ronin"
                     ><span class="lobby-logo" aria-hidden="true"
-                        ><svg viewBox="0 0 1024 1024"><use href="#ronin-logo"></use></svg></span
+                        >${logoIcon()}</span
                     ><span class="lobby-wordmark"><span class="lobby-wordmark-name">${santaHat()}Ronin</span> <span class="lobby-beta">${t("nav.beta")}</span></span></a
                 >
             </li>
