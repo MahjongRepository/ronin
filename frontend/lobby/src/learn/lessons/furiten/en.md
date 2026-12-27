@@ -32,7 +32,7 @@ To notice furiten, first find all your winning tiles. This hand has three of the
 `hand 34567m 789p / 55s 666z`
 
 - [ ] 1m: 1m needs both 2m and 3m to make a sequence, and you have no 2m.
-- [x] 258m: Right. 2m makes 234m and 567m, 5m makes 345m and 567m, and 8m makes 345m and 678m.
+- [x] 258m: Right. 2m makes 2m 3m 4m and 5m 6m 7m. 5m makes 3m 4m 5m and 5m 6m 7m. 8m makes 3m 4m 5m and 6m 7m 8m.
 - [ ] 9m: 9m needs both 7m and 8m to make a sequence, and you have no 8m.
 - [ ] 5s: Three 5s would make a triplet, but the hand would have no pair, and two characters would be left over.
 
