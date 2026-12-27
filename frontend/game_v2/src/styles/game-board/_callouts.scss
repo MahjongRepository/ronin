@@ -5,9 +5,6 @@
 }
 
 .board-callout {
-    --callout-shift-x: -50%;
-    --callout-origin-x: 50%;
-
     position: absolute;
     z-index: layer(callouts);
     padding: 0.1em 0.4em;
@@ -22,7 +19,7 @@
     white-space: nowrap;
     color: var(--ronin-callout-ink);
     pointer-events: none;
-    translate: var(--callout-shift-x) -50%;
+    translate: -50% -50%;
     animation: callout-show var(--callout-ms) linear both;
 
     &--bottom {
@@ -33,34 +30,19 @@
     &--top {
         left: var(--geo-shown-callout-top-x);
         top: var(--geo-shown-callout-top-y);
-        transform-origin: 50% 0;
     }
 
     /* A side chip stands from its river's outer edge inward. */
     &--right {
         left: var(--geo-shown-callout-right-x);
         top: var(--geo-shown-callout-right-y);
-
-        --callout-shift-x: -100%;
-        --callout-origin-x: 100%;
-
-        transform-origin: 100% 50%;
+        translate: -100% -50%;
     }
 
     &--left {
         left: var(--geo-shown-callout-left-x);
         top: var(--geo-shown-callout-left-y);
-
-        --callout-shift-x: 0%;
-        --callout-origin-x: 0%;
-
-        transform-origin: 0 50%;
-    }
-
-    @each $call in chi, pon, kan, nuki, riichi {
-        &--#{$call} {
-            color: var(--ronin-callout-#{$call});
-        }
+        translate: 0 -50%;
     }
 
     &--ron,
@@ -69,17 +51,12 @@
     }
 
     &--riichi {
-        top: var(--riichi-edge);
-    }
+        --corner-cut: var(--ronin-callout-ink) 0.2em, transparent calc(0.2em + 1px);
 
-    &--above {
-        translate: var(--callout-shift-x) -100%;
-        transform-origin: var(--callout-origin-x) 100%;
-    }
-
-    &--below {
-        translate: var(--callout-shift-x) 0;
-        transform-origin: var(--callout-origin-x) 0;
+        top: var(--riichi-middle);
+        background:
+            linear-gradient(135deg, var(--corner-cut)), linear-gradient(-45deg, var(--corner-cut)),
+            var(--ronin-surface);
     }
 
     &--pon,
@@ -105,7 +82,7 @@
 @keyframes callout-show {
     0% {
         opacity: 0;
-        transform: scale(1.06);
+        transform: scale(0.94);
     }
 
     20% {
@@ -125,7 +102,7 @@
 @keyframes callout-show-late {
     0% {
         opacity: 0;
-        transform: scale(1.06);
+        transform: scale(0.94);
     }
 
     15% {
@@ -153,7 +130,7 @@
 @keyframes callout-show-brief {
     0% {
         opacity: 0;
-        transform: scale(1.06);
+        transform: scale(0.94);
     }
 
     20% {

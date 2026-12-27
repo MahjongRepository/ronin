@@ -6,7 +6,7 @@ import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/lib/board-constants";
-import { CALLOUT_MS, riichiSpot } from "@/entities/table/lib/callouts";
+import { CALLOUT_MS, riichiPlace } from "@/entities/table/lib/callouts";
 import { atPosition } from "@/entities/table/lib/seat-position";
 import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
@@ -508,10 +508,10 @@ function Callout(callout: BoardCallout): TemplateResult {
     if (callout.kind !== "riichi") {
         return html`<div class=${seated}>${word}</div>`;
     }
-    const { rowOrSideColumn, screenSideOfTile } = riichiSpot(position, callout.riverIndex);
+    const { rowOrSideColumn } = riichiPlace(position, callout.riverIndex);
     return html`<div
-        class="${seated} board-callout--${screenSideOfTile}"
-        style="--riichi-edge: var(--geo-shown-riichi-${position}-${rowOrSideColumn})"
+        class=${seated}
+        style="--riichi-middle: var(--geo-shown-riichi-${position}-${rowOrSideColumn})"
     >${word}</div>`;
 }
 

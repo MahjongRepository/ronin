@@ -29,8 +29,8 @@ export const CALLOUT_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
     top: [3, 1.5],
 };
 
-export interface RiichiSpot {
-    readonly screenSideOfTile: "above" | "below";
+export interface RiichiPlace {
+    readonly seat: SeatPosition;
     readonly rowOrSideColumn: number;
 }
 
@@ -41,25 +41,17 @@ export const RIICHI_ROWS_OR_SIDE_COLUMNS: Readonly<Record<SeatPosition, number>>
     top: RIVER_ROWS["run-on"],
 };
 
-const MID_COLUMN = RIVER_ROW_SIZE / 2;
+export function isSideSeat(seat: SeatPosition): boolean {
+    return seat === "left" || seat === "right";
+}
 
-export function riichiSpot(position: SeatPosition, riverIndex: number): RiichiSpot {
-    if (position === "top" || position === "bottom") {
-        const row = Math.min(
-            RIICHI_ROWS_OR_SIDE_COLUMNS[position] - 1,
-            Math.floor(riverIndex / RIVER_ROW_SIZE),
-        );
-        const towardHand = row === 0;
-        return {
-            rowOrSideColumn: row,
-            screenSideOfTile: towardHand === (position === "bottom") ? "below" : "above",
-        };
-    }
-    const column = riverIndex % RIVER_ROW_SIZE;
-    const overLaterTiles = column < MID_COLUMN;
+export function riichiPlace(seat: SeatPosition, riverIndex: number): RiichiPlace {
+    const row = Math.floor(riverIndex / RIVER_ROW_SIZE);
     return {
-        rowOrSideColumn: column,
-        screenSideOfTile: overLaterTiles === (position === "left") ? "below" : "above",
+        rowOrSideColumn: isSideSeat(seat)
+            ? riverIndex % RIVER_ROW_SIZE
+            : Math.min(RIICHI_ROWS_OR_SIDE_COLUMNS[seat] - 1, row),
+        seat,
     };
 }
 

@@ -158,8 +158,6 @@ below).
   `.game-board` isolates its layers from the page's. `.board-layout` and `.board-table` form no stacking context, so
   the notices and a replay's controls stand over the overlay's dim by their layers in the board's own context; an
   `isolation`, `transform`, `filter`, `opacity` or `z-index` on either would drop them under it. A callout stands
-  over every layer but what the player opens (`open`, `sheet`) and the page's, the panel and notices included, and
-  its entrance grows from its edge toward its seat (a bottom one from its centre), so even its largest frame stays on
-  the board. A riichi's chip grows from its edge against its tile (`--riichi-edge`, `riichiSpot`). The
-  entrance is small, since the common type size (`calloutText`) leaves no more room between a first-row riichi and the
-  own hand.
+  over every layer but what the player opens (`open`, `sheet`) and the page's, the panel and notices included. Its
+  entrance grows up to its resting size, never past it, since the common type size (`calloutText`) takes all the room
+  between a first-row riichi's tile and the own hand.

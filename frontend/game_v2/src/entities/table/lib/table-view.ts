@@ -5,7 +5,12 @@ import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./b
 import { type BoardGeometry } from "./board-geometry";
 import { type BoardRect } from "./board-geometry-frame";
 import { compassRiverRise } from "./board-geometry-table";
-import { CALLOUT_SPOTS, RIICHI_ROWS_OR_SIDE_COLUMNS, riichiSpot } from "./callouts";
+import {
+    CALLOUT_SPOTS,
+    RIICHI_ROWS_OR_SIDE_COLUMNS,
+    type RiichiPlace,
+    isSideSeat,
+} from "./callouts";
 import {
     STICKER_MUTE_SIZE,
     STICKER_PICKER_SHARE,
@@ -178,31 +183,27 @@ function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     return spots[seat];
 }
 
-const CHIP_RIVER_TILE_HEIGHTS = 1.75;
+const CHIP_RIVER_TILE_HEIGHTS_MOST = 2.4;
+const CHIP_RIVER_TILE_HEIGHTS_LEAST = 1.9;
 const CHIP_HEIGHT_TO_TYPE = 1.2;
+const CHIP_OWN_HAND_GAP = 3;
 const RIICHI_CHIP_TILE_GAP = 2;
-const CHIP_ENTRANCE_SCALE = 1.06;
+
+type ScreenSide = "above" | "below";
 
 function riichiChipEdgeFacingTile(
     plane: BoardGeometry,
-    seat: SeatPosition,
-    rowOrSideColumn: number,
+    { rowOrSideColumn, seat }: RiichiPlace,
+    side: ScreenSide,
 ): number {
     const at = lengthOf(plane);
-    const sideRiver = seat === "left" || seat === "right";
     const tileLength = at("rh") * LYING_Y_SHARE;
-    const step = sideRiver ? at("rw") * LYING_Y_SHARE : tileLength;
+    const step = isSideSeat(seat) ? at("rw") * LYING_Y_SHARE : tileLength;
     const nearSide = rowOrSideColumn * step;
     const farSide = nearSide + tileLength;
     const gapAbove = at("latest-lip") + RIICHI_CHIP_TILE_GAP;
-    const gapBelow = at("latest-drop-gap") + RIICHI_CHIP_TILE_GAP;
-    const gapBelowDroppedPaintedEdge =
-        at("latest-discard-gap") + 2 * at("latest-lip") + RIICHI_CHIP_TILE_GAP;
-    const { screenSideOfTile } = riichiSpot(
-        seat,
-        sideRiver ? rowOrSideColumn : rowOrSideColumn * RIVER_ROW_SIZE,
-    );
-    const above = screenSideOfTile === "above";
+    const gapAboveDropped = at("latest-drop-gap") + RIICHI_CHIP_TILE_GAP;
+    const gapBelowPaintedEdge = at("latest-discard-gap") + at("latest-lip") + RIICHI_CHIP_TILE_GAP;
     const riverStart: Readonly<Record<SeatPosition, number>> = {
         bottom: at("cy") + at("h") + at("g"),
         left: at("cy") - at("h"),
@@ -210,32 +211,59 @@ function riichiChipEdgeFacingTile(
         top: at("cy") - at("h") - at("g-top"),
     };
     if (seat === "bottom" || seat === "left") {
-        const gapUnder = seat === "left" ? gapBelowDroppedPaintedEdge : gapBelow;
-        return riverStart[seat] + (above ? nearSide - gapAbove : farSide + gapUnder);
+        const gapUnder = gapBelowPaintedEdge + (seat === "left" ? at("latest-lip") : 0);
+        return riverStart[seat] + (side === "above" ? nearSide - gapAbove : farSide + gapUnder);
     }
-    return riverStart[seat] - (above ? farSide + gapBelow : nearSide - gapAbove);
+    return riverStart[seat] - (side === "above" ? farSide + gapAboveDropped : nearSide - gapAbove);
 }
 
-function calloutText(plane: BoardGeometry): number {
+interface CalloutChip {
+    readonly height: number;
+    readonly fitsUnderFirstRow: boolean;
+}
+
+function calloutChip(plane: BoardGeometry): CalloutChip {
     const at = lengthOf(plane);
-    const underFirstRow = riichiChipEdgeFacingTile(plane, "bottom", 0) + compassRiverRise(at);
-    const roomOverOwnHand = at("hand-top") - at("own-meld-rise") - underFirstRow;
-    const chip = Math.min(
-        CHIP_RIVER_TILE_HEIGHTS * at("rh"),
-        roomOverOwnHand / CHIP_ENTRANCE_SCALE,
-    );
-    return chip / CHIP_HEIGHT_TO_TYPE;
+    const underFirstRow =
+        riichiChipEdgeFacingTile(plane, { rowOrSideColumn: 0, seat: "bottom" }, "below") +
+        compassRiverRise(at);
+    const room = at("hand-top") - at("own-meld-rise") - CHIP_OWN_HAND_GAP - underFirstRow;
+    const most = CHIP_RIVER_TILE_HEIGHTS_MOST * at("rh");
+    return room < CHIP_RIVER_TILE_HEIGHTS_LEAST * at("rh")
+        ? { fitsUnderFirstRow: false, height: most }
+        : { fitsUnderFirstRow: true, height: Math.min(most, room) };
 }
 
-function riichiCalloutValues(plane: BoardGeometry): [string, string][] {
+function riichiChipSide(
+    { rowOrSideColumn, seat }: RiichiPlace,
+    { fitsUnderFirstRow }: CalloutChip,
+): ScreenSide {
+    if (isSideSeat(seat)) {
+        const overLaterTiles = rowOrSideColumn < RIVER_ROW_SIZE / 2;
+        return overLaterTiles === (seat === "left") ? "below" : "above";
+    }
+    if (seat === "top") {
+        return rowOrSideColumn === 0 ? "above" : "below";
+    }
+    return rowOrSideColumn === 0 && fitsUnderFirstRow ? "below" : "above";
+}
+
+function riichiCalloutMiddle(plane: BoardGeometry, place: RiichiPlace, chip: CalloutChip): number {
+    const side = riichiChipSide(place, chip);
+    const edge = riichiChipEdgeFacingTile(plane, place, side);
+    return edge + (side === "above" ? -chip.height / 2 : chip.height / 2);
+}
+
+function calloutChipValues(plane: BoardGeometry): [string, string][] {
+    const chip = calloutChip(plane);
     return [
-        ["--geo-callout-text", px(calloutText(plane))],
+        ["--geo-callout-text", px(chip.height / CHIP_HEIGHT_TO_TYPE)],
         ...SEAT_POSITIONS.flatMap((seat) =>
             Array.from(
                 { length: RIICHI_ROWS_OR_SIDE_COLUMNS[seat] },
-                (_unused, place): [string, string] => [
-                    `--geo-shown-riichi-${seat}-${place}`,
-                    px(riichiChipEdgeFacingTile(plane, seat, place)),
+                (_unused, rowOrSideColumn): [string, string] => [
+                    `--geo-shown-riichi-${seat}-${rowOrSideColumn}`,
+                    px(riichiCalloutMiddle(plane, { rowOrSideColumn, seat }, chip)),
                 ],
             ),
         ),
@@ -502,7 +530,7 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-shown-callout-${seat}`, calloutSpot(view.plane, seat)),
         ),
-        ...riichiCalloutValues(view.plane),
+        ...calloutChipValues(view.plane),
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),
