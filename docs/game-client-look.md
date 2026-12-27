@@ -165,36 +165,35 @@ Winds and turn order run round the three players, places on the screen round the
 past the vacant chair, at the top. A called tile lies toward the side its feeder sits at, as at a table of four, so
 East and West feed each other from across.
 
-- **Set-aside Norths.** Decision: a seat's Norths are its rightmost meld, whenever they were set aside: one upright tile at
-  the far end of its line, past its oldest meld, at its melds' size and turned toward the owner. A second North lies on
-  the first, and from then on a small label counts them (×2 to ×4) in the tile's own top left corner, turned
-  with the tile toward its owner.
-- The place is held from the round's start, empty or full, so neither a North nor a call moves or resizes anything laid.
-- It stands in the corner at its owner's right, which the lines leave free, never a gap short of it. On a desktop the
+- **Set-aside Norths.** Decision: they lie by their owners' plates by default. Each seat's lie side by side in a rack on
+  the field side of its plate, turned toward the owner: over the own plate, beside a side seat's, under the top one. The
+  rest of the board is a table of four's, so the hands and melds keep its sizes. A rack is a fixed place holding all four
+  at three quarters of the river tile, and gives way, two by two or under its plate, only where its row has no room. The
+  buttons of a ron on the right seat's North hide at most its first one; other calls may cover that rack, and on a phone
+  the own one, but a desktop replay's controls, which stay, never do. The waits by a plate start past the Norths laid.
+- They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
+  while a ron on one is offered (Never marked).
+- **In the corner instead.** Decision: with the Board setting "Kita by the player's name" off, a seat's Norths are its
+  rightmost meld, whenever they were set aside: one upright tile at the far end of its line, past its oldest meld, at its
+  melds' size and turned toward the owner. A second North lies on the first, and from then on a small label counts them
+  (×2 to ×4) in the tile's own top left corner, turned with the tile toward its owner.
+- That place is held from the round's start, empty or full, so neither a North nor a call moves or resizes anything laid.
+- That North stands in the corner at its owner's right, which the lines leave free, never a gap short of it. On a desktop the
   own one lies at the board's edge, its melds beside it, under the right strip, whose hand starts above it; the side
   seats' lie at their lanes' ends. A cog and a leave button on the felt make way for the right seat's: they stand beside the lane where
   the top strip leaves them the room, else over that North. On a phone the side seats' lie at their lines' ends with
   their melds, the lines let down to just over the own row. A phone's felt widens a little into its rails for the own
   ones. The top hand slides toward the right strip as far as its line needs.
-- Every opponent's hand and melds take one tile, the largest that holds four melds and the Norths at every seat: the river
+- Every opponent's hand and melds then take one tile, the largest that holds four melds and the Norths at every seat: the river
   tile less a twentieth on a wide desktop, up to a sixth less on a phone or in a squarish window. The rivers keep theirs,
   since they are read the most, and the own hand and melds give up a tenth at most. Only on the shortest phones, where
   the face floor does not fit, do a side seat's melds shrink past it.
-- They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
-  while a ron on one is offered (Never marked).
-- **By the name instead.** Decision: a reader may have the Norths by their owners' plates (a Board setting, off by
-  default). Each seat's then lie side by side in a rack on the field side of its plate, turned toward the owner: over
-  the own plate, beside a side seat's, under the top one. The rest of the board is a table of four's, so the hands and
-  melds keep its sizes. A rack is a fixed place holding all four at three quarters of the river tile, and gives way,
-  two by two or under its plate, only where its row has no room. The buttons of a ron on the right seat's North hide
-  at most its first one; other calls may cover that rack, and on a phone the own one, but a desktop
-  replay's controls, which stay, never do. The waits by a plate start past the Norths laid.
 
 ### Proportions
 
 The sizing rule is `boardGeometry`'s, its results per viewport pinned in
 `frontend/game_v2/tests/entities/table/lib/board-geometry.test.ts`. Every opponent hand and meld is exactly the river
-tile or within two pixels of it, except at a table of three, which makes room for the Norths, and in a tight box: there a strip's melds are smaller, then close their gaps, to fit
+tile or within two pixels of it, except at a table of three with the Norths in the corner, which makes room for them, and in a tight box: there a strip's melds are smaller, then close their gaps, to fit
 beside the hand's full reach, and the concealed hand keeps its size and place (`strip-layout.ts`). The centre is a rectangle at least as wide
 as a six-tile discard row. A board is a phone's under `PHONE_HEIGHT`. The few derived ratios the visual check holds at
 the reference viewports are `DERIVED` in `frontend/game_v2/scripts/visual-check/surfaces/board-layout.ts`; this document keeps

@@ -355,7 +355,7 @@ function resetBoardSettings(event: Event, props: BoardSettingsProps): void {
     const { onBoardAppearance } = props;
     onBoardAppearance({ on: false, setting: "tileLabels" });
     onBoardAppearance({ on: true, setting: "compassDora" });
-    onBoardAppearance({ on: false, setting: "kitaByPlate" });
+    onBoardAppearance({ on: true, setting: "kitaByPlate" });
     for (const setting of BOARD_COLOUR_SETTINGS) {
         onBoardAppearance({ setting, value: BOARD_COLOUR_PRESETS[setting][0].value });
     }

@@ -81,14 +81,14 @@ function sanmaNorthsCase(seat: "bottom" | "left" | "right" | "top"): PageCase {
     const holdsPrompt = seat !== "bottom";
     return sanmaCase(
         `norths-${seat}`,
-        `?state=sanma_norths_${seat}&offers=${holdsPrompt ? "no_chi" : "none"}&dora=corner`,
+        `?state=sanma_norths_${seat}&kita=corner&offers=${holdsPrompt ? "no_chi" : "none"}&dora=corner`,
         [...(holdsPrompt ? [ACTION] : []), `.board-norths--${seat} .tile`, ".meld .tile"],
         { longNames: true },
     );
 }
 
 function sanmaSpreadCase(name: string, state: string, taken: readonly string[]): PageCase {
-    return sanmaCase(name, `?state=${state}&offers=kita_turn`, [
+    return sanmaCase(name, `?state=${state}&kita=corner&offers=kita_turn`, [
         ACTION,
         ...["bottom", ...taken].map((seat) => `.board-norths--${seat} .tile`),
     ]);
@@ -97,9 +97,14 @@ function sanmaSpreadCase(name: string, state: string, taken: readonly string[]):
 /** Every seat's Norths at their densest: all closed hands at a turn, or four melds a seat, counted beside each. */
 function sanmaCountsCase(name: string, state: string): PageCase {
     return {
-        ...sanmaCase(name, `?state=${state}`, [".board-norths--bottom .board-norths__count"], {
-            longNames: true,
-        }),
+        ...sanmaCase(
+            name,
+            `?state=${state}&kita=corner`,
+            [".board-norths--bottom .board-norths__count"],
+            {
+                longNames: true,
+            },
+        ),
         at: SANMA_DENSE_VIEWPORTS,
     };
 }

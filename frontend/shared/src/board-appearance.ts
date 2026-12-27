@@ -7,7 +7,7 @@ export const COMPASS_DORA_KEY = "ronin.v2.compass-dora";
 const compassDoraStore = localStore(COMPASS_DORA_KEY, (stored) => stored !== false, true);
 
 export const KITA_BY_PLATE_KEY = "ronin.v2.kita-by-plate";
-const kitaByPlateStore = localStore(KITA_BY_PLATE_KEY, (stored) => stored === true, false);
+const kitaByPlateStore = localStore(KITA_BY_PLATE_KEY, (stored) => stored !== false, true);
 
 export function pageCompassDora(): boolean {
     return document.documentElement.hasAttribute("data-compass-dora");

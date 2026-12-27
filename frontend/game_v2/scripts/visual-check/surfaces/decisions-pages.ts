@@ -236,13 +236,13 @@ export const PAGES: readonly PageCase[] = [
     {
         ...decisionCase("sanma_nuki_offer", [
             `${ACTION}[aria-label="Kita"]`,
-            ".board-norths--bottom .tile",
+            ".board-rack--bottom .tile",
         ]),
         at: [...BROWSER_PHONES, MID_DESKTOP],
         seats: 3,
     },
     {
-        ...decisionCase("sanma_ron_prompt", [ACTION, ".board-norths--top .tile"]),
+        ...decisionCase("sanma_ron_prompt", [ACTION, ".board-rack--top .tile"]),
         at: [...BROWSER_PHONES, MID_DESKTOP],
         seats: 3,
     },

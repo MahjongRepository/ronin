@@ -256,11 +256,12 @@ describe("mountGameView settings", () => {
         );
     });
 
-    it("moves the set-aside Norths by their owners' names and back, and keeps the choice for the next game", () => {
+    it("lays the set-aside Norths by their owners' names until the player moves them to the corner, and keeps that choice for the next game", () => {
         onTestFinished(() => {
             applyBoardAppearanceChange({ on: false, setting: "kitaByPlate" });
             localStorage.removeItem(KITA_BY_PLATE_KEY);
         });
+        restoreBoardSettings();
         const { connections, host } = mountWithFakes({
             setBoardAppearance: applyBoardAppearanceChange,
         });
@@ -269,18 +270,19 @@ describe("mountGameView settings", () => {
         connections[0].receiveAtServerPace(receivedThrough(transcript, "ron prompt"));
         const laid = host.querySelectorAll(".norths__tile").length;
         expect(laid).toBeGreaterThan(0);
+        expect(host.querySelectorAll(".board-rack .norths__tile")).toHaveLength(laid);
 
         openBoardSettings(host);
         press(host, '[data-setting="kitaByPlate"] [role="switch"]');
-        expect(host.querySelectorAll(".board-rack .norths__tile")).toHaveLength(laid);
+        expect(host.querySelector(".board-rack")).toBeNull();
         expect(host.querySelectorAll(".norths__tile")).toHaveLength(laid);
 
-        document.documentElement.removeAttribute("data-kita-by-plate");
+        document.documentElement.setAttribute("data-kita-by-plate", "");
         restoreBoardSettings();
-        expect(pageKitaByPlate()).toBe(true);
+        expect(pageKitaByPlate()).toBe(false);
 
         press(host, '[data-setting="kitaByPlate"] [role="switch"]');
-        expect(host.querySelector(".board-rack")).toBeNull();
+        expect(host.querySelectorAll(".board-rack .norths__tile")).toHaveLength(laid);
         expect(host.querySelectorAll(".norths__tile")).toHaveLength(laid);
     });
 });
