@@ -76,7 +76,7 @@ On their next turn, the player on your left discards 6m. What do you do now?
 
 - [x] Chii | 6'78m: Right. Discard North, and every tile is from 2 to 8. You are in tenpai for 5s, and Tanyao is your yaku.
 - [ ] Pon: For pon you need two 6m in your hand. You have none.
-- [ ] Pass: This time the call spoils nothing. It finishes a group, and Tanyao is still there.
+- [ ] Pass: This time the call spoils nothing. It finishes a group, and Tanyao is still possible.
 
 ## Kan
 
