@@ -131,7 +131,7 @@ This hand is in tenpai, but you did not declare riichi. Another player discards 
 `hand 234678m34p / 66s555z + 5p` Discarded by another player
 
 - [ ] No: Riichi is only one of the yaku. The three white dragons already give this hand another.
-- [x] Yes: Right. The three white dragons are a yaku. A hand with no other yaku would have needed riichi.
+- [x] Yes: Right. The three white dragons are a yaku. A hand with no yaku would have needed riichi.
 
 ## Question 3 of 3
 
