@@ -1,6 +1,6 @@
 ## Chii
 
-Call chii to take a discard and finish a sequence, but only from the player on your left, who goes right before you. They discard 4s. Do you take it?
+Call chii to take a discard and finish a sequence, but only from the player on your left, whose turn comes just before yours. They discard 4s. Do you take it?
 
 `hand 22m145p23s4z / 55777z + 4s` From your left
 
@@ -11,17 +11,17 @@ Call chii to take a discard and finish a sequence, but only from the player on y
 
 Call pon to take a discard and finish a triplet. It can come from any player. The player on your right discards a white dragon. What do you do?
 
-> If one player calls pon and another calls chii on the same tile, pon goes first.
+> If one player calls pon and another calls chii on the same tile, the player who called pon gets it.
 
 `hand 22m145p / 55777z + 5z | 4'23s` From your right
 
-- [ ] Chii: Honors never make a sequence. Chii also works only on a discard from your left.
+- [ ] Chii: Honors never make a sequence, and chii works only on a discard from your left.
 - [x] Pon | 555'z: Right. You held two white dragons, and the third makes a triplet. It came from the right, so the right tile is sideways.
 - [ ] Pass: You hold two white dragons, and this is the third. Only one more is left in the game, so do not count on another chance.
 
 ## Discard after a call
 
-A called group stays as it is until the round ends. You took a tile instead of drawing one, so now you discard. Which discard puts you in tenpai?
+A called group cannot be taken apart until the round ends. You took a tile instead of drawing one, so now you discard. Which discard puts you in tenpai?
 
 `tap 22m145p / 777z | 555'z 4'23s`
 
@@ -70,7 +70,7 @@ Tanyao, a hand of only numbers from 2 to 8, works in an open hand too. This hand
 
 ## The other end
 
-A turn later, the player on your left discards 6m. What do you do now?
+On their next turn, the player on your left discards 6m. What do you do now?
 
 `hand 23478m678p / 2246s4z + 6m` From your left
 
@@ -82,7 +82,7 @@ A turn later, the player on your left discards 6m. What do you do now?
 
 If you hold three identical tiles, you can call kan on the fourth, from any player. This opens the hand too. You are in tenpai. Do you take this 8s?
 
-> After a pon you may draw the fourth tile yourself. You can add it to that group, and that is a kan too.
+> If you called pon and later draw the fourth tile yourself, you can add it to that group. That is a kan too.
 
 `hand 777m23467p / 99p888s + 8s` From your right
 
@@ -93,7 +93,7 @@ If you hold three identical tiles, you can call kan on the fourth, from any play
 
 Now you draw the fourth 7m yourself. Four tiles of your own can make a closed kan, and the hand stays closed. Tap all four.
 
-> Every kan also reveals one more dora, a bonus tile that makes a win worth more, whoever wins.
+> Every kan also reveals one more dora. This is a bonus tile: anyone who wins with it in their hand scores more.
 
 `tap 777m23467p / 99p888s + 7m`
 
@@ -121,7 +121,7 @@ The player on your left discards 5p. You could use it in two ways. Which choice 
 
 - [x] Chii | 5'46p: Right. 5p 5p stays as your pair, and 3m 4m wait for 2m or 5m. Every tile is from 2 to 8, so you have Tanyao.
 - [ ] Pon | 5'55p: This uses up your only pair, and 4p 6p is still unfinished. The hand is not in tenpai.
-- [ ] Pass: Without 5p you are not in tenpai yet. You have three groups, but no pair.
+- [ ] Pass: Without this 5p you are not in tenpai yet. If 4p 5p 6p is a group, you have no pair left.
 
 ## Question 3 of 3
 
@@ -130,14 +130,14 @@ The player on your right is about to discard one of these tiles. Which one is wo
 `hand 4599m1789p / 13s466z`
 
 - [ ] 6m: It would finish 4m 5m 6m, but chii works only on a discard from your left.
-- [ ] 9m: You could call pon, but a triplet of 9m is not a yaku. It opens the hand and gives you nothing to win with.
+- [ ] 9m: You could call pon, but a triplet of 9m is not a yaku. The hand would be open, and still without a yaku.
 - [ ] 2s: It would finish 1s 2s 3s, but chii works only on a discard from your left.
 - [x] 6z: Right. Pon works on a discard from any player, and three green dragons are a yaku in an open hand too.
 
 # Recap
 
 - Chii finishes a sequence, only with a discard from the player on your left. Pon finishes a triplet, with a discard from anyone.
-- After chii or pon you discard. The called group lies open and never changes.
+- After chii or pon you discard. The called group lies open and cannot be taken apart.
 - An open hand has no riichi and no Menzen Tsumo, but it still needs a yaku.
 - A triplet of dragons, of the round wind or of your seat wind is a yaku in an open hand too. So is Tanyao.
 - Kan is four identical tiles that count as one group. Only a closed kan keeps the hand closed.
