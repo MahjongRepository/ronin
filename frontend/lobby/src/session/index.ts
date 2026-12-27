@@ -1,4 +1,5 @@
 export { GAME_REOPEN_OFFER_MS, gameLoaderTemplate } from "./game-loader";
+export { preloadGameOnce } from "./game-preload";
 export {
     type GameStart,
     enterGame,

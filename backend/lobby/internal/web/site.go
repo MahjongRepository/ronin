@@ -59,6 +59,15 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 		return nil, err
 	}
 
+	gameAssets, err := gamePageAssets(cfg.GameClientV2Dir, cfg.GameClientV2DevURL)
+	if err != nil {
+		return nil, err
+	}
+
+	if gameAssets == "" && cfg.GameClientV2DevURL == "" {
+		logger.Warn("no game client files for the lobby to preload", "dir", cfg.GameClientV2Dir)
+	}
+
 	releaseURL := ""
 	if !cfg.DevMode {
 		releaseURL = releasesURL + "/" + cfg.Version
@@ -78,6 +87,7 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 			ViteDevURL:  cfg.ViteDevURL,
 			LobbyCSSURL: assets.css,
 			LobbyJSURL:  assets.js,
+			GameAssets:  gameAssets,
 		},
 		devClient: &http.Client{Timeout: devServerTimeout},
 

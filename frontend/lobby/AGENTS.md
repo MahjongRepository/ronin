@@ -175,6 +175,11 @@ the claim already stored, never a second claim or start. Start shows its pending
 starts, an error that may answer it arrives or the connection drops, and the seats stay locked meanwhile. The storage key and shape are the
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
+The pages a game starts from load the game page's files into the cache (`session/game-preload.ts`), once the lobby's
+feed answered or the room or tournament is joined, so they never compete with a page's first load; the other pages
+load none. They load one at a time: all at once held the next room back by 12 seconds at 18 KB/s. Stopping
+the load when the user creates a table was measured to open the room no sooner and to waste what had arrived.
+
 The lobby view never leaves for a running game on its own, so a second tab cannot take a seat over unasked. A user
 who plays any game is offered the way back instead (`session/live-game.ts`), and the lobby hides every way to open or
 join a table meanwhile. The tournament page leaves for one: the server sends a player of that tournament's live game

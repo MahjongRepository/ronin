@@ -473,6 +473,9 @@ honours this contract can replace it.
   `GET /play/…` routes (`backend/lobby/internal/web/site.go`, `backend/lobby/internal/games/games.go`), each with its login policy: `/play/{game_id}` requires a
   login, and the other `/play/` pages there (replay, observe, storybooks) do
   not. Any other path is a 404, so a new client route needs its path added there.
+* **Preload:** at startup the lobby reads from that `index.html` the files under `/game-assets/v2/assets/` it links and
+  names them in its own pages, which load them into the browser's cache ahead of the first game
+  (`frontend/lobby/src/session/game-preload.ts`). A client that links its files elsewhere is only not preloaded.
 * **Handoff:** before navigating to `{game_client_url}/{game_id}`, the lobby page writes
   `sessionStorage.setItem("game_session:{game_id}", JSON.stringify({wsUrl, gameTicket, seatVersion, claimId}))`,
   a new `claimId` for every handoff (`claimGameSession`, `frontend/shared/src/session-storage.ts`). Session

@@ -17,7 +17,7 @@ import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { lastTableStore } from "@/room/last-table";
-import { returnToGame, showPlaying } from "@/session";
+import { preloadGameOnce, returnToGame, showPlaying } from "@/session";
 
 export interface LobbyViewDeps {
     readonly navigate: (url: string) => void;
@@ -54,6 +54,7 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
                     showPlaying(state.liveGame, playing);
                 }
                 context.render();
+                preloadGameOnce();
             },
             showRooms: (rooms) => {
                 state.rooms = rooms;

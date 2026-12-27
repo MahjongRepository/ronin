@@ -45,7 +45,13 @@ import {
     showTab,
     trackClearedReady,
 } from "@/room/state";
-import { GAME_REOPEN_OFFER_MS, enterGame, gamePageUrl, readGameStart } from "@/session";
+import {
+    GAME_REOPEN_OFFER_MS,
+    enterGame,
+    gamePageUrl,
+    preloadGameOnce,
+    readGameStart,
+} from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
 import {
     type TableSettings,
@@ -403,7 +409,10 @@ function buildMessageHandlers(
         player_kicked: announcePlayerChange("room.chat.player_kicked"),
         player_left: announcePlayerChange("room.chat.player_left"),
         player_ready_changed: onReadyChanged,
-        room_joined: onRoomJoined,
+        room_joined: (message) => {
+            onRoomJoined(message);
+            preloadGameOnce();
+        },
         settings_changed: onTableChanged,
     };
 }

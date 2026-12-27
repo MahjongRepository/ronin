@@ -7,7 +7,7 @@ import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
-import { enterGame, readGameStart } from "@/session";
+import { enterGame, preloadGameOnce, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
 import {
     TOURNAMENT_DELETED,
@@ -140,6 +140,7 @@ function buildMessageHandlers(
         updateSettings(message);
         render();
         refreshLists();
+        preloadGameOnce();
     }
 
     function onPresence(message: Record<string, unknown>): void {

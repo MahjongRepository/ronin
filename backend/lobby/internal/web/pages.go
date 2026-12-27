@@ -91,6 +91,7 @@ type pageGlobals struct {
 	ViteDevURL  string
 	LobbyCSSURL string
 	LobbyJSURL  string
+	GameAssets  string
 }
 
 type pageData struct {
