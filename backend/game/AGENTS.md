@@ -293,7 +293,8 @@ formats the lobby reads.
   `stats-rebuild` refuses to run;
   guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
-  achievements cannot be read from its records is recorded without that one of the two, for `stats-rebuild` to count.
+  achievements cannot be read from its records is recorded without that one of the two, and one whose replay does not
+  decode without both, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   A `player_stats` row is one slice of a player's games of a type: those with a bot at the table (a bot account or a

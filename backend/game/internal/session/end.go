@@ -186,7 +186,7 @@ func (g *game) addStats(result *store.Result, content []byte) {
 		return decodeErr
 	})
 	if err != nil {
-		g.log.Error("decode the replay of a completed game, recording it without stats; run stats-rebuild", "error", err)
+		g.log.Error("decode the replay of a completed game, recording it without stats and achievements; run stats-rebuild", "error", err)
 		return
 	}
 
