@@ -71,18 +71,8 @@ func setsOf(c tile.Counts) (int, error) {
 	return total / tilesPerSet, nil
 }
 
-// Chiitoitsu returns the shanten of the chiitoitsu (seven pairs) shape, for a hand of any size.
-func Chiitoitsu(c tile.Counts) int {
-	return chiitoitsu(c.AtLeast(1), c.AtLeast(2))
-}
-
 func chiitoitsu(held, paired tile.Kinds) int {
 	return sevenPairs - 1 - paired.Len() + max(0, sevenPairs-held.Len())
-}
-
-// Kokushi returns the shanten of the kokushi (thirteen orphans) shape, for a hand of any size.
-func Kokushi(c tile.Counts) int {
-	return kokushi(c.AtLeast(1), c.AtLeast(2))
 }
 
 func kokushi(held, paired tile.Kinds) int {
