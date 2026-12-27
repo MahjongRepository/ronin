@@ -620,7 +620,7 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             { ...bottomPlayer, discards: riichiAfter(4), hand: thirteenFaces, melds: [] },
             { ...rightPlayer, discards: riichiAfter(9), hand: thirteenFaces, melds: [] },
             { ...topPlayer, discards: riichiAfter(14), hand: thirteenFaces, melds: [] },
-            { ...leftPlayer, discards: riichiAfter(16), hand: thirteenFaces, melds: [] },
+            { ...leftPlayer, discards: riichiAfter(15), hand: thirteenFaces, melds: [] },
         ]),
     },
     stickers: FULL_RIVERS,

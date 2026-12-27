@@ -521,7 +521,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                     `.board-callout--riichi.board-callout--${seat}`,
                 );
                 const tile = board.querySelector(
-                    `.board-river--${seat} .discard-tile-riichi .tile`,
+                    `.board-river--${seat} .discard-tile-riichi .tile__body`,
                 );
                 return callout === null || tile === null
                     ? []

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { makeDiscardEvent } from "#tests/fixtures/events";
 import { eventCalls } from "@/entities/table/lib/callouts";
 import {
     createInitialPlayerState,
@@ -21,11 +22,8 @@ describe("eventCalls", () => {
         });
         const table = { ...createInitialTableState(), players: [{ ...declarer, discards }] };
 
-        expect(
-            eventCalls(
-                { isRiichi: true, isTsumogiri: false, seat: 0, tileId: 8, type: "discard" },
-                table,
-            ),
-        ).toEqual([{ kind: "riichi", riverIndex: 1, seat: 0 }]);
+        expect(eventCalls(makeDiscardEvent({ isRiichi: true, tileId: 8 }), table)).toEqual([
+            { kind: "riichi", riverIndex: 1, seat: 0 },
+        ]);
     });
 });

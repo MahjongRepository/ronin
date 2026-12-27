@@ -196,6 +196,8 @@ function riichiChipEdgeFacingTile(
     const farSide = nearSide + tileLength;
     const gapAbove = at("latest-lip") + RIICHI_CHIP_TILE_GAP;
     const gapBelow = at("latest-drop-gap") + RIICHI_CHIP_TILE_GAP;
+    const gapBelowDroppedPaintedEdge =
+        at("latest-discard-gap") + 2 * at("latest-lip") + RIICHI_CHIP_TILE_GAP;
     const { screenSideOfTile } = riichiSpot(
         seat,
         sideRiver ? rowOrSideColumn : rowOrSideColumn * RIVER_ROW_SIZE,
@@ -208,7 +210,8 @@ function riichiChipEdgeFacingTile(
         top: at("cy") - at("h") - at("g-top"),
     };
     if (seat === "bottom" || seat === "left") {
-        return riverStart[seat] + (above ? nearSide - gapAbove : farSide + gapBelow);
+        const gapUnder = seat === "left" ? gapBelowDroppedPaintedEdge : gapBelow;
+        return riverStart[seat] + (above ? nearSide - gapAbove : farSide + gapUnder);
     }
     return riverStart[seat] - (above ? farSide + gapBelow : nearSide - gapAbove);
 }
