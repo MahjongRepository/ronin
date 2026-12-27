@@ -183,7 +183,7 @@ def trim_trace(raw: Path, target: Path) -> int:
             if not line.startswith(EVENT_START):
                 continue
 
-            event, metadata_start, _ = line.partition(METADATA_START)
+            event, metadata_start, metadata = line.partition(METADATA_START)
             thread = EVENT_THREAD.search(event, event.rfind('"pid":'))
             if thread is None:
                 raise StackError(f"an event of {raw} names no thread: {event[:200]}")
@@ -197,7 +197,7 @@ def trim_trace(raw: Path, target: Path) -> int:
                 separator = ",\n"
 
             if metadata_start:
-                size += out.write(METADATA_START + "".join(lines))
+                size += out.write(METADATA_START + metadata + "".join(lines))
                 return size
 
     raise StackError(f"{raw} ends before its metadata")
