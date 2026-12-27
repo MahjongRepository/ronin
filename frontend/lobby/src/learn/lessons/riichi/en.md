@@ -70,7 +70,7 @@ After riichi you can no longer change your hand. If the tile you draw does not w
 
 ## Everyone is warned
 
-You place your riichi discard sideways, so all players see that you declared riichi. What do they know about your hand now?
+On the table your riichi discard lies sideways, so all players see that you declared riichi. What do they know about your hand now?
 
 `hand 123m5699p / 222678s + 1z` Your riichi discard
 
@@ -140,7 +140,7 @@ You are in riichi, and then another player declares it too. You draw 5m, which m
 `hand 123m5699p / 222678s + 5m` You drew it
 
 - [ ] Discard 9p instead: Your hand is locked, so 9p has to stay. Only the tile you drew can go.
-- [ ] Take riichi back: You cannot. Riichi lasts until someone wins or the tiles run out.
+- [ ] Take riichi back: You cannot. Riichi stays in force, whatever you draw next.
 - [x] Discard 5m: Right. It does not win and your hand is locked, so you have to take the risk. This too is a price of riichi.
 
 # Recap
