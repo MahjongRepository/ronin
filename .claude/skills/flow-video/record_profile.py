@@ -87,6 +87,8 @@ LONGEST_GAP_S = 0.6
 LONGEST_RESULT_S = 6.0
 PING_NUMBER = 126
 PONG_KIND = 108
+CLIENT_RESYNC = 8
+ROTATE_PANEL_BELOW_PX = 768
 KEEP_EVERY_ROUND = {"tobi": False}
 SERVER_TIMEOUT_PATTERN = re.compile(r'msg="(?:turn timeout, auto-|meld timeout, auto-)')
 
@@ -261,6 +263,7 @@ def read_recorded_game(har: Path, rounds: int) -> tuple[str, list[ServerMessage]
 
     messages: list[ServerMessage] = []
     deals = 0
+    finished = 0
     previous_at: float | None = None
     longest_gap_s = LONGEST_GAP_S
     for sent in game["_webSocketMessages"]:
@@ -277,8 +280,12 @@ def read_recorded_game(har: Path, rounds: int) -> tuple[str, list[ServerMessage]
         gap_s = 0 if previous_at is None else min((sent["time"] - previous_at) / 1000, longest_gap_s)
         deal = read_event(record)[2] if kind == Event.ROUND_STARTED else None
         messages.append(ServerMessage(body=body, gap_s=gap_s, deal=deal))
+        finished += kind == Event.ROUND_END
         previous_at = sent["time"]
         longest_gap_s = LONGEST_RESULT_S if kind == Event.ROUND_END else LONGEST_GAP_S
+
+    if finished < rounds:
+        raise StackError(f"the first game socket of {har} holds {finished} whole rounds, not {rounds}")
 
     return game["request"]["url"].rsplit("/", 1)[-1], messages
 
@@ -287,13 +294,16 @@ def read_recorded_game(har: Path, rounds: int) -> tuple[str, list[ServerMessage]
 class RecordedServer:
     socket: WebSocketRoute | None = None
     joined: bool = False
+    lost_step: bool = False
 
     def accept(self, socket: WebSocketRoute) -> None:
         self.socket = socket
         socket.on_message(self.answer)
 
     def answer(self, body: str | bytes) -> None:
-        number = read_event_record(body).get(PING_NUMBER) if isinstance(body, bytes) else None
+        message = read_event_record(body) if isinstance(body, bytes) else {}
+        number = message.get(PING_NUMBER)
+        self.lost_step |= message.get(Key.EVENT_TYPE) == CLIENT_RESYNC
         if number is None:
             self.joined = True
         elif self.socket is not None:
@@ -439,6 +449,9 @@ def profile_rerun(stage: Stage) -> list[str]:
         server.socket.send(message.body)
 
     page.wait_for_timeout(LONGEST_RESULT_S * 1000)
+    if server.lost_step:
+        raise StackError("the page lost step with the recorded game: it was recorded with another protocol")
+
     if page.locator(".game-board").count() == 0:
         raise StackError("the page left the board during the recorded game")
 
@@ -524,6 +537,10 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    width, height = args.size
+    if args.scenario != "lobby" and width < min(height, ROTATE_PANEL_BELOW_PX):
+        sys.exit(f"{width}x{height} shows the panel asking to turn the phone, not the board: use {height}x{width}")
+
     out_dir = args.out_dir.resolve()
     return run_command(lambda root, run_dir: record_profile(args, root, run_dir, out_dir), out_dir=out_dir)
 
