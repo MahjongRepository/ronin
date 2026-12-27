@@ -4,6 +4,9 @@ import { type MessageKey } from "@/learn/i18n";
 import howToWinEn from "@/learn/lessons/how-to-win/en.md?raw";
 import howToWinJa from "@/learn/lessons/how-to-win/ja.md?raw";
 import howToWinRu from "@/learn/lessons/how-to-win/ru.md?raw";
+import riichiEn from "@/learn/lessons/riichi/en.md?raw";
+import riichiJa from "@/learn/lessons/riichi/ja.md?raw";
+import riichiRu from "@/learn/lessons/riichi/ru.md?raw";
 import yakuEn from "@/learn/lessons/yaku/en.md?raw";
 import yakuJa from "@/learn/lessons/yaku/ja.md?raw";
 import yakuRu from "@/learn/lessons/yaku/ru.md?raw";
@@ -35,7 +38,12 @@ const BASICS_LESSONS: readonly Lesson[] = [
         source: { en: yakuEn, ja: yakuJa, ru: yakuRu },
         title: "lesson.yaku.title",
     },
-    { about: "lesson.riichi.about", id: "riichi", title: "lesson.riichi.title" },
+    {
+        about: "lesson.riichi.about",
+        id: "riichi",
+        source: { en: riichiEn, ja: riichiJa, ru: riichiRu },
+        title: "lesson.riichi.title",
+    },
     { about: "lesson.calls.about", id: "calls", title: "lesson.calls.title" },
     { about: "lesson.furiten.about", id: "furiten", title: "lesson.furiten.title" },
     { about: "lesson.scoring.about", id: "scoring", title: "lesson.scoring.title" },

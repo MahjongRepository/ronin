@@ -39,7 +39,10 @@ type Group struct {
 	Singles []Single
 }
 
-const LessonHowToWin = "how-to-win"
+const (
+	LessonHowToWin = "how-to-win"
+	LessonRiichi   = "riichi"
+)
 
 const LessonYaku = "yaku"
 

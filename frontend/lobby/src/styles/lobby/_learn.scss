@@ -606,6 +606,17 @@
     color: var(--ronin-danger-text);
 }
 
+.lesson-options:has(> :nth-child(3)) {
+    > .lesson-option {
+        padding-inline: 2.25rem;
+    }
+
+    @container (width < 34rem) {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+}
+
 .lesson-recap {
     margin-bottom: 1.5rem;
     padding-left: 1.25rem;
