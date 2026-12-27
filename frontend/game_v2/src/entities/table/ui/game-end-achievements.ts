@@ -39,24 +39,18 @@ function NamedUnlock({ id, tier }: GameEndAchievement, index: number): TemplateR
     </li>`;
 }
 
-function RestUnlocks(rest: readonly GameEndAchievement[]): TemplateResult {
-    return html`${CoinStack(rest)}
-        <span class="unlocks__name">${t("game.summary.achievements_more", { number: formatNumber(rest.length) })}</span>`;
+function RestUnlocks(rest: readonly GameEndAchievement[], index: number): TemplateResult {
+    return html`<li class="unlocks__item unlocks__item--rest" style=${turn(index)}>
+        ${CoinStack(rest)}
+        <span class="unlocks__name">${t("game.summary.achievements_more", { number: formatNumber(rest.length) })}</span>
+    </li>`;
 }
 
-/** The column's last line: how many more there are than the rows name, and the way to them all. */
-function LastLine(
-    rest: readonly GameEndAchievement[],
-    allHref: string,
-    index: number,
-): TemplateResult {
-    return html`<div class="unlocks__item unlocks__item--last" style=${turn(index)}>
-        ${rest.length === 0 ? nothing : RestUnlocks(rest)}
-        <a class="unlocks__all" href=${allHref} aria-label=${t("game.summary.achievements_all_label")}
-            ><span class="unlocks__all-label">${t("game.summary.achievements_all")}</span
-            ><span class="unlocks__all-arrow" aria-hidden="true">&rsaquo;</span></a
-        >
-    </div>`;
+function AllLink(href: string): TemplateResult {
+    return html`<a class="unlocks__all" href=${href} aria-label=${t("game.summary.achievements_all_label")}
+        ><span class="unlocks__all-label">${t("game.summary.achievements_all")}</span
+        ><span class="unlocks__all-arrow" aria-hidden="true">&rsaquo;</span></a
+    >`;
 }
 
 /** What the game unlocked for the player, with the way to the page of all their achievements. */
@@ -78,10 +72,13 @@ export function GameEndAchievements({
             ? t("game.summary.achievement")
             : html`${t("game.summary.achievements")} <span class="unlocks__count">${formatNumber(unlocked.length)}</span>`;
     return html`<section class="unlocks">
-        <h3 class="unlocks__title">${heading}</h3>
+        <div class="unlocks__head">
+            <h3 class="unlocks__title">${heading}</h3>
+            ${AllLink(allHref)}
+        </div>
         <ul class="unlocks__list">
             ${named.map(NamedUnlock)}
+            ${rest.length === 0 ? nothing : RestUnlocks(rest, named.length)}
         </ul>
-        ${LastLine(rest, allHref, named.length)}
     </section>`;
 }

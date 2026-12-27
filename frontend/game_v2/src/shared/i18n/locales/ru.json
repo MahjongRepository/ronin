@@ -293,7 +293,7 @@
     "game.summary.achievements": "Новые достижения",
     "game.summary.achievements_all": "Все",
     "game.summary.achievements_all_label": "Все достижения",
-    "game.summary.achievements_more": "Ещё {number}",
+    "game.summary.achievements_more": "Ещё +{number}",
     "game.summary.rank_1": "1-е место",
     "game.summary.rank_2": "2-е место",
     "game.summary.rank_3": "3-е место",

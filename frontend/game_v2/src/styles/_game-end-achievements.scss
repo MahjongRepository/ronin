@@ -9,18 +9,23 @@ $beside-min-width: 45rem;
     @return calc(#{$factor} * var(--seating-font, 1rem));
 }
 
-@mixin unlocks-beside-standings($min, $max) {
+@mixin unlocks-beside-standings($head-min, $max) {
     .seating--end:has(> .unlocks) {
         display: grid;
-        grid-template-columns: minmax(min(s(18), 100%), auto) minmax($min, $max);
+        grid-template-columns: minmax(s(18), auto) fit-content($max);
         grid-template-rows: auto auto 1fr;
         column-gap: s(1);
 
         > .unlocks {
             grid-area: 1 / 2 / -1 / 3;
+            min-width: auto;
             padding: 0 0 0 s(1);
             border-top: 0;
             border-left: 1px solid var(--ronin-panel-edge);
+
+            > .unlocks__head {
+                min-width: $head-min;
+            }
         }
 
         > .seating__actions {
@@ -52,6 +57,14 @@ $beside-min-width: 45rem;
     [data-tier="bronze"] {
         --achievement-tier: var(--ronin-bronze);
     }
+}
+
+.unlocks__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: s(1);
+    white-space: nowrap;
 }
 
 .unlocks__title {
@@ -94,7 +107,7 @@ $beside-min-width: 45rem;
     animation: unlock-name 240ms var(--unlock-ease)
         calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
 
-    .unlocks__item--last & {
+    .unlocks__item--rest & {
         flex: none;
         font-weight: 400;
         color: var(--ronin-text-secondary);
@@ -115,13 +128,12 @@ $beside-min-width: 45rem;
 }
 
 .unlocks__tier {
-    flex: none;
-    margin-inline-start: auto;
-    padding-inline-end: s(0.4);
-    font-size: s(0.75);
-    color: var(--ronin-text-secondary);
-    animation: unlock-title 240ms var(--unlock-ease)
-        calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .achievement-coin {
@@ -144,26 +156,13 @@ $beside-min-width: 45rem;
 }
 
 :where(.game-board):where(#{queries.$phone-board}) {
-    .unlocks__tier {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
-    @include unlocks-beside-standings(s(11), s(15));
+    @include unlocks-beside-standings(s(10), s(15));
 }
 
 @container game-board (width >= #{$beside-min-width}) {
     :where(.game-board):where(#{queries.$desktop-board}) {
-        @include unlocks-beside-standings(s(14), s(20));
+        @include unlocks-beside-standings(s(13), s(20));
     }
-}
-
-.unlocks__item--last {
-    min-height: var(--unlock-coin);
 }
 
 .unlocks__all {
@@ -172,15 +171,13 @@ $beside-min-width: 45rem;
     flex: none;
     align-items: center;
     gap: s(0.25);
-    margin-inline-start: auto;
     padding-inline-end: s(0.4);
     font-size: s(0.75);
     font-weight: 600;
     line-height: 1.2;
     white-space: nowrap;
     touch-action: manipulation;
-    animation: unlock-title 240ms var(--unlock-ease)
-        calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+    animation: unlock-title 240ms var(--unlock-ease) $unlocks-at backwards;
 
     &::before {
         content: "";
@@ -248,7 +245,6 @@ $beside-min-width: 45rem;
 
 .unlocks__title,
 .unlocks__name,
-.unlocks__tier,
 .unlocks__all,
 .unlocks__item > .unlocks__coin,
 .unlocks__stack {
