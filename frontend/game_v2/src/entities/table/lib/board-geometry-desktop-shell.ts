@@ -290,7 +290,11 @@ function desktopLaneControls(
             ["actions-left", actions.left],
             ["actions-right", width - actions.right],
             ["menu-rise", cogRise],
-            ...leaveLengths({ left: leaveLeft, top: BAR_GAP - cogRise }),
+            ...leaveLengths({
+                beside: cogLeft - leaveLeft,
+                left: leaveLeft,
+                top: BAR_GAP - cogRise,
+            }),
             ["notice-text", Math.max(TOAST_TEXT_MIN, NOTICE_TEXT_SHARE * tier.text)],
             ["replay-b", replaying ? replay.side : wantedReplaySide(at)],
             ["replay-gap", tier.replayGap],
@@ -321,23 +325,40 @@ function barCogLeft({ at, frame }: ShellRoom, feltRight: number): number {
 }
 
 /**
- * A desktop's right bar's top: the cog (`barCogLeft`) with the leave button under it, or, over a replay's controls in a
- * bar as wide as both, on its left, the two centred where the cog alone would stand; and the pair's foot (px).
+ * A desktop's right bar's top: the leave button and the cog side by side where the bar holds both, centred where the
+ * cog alone would stand (`barCogLeft`), else the leave button under the cog; the pair's foot, and the left of the bar's
+ * other lone buttons, centred under the pair (px).
  */
 function barCorner(
     room: ShellRoom,
-    { bar, controlsUnder }: Readonly<{ bar: BoardRect; controlsUnder: boolean }>,
-): Readonly<Record<"cogLeft" | "foot" | "leaveLeft" | "leaveTop", number>> {
+    bar: BoardRect,
+): {
+    readonly cogLeft: number;
+    readonly column: number;
+    readonly foot: number;
+    readonly leave: Readonly<Record<"beside" | "left" | "top", number>>;
+} {
     const cog = room.at("menu-size");
     const alone = barCogLeft(room, bar.left);
-    const gapBeside = Math.min(BAR_GAP, bar.right - bar.left - 2 * cog);
-    if (controlsUnder && gapBeside >= room.tier.replayGap) {
-        const step = cog + gapBeside;
-        const cogLeft = Math.min(bar.right - cog, alone + step / 2);
-        return { cogLeft, foot: bar.top + cog, leaveLeft: cogLeft - step, leaveTop: bar.top };
+    const { width } = room.frame.box;
+    const gapBeside = Math.min(BAR_GAP, width - bar.left - 2 * cog);
+    if (gapBeside >= Math.min(BAR_GAP, room.tier.replayGap)) {
+        const beside = cog + gapBeside;
+        const left = Math.max(bar.left, Math.min(alone - beside / 2, width - cog - beside));
+        return {
+            cogLeft: left + beside,
+            column: left + beside / 2,
+            foot: bar.top + cog,
+            leave: { beside, left, top: bar.top },
+        };
     }
-    const leaveTop = bar.top + cog + BAR_GAP;
-    return { cogLeft: alone, foot: leaveTop + cog, leaveLeft: alone, leaveTop };
+    const top = bar.top + cog + BAR_GAP;
+    return {
+        cogLeft: alone,
+        column: alone,
+        foot: top + cog,
+        leave: { beside: 0, left: alone, top },
+    };
 }
 
 /**
@@ -401,8 +422,8 @@ function desktopBars(
     const replaying = frame.slots.band === "replay";
     const row = replayRow(room, decisions.rect, linesEnd);
     const inRow = row !== null;
-    const corner = barCorner(room, { bar: rightBar, controlsUnder: replaying && !inRow });
-    const { cogLeft } = corner;
+    const corner = barCorner(room, rightBar);
+    const { cogLeft, column } = corner;
     const replay =
         row === null
             ? replayColumn(room, {
@@ -416,7 +437,7 @@ function desktopBars(
         replaying && inRow
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
-    const toggle = replayToggle(room, cogLeft);
+    const toggle = replayToggle(room, column);
     return {
         areas: {
             actions,
@@ -437,7 +458,7 @@ function desktopBars(
                       top: leftBar.bottom - switchesH,
                   },
         },
-        cornerLeft: cogLeft,
+        cornerLeft: Math.min(cogLeft, corner.leave.left),
         felt: { left: leftBar.right, right: rightBar.left },
         lengths: [
             ["actions-bottom", actions.bottom],
@@ -450,8 +471,8 @@ function desktopBars(
             ["replay-w", replay.width],
             ["replay-toggle", toggle.right - toggle.left],
             ...replayPanel,
-            ...leaveLengths({ left: corner.leaveLeft, top: corner.leaveTop }),
-            ...stickersLengths(room, { left: cogLeft, top: ownRowStickersTop(room) }),
+            ...leaveLengths(corner.leave),
+            ...stickersLengths(room, { left: column, top: ownRowStickersTop(room) }),
         ],
         replay: replay.form,
         sideNameRail: {

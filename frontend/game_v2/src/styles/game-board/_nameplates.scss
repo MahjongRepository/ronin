@@ -102,14 +102,11 @@ $plate-seats: bottom, right, top, left;
     }
 }
 
-.game-board:where(#{$desktop-board}:not([data-board-arrangement="bars"]))
-    .board-menu:has(.game-log) {
-    --leave-room: calc(var(--menu-size) + 6px);
-
-    max-width: calc(var(--corner-max-w) + var(--leave-room));
+.board-menu:has(.game-log) {
+    max-width: calc(var(--corner-max-w) + var(--geo-leave-beside));
 
     .game-log {
-        margin-right: var(--leave-room);
+        margin-right: var(--geo-leave-beside);
     }
 }
 

@@ -41,9 +41,17 @@ function stickersLengths(
         : [];
 }
 
-/** The leave button's place: the cog's square at its top left corner; like the cog, it reserves no room (px). */
-function leaveLengths({ left, top }: Readonly<Record<"left" | "top", number>>): [string, number][] {
+/**
+ * The leave button's place, the cog's square at its top left corner, and the room it takes on the cog's left (`beside`,
+ * none where it stands elsewhere); like the cog, it reserves no room (px).
+ */
+function leaveLengths({
+    beside,
+    left,
+    top,
+}: Readonly<Record<"beside" | "left" | "top", number>>): [string, number][] {
     return [
+        ["leave-beside", beside],
         ["leave-left", left],
         ["leave-top", top],
     ];

@@ -226,12 +226,14 @@ function stickersPlaceFaults(geometry: BoardGeometry): string[] {
         ...(geometry.arrangement === "bars" ? tileReserves(geometry) : barlessContent(geometry)),
     ];
     const placed = {
+        "centred under the cog and a leave button beside it":
+            Math.abs(slot.left - cog.left + (geometry.lengths["leave-beside"] ?? 0) / 2) <= 0.001 ||
+            geometry.arrangement !== "bars",
         "centred under the felt where it fits, else level with the own tiles": fitsUnderFelt(
             geometry,
         )
             ? centredUnderFelt(slot, geometry)
             : levelWithOwnTiles(slot, geometry),
-        "in the cog's column": Math.abs(slot.left - cog.left) <= 0.001,
         "in the window": inWindow(slot, geometry),
     };
     return [
@@ -373,6 +375,20 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
             new Set(["desktop", "phone"]),
         );
         expect([...new Set(faults)]).toStrictEqual([]);
+    });
+
+    it.each([
+        { height: 900, where: "a laptop's bar", width: 1440 },
+        { height: 275, where: "a wide phone rail", width: 808 },
+    ])("stands the leave button beside the cog where $where holds both", ({ height, width }) => {
+        for (const slots of AUDIT_SLOTS) {
+            const geometry = audited({ height, width }, slots);
+            const cog = cogSquare(geometry);
+            const leave = leaveSquare(geometry);
+
+            expect(leave.right).toBeLessThan(cog?.left ?? Number.NaN);
+            expect(leave.top).toBe(cog?.top);
+        }
     });
 
     it("keeps a watched game's options, which stand in live play's band, whole tap targets", () => {

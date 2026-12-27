@@ -126,12 +126,35 @@ function phoneCounters({
 }
 
 /**
+ * A phone's leave button: on the cog's left where the right rail holds both off the felt, else under it where the rail's controls
+ * below leave it the height, else, beside a replay's full rail, at the left rail's foot.
+ */
+function phoneLeave(
+    { at }: ShellRoom,
+    {
+        cogLeft,
+        controlsTop,
+        leftFoot,
+    }: Readonly<Record<"cogLeft" | "controlsTop" | "leftFoot", number>>,
+): Readonly<Record<"beside" | "left" | "top", number>> {
+    const m = at("m");
+    const cog = at("menu-size");
+    const step = cog + RAIL_GAP;
+    const railHoldsBoth = cogLeft - step >= at("felt-right") - 0.001;
+    if (railHoldsBoth && m + cog <= controlsTop) {
+        return { beside: step, left: cogLeft - step, top: m };
+    }
+    return m + step + cog + RAIL_GAP <= controlsTop
+        ? { beside: 0, left: cogLeft, top: m + step }
+        : { beside: 0, left: m, top: leftFoot - cog };
+}
+
+/**
  * A phone's controls in the rails beside its felt and the bars beside the table column. The left side: the counters at
  * the felt's top-left corner (`phoneCounters`), the play switches at the rail's foot (`phoneSwitches`), and the furiten
  * mark and the notices' field between them, reaching over the felt's edge to short of the left strip. The right rail:
- * the cog at its top, live play's leave button under it, and a replay's controls (`phoneReplayColumn`) at its foot, or at
- * the right bar's foot above the own row (`phoneReplayPlace`), a replay's panel clear of them; a replay, whose controls
- * fill that rail, keeps its leave button at the left one's foot, in the play switches' place; over a panel the notices keep their field, over it. Live
+ * the cog at its top, the leave button by it (`phoneLeave`), and a replay's controls (`phoneReplayColumn`) at its foot,
+ * or at the right bar's foot above the own row (`phoneReplayPlace`), a replay's panel clear of them; over a panel the notices keep their field, over it. Live
  * play's decisions stand in the band the layout holds them in (`phoneActions`), but ending at the own hand's
  * thirteenth tile, as a desktop's, over the right strip's foot where its lane stands above the own row, their controls
  * wrapping up from its bottom right over the own river and the plates, and their timer over the drawn tile
@@ -193,9 +216,11 @@ function phoneControls(room: ShellRoom): ControlSlots {
         : at("overlay-right");
     const stickersLeft = rightRail.right - at("menu-size");
     const stickersTop = phoneStickersTop(room, stickersLeft);
-    const leave = replaying
-        ? { left: m, top: switches.bottom - at("menu-size") }
-        : { left: stickersLeft, top: m + at("menu-size") + RAIL_GAP };
+    const leave = phoneLeave(room, {
+        cogLeft: stickersLeft,
+        controlsTop: replaying ? replay.rect.top : stickersTop,
+        leftFoot: switches.bottom,
+    });
     const timer = phoneTimer(at);
     const timerLengths: [string, number][] = replaying
         ? []

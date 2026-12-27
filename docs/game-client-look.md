@@ -113,8 +113,8 @@ seat's place for its set-aside Norths is fixed too, empty or full, and no other 
 
 ```
 +------------+------------------------------------------------+------------+
-| dora       |   [top melds] [top hand] [top name]            | cog        |
-| round      | l               [top river]                 r  | leave      |
+| dora       |   [top melds] [top hand] [top name]            | leave, cog |
+| round      | l               [top river]                 r  |            |
 |            | e                                           i  | right name |
 | left name  | f       [left river] [centre] [right river] g  |            |
 |            | t                                           h  |            |
@@ -138,7 +138,7 @@ The diagram shows the rings, the corners and the bars, not exact placements.
   no room of their own: they stand in a band along the own row's top, over the bottom river (Decisions).
 - **Side bars**: extra width goes to the bars beside the table, never to felt inside it. A bar holds controls and
   notices, never a tile. Left: the dora card at the top, the furiten mark over the play switches at the foot. Right: the
-  cog at the top with the leave button under it, the sticker button at the foot. The felt covers only the table.
+  cog and the leave button at the top, the sticker button at the foot. The felt covers only the table.
 - **Two scales.** The river tile sizes every river, the centre and the opponents' hands and melds. The own tile is
   larger, so the own hand is the table's largest thing. Off a phone it is capped (`OWN_BY_RIVER_OFF_PHONE`) because the
   own row stands between the side strips, and a wider row pushes the side hands away from their rivers; the own melds
@@ -480,7 +480,7 @@ switches never stand at the board's top.
   declaration discard, a kan on its meld before another seat can rob it, a win on the round result; a double or triple
   ron shows every confirmed winner together. A chi's and a riichi's word fade in more slowly, so
   the flying tile stays visible longer. Reduced motion keeps only the fade.
-- **Stickers.** A seated player sends one from a smiley button at the board's bottom right, in the cog's column, with no
+- **Stickers.** A seated player sends one from a smiley button at the board's bottom right, under the cog or centred under the pair, with no
   room reserved and nothing displaced. Sends are rate limited (`STICKER_COOLDOWN_MS`), shown as a ring filling round the
   disabled button. A sent sticker shows to every seat for a few seconds (`STICKER_MS`) as one square card beside its
   sender's plate, so the name stays in view; it sits above the tiles, and nothing is nudged to keep it clear of the play
@@ -535,10 +535,11 @@ usable beside it.
   game's cost nothing, so they only ask. What plays, a result about to show included, goes on behind the question as if
   it were not there.
 - **Leave button.** Decision: the way out stands on the board of a live game, an observed one and a replay, a door in
-  the cog's look and size beside the cog: under it in a bar or a phone's rail; at its left on the felt, and in a
-  replay's bar whose controls need the height. A phone's replay fills the right rail, so there it stands at the left
-  rail's foot. It takes no room from the tiles of a table of four. In a replay the cog stays lit and in use beside a
-  result, and off a phone so does this button; a phone's result covers it. The rotate panel and an end's panel offer a way out of their own.
+  the cog's look and size. It stands at the cog's left wherever the bar, a phone's rail or the felt holds the two side
+  by side, else under the cog. Only where a phone's replay controls fill a rail too narrow for both does it stand at the
+  left rail's foot. It takes no room from the tiles of a table of four. In a replay the cog stays lit and in use beside a
+  result, and so does this button except at the left
+  rail's foot, which a result covers. The rotate panel and an end's panel offer a way out of their own.
 
 ### Results
 
