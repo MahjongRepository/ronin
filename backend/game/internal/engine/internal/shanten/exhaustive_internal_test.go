@@ -256,21 +256,21 @@ func TestMaps_WhenEveryGroupIsCountedIndependently_ShouldHoldItsReplacementNumbe
 		name      string
 		kinds     int
 		sequences sequenceRule
-		table     [][15][5]uint32
-		blob      string
+		numbersOf func([]uint8) groupNumbers
 	}{
-		{name: "shupai", kinds: 9, sequences: sequencesAllowed, table: shupaiHash[:], blob: shupaiReplacementNumbers},
-		{name: "zipai", kinds: honorKinds, sequences: sequencesForbidden, table: zipaiHash[:], blob: zipaiReplacementNumbers},
+		{name: "shupai", kinds: 9, sequences: sequencesAllowed, numbersOf: suitNumbers},
+		{name: "zipai", kinds: honorKinds, sequences: sequencesForbidden, numbersOf: honorNumbers},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			costs := countGroups(tc.kinds, tc.sequences)
 			groupCountsUpTo14Tiles(tc.kinds, func(counts []uint8) {
-				numbers := unpackReplacementNumber(mapEntry(tc.blob, hash(counts, tc.table)))
+				numbers := tc.numbersOf(counts)
+				held := [...][maxSets + 1]uint32{numbers.alone, numbers.besidePair}
 				want := costs[base5(counts)]
 				for pair := range want {
 					for sets := range want[pair] {
-						if got := int(numbers[pairedOffset*pair+sets]); got != want[pair][sets] {
+						if got := int(held[pair][sets]); got != want[pair][sets] {
 							t.Fatalf("%v with %d pairs and %d sets: map holds %d, want %d", counts, pair, sets, got, want[pair][sets])
 						}
 					}

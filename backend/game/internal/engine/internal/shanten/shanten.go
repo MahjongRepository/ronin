@@ -11,45 +11,55 @@ const (
 	kokushiKinds = 13
 )
 
+type manTiles bool
+
+const (
+	everyMan        manTiles = false
+	terminalManOnly manTiles = true
+)
+
+func (m manTiles) numbers(man []uint8) groupNumbers {
+	if m == terminalManOnly {
+		return terminalManNumbers(man)
+	}
+
+	return suitNumbers(man)
+}
+
 func Lowest(c tile.Counts) (int, error) {
-	return lowestOver(c, standardReplacementNumber)
+	return lowestOver(c, everyMan)
 }
 
 func Regular(c tile.Counts) (int, error) {
-	return regularOver(c, standardReplacementNumber)
+	return regularOver(c, everyMan)
 }
 
-type replacementNumberFunc func(counts [tile.KindCount]uint8, sets int) int
-
-func lowestOver(c tile.Counts, replacementNumber replacementNumberFunc) (int, error) {
+func lowestOver(c tile.Counts, man manTiles) (int, error) {
 	sets, err := setsOf(c)
 	if err != nil {
 		return 0, err
 	}
 
-	lowest := replacementNumber(c.Array(), sets) - 1
+	lowest := replacementNumber(c.Array(), man, sets) - 1
 	if sets >= fullHandSets {
-		lowest = min(lowest, Chiitoitsu(c), Kokushi(c))
+		held, paired := c.AtLeast(1), c.AtLeast(2)
+		lowest = min(lowest, chiitoitsu(held, paired), kokushi(held, paired))
 	}
 
 	return lowest, nil
 }
 
-func regularOver(c tile.Counts, replacementNumber replacementNumberFunc) (int, error) {
+func regularOver(c tile.Counts, man manTiles) (int, error) {
 	sets, err := setsOf(c)
 	if err != nil {
 		return 0, err
 	}
 
-	return replacementNumber(c.Array(), sets) - 1, nil
+	return replacementNumber(c.Array(), man, sets) - 1, nil
 }
 
 func setsOf(c tile.Counts) (int, error) {
-	total := 0
-	for _, count := range c.Array() {
-		total += int(count)
-	}
-
+	total := c.Total()
 	if total > tile.MaxConcealedTiles {
 		return 0, tile.TooManyTilesError{Count: total}
 	}
@@ -63,32 +73,23 @@ func setsOf(c tile.Counts) (int, error) {
 
 // Chiitoitsu returns the shanten of the chiitoitsu (seven pairs) shape, for a hand of any size.
 func Chiitoitsu(c tile.Counts) int {
-	pairs, kinds := 0, 0
-	for _, count := range c.Array() {
-		if count >= 2 {
-			pairs++
-		}
+	return chiitoitsu(c.AtLeast(1), c.AtLeast(2))
+}
 
-		if count >= 1 {
-			kinds++
-		}
-	}
-
-	return sevenPairs - 1 - pairs + max(0, sevenPairs-kinds)
+func chiitoitsu(held, paired tile.Kinds) int {
+	return sevenPairs - 1 - paired.Len() + max(0, sevenPairs-held.Len())
 }
 
 // Kokushi returns the shanten of the kokushi (thirteen orphans) shape, for a hand of any size.
 func Kokushi(c tile.Counts) int {
-	counts := c.Array()
-	unique, pair := 0, 0
-	for _, kind := range tile.TerminalAndHonorKinds() {
-		if counts[kind] >= 1 {
-			unique++
-		}
+	return kokushi(c.AtLeast(1), c.AtLeast(2))
+}
 
-		if counts[kind] >= 2 {
-			pair = 1
-		}
+func kokushi(held, paired tile.Kinds) int {
+	unique := tile.KindsFromBits(held.Bits() & tile.TerminalOrHonorMask).Len()
+	pair := 0
+	if paired.Bits()&tile.TerminalOrHonorMask != 0 {
+		pair = 1
 	}
 
 	return kokushiKinds - unique - pair

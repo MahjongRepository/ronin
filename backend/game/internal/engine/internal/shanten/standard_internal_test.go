@@ -28,13 +28,13 @@ func groupCountsUpTo14Tiles(kinds int, yield func([]uint8)) {
 
 func TestHash_WhenEveryGroupOfUpTo14TilesIsHashed_ShouldGiveEachItsOwnMapEntry(t *testing.T) {
 	tests := []struct {
-		name  string
-		kinds int
-		table [][15][5]uint32
-		blob  string
+		name    string
+		kinds   int
+		indexOf func([]uint8) int
+		blob    string
 	}{
-		{name: "shupai", kinds: 9, table: shupaiHash[:], blob: shupaiReplacementNumbers},
-		{name: "zipai", kinds: 7, table: zipaiHash[:], blob: zipaiReplacementNumbers},
+		{name: "shupai", kinds: 9, indexOf: suitIndex, blob: shupaiReplacementNumbers},
+		{name: "zipai", kinds: 7, indexOf: honorIndex, blob: zipaiReplacementNumbers},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -43,9 +43,9 @@ func TestHash_WhenEveryGroupOfUpTo14TilesIsHashed_ShouldGiveEachItsOwnMapEntry(t
 			}
 			hits := make([]int, len(tc.blob)/entryBytes)
 			groupCountsUpTo14Tiles(tc.kinds, func(counts []uint8) {
-				h := hash(counts, tc.table)
+				h := tc.indexOf(counts)
 				if h >= len(hits) {
-					t.Fatalf("hash(%v) = %d, past the map's %d entries", counts, h, len(hits))
+					t.Fatalf("index of %v = %d, past the map's %d entries", counts, h, len(hits))
 				}
 				hits[h]++
 			})

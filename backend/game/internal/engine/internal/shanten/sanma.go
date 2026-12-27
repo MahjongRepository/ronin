@@ -8,14 +8,13 @@ const (
 )
 
 func SanmaLowest(c tile.Counts) (int, error) {
-	return lowestOver(c, sanmaReplacementNumber)
+	return lowestOver(c, terminalManOnly)
 }
 
 func SanmaRegular(c tile.Counts) (int, error) {
-	return regularOver(c, sanmaReplacementNumber)
+	return regularOver(c, terminalManOnly)
 }
 
-func sanmaReplacementNumber(counts [tile.KindCount]uint8, sets int) int {
-	runlessMan := []uint8{counts[oneMan], counts[nineMan], 0, 0, 0, 0, 0}
-	return replacementNumberFrom(honorNumbers(runlessMan), counts, sets)
+func terminalManNumbers(man []uint8) groupNumbers {
+	return honorNumbers([]uint8{man[oneMan], man[nineMan], 0, 0, 0, 0, 0})
 }

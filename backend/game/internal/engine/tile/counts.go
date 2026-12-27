@@ -1,6 +1,9 @@
 package tile
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
 // Counts holds how many tiles of each kind a group of tiles holds, at most four of each. Red fives
 // count as their kind.
@@ -11,31 +14,38 @@ type Counts struct {
 // CountsFromTiles counts the tiles of each kind; a TooManyCopiesError for the lowest kind with
 // more than four tiles.
 func CountsFromTiles(tiles []Tile) (Counts, error) {
-	var counts [KindCount]int
+	var counts Counts
 	for _, t := range tiles {
-		counts[t.Kind()]++
+		kind := t.Kind()
+		counts.counts[kind]++
+		if counts.counts[kind] > CopiesPerKind {
+			return Counts{}, lowestOverheldKind(tiles, Tile.Kind)
+		}
 	}
 
-	return newCounts(counts)
+	return counts, nil
 }
 
 // CountsFromArray takes counts indexed by kind; a TooManyCopiesError for the lowest kind with more
 // than four tiles.
 func CountsFromArray(counts [KindCount]uint8) (Counts, error) {
-	return newCounts(counts)
-}
-
-func newCounts[N uint8 | int](counts [KindCount]N) (Counts, error) {
-	var valid Counts
 	for kind, count := range counts {
 		if count > CopiesPerKind {
 			return Counts{}, TooManyCopiesError{Kind: Kind(kind)}
 		}
-
-		valid.counts[kind] = uint8(count)
 	}
 
-	return valid, nil
+	return Counts{counts: counts}, nil
+}
+
+func lowestOverheldKind[T any](tiles []T, kindOf func(T) Kind) TooManyCopiesError {
+	var counts [KindCount]int
+	for _, t := range tiles {
+		counts[kindOf(t)]++
+	}
+
+	lowest := slices.IndexFunc(counts[:], func(count int) bool { return count > CopiesPerKind })
+	return TooManyCopiesError{Kind: Kind(lowest)}
 }
 
 // Count returns how many tiles of t's kind there are, a red five counting as its kind.

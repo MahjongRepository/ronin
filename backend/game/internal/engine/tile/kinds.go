@@ -15,6 +15,11 @@ func KindsFromBits(mask uint64) Kinds {
 	return Kinds{bits: mask}
 }
 
+// Bits returns the mask of the kinds in k, kind 0 the lowest bit.
+func (k Kinds) Bits() uint64 {
+	return k.bits
+}
+
 func allKinds() Kinds {
 	return Kinds{bits: 1<<KindCount - 1}
 }
@@ -48,6 +53,16 @@ func (k Kinds) All() iter.Seq[Kind] {
 // With returns k with kind added.
 func (k Kinds) With(kind Kind) Kinds {
 	return Kinds{bits: k.bits | 1<<kind}
+}
+
+// Without returns k with kind taken out.
+func (k Kinds) Without(kind Kind) Kinds {
+	return Kinds{bits: k.bits &^ (1 << kind)}
+}
+
+// Union returns the kinds in k or in other.
+func (k Kinds) Union(other Kinds) Kinds {
+	return Kinds{bits: k.bits | other.bits}
 }
 
 // Difference returns the kinds of k that are not in other.

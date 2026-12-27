@@ -66,12 +66,16 @@ func (id TileID) Tile(aka AkaDora) Tile {
 // KindCounts counts the ids of each kind; a TooManyCopiesError for the lowest kind held more than
 // four times.
 func KindCounts(ids []TileID) (Counts, error) {
-	var counts [KindCount]int
+	var counts Counts
 	for _, id := range ids {
-		counts[id.Kind()]++
+		kind := id.Kind()
+		counts.counts[kind]++
+		if counts.counts[kind] > CopiesPerKind {
+			return Counts{}, lowestOverheldKind(ids, TileID.Kind)
+		}
 	}
 
-	return newCounts(counts)
+	return counts, nil
 }
 
 // HeldCopies yields the ids of kind in hand, in hand order.
