@@ -85,7 +85,7 @@
     "auth.login.submit": "Войти",
     "auth.login.submitting": "Входим…",
     "auth.login.title": "Вход",
-    "auth.register.email_help": "Только для восстановления пароля. Мы никогда не отправляем рекламу. Мы пришлём ссылку для подтверждения; новую можно запросить в настройках, на вкладке «Аккаунт».",
+    "auth.register.email_help": "Мы никогда не отправляем рекламу. Добавьте email, если хотите иметь возможность восстановить аккаунт.",
     "auth.register.log_in_link": "Вход",
     "auth.register.password_help": {
         "few": "Не менее {count} символов.",
@@ -358,7 +358,7 @@
     "nav.log_in": "Войти",
     "nav.log_out": "Выйти",
     "nav.register": "Регистрация",
-    "nav.settings": "Настройки игры",
+    "nav.settings": "Настройки",
     "nav.skip_to_content": "Перейти к содержанию",
     "nav.stats": "Статистика",
     "nav.tools": "Инструменты",

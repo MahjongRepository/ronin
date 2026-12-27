@@ -79,7 +79,7 @@
     "auth.login.submit": "Log in",
     "auth.login.submitting": "Logging in…",
     "auth.login.title": "Log in",
-    "auth.register.email_help": "Only for password recovery. We never send marketing. We'll email you a link to confirm it; you can ask for a new one in the settings, on the Account tab.",
+    "auth.register.email_help": "We never send marketing. Add an email if you want to be able to recover your account.",
     "auth.register.log_in_link": "Log in",
     "auth.register.password_help": {
         "one": "At least {count} character.",
@@ -332,7 +332,7 @@
     "nav.log_in": "Log in",
     "nav.log_out": "Log out",
     "nav.register": "Register",
-    "nav.settings": "Game settings",
+    "nav.settings": "Settings",
     "nav.skip_to_content": "Skip to content",
     "nav.stats": "Stats",
     "nav.tools": "Tools",

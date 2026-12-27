@@ -76,7 +76,7 @@
     "auth.login.submit": "ログイン",
     "auth.login.submitting": "ログイン中…",
     "auth.login.title": "ログイン",
-    "auth.register.email_help": "パスワードの再設定にのみ使用します。宣伝メールは送りません。確認用のリンクをお送りします。リンクは設定の「アカウント」タブから再送できます。",
+    "auth.register.email_help": "宣伝メールは送りません。アカウントを復旧できるようにしておきたい場合は、メールアドレスを登録してください。",
     "auth.register.log_in_link": "ログイン",
     "auth.register.password_help": {
         "other": "{count}文字以上です。"
@@ -319,7 +319,7 @@
     "nav.log_in": "ログイン",
     "nav.log_out": "ログアウト",
     "nav.register": "登録",
-    "nav.settings": "ゲーム設定",
+    "nav.settings": "設定",
     "nav.skip_to_content": "本文へスキップ",
     "nav.stats": "成績",
     "nav.tools": "ツール",
