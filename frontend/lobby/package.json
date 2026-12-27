@@ -8,8 +8,8 @@
         "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p ../shared/tsconfig.json",
         "lint": "oxlint --deny-warnings . && oxlint -c ../oxlint.promises.json src && stylelint 'src/**/*.scss' && stylelint --config .stylelintrc.json '../shared/src/**/*.scss' && node scripts/check-build.ts && cd ../shared && oxlint --deny-warnings . && oxlint -c ../oxlint.promises.json src",
         "lint:fix": "oxlint --fix . && oxlint -c ../oxlint.promises.json src && stylelint --fix 'src/**/*.scss' && stylelint --fix --config .stylelintrc.json '../shared/src/**/*.scss' && cd ../shared && oxlint --fix . && oxlint -c ../oxlint.promises.json src",
-        "fmt": "oxfmt && cd ../shared && oxfmt -c ../lobby/.oxfmtrc.json src tests tsconfig.json .oxlintrc.json",
-        "fmt:check": "oxfmt --check && cd ../shared && oxfmt --check -c ../lobby/.oxfmtrc.json src tests tsconfig.json .oxlintrc.json",
+        "fmt": "oxfmt && cd ../shared && oxfmt -c ../lobby/.oxfmtrc.json build-plugins src tests tsconfig.json .oxlintrc.json",
+        "fmt:check": "oxfmt --check && cd ../shared && oxfmt --check -c ../lobby/.oxfmtrc.json build-plugins src tests tsconfig.json .oxlintrc.json",
         "test": "vitest run --coverage && vitest run --coverage --config vitest.shared.config.ts",
         "test:watch": "vitest"
     },

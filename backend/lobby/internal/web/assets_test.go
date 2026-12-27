@@ -2,6 +2,7 @@ package web_test
 
 import (
 	"log/slog"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -58,13 +59,82 @@ func TestHashedAsset_WhenMissing_ShouldNotBeCachedForReleaseThatBringsItBack(t *
 	}
 }
 
+func TestHashedAsset_WhenBuiltWithBrotliCopy_ShouldMatchWhatBrowserAccepts(t *testing.T) {
+	t.Parallel()
+	assets := t.TempDir()
+	for name, content := range map[string]string{
+		"assets/app-a1.js":     "plain script",
+		"assets/app-a1.js.br":  "brotli script",
+		"assets/icon-b2.png":   "picture",
+		"assets/gone-c3.js.br": "copy without its file",
+	} {
+		writeContent(t, filepath.Join(assets, name), content)
+	}
+
+	site, err := web.New(web.Config{AssetsDir: assets}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	mux := http.NewServeMux()
+	if err := site.Register(mux.Handle); err != nil {
+		t.Fatal(err)
+	}
+
+	type answer struct {
+		Status                          int
+		Body, Encoding, ContentType, By string
+	}
+	script := mime.TypeByExtension(".js")
+	brotli := answer{http.StatusOK, "brotli script", "br", script, "Accept-Encoding"}
+	plain := answer{http.StatusOK, "plain script", "", script, "Accept-Encoding"}
+	for name, tc := range map[string]struct {
+		file   string
+		header http.Header
+		want   answer
+	}{
+		"browser":              {"app-a1.js", http.Header{"Accept-Encoding": {"gzip, deflate, br, zstd"}}, brotli},
+		"range of the copy":    {"app-a1.js", http.Header{"Accept-Encoding": {"br"}, "Range": {"bytes=0-3"}}, brotli},
+		"no encoding":          {"app-a1.js", nil, plain},
+		"gzip only":            {"app-a1.js", http.Header{"Accept-Encoding": {"gzip"}}, plain},
+		"brotli refused":       {"app-a1.js", http.Header{"Accept-Encoding": {"gzip, br;q=0"}}, plain},
+		"file without a copy":  {"icon-b2.png", http.Header{"Accept-Encoding": {"br"}}, answer{200, "picture", "", "image/png", ""}},
+		"copy without its own": {"gone-c3.js", http.Header{"Accept-Encoding": {"br"}}, answer{Status: http.StatusNotFound}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/lobby-assets/assets/"+tc.file, nil)
+			request.Header = tc.header
+			recorder := httptest.NewRecorder()
+			mux.ServeHTTP(recorder, request)
+
+			header := recorder.Header()
+			got := answer{Status: recorder.Code}
+			if recorder.Code == http.StatusOK {
+				got = answer{
+					recorder.Code, recorder.Body.String(), header.Get("Content-Encoding"), header.Get("Content-Type"), header.Get("Vary"),
+				}
+			}
+
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("answer (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func writeFile(t *testing.T, path string) {
+	t.Helper()
+	writeContent(t, path, "content")
+}
+
+func writeContent(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := os.WriteFile(path, []byte("content"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }

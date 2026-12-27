@@ -15,6 +15,7 @@ RUN npm ci
 COPY frontend/lobby/ ./
 COPY frontend/tsconfig.base.json /app/frontend/tsconfig.base.json
 COPY frontend/shared/src /app/frontend/shared/src
+COPY frontend/shared/build-plugins /app/frontend/shared/build-plugins
 
 ARG APP_VERSION=dev
 ARG GIT_COMMIT=unknown
@@ -32,6 +33,7 @@ RUN npm ci
 COPY frontend/game_v2/ ./
 COPY frontend/tsconfig.base.json /app/frontend/tsconfig.base.json
 COPY frontend/shared/src /app/frontend/shared/src
+COPY frontend/shared/build-plugins /app/frontend/shared/build-plugins
 
 ARG APP_VERSION=dev
 ARG GIT_COMMIT=unknown

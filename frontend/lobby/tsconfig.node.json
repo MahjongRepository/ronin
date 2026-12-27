@@ -2,6 +2,7 @@
     "extends": "../tsconfig.base.json",
     "compilerOptions": {
         "skipLibCheck": true,
+        "allowImportingTsExtensions": true,
         "types": ["node"],
         "lib": ["ES2023"]
     },

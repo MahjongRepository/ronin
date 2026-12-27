@@ -3,6 +3,8 @@ import { resolve } from "path";
 import { deprecations } from "sass";
 import { defineConfig } from "vite";
 
+import { brotliCopies } from "../shared/build-plugins/brotli-copies.mts";
+
 const activeSassDeprecations = Object.values(deprecations).filter((d) => d.status === "active");
 
 export default defineConfig(({ command }) => ({
@@ -24,6 +26,7 @@ export default defineConfig(({ command }) => ({
             },
         },
     },
+    plugins: [brotliCopies()],
     publicDir: "legal",
     resolve: {
         alias: {

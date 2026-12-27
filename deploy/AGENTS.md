@@ -65,7 +65,11 @@ the user's request.
   compresses an allowlist of static text types and sits only on the routers
   serving them, never the WebSocket ones; the apps add no GZip middleware. HTML and JSON stay out of
   the allowlist (BREACH): pages carry a CSRF token beside reflected input, bot API answers carry keys.
-  A response the app already encodes (the gzip replay files) passes through as is.
+  A response the app already encodes (the gzip replay files) passes through as is. So do the hashed
+  JS, CSS and SVG files of both apps: Traefik's Brotli level is fixed and low, so each build writes a
+  maximum-level `<file>.br` beside them (`frontend/shared/build-plugins/brotli-copies.mts`) and the lobby sends
+  that copy to a browser that takes Brotli (`backend/lobby/internal/web/assets.go`). Any other client, and a file
+  without a copy, gets the plain file, which Traefik compresses.
 * Immutable asset caching applies only to the Vite-generated `assets/` directories of the lobby
   and game client, whose filenames contain content hashes. Entry HTML, manifests and public files
   outside those directories must not receive that policy. The lobby sets it, on a file it found

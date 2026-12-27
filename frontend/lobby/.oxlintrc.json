@@ -6,6 +6,7 @@
             "files": ["vite.config.ts", "vitest.config.ts", "vitest.shared.config.ts"],
             "rules": {
                 "import/no-nodejs-modules": "off",
+                "import/no-relative-parent-imports": "off",
                 "import/no-default-export": "off"
             }
         },

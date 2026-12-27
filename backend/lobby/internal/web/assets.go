@@ -19,6 +19,9 @@ const (
 	releasesURL     = "https://github.com/MahjongRepository/ronin/releases/tag"
 
 	hashedFileCacheControl = "public, max-age=31536000, immutable"
+
+	brotliCopySuffix = ".br"
+	brotliEncoding   = "br"
 )
 
 type lobbyAssetURLs struct {
@@ -108,10 +111,44 @@ func (s *Site) filesUnder(prefix, dir string) http.Handler {
 			return
 		}
 
-		if strings.HasPrefix(name, hashedFilesDir) {
-			w.Header().Set("Cache-Control", hashedFileCacheControl)
+		if !strings.HasPrefix(name, hashedFilesDir) {
+			http.ServeContent(w, r, name, info.ModTime(), file)
+			return
 		}
 
-		http.ServeContent(w, r, name, info.ModTime(), file)
+		w.Header().Set("Cache-Control", hashedFileCacheControl)
+		brotliCopy, err := os.OpenInRoot(dir, name+brotliCopySuffix)
+		if err != nil {
+			http.ServeContent(w, r, name, info.ModTime(), file)
+			return
+		}
+		defer func() { _ = brotliCopy.Close() }()
+
+		w.Header().Add("Vary", "Accept-Encoding")
+		if !acceptsBrotliAtFullWeight(r) {
+			http.ServeContent(w, r, name, info.ModTime(), file)
+			return
+		}
+
+		w.Header().Set("Content-Encoding", brotliEncoding)
+		http.ServeContent(w, withoutRange(r), name, info.ModTime(), brotliCopy)
 	})
+}
+
+func acceptsBrotliAtFullWeight(r *http.Request) bool {
+	for _, header := range r.Header.Values("Accept-Encoding") {
+		for encoding := range strings.SplitSeq(header, ",") {
+			if strings.EqualFold(strings.TrimSpace(encoding), brotliEncoding) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func withoutRange(r *http.Request) *http.Request {
+	whole := r.Clone(r.Context())
+	whole.Header.Del("Range")
+	return whole
 }

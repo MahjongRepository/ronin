@@ -3,6 +3,7 @@ import { resolve } from "path";
 import { deprecations } from "sass";
 import { defineConfig } from "vite";
 
+import { brotliCopies } from "../shared/build-plugins/brotli-copies.mts";
 import { inlinePageLoaderStyle } from "./scripts/page-loader-style.ts";
 import { createProductionAssetCheck } from "./scripts/production-assets.ts";
 import { serveTileSpritePreload } from "./scripts/tile-sprite-preload.ts";
@@ -39,7 +40,12 @@ export default defineConfig({
             },
         },
     },
-    plugins: [inlinePageLoaderStyle(), serveTileSpritePreload(), createProductionAssetCheck()],
+    plugins: [
+        inlinePageLoaderStyle(),
+        serveTileSpritePreload(),
+        createProductionAssetCheck(),
+        brotliCopies(),
+    ],
     publicDir: "legal",
     resolve: {
         alias: {
