@@ -187,3 +187,32 @@ describe("a pocket board's hide-stickers button", () => {
         },
     );
 });
+
+describe("a riichi's chip", () => {
+    it.each([
+        ...WIDE,
+        ...WIDTH_BOUND,
+        SHORTEST_PHONE,
+        ["a phone's Safari box", { height: 236, width: 667 }] as const,
+    ])(
+        "under a first-row tile stays off the own hand on %s, its entrance's largest frame included",
+        (_shape, box) => {
+            const { screen, view } = viewOf(box);
+            const values = Object.fromEntries(boardViewValues(view));
+            const { lengths } = screen;
+            const compassShift =
+                (lengths["compass-river-extra"] ?? 0) -
+                (lengths["compass-inset"] ?? 0) -
+                (lengths["compass-river-trim"] ?? 0);
+            const top =
+                Number.parseFloat(values["--geo-shown-riichi-bottom-0"] ?? "") +
+                Math.max(0, compassShift);
+            const text = Number.parseFloat(values["--geo-riichi-callout-text"] ?? "");
+            const largestChip = 1.06 * 1.2 * text;
+
+            expect(top + largestChip).toBeLessThanOrEqual(
+                (lengths["hand-top"] ?? 0) - (lengths["own-meld-rise"] ?? 0),
+            );
+        },
+    );
+});

@@ -500,6 +500,7 @@ export {
     STEP_IN_GAP,
     STRIP_CONTROL_CLEAR,
     STRIP_ROOM_GAP,
+    compassRiverRise,
     coreLengths,
     desktopRiverGap,
     fourMeldsLine,

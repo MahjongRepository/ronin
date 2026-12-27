@@ -1,10 +1,11 @@
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
-import { LYING_BODY } from "@/entities/tile";
+import { LYING_BODY, RIVER_ROW_SIZE } from "@/entities/tile";
 
 import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry } from "./board-geometry";
 import { type BoardRect } from "./board-geometry-frame";
-import { CALLOUT_SPOTS } from "./callouts";
+import { compassRiverRise } from "./board-geometry-table";
+import { CALLOUT_SPOTS, RIICHI_ROWS_OR_SIDE_COLUMNS, riichiSpot } from "./callouts";
 import {
     STICKER_MUTE_SIZE,
     STICKER_PICKER_SHARE,
@@ -175,6 +176,67 @@ function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
         top: { left: cx + hx - along * rw, top: cy - h - at("g-top") - across * downRh },
     };
     return spots[seat];
+}
+
+const RIICHI_CHIP_RIVER_TILE_HEIGHTS = 1.75;
+const CHIP_HEIGHT_TO_TYPE = 1.2;
+const RIICHI_CHIP_TILE_GAP = 2;
+const RIICHI_CHIP_ENTRANCE_SCALE = 1.06;
+
+function riichiChipEdgeFacingTile(
+    plane: BoardGeometry,
+    seat: SeatPosition,
+    rowOrSideColumn: number,
+): number {
+    const at = lengthOf(plane);
+    const sideRiver = seat === "left" || seat === "right";
+    const tileLength = at("rh") * LYING_Y_SHARE;
+    const step = sideRiver ? at("rw") * LYING_Y_SHARE : tileLength;
+    const nearSide = rowOrSideColumn * step;
+    const farSide = nearSide + tileLength;
+    const gapAbove = at("latest-lip") + RIICHI_CHIP_TILE_GAP;
+    const gapBelow = at("latest-drop-gap") + RIICHI_CHIP_TILE_GAP;
+    const { screenSideOfTile } = riichiSpot(
+        seat,
+        sideRiver ? rowOrSideColumn : rowOrSideColumn * RIVER_ROW_SIZE,
+    );
+    const above = screenSideOfTile === "above";
+    const riverStart: Readonly<Record<SeatPosition, number>> = {
+        bottom: at("cy") + at("h") + at("g"),
+        left: at("cy") - at("h"),
+        right: at("cy") + at("h") - at("river-right-lift"),
+        top: at("cy") - at("h") - at("g-top"),
+    };
+    if (seat === "bottom" || seat === "left") {
+        return riverStart[seat] + (above ? nearSide - gapAbove : farSide + gapBelow);
+    }
+    return riverStart[seat] - (above ? farSide + gapBelow : nearSide - gapAbove);
+}
+
+function riichiCalloutText(plane: BoardGeometry): number {
+    const at = lengthOf(plane);
+    const underFirstRow = riichiChipEdgeFacingTile(plane, "bottom", 0) + compassRiverRise(at);
+    const roomOverOwnHand = at("hand-top") - at("own-meld-rise") - underFirstRow;
+    const chip = Math.min(
+        RIICHI_CHIP_RIVER_TILE_HEIGHTS * at("rh"),
+        roomOverOwnHand / RIICHI_CHIP_ENTRANCE_SCALE,
+    );
+    return chip / CHIP_HEIGHT_TO_TYPE;
+}
+
+function riichiCalloutValues(plane: BoardGeometry): [string, string][] {
+    return [
+        ["--geo-riichi-callout-text", px(riichiCalloutText(plane))],
+        ...SEAT_POSITIONS.flatMap((seat) =>
+            Array.from(
+                { length: RIICHI_ROWS_OR_SIDE_COLUMNS[seat] },
+                (_unused, place): [string, string] => [
+                    `--geo-shown-riichi-${seat}-${place}`,
+                    px(riichiChipEdgeFacingTile(plane, seat, place)),
+                ],
+            ),
+        ),
+    ];
 }
 
 /** Each plate's frame on the screen as its seat turns it: along its line, and down its box toward the seat's hand. */
@@ -437,6 +499,7 @@ function boardViewValues(view: TableView): [string, string][] {
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-shown-callout-${seat}`, calloutSpot(view.plane, seat)),
         ),
+        ...riichiCalloutValues(view.plane),
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-sticker-${seat}`, stickerSpot(view.plane, seat)),
         ),

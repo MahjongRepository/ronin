@@ -71,7 +71,7 @@ Owner decisions. None is fixed by adding a gap, moving a control or displacing l
 - The waits by a plate, their Furiten label and the pointed tile's panel stand above the tiles and below the task
   controls, reserving no room.
 - A callout may cover anything for its moment, an action source included (size over a clear source), but no face of the
-  own hand, which takes the taps.
+  own hand, which takes the taps, and a riichi's never its own riichi tile.
 - A river of 21 or more discards, which real play almost never lays, renders in full but may run under other elements or
   clip. Nothing shrinks or moves for it and nothing tests it.
 
@@ -485,7 +485,10 @@ switches never stand at the board's top.
 - **Callouts.** Decision: a call, a riichi, a kan, a kita, a kyuushu kyuuhai declaration and a win show as one
   large upright word on a flat dark chip over the caller's own river, for about a second (`CALLOUT_MS`). A riichi announces on its
   declaration discard, a kan on its meld before another seat can rob it, a win on the round result; a double or triple
-  ron shows every confirmed winner together. A chi's and a riichi's word fade in more slowly, so
+  ron shows every confirmed winner together. A riichi's chip is smaller, two river rows tall, and never covers its own
+  tile: it stands against the tile, toward the hand from the first row of a top or bottom river and toward the centre
+  from the others, and at a side river over the longer part of the tile's row. A kyuushu kyuuhai's is smaller too, since
+  English names it with a phrase. A chi's and a riichi's word fade in more slowly, so
   the flying tile stays visible longer. Reduced motion keeps only the fade.
 - **Stickers.** A seated player sends one from a smiley button at the board's bottom right, under the cog or centred under the pair, with no
   room reserved and nothing displaced. Sends are rate limited (`STICKER_COOLDOWN_MS`), shown as a ring filling round the

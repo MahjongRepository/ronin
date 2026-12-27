@@ -32,6 +32,7 @@ export const BOARD_STORIES = [
     "stickers",
     "worst",
     "riichi_latest",
+    "riichi_rows",
     "full_hands",
     "concealed_hands",
     "mixed_hands_a",
@@ -55,6 +56,7 @@ export const BOARD_STORY_LABELS: Readonly<Record<BoardStory, string>> = {
     mixed_hands_b: "Mixed hands B",
     mixed_hands_c: "Mixed hands C",
     riichi_latest: "Riichi just discarded",
+    riichi_rows: "Riichi at every seat",
     stickers: "Stickers at every seat",
     worst: "Worst case",
 };
@@ -326,6 +328,13 @@ const riichiLatestRiver: DiscardTile[] = [
     ...fullRiver.slice(0, 8),
     { face: "6s", last: true, riichi: true },
 ];
+
+function riichiAfter(count: number): DiscardTile[] {
+    return [
+        ...fullRiver.slice(0, count - 1).map(({ face }) => ({ face })),
+        { face: "6s", last: true, riichi: true },
+    ];
+}
 
 /** Four melds for `seat`, one of each kind but a chi: a closed, an open and an added kan, then a pon. */
 function fourMelds(seat: number): [MeldInput, MeldInput, MeldInput, MeldInput] {
@@ -602,6 +611,16 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             { ...rightPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
             { ...topPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
             { ...leftPlayer, discards: fullRiver.slice(0, 9), hand: thirteenFaces, melds: [] },
+        ]),
+    },
+    riichi_rows: {
+        center: mockCenter,
+        nameplates: riverPlates,
+        players: fourSeats([
+            { ...bottomPlayer, discards: riichiAfter(4), hand: thirteenFaces, melds: [] },
+            { ...rightPlayer, discards: riichiAfter(9), hand: thirteenFaces, melds: [] },
+            { ...topPlayer, discards: riichiAfter(14), hand: thirteenFaces, melds: [] },
+            { ...leftPlayer, discards: riichiAfter(16), hand: thirteenFaces, melds: [] },
         ]),
     },
     stickers: FULL_RIVERS,

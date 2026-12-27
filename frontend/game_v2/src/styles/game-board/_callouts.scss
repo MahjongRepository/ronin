@@ -4,9 +4,10 @@
     display: contents;
 }
 
-/* A call's word on a borderless chip over its caller's river, upright, three river rows' worth of type at its spot
-   (`--spot-along` river tiles along its rows, `--spot-across` rows from the centre, in the river's frame). */
 .board-callout {
+    --callout-shift-x: -50%;
+    --callout-origin-x: 50%;
+
     position: absolute;
     z-index: layer(callouts);
     padding: 0.1em 0.4em;
@@ -21,7 +22,7 @@
     white-space: nowrap;
     color: var(--ronin-callout-ink);
     pointer-events: none;
-    translate: -50% -50%;
+    translate: var(--callout-shift-x) -50%;
     animation: callout-show var(--callout-ms) linear both;
 
     &--bottom {
@@ -39,19 +40,25 @@
     &--right {
         left: var(--geo-shown-callout-right-x);
         top: var(--geo-shown-callout-right-y);
-        translate: -100% -50%;
+
+        --callout-shift-x: -100%;
+        --callout-origin-x: 100%;
+
         transform-origin: 100% 50%;
     }
 
     &--left {
         left: var(--geo-shown-callout-left-x);
         top: var(--geo-shown-callout-left-y);
-        translate: 0 -50%;
+
+        --callout-shift-x: 0%;
+        --callout-origin-x: 0%;
+
         transform-origin: 0 50%;
     }
 
     &--kyuushu {
-        font-size: min(var(--callout-cap), var(--rh) - 4px);
+        font-size: calc(1.5 * min(var(--callout-cap), var(--rh) - 4px));
     }
 
     &--ron,
@@ -85,18 +92,36 @@
     }
 
     &--riichi {
+        top: var(--riichi-edge);
+        font-size: min(
+            var(--geo-riichi-callout-text),
+            3 * min(var(--callout-cap), var(--rh) - 4px)
+        );
         color: var(--ronin-callout-ivory);
+    }
+
+    &--above {
+        translate: var(--callout-shift-x) -100%;
+        transform-origin: var(--callout-origin-x) 100%;
+    }
+
+    &--below {
+        translate: var(--callout-shift-x) 0;
+        transform-origin: var(--callout-origin-x) 0;
     }
 
     &--pon,
     &--kan,
-    &--kita {
+    &--nuki {
         animation-name: callout-show-brief;
     }
 
-    &--chi,
-    &--riichi {
+    &--chi {
         animation-name: callout-show-late;
+    }
+
+    &--riichi {
+        animation-name: callout-show-late-soft;
     }
 }
 
@@ -168,6 +193,34 @@
     0% {
         opacity: 0;
         transform: scale(1.2);
+    }
+
+    15% {
+        opacity: 0.3;
+    }
+
+    20% {
+        transform: scale(1);
+    }
+
+    23.33% {
+        opacity: 1;
+    }
+
+    60% {
+        opacity: 1;
+    }
+
+    80%,
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes callout-show-late-soft {
+    0% {
+        opacity: 0;
+        transform: scale(1.06);
     }
 
     15% {

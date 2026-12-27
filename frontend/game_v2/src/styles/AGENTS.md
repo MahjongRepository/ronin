@@ -160,4 +160,5 @@ below).
   `isolation`, `transform`, `filter`, `opacity` or `z-index` on either would drop them under it. A callout stands
   over every layer but what the player opens (`open`, `sheet`) and the page's, the panel and notices included, and
   its entrance grows from its edge toward its seat (a bottom one from its centre), so even its largest frame stays on
-  the board.
+  the board. A riichi's chip grows from its edge against its tile (`--riichi-edge`, `riichiSpot`) and less than the
+  others, since a 1.2 entrance would reach the own hand from a first-row tile.

@@ -64,6 +64,7 @@ export interface BoardMeasure {
     readonly callouts: readonly Box[];
     readonly calloutPeaks: readonly Box[];
     readonly calloutEntranceFound: boolean;
+    readonly riichiCalls: readonly { readonly callout: Box; readonly tile: Box }[];
     /** What an open offer refers to: the latest discard, a kan a chankan offer may rob. */
     /** The decision timer's slot. */
     readonly timer: Box | null;
@@ -515,6 +516,17 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
                   }
                 : null,
             restingRiverTiles: measureRestingRiver(board),
+            riichiCalls: ["bottom", "right", "top", "left"].flatMap((seat) => {
+                const callout = board.querySelector(
+                    `.board-callout--riichi.board-callout--${seat}`,
+                );
+                const tile = board.querySelector(
+                    `.board-river--${seat} .discard-tile-riichi .tile`,
+                );
+                return callout === null || tile === null
+                    ? []
+                    : [{ callout: box(callout), tile: box(tile) }];
+            }),
             riverQuads: [...board.querySelectorAll(".board-river .tile")].map((tile) => ({
                 group: seatOf(tile, ".board-river"),
                 quad: cornersOf(tile),

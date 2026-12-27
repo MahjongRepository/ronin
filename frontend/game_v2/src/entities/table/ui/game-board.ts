@@ -6,7 +6,7 @@ import { keyed } from "lit-html/directives/keyed.js";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { SIDEWAYS_UNITS, STACKED_DEPTH, UPRIGHT_DEPTH } from "@/entities/table/lib/board-constants";
-import { CALLOUT_MS, CALLOUT_SPOTS } from "@/entities/table/lib/callouts";
+import { CALLOUT_MS, riichiSpot } from "@/entities/table/lib/callouts";
 import { atPosition } from "@/entities/table/lib/seat-position";
 import { STICKER_MS } from "@/entities/table/lib/stickers";
 import { type MeldShape, type StripContent } from "@/entities/table/lib/strip-layout";
@@ -501,14 +501,18 @@ function CenterInfo(
     `;
 }
 
-function Callout({ kind, label, position }: BoardCallout): TemplateResult {
-    const [along, across] = CALLOUT_SPOTS[position];
+function Callout(callout: BoardCallout): TemplateResult {
+    const { kind, label, position } = callout;
+    const word = html`<span class="board-callout__word">${label}</span>`;
+    const seated = `board-callout board-callout--${position} board-callout--${kind}`;
+    if (callout.kind !== "riichi") {
+        return html`<div class=${seated}>${word}</div>`;
+    }
+    const { rowOrSideColumn, screenSideOfTile } = riichiSpot(position, callout.riverIndex);
     return html`<div
-        class="board-callout board-callout--${position} board-callout--${kind}"
-        style="--spot-along: ${along}; --spot-across: ${across}"
-    >
-        <span class="board-callout__word">${label}</span>
-    </div>`;
+        class="${seated} board-callout--${screenSideOfTile}"
+        style="--riichi-edge: var(--geo-shown-riichi-${position}-${rowOrSideColumn})"
+    >${word}</div>`;
 }
 
 /**

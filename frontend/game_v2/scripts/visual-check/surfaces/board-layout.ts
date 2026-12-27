@@ -552,6 +552,11 @@ export function checkCallouts(
         peaksOutside.length === 0,
         `call(s) off the board as they enter: ${peaksOutside.map(describeBox).join(", ")}`,
     );
+    const overRiichi = board.riichiCalls.filter(({ callout, tile }) => intersects(callout, tile));
+    report.expect(
+        overRiichi.length === 0,
+        `riichi call(s) over their own riichi tile: ${overRiichi.map(({ tile }) => describeBox(tile)).join(", ")}`,
+    );
     const overHand = board.callouts.filter((callout) =>
         board.localTiles.some((tile) => intersects(callout, tile)),
     );

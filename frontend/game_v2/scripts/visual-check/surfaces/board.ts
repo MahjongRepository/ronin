@@ -203,6 +203,14 @@ const PAGES: readonly PageCase[] = [
         showsCallouts: true,
     },
     {
+        ...boardCase("board-callouts-riichi-rows", "?state=riichi_rows&callout=riichi", [
+            ".board-callout--riichi",
+            ".discard-tile-riichi",
+        ]),
+        at: [SAFARI_PHONE, MID_DESKTOP, NARROW_DESKTOP],
+        showsCallouts: true,
+    },
+    {
         ...boardCase("board-twenty-discards", "?state=full_rivers&offers=five", [ACTION]),
         at: [FLOOR, MID_DESKTOP],
     },

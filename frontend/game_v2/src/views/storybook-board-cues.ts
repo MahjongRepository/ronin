@@ -2,6 +2,7 @@ import {
     type BoardCallouts,
     type BoardDisplayState,
     type BoardMotionCue,
+    type Call,
     type CalloutKind,
     boardCallouts,
 } from "@/entities/table";
@@ -89,19 +90,27 @@ export function discarderSeat(state: BoardDisplayState): number {
     return seat === -1 ? DEFAULT_DISCARDER : seat;
 }
 
-function storyCalls(
-    call: StoryCall,
-    state: BoardDisplayState,
-): readonly { readonly kind: CalloutKind; readonly seat: number }[] {
+function riichiOrLastRiverIndex(state: BoardDisplayState, seat: number): number {
+    const discards = state.players[seat]?.discards ?? [];
+    const sideways = discards.findIndex((tile) => tile.riichi === true);
+    return sideways === -1 ? Math.max(0, discards.length - 1) : sideways;
+}
+
+function storyCalls(call: StoryCall, state: BoardDisplayState): readonly Call[] {
+    function made(kind: CalloutKind, seat: number): Call {
+        return kind === "riichi"
+            ? { kind, riverIndex: riichiOrLastRiverIndex(state, seat), seat }
+            : { kind, seat };
+    }
     if (call === "every") {
-        return EVERY_CALL.slice(0, state.players.length).map((kind, seat) => ({ kind, seat }));
+        return EVERY_CALL.slice(0, state.players.length).map((kind, seat) => made(kind, seat));
     }
     const seats = state.players.map((_player, seat) => seat);
     if (call === "triple_ron") {
         const discarder = discarderSeat(state);
         return seats.filter((seat) => seat !== discarder).map((seat) => ({ kind: "ron", seat }));
     }
-    return seats.map((seat) => ({ kind: call, seat }));
+    return seats.map((seat) => made(call, seat));
 }
 
 /** The story's calls, which the storybook's stylesheet holds still so they can be read and measured. */

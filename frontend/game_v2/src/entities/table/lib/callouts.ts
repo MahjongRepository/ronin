@@ -5,15 +5,17 @@ import {
     type SeatPosition,
 } from "@/entities/table/model/board-types";
 import { type TableEvent, type TableState } from "@/entities/table/model/types";
+import { RIVER_ROWS, RIVER_ROW_SIZE } from "@/entities/tile";
 import { type Seating } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import { ABORTIVE_DRAW_TYPE, MELD_TYPE, type MeldType, ROUND_RESULT_TYPE } from "@/shared/protocol";
 
 /** A call made by one seat on a table move. */
-export interface Call {
-    readonly kind: CalloutKind;
-    readonly seat: number;
-}
+export type Call =
+    | { readonly kind: Exclude<CalloutKind, "riichi">; readonly seat: number }
+    | { readonly kind: "riichi"; readonly seat: number; readonly riverIndex: number };
+
+type MeldCallKind = Extract<CalloutKind, "chi" | "kan" | "pon">;
 
 /**
  * Where a call's chip lies over its caller's river, in the river's frame (along its rows in river tiles, away from the
@@ -26,6 +28,40 @@ export const CALLOUT_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
     right: [3, 4],
     top: [3, 2.5],
 };
+
+export interface RiichiSpot {
+    readonly screenSideOfTile: "above" | "below";
+    readonly rowOrSideColumn: number;
+}
+
+export const RIICHI_ROWS_OR_SIDE_COLUMNS: Readonly<Record<SeatPosition, number>> = {
+    bottom: RIVER_ROWS["run-on"],
+    left: RIVER_ROW_SIZE,
+    right: RIVER_ROW_SIZE,
+    top: RIVER_ROWS["run-on"],
+};
+
+const MID_COLUMN = RIVER_ROW_SIZE / 2;
+
+export function riichiSpot(position: SeatPosition, riverIndex: number): RiichiSpot {
+    if (position === "top" || position === "bottom") {
+        const row = Math.min(
+            RIICHI_ROWS_OR_SIDE_COLUMNS[position] - 1,
+            Math.floor(riverIndex / RIVER_ROW_SIZE),
+        );
+        const towardHand = row === 0;
+        return {
+            rowOrSideColumn: row,
+            screenSideOfTile: towardHand === (position === "bottom") ? "below" : "above",
+        };
+    }
+    const column = riverIndex % RIVER_ROW_SIZE;
+    const overLaterTiles = column < MID_COLUMN;
+    return {
+        rowOrSideColumn: column,
+        screenSideOfTile: overLaterTiles === (position === "left") ? "below" : "above",
+    };
+}
 
 /** How long a call shows by its seat, live or in a replay: the board's callout plays its whole animation, a fade last, in this time. */
 export const CALLOUT_MS = 1200;
@@ -46,7 +82,7 @@ const CALLOUT_LABELS: Readonly<Record<CalloutKind, MessageKey>> = {
     tsumo: "game.call.tsumo",
 };
 
-const MELD_CALLS: Readonly<Record<MeldType, CalloutKind>> = {
+const MELD_CALLS: Readonly<Record<MeldType, MeldCallKind>> = {
     [MELD_TYPE.ADDED_KAN]: "kan",
     [MELD_TYPE.CHI]: "chi",
     [MELD_TYPE.CLOSED_KAN]: "kan",
@@ -75,13 +111,26 @@ function resultCalls(table: TableState): readonly Call[] {
     return result.winners.map((winner) => ({ kind, seat: winner.seat }));
 }
 
+function lastUnclaimedRiverIndex(table: TableState, seat: number): number {
+    const discards = table.players[seat]?.discards ?? [];
+    return Math.max(0, discards.filter((discard) => discard.claimed !== true).length - 1);
+}
+
 export function eventCalls(event: TableEvent, after: TableState): readonly Call[] | null {
     switch (event.type) {
         case "meld": {
             return [{ kind: MELD_CALLS[event.meldType], seat: event.callerSeat }];
         }
         case "discard": {
-            return event.isRiichi ? [{ kind: "riichi", seat: event.seat }] : NO_CALLS;
+            return event.isRiichi
+                ? [
+                      {
+                          kind: "riichi",
+                          riverIndex: lastUnclaimedRiverIndex(after, event.seat),
+                          seat: event.seat,
+                      },
+                  ]
+                : NO_CALLS;
         }
         case "nuki": {
             return [{ kind: "nuki", seat: event.seat }];
@@ -107,9 +156,13 @@ export function boardCallouts(
     bottomSeat: number,
     seating: Seating,
 ): BoardCallout[] {
-    return calls.map(({ kind, seat }) => ({
-        kind,
-        label: t(CALLOUT_LABELS[kind]),
-        position: seatPosition(seating, bottomSeat, seat),
-    }));
+    return calls.map((call) => {
+        const shown = {
+            label: t(CALLOUT_LABELS[call.kind]),
+            position: seatPosition(seating, bottomSeat, call.seat),
+        };
+        return call.kind === "riichi"
+            ? { ...shown, kind: call.kind, riverIndex: call.riverIndex }
+            : { ...shown, kind: call.kind };
+    });
 }
