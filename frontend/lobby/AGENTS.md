@@ -217,7 +217,7 @@ user sees lobby, loader, board.
   the folder against that catalog. The names are shared with the game client (`achievementName`,
   `frontend/shared/src/achievement-names/`). A Go test holds both catalogs to the achievements of
   `backend/internal/achievements`. The page belongs to a player (`/stats/players/<name>/achievements`), under the stats tabs;
-  `/achievements` sends a registered player to their own and shows a guest the locked catalogue. What the stats card
+  `/achievements` sends a registered player to their own and shows a guest the same layout, locked, with a warning in place of the summary and above each category. What the stats card
   also draws, the medals, lives outside the folder (`medals.ts`, `medals-ui.ts`) with the lobby's texts, and their coin in
   `frontend/shared` (`achievement-coin.ts`), since the game's end draws it too.
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,

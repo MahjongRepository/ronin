@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { type Medals } from "@/medals";
 import { medalsTemplate } from "@/medals-ui";
-import { playerStatsPath } from "@/stats/state";
+import { ownStatsHref, statsPathOfPlayer } from "@/stats/state";
 import { sectionsNav } from "@/stats/ui";
 
 const LOADING_CATEGORIES = 6;
@@ -31,7 +31,9 @@ export function bannerTemplate({ bar, count, medals, title, username }: Banner):
             ${
                 username === null
                     ? nothing
-                    : html`<a class="achievements-player" href=${playerStatsPath(username)}
+                    : html`<a
+                          class="achievements-player"
+                          href=${statsPathOfPlayer(username, null) ?? ownStatsHref(null)}
                           >${username}</a
                       >`
             }
@@ -64,8 +66,7 @@ export function renderAchievementsLoading(
     username: string | null,
     opensCategory: boolean,
 ): void {
-    const viewer = lastKnownUser();
-    const ownName = viewer === null || viewer.isGuest ? null : viewer.username;
+    const ownName = lastKnownUser()?.username ?? null;
     const isOwn = username === null || username === ownName;
     const title = t("nav.achievements");
     document.title = t("page.title.with_page", { page: title });

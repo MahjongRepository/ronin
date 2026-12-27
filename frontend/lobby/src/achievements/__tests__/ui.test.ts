@@ -245,20 +245,19 @@ describe("mountAchievementsView", () => {
         expect(card?.style.minHeight).toBe("");
     });
 
-    it("shows a guest the achievements of every category and where to register", async () => {
+    it("shows a guest where to register, in the summary and above a category's achievements", async () => {
         stubApi(Response.json({ error: "guest_account" }, { status: 403 }), GUEST_ANSWER);
         const host = newHost();
 
-        mountAchievementsView(
-            host,
-            Promise.resolve(),
-            new URL("http://localhost/achievements"),
-            null,
-        );
-        await settled();
+        const summary = new URL("http://localhost/achievements");
 
-        expect(host.querySelectorAll(".achievement-item")).toHaveLength(2);
+        const view = mountAchievementsView(host, Promise.resolve(), summary, null);
+        await settled();
         expect(host.querySelector("a[href^='/register']")).not.toBeNull();
+
+        view.update?.(new URL("?category=2", summary));
+        expect(host.querySelector("a[href^='/register']")).not.toBeNull();
+        expect(host.querySelectorAll(".achievement-item")).toHaveLength(1);
     });
 
     it("shows another player's best achievements, gold first, and marks nothing as seen, without waiting for the session", async () => {

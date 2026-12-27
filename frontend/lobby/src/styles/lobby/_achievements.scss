@@ -188,6 +188,14 @@
     @media (width <= breakpoints.$tablet) {
         grid-template-columns: minmax(0, 1fr);
         gap: 1.5rem;
+
+        > .achievements-content:has(> .lobby-alert) {
+            order: -1;
+
+            > .lobby-alert:last-child {
+                margin-bottom: 0;
+            }
+        }
     }
 }
 

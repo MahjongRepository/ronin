@@ -32,6 +32,7 @@ import {
     renderAchievementsLoading,
 } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
+import { guestWarningTemplate } from "@/guest-warning-ui";
 import { playerNotFoundTemplate } from "@/stats/ui";
 
 const NEW_SHOWN = 6;
@@ -53,22 +54,21 @@ interface Category {
 }
 
 function guestWarning(): TemplateResult {
-    const next = new URLSearchParams({ next: window.location.pathname });
-    const register = html`<a href="/register?${next.toString()}">${t("achievements.guest_register_link")}</a>`;
-    return html`<div class="lobby-alert warning" role="status">
-        <p>${t("achievements.guest_title")}</p>
-        <p>${tParts("achievements.guest_hint", { register })}</p>
-    </div>`;
+    return guestWarningTemplate({
+        hint: (register) => tParts("achievements.guest_hint", { register }),
+        registerLabel: t("achievements.guest_register_link"),
+        title: t("achievements.guest_title"),
+    });
 }
 
 function loadedBanner(achievements: Achievements): TemplateResult {
-    const { isGuest, medals, total, unlocked, username } = achievements;
+    const { medals, total, unlocked, username } = achievements;
     return bannerTemplate({
         bar: barTemplate(unlocked, total),
         count: t("achievements.total", { total, unlocked }),
         medals,
         title: t("achievements.title"),
-        username: isGuest ? null : username,
+        username,
     });
 }
 
@@ -182,13 +182,9 @@ function groupShelf(achievements: Achievements, group: Group): TemplateResult | 
     );
 }
 
-function guestSummaryTemplate(achievements: Achievements): TemplateResult {
-    return html`${achievements.groups.map((group) => groupShelf(achievements, group))}`;
-}
-
 function summaryTemplate(achievements: Achievements): TemplateResult {
     if (achievements.isGuest) {
-        return guestSummaryTemplate(achievements);
+        return guestWarning();
     }
     return achievements.isOwn
         ? ownSummaryTemplate(achievements)
@@ -199,7 +195,7 @@ function categoryTemplate(achievements: Achievements, group: Group, path: string
     return html`<a class="achievements-back" href=${categoryAddress(path, null)}
             >${t("achievements.back")}</a
         >
-        ${groupShelf(achievements, group)}`;
+        ${achievements.isGuest ? guestWarning() : nothing} ${groupShelf(achievements, group)}`;
 }
 
 function achievementsTemplate(
@@ -212,7 +208,7 @@ function achievementsTemplate(
         class="lobby-section achievements-page"
         data-view=${group === undefined ? "summary" : "category"}
     >
-        ${achievements.isGuest ? guestWarning() : nothing} ${loadedBanner(achievements)}
+        ${loadedBanner(achievements)}
         <div class="achievements-layout">
             ${categoriesTemplate(achievements, { path, selected })}
             <div class="achievements-content">

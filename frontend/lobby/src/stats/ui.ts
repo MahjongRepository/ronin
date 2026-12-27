@@ -4,6 +4,7 @@ import { styleMap } from "lit-html/directives/style-map.js";
 
 import { pageFailedView } from "@/app/page-failed";
 import { type GameMode } from "@/game-modes";
+import { guestWarningTemplate } from "@/guest-warning-ui";
 import { hintedText } from "@/hint";
 import { type HistoryGameType, historyUrl } from "@/history/state";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
@@ -413,13 +414,12 @@ function categoryTemplate(
         )}`;
 }
 
-function guestTemplate(): TemplateResult {
-    const next = new URLSearchParams({ next: window.location.pathname + window.location.search });
-    const register = html`<a href="/register?${next.toString()}">${t("stats.guest_register_link")}</a>`;
-    return html`<div class="lobby-empty lobby-empty--boxed">
-        <p class="lobby-empty-title">${t("stats.guest_title")}</p>
-        <p class="lobby-empty-hint">${tParts("stats.guest_hint", { register })}</p>
-    </div>`;
+function guestWarning(): TemplateResult {
+    return guestWarningTemplate({
+        hint: (register) => tParts("stats.guest_hint", { register }),
+        registerLabel: t("stats.guest_register_link"),
+        title: t("stats.guest_title"),
+    });
 }
 
 function emptyTemplate(title: MessageKey): TemplateResult {
@@ -568,7 +568,7 @@ function landingTemplate(state: StatsLandingState, showsAchievements: boolean): 
         return pageFailedView();
     }
     if (state.guest) {
-        return html`${sectionsNav("mine", null)} ${guestTemplate()}`;
+        return html`${sectionsNav("mine", null)} ${guestWarning()}`;
     }
     return html`${sectionsNav("mine", null)} ${statsLoadingTemplate(null, showsAchievements)}`;
 }

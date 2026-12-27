@@ -61,6 +61,12 @@ function currentSection(path: string, href: string): "page" | "true" | typeof no
     return current.startsWith(`${href}/`) ? "true" : nothing;
 }
 
+function currentStats(path: string): "page" | "true" | typeof nothing {
+    return withoutTrailingSlash(path) === ACHIEVEMENTS_PATH
+        ? "true"
+        : currentSection(path, STATS_PATH);
+}
+
 function nextQuery(url: URL): string {
     const next = url.searchParams.get("next");
     return next ? `?${new URLSearchParams({ next }).toString()}` : "";
@@ -68,7 +74,7 @@ function nextQuery(url: URL): string {
 
 function userLinks(path: string): TemplateResult {
     return html`<li class="lobby-nav-folding">
-            <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentSection(path, STATS_PATH)}
+            <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentStats(path)}
                 >${t("nav.stats")}</a
             >
         </li>
@@ -89,7 +95,7 @@ function userLinks(path: string): TemplateResult {
 
 function foldedPanelItems(path: string): TemplateResult {
     return html`<div class="lobby-account-folded">
-        <a href=${STATS_PATH} class="lobby-menu-item" aria-current=${currentSection(path, STATS_PATH)}
+        <a href=${STATS_PATH} class="lobby-menu-item" aria-current=${currentStats(path)}
             ><span>${t("nav.stats")}</span></a
         >
         <a
