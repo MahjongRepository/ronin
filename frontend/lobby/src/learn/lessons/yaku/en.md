@@ -28,12 +28,12 @@ You may take another player's discard to finish a group, but that opens the hand
 
 ## Riichi
 
-A closed hand in tenpai can usually declare riichi, and riichi is a yaku. Say you declared it with this hand, still closed. Another player discards 8s. Which yaku lets you win?
+A closed hand in tenpai can usually declare riichi, which gives you the yaku Riichi. Say this hand is closed and you declared it. Another player discards 8s. Which yaku lets you win?
 
 `hand 999m34588p / 23467s + 8s` Discarded by another player
 
 - [ ] Menzen Tsumo: That needs your own draw. This tile is another player's discard.
-- [x] Riichi: Right. This is the hand from the first step, and now you can call ron. The next lesson is all about riichi.
+- [x] Riichi: Right. This is the hand from the first step, and now you can call ron. Winning by ron does not open the hand. The next lesson is all about riichi.
 
 ## Tanyao
 
@@ -63,7 +63,7 @@ You were waiting for 3m, but without a yaku. Now you draw 4m. Which discard keep
 
 ## Yakuhai
 
-A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai. The round is East 1, your seat wind South. Tap the two honors that give no yaku.
+A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai. The round is East 1, so the round wind is East. Your seat wind is South. Tap the two honors that give no yaku.
 
 `tap 1234567z`
 
@@ -113,7 +113,7 @@ A 1 and a 9 of each suit, every wind and every dragon, plus a second copy of any
 
 ## Question 1 of 3
 
-You have not declared riichi. Both 1m and 4m complete the shape. Another player's discard of which one lets you win?
+You have not declared riichi. Both 1m and 4m complete the shape. Which one lets you win when another player discards it?
 
 `hand 23m 345p 88p / 234s 666s`
 
@@ -122,7 +122,7 @@ You have not declared riichi. Both 1m and 4m complete the shape. Another player'
 
 ## Question 2 of 3
 
-The round is South 3, and your seat wind is North. A discarded East or North completes the shape. Which one lets you call ron?
+The round is South 3, and your seat wind is North. You have not declared riichi. A discarded East or North completes the shape. Which one lets you call ron?
 
 `hand 11z 44z 345m / 567p 678s`
 
