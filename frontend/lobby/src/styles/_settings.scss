@@ -67,3 +67,70 @@
         }
     }
 }
+
+.settings-email {
+    display: flex;
+    flex-direction: column;
+    gap: var(--settings-gap);
+    max-width: 34rem;
+
+    :is(h3, p, form, .lobby-alert) {
+        margin: 0;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
+
+    .lobby-muted {
+        font-size: var(--settings-font);
+        color: var(--settings-muted);
+    }
+
+    .lobby-button-row button {
+        width: auto;
+    }
+}
+
+.settings-email__saved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem var(--settings-inset);
+    background: var(--settings-surface);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--ronin-corner-panel);
+}
+
+.settings-email__address {
+    flex: 1 1 12rem;
+    min-width: 0;
+
+    strong {
+        display: block;
+        overflow-wrap: anywhere;
+    }
+}
+
+.settings-email__status {
+    font-size: 0.8125rem;
+    color: var(--ronin-warning);
+}
+
+.settings-email__status--confirmed {
+    color: var(--settings-accent);
+}
+
+.settings-email__manage {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.settings-email input.settings-email__code {
+    display: block;
+    max-width: 12rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.2em;
+}

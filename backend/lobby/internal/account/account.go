@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -16,6 +18,7 @@ type Config struct {
 	SessionCookie   string
 	DevMode         bool
 	WSAllowedOrigin string
+	SendMail        func(ctx context.Context, m mail.Message) error
 	Now             func() time.Time
 }
 
@@ -25,12 +28,17 @@ type Accounts struct {
 	cfg     Config
 	sockets *Sockets
 	guests  *keyedRateLimiter
+	logger  *slog.Logger
+
+	emailsByClient    *keyedRateLimiter
+	emailsByAddress   *keyedRateLimiter
+	registrationCodes chan codeRequest
 
 	readSession      *sql.Stmt
 	readAccountState *sql.Stmt
 }
 
-func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config) (*Accounts, error) {
+func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config, logger *slog.Logger) (*Accounts, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
@@ -51,6 +59,11 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 		cfg:     cfg,
 		sockets: sockets,
 		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
+		logger:  logger,
+
+		emailsByClient:    newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
+		emailsByAddress:   newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		registrationCodes: make(chan codeRequest, registrationCodesQueued),
 
 		readSession:      readSession,
 		readAccountState: readAccountState,
@@ -82,6 +95,10 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("GET /api/lobby/api-token", a.apiTokenState)
 	router.ProtectedJSON("POST /api/lobby/api-token", a.issueAPIToken)
 	router.ProtectedJSON("POST /api/lobby/character", a.setCharacter)
+	router.ProtectedJSON("GET /api/lobby/email", a.email)
+	router.ProtectedJSON("POST /api/lobby/email", a.setEmail)
+	router.ProtectedJSON("POST /api/lobby/email/confirm", a.confirmEmail)
+	router.ProtectedJSON("POST /api/lobby/email/remove", a.removeEmail)
 	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
 	router.ProtectedJSON("GET /api/lobby/stats/players/{username}/achievements", a.playerAchievements)
 	router.ProtectedJSON("POST /api/lobby/achievements/seen", a.achievementsSeen)

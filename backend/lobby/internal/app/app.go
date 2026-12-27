@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/games"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/monitoring"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
@@ -45,6 +47,7 @@ type Config struct {
 	CookieSecure  bool
 	SessionCookie string
 	BcryptRounds  int
+	SMTP          mail.Config
 	LogLevel      slog.Level
 	LogJSON       bool
 	Version       string
@@ -104,8 +107,9 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		SessionCookie:   cfg.SessionCookie,
 		DevMode:         cfg.DevMode(),
 		WSAllowedOrigin: cfg.WSAllowedOrigin,
+		SendMail:        mail.NewSender(cfg.SMTP, logger).Send,
 		Now:             cfg.Now,
-	})
+	}, logger)
 	if err != nil {
 		return nil, errors.Join(err, conn.Close())
 	}
@@ -148,7 +152,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 
 	return &App{
 		db: conn, site: site, mux: mux, router: router, sockets: sockets, seating: seats,
-		tournaments: tournaments, loops: append(seats.Loops(), tournaments.Loops()...),
+		tournaments: tournaments, loops: slices.Concat(seats.Loops(), tournaments.Loops(), accounts.Loops()),
 	}, nil
 }
 

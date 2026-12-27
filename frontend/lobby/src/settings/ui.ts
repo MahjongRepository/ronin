@@ -10,11 +10,12 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { t } from "@/i18n";
 
-export type SettingsTab = "game" | "board" | "dorm" | "api";
+export type SettingsTab = "game" | "board" | "dorm" | "account" | "api";
 
 export type SettingsPresentation = "page" | "dialog";
 
 export interface SettingsTabViews {
+    readonly account: TemplateResult | null;
     readonly api: TemplateResult | typeof nothing | null;
     readonly current: SettingsTab;
     readonly dorm: TemplateResult | null;
@@ -34,6 +35,9 @@ function shownTabLabels(tabs: SettingsTabViews): readonly SettingsTabLabel<Setti
     const labels: SettingsTabLabel<SettingsTab>[] = [...sharedTabLabels()];
     if (tabs.dorm !== null) {
         labels.push({ label: t("settings.tab.dorm"), tab: "dorm" });
+    }
+    if (tabs.account !== null) {
+        labels.push({ label: t("settings.tab.account"), tab: "account" });
     }
     if (tabs.api !== null) {
         labels.push({ label: t("settings.tab.api"), tab: "api" });

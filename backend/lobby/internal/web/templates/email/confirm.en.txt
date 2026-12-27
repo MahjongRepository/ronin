@@ -1,0 +1,11 @@
+{{.Code}} is your Ronin confirmation code
+
+This code confirms your email address for the Ronin account {{.Username}}:
+
+{{.Code}}
+
+Open Game settings on the site, choose the Account tab and enter the code there. It works for 24 hours.
+
+Your address is only for password recovery. We never send marketing.
+
+If you did not ask for this, ignore this email.

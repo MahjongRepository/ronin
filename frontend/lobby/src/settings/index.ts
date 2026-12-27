@@ -36,6 +36,7 @@ import { nothing, render as renderTemplate } from "lit-html";
 import { playVolumeSample } from "@/lobby-sounds";
 import { type ApiTokenSection, startApiTokenSection } from "@/settings/api-token";
 import { type DormSection, startDormSection } from "@/settings/dorm";
+import { type EmailSection, startEmailSection } from "@/settings/email";
 import {
     type SettingsPresentation,
     type SettingsTab,
@@ -54,18 +55,26 @@ interface AccountSections {
     readonly apiToken: ApiTokenSection | null;
     readonly dispose: () => void;
     readonly dorm: DormSection;
+    readonly email: EmailSection;
 }
 
-function startAccountSections(render: () => void, showApiToken: boolean): AccountSections {
+function startAccountSections(
+    host: HTMLElement,
+    render: () => void,
+    showApiToken: boolean,
+): AccountSections {
     const apiToken = showApiToken ? startApiTokenSection(render) : null;
     const dorm = startDormSection(render);
+    const email = startEmailSection(host, render);
     return {
         apiToken,
         dispose: () => {
             apiToken?.dispose();
             dorm.dispose();
+            email.dispose();
         },
         dorm,
+        email,
     };
 }
 
@@ -74,8 +83,9 @@ function accountTabs(
     current: SettingsTab,
     onSelect: (tab: SettingsTab) => void,
 ): SettingsTabViews {
-    const { apiToken, dorm } = sections;
+    const { apiToken, dorm, email } = sections;
     return {
+        account: email.available() ? email.template() : null,
         api: apiToken?.available() === true ? apiToken.template() : null,
         current,
         dorm: dorm.available() ? dorm.template() : null,
@@ -199,7 +209,7 @@ export function mountSettingsView(
     restoreBoardSettings();
     let tab = initialTab(url);
     let helpOpen = false;
-    const sections = startAccountSections(render, deps.showApiToken ?? false);
+    const sections = startAccountSections(host, render, deps.showApiToken ?? false);
     render();
     return {
         rerender: render,

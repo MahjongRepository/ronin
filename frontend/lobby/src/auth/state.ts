@@ -7,6 +7,7 @@ export type AuthPage = "login" | "register";
 
 export const AUTH_FIELD = {
     CONFIRM_PASSWORD: "confirm_password",
+    EMAIL: "email",
     PASSWORD: "password",
     USERNAME: "username",
 } as const;
@@ -27,6 +28,7 @@ export interface AuthFormError {
 }
 
 export interface AuthState {
+    email: string;
     error: AuthFormError | null;
     limits: AccountLimits | null;
     readonly next: string | null;
@@ -38,6 +40,7 @@ export interface AuthState {
 
 export interface AuthFields {
     readonly confirmPassword: string | null;
+    readonly email: string;
     readonly password: string;
     readonly username: string;
 }
@@ -49,6 +52,7 @@ const DEFAULT_ERROR_FIELD: Readonly<Record<AuthPage, AuthField>> = {
 
 export function createAuthState(page: AuthPage, url: URL, sessionSeed: unknown): AuthState {
     return {
+        email: "",
         error: null,
         limits: parseAccountLimits(sessionSeed),
         next: url.searchParams.get("next"),

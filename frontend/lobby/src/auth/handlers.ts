@@ -80,12 +80,13 @@ export function submitCredentials(
     fields: AuthFields,
 ): Promise<void> {
     state.username = fields.username;
+    state.email = fields.email;
     const credentials = { password: fields.password, username: fields.username };
     if (state.page === "login") {
         return signIn(state, context, { body: credentials, path: AUTH_API.login });
     }
     return signIn(state, context, {
-        body: { ...credentials, confirm_password: fields.confirmPassword },
+        body: { ...credentials, confirm_password: fields.confirmPassword, email: fields.email },
         path: AUTH_API.register,
     });
 }

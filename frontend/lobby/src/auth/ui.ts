@@ -26,6 +26,7 @@ function readFields(event: SubmitEvent): AuthFields | null {
     const confirmPassword = data.get(AUTH_FIELD.CONFIRM_PASSWORD);
     return {
         confirmPassword: typeof confirmPassword === "string" ? confirmPassword : null,
+        email: String(data.get(AUTH_FIELD.EMAIL) ?? ""),
         password: String(data.get(AUTH_FIELD.PASSWORD) ?? ""),
         username: String(data.get(AUTH_FIELD.USERNAME) ?? ""),
     };
@@ -243,6 +244,20 @@ function registerForm(state: AuthState, actions: AuthActions): TemplateResult {
         <label for="confirm_password"
             >${t("auth.field.confirm_password")}
             ${newPasswordInput(state, AUTH_FIELD.CONFIRM_PASSWORD, null)}
+        </label>
+        <label for="email"
+            >${t("auth.field.email_optional")}
+            <input
+                type="email"
+                id="email"
+                name="email"
+                .value=${state.email}
+                autocomplete="email"
+                aria-invalid=${invalid(state, AUTH_FIELD.EMAIL)}
+                aria-describedby=${describedBy("email-help", errorId(state, AUTH_FIELD.EMAIL))}
+                ?autofocus=${autofocused(state, AUTH_FIELD.EMAIL)}
+            />
+            <small id="email-help">${t("auth.register.email_help")}</small>
         </label>
         ${credentialsButton(state, "auth.register.submit", "auth.register.submitting")}
     </form>`;

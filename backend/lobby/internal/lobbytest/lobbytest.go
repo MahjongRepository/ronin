@@ -23,6 +23,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/app"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 )
 
 const (
@@ -54,6 +55,7 @@ type Options struct {
 	DatabasePath string
 	GameServer   http.Handler
 	Start        time.Time
+	SMTP         mail.Config
 }
 
 type Lobby struct {
@@ -104,6 +106,7 @@ func New(tb testing.TB, opts Options) *Lobby {
 		BcryptRounds:      bcryptTestRounds,
 		Version:           "test",
 		Commit:            "test",
+		SMTP:              opts.SMTP,
 		Now:               clock.Now,
 
 		TournamentGamePollInterval: time.Hour,

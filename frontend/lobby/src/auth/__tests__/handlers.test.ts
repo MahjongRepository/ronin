@@ -62,6 +62,7 @@ describe("submitCredentials", () => {
 
         await submitCredentials(state, context, {
             confirmPassword: "secret-password",
+            email: "",
             password: "secret-password",
             username: "dev",
         });
@@ -85,6 +86,7 @@ describe("submitCredentials", () => {
 
         await submitCredentials(state, context, {
             confirmPassword: null,
+            email: "",
             password: "secret-password",
             username: "dev",
         });
@@ -103,7 +105,7 @@ describe("submitCredentials", () => {
         const submitted = submitCredentials(
             state,
             { ...context, isDisposed: () => disposed },
-            { confirmPassword: null, password: "secret-password", username: "dev" },
+            { confirmPassword: null, email: "", password: "secret-password", username: "dev" },
         );
         disposed = true;
         await submitted;

@@ -36,8 +36,8 @@ navigation.
   validated before use. The log export copied in `games-history.ts` is the one direct `fetch`.
 * **Settings** (`settings/`) open from the account menu in a dialog over the page, which stays mounted with its socket
   and seat, and as a page at `/settings`. They write the same localStorage keys the game client reads, only through the
-  shared settings modules and rows, except the Character tab's pick, which is saved on the account
-  through the API. The header, the tab bar and the Game and Board tabs are the game menu's own (`@ronin/shared/settings-frame`,
+  shared settings modules and rows, except the Character tab's pick and the Account tab's email, which are saved on the
+  account through the API; a guest sees neither tab. The header, the tab bar and the Game and Board tabs are the game menu's own (`@ronin/shared/settings-frame`,
   `game-settings`, `board-settings`), styled by the shared `settings.scss`. The API token tab
   (`settings/api-token.ts`) is hidden for now, behind `showApiToken`; the token is shown once, from the POST's answer,
   and never fetched again.

@@ -100,13 +100,13 @@ func insertSession(ctx context.Context, tx *sql.Tx, s session) error {
 	return err
 }
 
-func (a *Accounts) startSession(ctx context.Context, p *Player, replacing string, isNewPlayer bool) (string, error) {
+func (a *Accounts) startSession(ctx context.Context, p *Player, replacing string, savePlayer func(tx *sql.Tx) error) (string, error) {
 	token, tokenHash := newToken()
 	now := a.now()
 	replacingHash := hashOptionalToken(replacing)
 	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
-		if isNewPlayer {
-			if err := insertPlayer(ctx, tx, *p); err != nil {
+		if savePlayer != nil {
+			if err := savePlayer(tx); err != nil {
 				return err
 			}
 		}

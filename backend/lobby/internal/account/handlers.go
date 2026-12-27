@@ -156,7 +156,7 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := a.startSession(r.Context(), p, a.sessionToken(r), false)
+	token, err := a.startSession(r.Context(), p, a.sessionToken(r), nil)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
@@ -182,7 +182,13 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := cmp.Or(validateUsername(username), validatePassword(password)); err != nil {
+	email, isText := body["email"].(string)
+	if !isText && body["email"] != nil {
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
+		return
+	}
+
+	if err := cmp.Or(validateUsername(username), validatePassword(password), validateOptionalEmail(email)); err != nil {
 		invalid, isAuthError := errors.AsType[*authError](err)
 		if !isAuthError {
 			a.site.Fail(w, r, err)
@@ -216,10 +222,22 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 		PasswordHash: sql.NullString{String: passwordHash, Valid: true},
 		AccountType:  accountHuman,
 	}
-	token, err := a.startSession(r.Context(), p, a.sessionToken(r), true)
+	token, err := a.startSession(r.Context(), p, a.sessionToken(r), func(tx *sql.Tx) error {
+		if insertErr := insertPlayer(r.Context(), tx, *p); insertErr != nil || email == "" {
+			return insertErr
+		}
+
+		return insertUnconfirmedEmail(r.Context(), tx, p.UserID, email)
+	})
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
+	}
+
+	if email != "" {
+		a.queueRegistrationCode(r, codeRequest{
+			UserID: p.UserID, Username: username, Address: email, Locale: web.RequestLocale(r),
+		})
 	}
 
 	a.answerSignedIn(w, token, body["next"])

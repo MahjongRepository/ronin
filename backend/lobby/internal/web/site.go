@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	texttemplate "text/template"
 	"time"
 )
 
@@ -29,6 +30,8 @@ type Site struct {
 	catalogs  catalogs
 	globals   pageGlobals
 	devClient *http.Client
+
+	confirmationEmails map[string]*texttemplate.Template
 }
 
 func New(cfg Config, logger *slog.Logger) (*Site, error) {
@@ -38,6 +41,11 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 	}
 
 	pages, err := parsePages()
+	if err != nil {
+		return nil, err
+	}
+
+	confirmationEmails, err := parseConfirmationEmails()
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +81,8 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 			LobbyJSURL:  assets.js,
 		},
 		devClient: &http.Client{Timeout: devServerTimeout},
+
+		confirmationEmails: confirmationEmails,
 	}, nil
 }
 

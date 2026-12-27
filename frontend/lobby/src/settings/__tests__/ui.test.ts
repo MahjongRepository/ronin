@@ -67,6 +67,7 @@ function settled(): Promise<void> {
 
 const SESSION_PATH = "/api/lobby/session";
 const API_TOKEN_PATH = "/api/lobby/api-token";
+const EMAIL_PATH = "/api/lobby/email";
 
 const GUEST_SESSION = {
     user: { character: null, is_guest: true, username: "Nanashi-1234" },
@@ -179,5 +180,36 @@ describe("mountSettingsView", () => {
         expect(host.querySelector("form button[type=submit]")?.textContent?.trim()).toBe(
             "Rotate token",
         );
+    });
+
+    it("confirms an email with a code typed in full-width digits, and offers a new code once one expired", async () => {
+        const unconfirmed = {
+            code_sent: true,
+            confirmed: false,
+            email: "dev@example.com",
+            has_account: true,
+        };
+        const fetchMock = answerByPath({
+            [EMAIL_PATH]: [unconfirmed],
+            [SESSION_PATH]: [ACCOUNT_SESSION],
+        });
+        const host = settingsPage();
+        await settled();
+        click(host, "#settings-tab-account");
+        const code = host.querySelector<HTMLInputElement>("#account-email-code");
+        assert(code !== null);
+
+        fetchMock.mockResolvedValueOnce(
+            Response.json({ error: "email_code_expired" }, { status: 400 }),
+        );
+        code.value = "１２３ ４５６";
+        click(host, ".settings-email form button[type=submit]");
+        await settled();
+
+        expect(fetchMock.mock.lastCall?.[1]?.body).toBe(JSON.stringify({ code: "123456" }));
+        expect(host.querySelector("#account-email-code")).toBeNull();
+        expect(
+            host.querySelector(".settings-email .lobby-button-row button")?.textContent,
+        ).toContain("Send code");
     });
 });

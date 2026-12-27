@@ -36,6 +36,7 @@ const (
 	codeBotNamePattern   = "bot_name_pattern"
 	codePasswordLength   = "password_length"
 	codePasswordBytes    = "password_bytes"
+	codeEmailInvalid     = "email_invalid"
 )
 
 type authError struct {
@@ -65,6 +66,8 @@ func (e *authError) field() *string {
 		field = "username"
 	case codePasswordLength, codePasswordBytes:
 		field = "password"
+	case codeEmailInvalid:
+		field = "email"
 	default:
 		return nil
 	}

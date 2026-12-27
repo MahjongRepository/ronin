@@ -45,7 +45,14 @@ SSH into the server and edit `/opt/ronin/.env`:
 ```
 AUTH_INTERNAL_API_SECRET=<generate another random secret>
 ACME_EMAIL=<your email for Let's Encrypt>
+LOBBY_SMTP_HOST=<SMTP server>
+LOBBY_SMTP_PORT=587
+LOBBY_SMTP_USERNAME=<SMTP username>
+LOBBY_SMTP_PASSWORD='<SMTP password>'
+LOBBY_SMTP_FROM="Ronin <address the SMTP server may send from>"
 ```
+
+The lobby sends its email confirmation codes through this SMTP server: port 465 uses TLS from the start, any other port STARTTLS. Keep the password in single quotes, or Compose expands a `$` in it.
 
 Edit `/opt/ronin/.env.system`:
 

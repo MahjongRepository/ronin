@@ -440,6 +440,7 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | Store | Written by | Read by |
 |---|---|---|
 | `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, through the lobby's `registered_accounts` view, to tell which seats are accounts |
+| `player_emails` (SQLite) | Lobby: registration, the settings' Account tab | Lobby: the settings' Account tab |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |

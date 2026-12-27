@@ -7,6 +7,7 @@ import { type MessageKey, reportI18nError } from "@/i18n";
 const AUTH_ERROR_TEXT: ReadonlyMap<string, MessageKey> = new Map([
     ["account_not_saved", "auth.error.account_not_saved"],
     ["bot_name_pattern", "auth.error.bot_name_pattern"],
+    ["email_invalid", "auth.error.email_invalid"],
     ["human_account", "auth.error.human_account"],
     ["password_bytes", "auth.error.password_bytes"],
     ["password_length", "auth.error.password_length"],

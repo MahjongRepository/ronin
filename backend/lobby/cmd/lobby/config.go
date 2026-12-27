@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/mail"
 	"net/url"
 	"runtime/debug"
 	"slices"
@@ -25,6 +26,7 @@ const (
 	maxBcryptRounds          = 31
 	defaultTournamentPollSec = 3
 	defaultPlayingGamesSec   = 5
+	defaultSMTPPort          = 587
 )
 
 var errMissing = errors.New("required")
@@ -76,6 +78,11 @@ func loadConfig(getenv func(string) string) (app.Config, error) {
 	}
 
 	err = loadNumbers(getenv, &cfg)
+	if err != nil {
+		return app.Config{}, err
+	}
+
+	err = loadSMTP(getenv, &cfg)
 	if err != nil {
 		return app.Config{}, err
 	}
@@ -141,6 +148,50 @@ func loadNumbers(getenv func(string) string, cfg *app.Config) error {
 	}
 
 	return nil
+}
+
+// loadSMTP leaves the SMTP settings empty only for a development build without a host, which logs its emails.
+func loadSMTP(getenv func(string) string, cfg *app.Config) error {
+	host := getenv("LOBBY_SMTP_HOST")
+	if host == "" {
+		if cfg.DevMode() {
+			return nil
+		}
+
+		return fmt.Errorf("LOBBY_SMTP_HOST: %w", errMissing)
+	}
+
+	from, err := mail.ParseAddress(getenv("LOBBY_SMTP_FROM"))
+	if err != nil {
+		return fmt.Errorf("LOBBY_SMTP_FROM: %w", err)
+	}
+
+	port, err := portOf(getenv("LOBBY_SMTP_PORT"), defaultSMTPPort)
+	if err != nil {
+		return fmt.Errorf("LOBBY_SMTP_PORT: %w", err)
+	}
+
+	cfg.SMTP.Host = host
+	cfg.SMTP.Port = port
+	cfg.SMTP.Username = getenv("LOBBY_SMTP_USERNAME")
+	cfg.SMTP.Password = getenv("LOBBY_SMTP_PASSWORD")
+	cfg.SMTP.From = *from
+	return nil
+}
+
+var errPort = errors.New("must be a number from 1 to 65535")
+
+func portOf(value string, fallback int) (int, error) {
+	if value == "" {
+		return fallback, nil
+	}
+
+	port, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil || port < 1 || port > 65535 {
+		return 0, errPort
+	}
+
+	return port, nil
 }
 
 func buildCommit() string {

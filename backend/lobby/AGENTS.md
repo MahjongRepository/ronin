@@ -70,8 +70,10 @@ package only when one is needed.
   per-socket rate limits.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
-  registry, the visits and the achievements. Building the session answer for a registered player signed in by cookie
+  registry, the email addresses and their codes, the visits and the achievements. Building the session answer for a registered player signed in by cookie
   records the day's visit; an API key never does.
+* `mail`: sends a plain-text email through the configured SMTP server; a development build without one logs the email
+  instead, which is how to read a code locally.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
   count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
@@ -112,8 +114,16 @@ such a leaf.
   once and never stored; run again for an existing bot, it rotates the key. `lobby-admin grant-admin`
   (`-revoke` takes it back) sets the admin flag, the only admin concept.
 * A registered human gets one API token on the settings page, shown once; generating again rotates it.
-  The token grants everything the account can do. A guest has no account, so no token and no
+  The token grants everything the account can do except reading or changing its email. A guest has no account, so no token and no
   character.
+* An email address is optional, kept in `player_emails` apart from `players`, and only for password recovery, which is not
+  built yet; the privacy page promises no other use. It is confirmed by a 6-digit code typed in the settings, never by a link,
+  since credentials never travel in a URL. A code is stored as a hash and stops working after a day or five wrong tries.
+  Registration saves the address and mails its code from a background loop, so a slow or failing mail server never
+  holds up or fails it. The settings send first and save after, so a failed send keeps the saved address.
+* An address may belong to several accounts, and no answer says that another account has it.
+* Emails are rate-limited per client IP and per address, in process memory, because anyone may type anyone's address.
+* The email routes refuse an API key, the one exception to a token's reach: the address will recover the password.
 * The character is the one user setting stored server-side, on the player row; every other setting
   lives in the browser.
 * Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
