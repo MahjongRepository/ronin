@@ -72,7 +72,7 @@ If you have no safe tile, avoid the most dangerous ones. Winning tiles most ofte
 
 ## Suji
 
-A common wait is two neighbors: 5p 6p wait for 4p and 7p. This player has discarded 4p, so with that wait furiten would forbid ron on either. Which two tiles does the 4p make safer?
+A common wait comes from two neighbors: 5p 6p wait for 4p and 7p. This player has discarded 4p, so with that wait furiten would forbid ron on either. Which two tiles does the 4p make safer?
 
 > Tiles three numbers apart in one suit, such as 1p 4p 7p, are called suji.
 
