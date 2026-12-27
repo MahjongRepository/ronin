@@ -6,11 +6,11 @@ Another player discards 8s. It completes your hand, and you have a yaku, but no 
 
 `hand 12399m456p / 67s555z + 8s` Discarded by another player
 
-- [ ] 4z: North would not complete your hand, so discarding it blocks nothing.
+- [ ] 4z: You have no North in your hand, so one more would not complete it. Discarding it blocks nothing.
 - [x] 8s: Right. You discarded 8s yourself earlier. You cannot call ron on a tile you have already thrown away.
 - [ ] 1p: 4p 5p 6p is already a group. 1p would not complete your hand, so it blocks nothing.
 - [ ] 9s: 6s 7s needs 5s or 8s. 9s would not complete your hand, so it blocks nothing.
-- [ ] 3z: West would not complete your hand, so discarding it blocks nothing.
+- [ ] 3z: You have no West in your hand, so one more would not complete it. Discarding it blocks nothing.
 
 ## Furiten
 
@@ -47,10 +47,10 @@ This is the same hand. Which of your discards makes you furiten?
 `hand 34567m789p / 55s666z`
 
 - [ ] 9s: Your bamboo tiles are a finished pair. 9s is not a winning tile.
-- [ ] 1z: East would not complete your hand. It is not a winning tile.
+- [ ] 1z: You have no East in your hand, so one more would not complete it. It is not a winning tile.
 - [x] 5m: Right. 5m is one of your three winning tiles, so you cannot call ron on 2m, 5m or 8m.
 - [ ] 6p: 7p 8p 9p is already a group. 6p is not a winning tile.
-- [ ] 4z: North would not complete your hand. It is not a winning tile.
+- [ ] 4z: You have no North in your hand, so one more would not complete it. It is not a winning tile.
 - [ ] 9m: Your winning tiles are 2m, 5m and 8m. 9m is not one of them.
 
 ## Tsumo still wins
@@ -84,7 +84,7 @@ Suppose you drew 4s instead. You can now change your winning tiles. Which discar
 
 Your winning tiles are 3p and 6p. A player discards 3p, but you press Pass instead of Ron. The next player discards 6p. Can you call ron?
 
-> The same happens if a tile completes your hand but you have no yaku and cannot win on it.
+> If a discard completes your hand but you have no yaku, that counts as passing too.
 
 `discards 1z9m8p3z` Your discards
 
