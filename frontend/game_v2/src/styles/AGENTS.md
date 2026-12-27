@@ -118,8 +118,8 @@ below).
   only while motion is on. `_tile-match.scss` scopes its `:has()` to the own row: one on the whole
   board re-evaluates on every tile move, at twice the style cost.
 - **Paint order replaces masks; nothing masks a seam** (the order is the spec's, Principles). Where DOM order runs
-  up the screen the components set the slots' `z-index` from the seat's turn; the right strip's order is
-  `_tile.scss`'s. A lying tile painted over the edge of the tile above it takes a `-joined` body (square top corners,
+  up the screen the components set the slots' `z-index` from the seat's turn; the orders of the rivers,
+  the right strip and the top strip's melds are `_tile.scss`'s. A lying tile painted over the edge of the tile above it takes a `-joined` body (square top corners,
   no shine at its far end; `tile-body.ts`), so the seam reads as the covered tile's bevel with no notch or bright
   band. A side strip's covered back takes the body that draws no end. Such a joined or covered tile also holds the
   body it takes standing apart (`tile__apart`), hidden, shown in its place while the reflow player marks its slot
@@ -141,9 +141,10 @@ below).
   back with it; a standing face casts from its `<svg>`. Abutting shadows read as one because every tile is painted
   after its neighbours to the left and above on the screen: a shadow falls to the right and down, under what is
   painted next, and its `clip-path` cuts what would reach left or up. That order is the inline `z-index`es', the
-  rivers' and the melds' in `_tile.scss`; a new group of tiles needs it too. In a side river the lower left corner of a
-  shadow would still touch the column beside it, so `discard-tile--beside` cuts it. Tiles laid on one spot (a seat's
-  Norths) cast once, from the last. Each group isolates its paint order. A hand that takes input casts one per button,
+  rivers' and the melds' in `_tile.scss`; a new group of tiles needs it too. The lower left corner of a
+  shadow would still touch a tile at the left that reaches lower, so a tile laid `beside` one (`TileLayout`: a side
+  river's columns, a sideways or stacked tile among upright ones) cuts it. Tiles laid on one spot (a seat's Norths) cast
+  once, from the first, since a new one is hidden until its flight lands. Each group isolates its paint order. A hand that takes input casts one per button,
   pulled in so it never reaches past the tile's left side. The shadows' shares of a tile's width are `_tile.scss`'s
   (`$lying-cast-*`, `$standing-cast-*`); the shadow stays short, so it never reads as more edge.
 - **A replay's tsumogiri shade is `.tile__shade`**, a black rectangle over the body, the face and any tint, for the
@@ -156,7 +157,8 @@ below).
   absolutely placed over the hidden faces.
 - **Layers come from one scale.** A board `z-index` is a `$layers` name (`game-board/_queries.scss`), not a literal.
   Two kinds of literal ordinal stay, each inside its own group and never meeting a layer: a tile group's paint order,
-  counted from the seat's turn (the slots' inline `z-index`, the right strip's areas and melds, the crossing slot),
+  counted from the seat's turn (the slots' inline `z-index`, the rivers, the right strip's areas and melds, the top strip's melds,
+  the crossing slot),
   and the round result's dora stack over its neighbouring cells (`_results.scss`).
   The scale follows the spec's tiers (Three tiers): the plates take `furniture` and stand first in
   `.board-table`, so every tile area after them, positioned, paints over them. Never raise a furniture or table

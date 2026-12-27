@@ -26,6 +26,7 @@ function slotWrapperStyle(layout: MeldLayout, paint: string | typeof nothing): s
  * last.
  */
 interface MeldSlot {
+    readonly beside: boolean;
     readonly joined: boolean;
     readonly paint: string | typeof nothing;
 }
@@ -33,28 +34,34 @@ interface MeldSlot {
 function StackedTile(
     tile: Extract<MeldTile, { kind: "stacked" }>,
     layout: MeldLayout,
-    { joined, paint }: MeldSlot,
+    { beside, joined, paint }: MeldSlot,
 ): TemplateResult {
     const across = layout.turn === 90 || layout.turn === 270;
     const lower = layout.turn === 180 ? "top" : "bottom";
     function joinedPart(part: "bottom" | "top"): boolean {
         return joined || (!across && part === lower);
     }
-    const bottom = html`<span class="meld-tile-stacked-bottom meld-tile-sideways" data-tile-id=${tile.bottomId ?? ""}>${Tile(tile.bottom, "face", tileLayout(layout, true, joinedPart("bottom")))}</span>`;
-    const topLayout = { ...tileLayout(layout, true, joinedPart("top")), upended: tile.added };
+    function partLayout(part: "bottom" | "top"): TileLayout {
+        return {
+            ...tileLayout(layout, true, joinedPart(part)),
+            beside: beside && !across && part !== lower,
+        };
+    }
+    const bottom = html`<span class="meld-tile-stacked-bottom meld-tile-sideways" data-tile-id=${tile.bottomId ?? ""}>${Tile(tile.bottom, "face", partLayout("bottom"))}</span>`;
+    const topLayout = { ...partLayout("top"), upended: tile.added };
     const top = html`<span class="meld-tile-stacked-top meld-tile-sideways" data-tile-id=${tile.topId ?? ""}>${Tile(tile.top, "face", topLayout)}</span>`;
     const parts = layout.turn === 90 || layout.turn === 180 ? [bottom, top] : [top, bottom];
     return html`<span class="meld-tile meld-tile-stacked" style=${slotWrapperStyle(layout, paint)}>${parts}</span>`;
 }
 
 function MeldTileView(tile: MeldTile, layout: MeldLayout, slot: MeldSlot): TemplateResult {
-    const { joined, paint } = slot;
+    const { beside, joined, paint } = slot;
     switch (tile.kind) {
         case "upright": {
             return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", tileLayout(layout, false, joined))}</span>`;
         }
         case "sideways": {
-            return html`<span class="meld-tile meld-tile-sideways" style=${slotWrapperStyle(layout, paint)} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", tileLayout(layout, true, joined))}</span>`;
+            return html`<span class="meld-tile meld-tile-sideways" style=${slotWrapperStyle(layout, paint)} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", { ...tileLayout(layout, true, joined), beside: beside && layout.turn === 180 })}</span>`;
         }
         case "facedown": {
             return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "back", tileLayout(layout, false, joined))}</span>`;
@@ -77,11 +84,17 @@ function joinedInMeld({ turn }: MeldLayout, index: number, count: number): boole
     return turn === 270 && index < count - 1;
 }
 
+/** Whether a top or bottom seat's meld tile has another to its left on the screen, both hung or stood on one line. */
+function hasTileOnScreenLeft({ turn }: MeldLayout, index: number, count: number): boolean {
+    return turn === 180 ? index < count - 1 : (turn ?? 0) === 0 && index > 0;
+}
+
 /** Render a meld from its laid tiles (`meldTiles` lays a recorded meld out), faces like a hand's and a river's. */
 function Meld(tiles: readonly MeldTile[], layout: MeldLayout = {}): TemplateResult {
     return html`<span class="meld${layout.source === true ? " meld--source" : ""}"
         >${tiles.map((tile, index) =>
             MeldTileView(tile, layout, {
+                beside: hasTileOnScreenLeft(layout, index, tiles.length),
                 joined: joinedInMeld(layout, index, tiles.length),
                 paint: paintOrder(layout, index, tiles.length),
             }),

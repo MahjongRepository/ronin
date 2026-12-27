@@ -22,8 +22,21 @@ function Norths(
     </div>`;
 }
 
-/** The seats whose first North lies lowest on the screen, so each next one goes under the one before it. */
-const FIRST_NORTH_LOWEST_ON_SCREEN: ReadonlySet<SeatPosition> = new Set(["bottom", "right"]);
+const TOP_RACK_PAIR = 2;
+
+/**
+ * A rack's Norths are painted left to right and top to bottom on the screen, as every group of tiles: the right rack
+ * fills upward, the top one leftward, and a second line of the top one lies below the first.
+ */
+function rackPaintOrder(seat: SeatPosition, index: number, count: number) {
+    const fromEnd = count - index;
+    if (seat === "right" || (seat === "top" && index < TOP_RACK_PAIR)) {
+        return `z-index: ${fromEnd}`;
+    }
+    return seat === "top"
+        ? `z-index: calc(${fromEnd} + (var(--geo-norths-top-rows, 1) - 1) * ${count})`
+        : nothing;
+}
 
 function coversTheTileAbove(seat: SeatPosition, index: number, count: number): boolean {
     return (seat === "left" && index > 0) || (seat === "right" && index < count - 1);
@@ -40,11 +53,10 @@ function NorthRack(
         <div class="board-rack__frame"><div class="norths">${norths.map(
             ({ face, tileId }, index) => {
                 const joined = coversTheTileAbove(seat, index, norths.length);
-                const paint = FIRST_NORTH_LOWEST_ON_SCREEN.has(seat)
-                    ? `z-index: ${norths.length - index}`
-                    : nothing;
+                const beside = seat === "right" && index > 0;
+                const paint = rackPaintOrder(seat, index, norths.length);
                 const isSource = tileId !== undefined && tileId === sourceNorth;
-                return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { joined, turn })}</span>`;
+                return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { beside, joined, turn })}</span>`;
             },
         )}</div></div>
     </div>`;

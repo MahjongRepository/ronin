@@ -512,6 +512,14 @@ function topHandValues(view: TableView): [string, string][] {
 
 const SCREEN_ONLY_LENGTHS = new Set(["table-h", "table-top"]);
 
+/** How many lines the top seat's rack of Norths wraps into. */
+function topNorthRows({ lengths }: BoardGeometry): number {
+    const { "norths-tile": tile, "norths-top-line": line } = lengths;
+    return tile === undefined || line === undefined
+        ? 1
+        : Math.round((Math.max(...NORTH_COUNTS) * tile) / line);
+}
+
 function boardViewValues(view: TableView): [string, string][] {
     const { centre, "strip-left": stripLeft, "strip-right": stripRight } = view.pieces;
     const shownCorners = {
@@ -540,6 +548,7 @@ function boardViewValues(view: TableView): [string, string][] {
             pointValues(`--geo-sticker-mute-${seat}`, stickerMuteSpot(view.plane, seat)),
         ),
         ["--geo-sticker-mute-size", px(STICKER_MUTE_SIZE)],
+        ["--geo-norths-top-rows", String(topNorthRows(view.plane))],
         ["--geo-waits-tile", px(waitsTile(view.plane))],
         ...SEAT_POSITIONS.flatMap((seat) =>
             pointValues(`--geo-waits-${seat}`, waitsSpot(view.plane, seat)),

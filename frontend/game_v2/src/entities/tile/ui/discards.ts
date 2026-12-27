@@ -111,7 +111,7 @@ function bordersEarlierTile(
     return start < rowSpan(rows[rowIndex - 1] ?? []);
 }
 
-/** Whether a side river's tile has another to its left on the screen, which its shadow's lower left corner would touch. */
+/** Whether a tile has another to its left on the screen, which its shadow's lower left corner would touch. */
 function hasTileOnScreenLeft(
     turn: SeatTurn,
     rows: readonly (readonly DiscardTile[])[],
@@ -120,7 +120,10 @@ function hasTileOnScreenLeft(
     if (turn === 90) {
         return index < (rows[rowIndex + 1]?.length ?? 0);
     }
-    return turn === 270 && rowIndex > 0;
+    if (turn === 270) {
+        return rowIndex > 0;
+    }
+    return turn === 0 && index > 0 && rows[rowIndex]?.[index]?.riichi === true;
 }
 
 function riichiSlotStyle(turn: SeatTurn, paint: string | typeof nothing): string {
@@ -157,9 +160,6 @@ function Discards(
                                 classes.push("discard-tile--bordered");
                             }
                         }
-                        if (hasTileOnScreenLeft(turn, rows, { index, rowIndex })) {
-                            classes.push("discard-tile--beside");
-                        }
                         const order = rowsPaintOrder(turn, {
                             rowIndex,
                             rowLength,
@@ -167,8 +167,9 @@ function Discards(
                             tilesAfter: row.length - 1 - index,
                         });
                         const paint = t.riichi === true ? riichiSlotStyle(turn, order) : order;
+                        const beside = hasTileOnScreenLeft(turn, rows, { index, rowIndex });
                         const joined = joinedInRows(turn, rows, { index, rowIndex });
-                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { joined, sideways: t.riichi === true, turn })}</span>`;
+                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { beside, joined, sideways: t.riichi === true, turn })}</span>`;
                     })}</span
                 >`,
         )}</span

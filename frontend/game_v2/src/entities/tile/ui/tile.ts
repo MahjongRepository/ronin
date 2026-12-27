@@ -125,6 +125,8 @@ function inBodyUnits(share: number): string {
 }
 
 interface TileLayout {
+    /** A tile painted before this one lies where its shadow's lower left corner would fall. */
+    readonly beside?: boolean;
     readonly end?: StandingBackEnd;
     readonly joined?: boolean;
     readonly lay?: TileLay;
@@ -160,6 +162,7 @@ function bodyStyle(body: TileBody, layout: TileLayout): string {
         `--cast-across: ${roundShare(body.cast.across)}`,
         `--cast-start: ${roundShare(body.cast.start)}`,
         `--body-turn: ${-(layout.turn ?? 0)}deg`,
+        ...(layout.beside === true ? ["--cast-left-reach: 0%"] : []),
         slotStyle(body.slot),
     ].join("; ");
 }

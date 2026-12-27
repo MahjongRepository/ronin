@@ -40,12 +40,8 @@ $cast-reach: 60%;
     pointer-events: none;
 }
 
-.discard-tile--beside {
-    --cast-left-reach: 0%;
-}
-
 .board-motion__tile > .tile::before,
-.board-norths .norths__tile:not(:last-child) > .tile::before {
+.board-norths .norths__tile:not(:first-child) > .tile::before {
     content: none;
 }
 
