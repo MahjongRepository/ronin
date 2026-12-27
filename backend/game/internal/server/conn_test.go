@@ -21,7 +21,7 @@ func TestConnectionSend_WhenConnectionClosed_ShouldCountNothingDropped(t *testin
 	c := &connection{
 		stats:      &stats,
 		log:        slog.New(slog.DiscardHandler),
-		queue:      make(chan outgoing, sendQueueLimit),
+		queue:      make(chan []byte, sendQueueLimit),
 		terminated: make(chan struct{}),
 	}
 

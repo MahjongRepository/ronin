@@ -154,9 +154,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 }
 
-type outgoing struct {
-	data   []byte
-	close  bool
+type closeFrame struct {
 	code   websocket.StatusCode
 	reason string
 }
@@ -176,15 +174,16 @@ type Conn struct {
 	ctx context.Context
 	log *slog.Logger
 
-	queue      chan outgoing
+	queue      chan []byte
 	received   chan incoming
 	cutOff     chan struct{}
 	cutOffOnce sync.Once
 	stopped    chan struct{}
 	writerDone chan struct{}
 
-	mu     sync.Mutex
-	closed bool
+	mu         sync.Mutex
+	closed     bool
+	closeFrame closeFrame
 
 	revoked           atomic.Bool
 	clientCloseStatus atomic.Int32
@@ -196,7 +195,7 @@ func newConn(p *account.Principal, logger *slog.Logger) *Conn {
 		ID:         id,
 		Principal:  p,
 		log:        logger.With("connection_id", id, "username", p.Username),
-		queue:      make(chan outgoing, sendQueueLimit),
+		queue:      make(chan []byte, sendQueueLimit),
 		received:   make(chan incoming, receiveQueueLimit),
 		cutOff:     make(chan struct{}),
 		stopped:    make(chan struct{}),
@@ -229,15 +228,10 @@ func (c *Conn) SendJSON(v any) {
 // Send queues one encoded JSON message, which the caller must not change afterwards; it is dropped
 // once the socket closed or was dropped, so one encoding may be sent to many sockets.
 func (c *Conn) Send(data []byte) {
-	c.enqueue(outgoing{data: data})
-}
+	if data == nil {
+		data = []byte{}
+	}
 
-// Close queues the close frame as the socket's last; later sends and closes are dropped.
-func (c *Conn) Close(code websocket.StatusCode, reason string) {
-	c.enqueue(outgoing{close: true, code: code, reason: reason})
-}
-
-func (c *Conn) enqueue(item outgoing) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -245,16 +239,34 @@ func (c *Conn) enqueue(item outgoing) {
 		return
 	}
 
-	c.closed = item.close
+	c.enqueueLocked(data)
+}
+
+// Close queues the close frame as the socket's last; later sends and closes are dropped.
+func (c *Conn) Close(code websocket.StatusCode, reason string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.closed || c.isCutOff() {
+		return
+	}
+
+	c.closed = true
+	c.closeFrame = closeFrame{code: code, reason: reason}
+	var nilMarksClose []byte
+	c.enqueueLocked(nilMarksClose)
+}
+
+func (c *Conn) enqueueLocked(data []byte) {
 	select {
-	case c.queue <- item:
+	case c.queue <- data:
 	default:
 		c.log.Warn("websocket send queue full, dropping the connection")
 		c.terminate()
 	}
 }
 
-func drainQueue(queue chan outgoing) {
+func drainQueue(queue chan []byte) {
 	for {
 		select {
 		case <-queue:
@@ -273,7 +285,9 @@ func (c *Conn) revoke() {
 	}
 
 	drainQueue(c.queue)
-	c.queue <- outgoing{close: true, code: StatusRevoked, reason: revokedReason}
+	c.closeFrame = closeFrame{code: StatusRevoked, reason: revokedReason}
+	var nilMarksClose []byte
+	c.queue <- nilMarksClose
 	c.closed = true
 	c.revoked.Store(true)
 	c.markCutOff()
@@ -364,13 +378,17 @@ func (c *Conn) write() {
 		select {
 		case <-c.stopped:
 			return
-		case item := <-c.queue:
-			if item.close {
-				_ = c.ws.Close(item.code, item.reason)
+		case data := <-c.queue:
+			if data == nil {
+				c.mu.Lock()
+				last := c.closeFrame
+				c.mu.Unlock()
+
+				_ = c.ws.Close(last.code, last.reason)
 				return
 			}
 
-			if !c.writeMessage(item.data) {
+			if !c.writeMessage(data) {
 				return
 			}
 		}

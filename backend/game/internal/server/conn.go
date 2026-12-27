@@ -26,9 +26,7 @@ const (
 	logPingTimeout  = "websocket ping unanswered, dropping the connection"
 )
 
-type outgoing struct {
-	data   []byte
-	close  bool
+type closeFrame struct {
 	code   websocket.StatusCode
 	reason string
 }
@@ -43,7 +41,7 @@ type connection struct {
 	heard        hearing
 	sendDeadline time.Duration
 
-	queue      chan outgoing
+	queue      chan []byte
 	terminated chan struct{}
 	stopped    chan struct{}
 	writerDone chan struct{}
@@ -56,8 +54,9 @@ type connection struct {
 
 	firstDropReason atomic.Pointer[session.DropReason]
 
-	mu     sync.Mutex
-	closed bool
+	mu         sync.Mutex
+	closed     bool
+	closeFrame closeFrame
 }
 
 func newConnection(ws *websocket.Conn, gameID string, s *Server) *connection {
@@ -70,7 +69,7 @@ func newConnection(ws *websocket.Conn, gameID string, s *Server) *connection {
 		log:          s.log.With("game_id", gameID, "connection_id", id),
 		now:          s.cfg.Now,
 		sendDeadline: s.cfg.Socket.SendDeadline,
-		queue:        make(chan outgoing, sendQueueLimit),
+		queue:        make(chan []byte, sendQueueLimit),
 		terminated:   make(chan struct{}),
 		stopped:      make(chan struct{}),
 		writerDone:   make(chan struct{}),
@@ -101,14 +100,18 @@ func (c *connection) SilentSince(now time.Time) time.Time {
 
 // Send queues one encoded message; it is dropped once the connection closed or was dropped.
 func (c *connection) Send(readOnlyData []byte) {
-	if c.enqueue(outgoing{data: readOnlyData}) {
+	if readOnlyData == nil {
+		readOnlyData = []byte{}
+	}
+
+	if c.enqueue(readOnlyData) {
 		c.stats.countOut(len(readOnlyData))
 	}
 }
 
 // Close queues the close frame as the connection's last item; later sends and closes are dropped.
 func (c *connection) Close(code session.CloseCode, reason string) {
-	if c.enqueue(outgoing{close: true, code: websocket.StatusCode(code), reason: reason}) {
+	if c.enqueueClose(websocket.StatusCode(code), reason) {
 		c.stats.countClose(int(code))
 	}
 }
@@ -118,10 +121,10 @@ func (c *connection) closeForShutdown() {
 }
 
 func (c *connection) closeUncounted(code websocket.StatusCode, reason string) {
-	c.enqueue(outgoing{close: true, code: code, reason: reason})
+	c.enqueueClose(code, reason)
 }
 
-func (c *connection) enqueue(item outgoing) (accepted bool) {
+func (c *connection) enqueue(data []byte) (accepted bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -129,13 +132,31 @@ func (c *connection) enqueue(item outgoing) (accepted bool) {
 		return false
 	}
 
-	c.closed = item.close
-	select {
-	case c.queue <- item:
-		if item.close {
-			c.noteDrop(closeDropReason(session.CloseCode(item.code)))
-		}
+	return c.enqueueLocked(data)
+}
 
+func (c *connection) enqueueClose(code websocket.StatusCode, reason string) (accepted bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.closed || c.isTerminated() {
+		return false
+	}
+
+	c.closed = true
+	c.closeFrame = closeFrame{code: code, reason: reason}
+	var nilMarksClose []byte
+	if !c.enqueueLocked(nilMarksClose) {
+		return false
+	}
+
+	c.noteDrop(closeDropReason(session.CloseCode(code)))
+	return true
+}
+
+func (c *connection) enqueueLocked(data []byte) (accepted bool) {
+	select {
+	case c.queue <- data:
 		return true
 	default:
 		c.log.Warn(logQueueFull)
@@ -192,13 +213,13 @@ func (c *connection) write(ctx context.Context) {
 			return
 		case <-c.terminated:
 			return
-		case item := <-c.queue:
-			if item.close {
-				_ = c.ws.Close(item.code, item.reason)
+		case data := <-c.queue:
+			if data == nil {
+				_ = c.ws.Close(c.closeFrame.code, c.closeFrame.reason)
 				return
 			}
 
-			if !c.writeMessage(withoutPerFrameTimeout, item.data) {
+			if !c.writeMessage(withoutPerFrameTimeout, data) {
 				return
 			}
 		}
