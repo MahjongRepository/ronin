@@ -535,7 +535,7 @@ honours this contract can replace it.
 * **Learn progress:** `POST /api/lobby/learn/progress`, body `{completed: [lesson ids]}`, for registered players only (a
   guest gets 403 `guest_account`), answers `{completed, has_new_achievements}`. It is idempotent: ids the server does not know
   are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list reads the progress and
-  still records that Learn was opened. The server believes the page that a lesson was finished. The pages, `/learn` and
+  still records that Learn was opened. The server takes the page's word that a lesson was finished. The pages, `/learn` and
   below, are the lobby's and open without a login; without an account the finished lessons stay in the browser.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the

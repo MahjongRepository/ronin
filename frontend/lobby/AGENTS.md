@@ -59,7 +59,8 @@ navigation.
   set and labels the settings hold, followed while the page is open.
 * **Learn** (`learn/`, `/learn`) needs no login. An address of an unknown or upcoming lesson draws its course, of an
   unknown course the hub. The lesson's step in the address replaces the entry, so a reload keeps the step and Back leaves
-  the lesson. Only right answers to all its closing questions in one visit finish a lesson, never reaching the recap.
+  the lesson. A lesson is finished only by right answers to all its closing questions in one visit; reaching the recap
+  is not enough.
   Lesson tiles always show their corner labels, whatever the settings say, since a beginner cannot read the faces yet.
 * **Learn progress**: without an account the finished lessons stay in this browser (`learnStore`). A registered player's
   page posts that list on every opening, which also records the visit, posts a lesson at its finish, and forgets what the

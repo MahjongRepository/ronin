@@ -23,7 +23,7 @@
     "learn.recap.to_course": "Back to the course",
     "learn.recap.to_question": "Go to question {number}",
     "learn.recap.try_again": "Try again",
-    "learn.recap.unfinished": "Answer all three questions to finish the lesson.",
+    "learn.recap.unfinished": "Answer all three questions correctly to finish the lesson.",
     "learn.skip_step": "Skip",
     "learn.title": "Learn",
     "lesson.calls.about": "Taking another player's discard, and what it costs.",
@@ -37,7 +37,7 @@
     "lesson.riichi.about": "Declaring that you are one tile away, and what it costs.",
     "lesson.riichi.title": "Riichi",
     "lesson.scoring.about": "Who pays, how much, and how dora add points.",
-    "lesson.scoring.title": "Points and the end of a hand",
+    "lesson.scoring.title": "Points and the end of a round",
     "lesson.yaku.about": "Yaku, the patterns and conditions behind every win.",
     "lesson.yaku.title": "Why can't I win?",
     "page.title.with_page": "{page} · Ronin Beta"

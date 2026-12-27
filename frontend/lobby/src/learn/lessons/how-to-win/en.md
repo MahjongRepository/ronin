@@ -9,7 +9,7 @@ There are 34 different tiles, four of each. Three suits run from 1 to 9. Winds a
 
 ## Your turn
 
-Four players race to win. You hold 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
+Four players race to win. You hold a hand of 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
 
 `tap 258m13477p / 26s146z + 9m`
 
@@ -75,7 +75,7 @@ The shape alone does not win. You also need a yaku, a special pattern or conditi
 
 ## One tile away
 
-Take out 2s. The hand is now one tile short of a complete shape. That is Tenpai. Two different tiles would each complete it. Tap both.
+Take out 2s. The hand is now one tile short of a complete shape. That is tenpai. Two different tiles would each complete it. Tap both.
 
 `hand 345m 88m 567p / 34s 777z`
 
@@ -86,24 +86,24 @@ Take out 2s. The hand is now one tile short of a complete shape. That is Tenpai.
 
 ## Draw and discard
 
-You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in Tenpai?
+You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in tenpai?
 
 `tap 34588m567p / 34s777z + 1p`
 
 - [ ] 345m: This is a finished group. Keep it.
-- [ ] 88m: This is your only pair. Without it the hand is not in Tenpai.
+- [ ] 88m: This is your only pair. Without it the hand is not in tenpai.
 - [ ] 567p: This is a finished group. Keep it.
 - [ ] 34s: 3s 4s is waiting for 2s or 5s. Without it there is no tile to win on.
 - [ ] 777z: This is a finished group. Keep it.
 - [x] 1p: Right. 1p fits nothing, and the hand still waits for 2s and 5s.
 
-## Ron and Tsumo
+## Ron and tsumo
 
-Call Ron to win on another player's discard, Tsumo to win on a tile you draw yourself. Another player discards 5s. Which call wins?
+Call ron to win on another player's discard, tsumo to win on a tile you draw yourself. Another player discards 5s. Which call wins?
 
 `hand 34588m567p / 34s777z + 5s` Discarded by another player
 
-- [x] Ron: Right. The discard completes 3s 4s 5s, so you win by Ron.
+- [x] Ron: Right. The discard completes 3s 4s 5s, so you win by ron.
 - [ ] Tsumo: Tsumo is for a winning tile you draw yourself. This one is another player's discard.
 
 ## Question 1 of 3
@@ -117,7 +117,7 @@ Which tile completes this hand?
 
 ## Question 2 of 3
 
-You are not in Tenpai yet, and you drew 8s. Which discard gets you there?
+You were not in tenpai before you drew 8s. Which discard leaves you in tenpai?
 
 `tap 234m44678p / 7s4666z + 8s`
 
@@ -135,12 +135,12 @@ On your next turn you draw 9s. What do you call?
 `hand 234m44678p / 78s666z + 9s` You drew it
 
 - [ ] Ron: Ron is for another player's discard. You drew this tile yourself.
-- [x] Tsumo: Right. 9s completes the hand, and you drew it yourself, so it is Tsumo.
+- [x] Tsumo: Right. 9s completes the hand, and you drew it yourself, so it is tsumo.
 
 # Recap
 
 - Most winning hands are four groups and a pair.
-- A group is a sequence or a triplet.
+- Sequences and triplets are both groups.
 - Every win also needs a yaku.
-- One tile short of a complete shape is Tenpai.
-- Ron wins on a discard, Tsumo on a tile you draw.
+- One tile short of a complete shape is tenpai.
+- Ron wins on a discard, tsumo on a tile you draw.
