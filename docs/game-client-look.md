@@ -187,8 +187,8 @@ East and West feed each other from across.
   the own plate, beside a side seat's, under the top one. The rest of the board is a table of four's, so the hands and
   melds keep its sizes. A rack is a fixed place holding all four at three quarters of the river tile, and gives way,
   two by two or under its plate, only where its row has no room. The buttons of a ron on the right seat's North hide
-  at most its first one; other calls may cover that rack, and on a phone the own one. The waits by a plate start past
-  the Norths laid.
+  at most its first one; other calls may cover that rack, and on a phone the own one, but a desktop
+  replay's controls, which stay, never do. The waits by a plate start past the Norths laid.
 
 ### Proportions
 

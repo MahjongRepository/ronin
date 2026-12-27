@@ -28,9 +28,13 @@ export function applyBoardAppearance(setting: BoardAppearanceSetting, on: boolea
             kitaByPlateStore.save(on);
             return;
         }
-        default: {
+        case "compassDora": {
             document.documentElement.toggleAttribute("data-compass-dora", on);
             compassDoraStore.save(on);
+            return;
+        }
+        default: {
+            setting satisfies never;
         }
     }
 }

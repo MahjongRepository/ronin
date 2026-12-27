@@ -4,7 +4,7 @@ import { LYING_BODY, RIVER_ROW_SIZE } from "@/entities/tile";
 import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TILE_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry, shellTracks } from "./board-geometry";
 import { tallestCallButton } from "./board-geometry-decisions";
-import { type BoardRect } from "./board-geometry-frame";
+import { type BoardRect, type BoardSlots } from "./board-geometry-frame";
 import { pillBox } from "./table-view";
 
 const NORTHS = 4;
@@ -19,6 +19,7 @@ interface Surroundings {
     readonly board: BoardGeometry;
     readonly at: (name: string) => number;
     readonly gap: number;
+    readonly band: BoardSlots["band"];
 }
 
 interface Rack {
@@ -75,11 +76,18 @@ function ownRackFoot({ board, gap }: Surroundings): number {
     return underMark ? mark.top - gap : own.top;
 }
 
-function firstDecisionRowTop({ at, board }: Surroundings): number {
+/** The top of the lowest row of a prompt's buttons, or of a replay's controls. */
+function controlsTop({ at, band, board }: Surroundings): number {
     const { actions } = board.areas;
-    return actions === undefined
-        ? Number.POSITIVE_INFINITY
-        : actions.bottom - tallestCallButton(at("decision-h"));
+    if (actions === undefined) {
+        return Number.POSITIVE_INFINITY;
+    }
+    return band === "replay" ? actions.top : actions.bottom - tallestCallButton(at("decision-h"));
+}
+
+/** How far a rack's column may run under those controls: a prompt's pass, so its buttons may hide the first North, a replay's stay. */
+function depthUnderControls({ band }: Surroundings, tile: number): number {
+    return (band === "replay" ? -EDGE : LYING_Y_SHARE) * tile;
 }
 
 function roomForOwn(around: Surroundings): number {
@@ -106,7 +114,7 @@ function topRack(around: Surroundings, tile: number): Rack {
 function rightRack(around: Surroundings, tile: number): Rack {
     const { at, board, gap } = around;
     const plate = pillBox(board, "right");
-    const buttonsTop = firstDecisionRowTop(around) - gap;
+    const buttonsTop = controlsTop(around) - gap;
     function besidePlate(inLine: number, foot: number): BoardRect {
         const { bottom, right } = sidewaysRack(0, 0, tile, inLine);
         return sidewaysRack(plate.left - gap - right, foot - bottom, tile, inLine);
@@ -115,7 +123,10 @@ function rightRack(around: Surroundings, tile: number): Rack {
         return left >= at("reach-right") || top >= rightRiverFoot(around) + gap;
     }
     const plateFoot = plate.bottom - EDGE * tile;
-    const column = besidePlate(NORTHS, Math.min(plateFoot, buttonsTop + LYING_Y_SHARE * tile));
+    const column = besidePlate(
+        NORTHS,
+        Math.min(plateFoot, buttonsTop + depthUnderControls(around, tile)),
+    );
     if (clearOfRiver(column)) {
         return { area: column, inLine: NORTHS };
     }
@@ -152,14 +163,14 @@ function racksBesidePlates(
     };
 }
 
-export function northRacks(board: BoardGeometry): BoardGeometry {
+export function northRacks(board: BoardGeometry, { band }: BoardSlots): BoardGeometry {
     if (board.lengths["rw"] === undefined || board.areas.hand === undefined) {
         return board;
     }
     function at(name: string): number {
         return board.lengths[name] ?? 0;
     }
-    const around = { at, board, gap: Math.max(GAP_LEAST, at("g") / 2) };
+    const around = { at, band, board, gap: Math.max(GAP_LEAST, at("g") / 2) };
     const wanted = Math.round(NORTHS_BY_RIVER * at("rw"));
     const room = Math.floor(roomForOwn(around));
     const tile = Math.max(FACE_FLOOR, Math.min(wanted, room));

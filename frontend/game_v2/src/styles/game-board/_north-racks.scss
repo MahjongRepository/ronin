@@ -19,6 +19,10 @@
         position: relative;
         flex: none;
     }
+
+    .tile {
+        pointer-events: none;
+    }
 }
 
 @each $seat, $turn, $corner-x,

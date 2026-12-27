@@ -322,7 +322,7 @@ function placeNorths(
             return norths(board, slots);
         }
         case "plate": {
-            return northRacks(board);
+            return northRacks(board, slots);
         }
         default: {
             return board;

@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/board-geometry";
+import {
+    NO_INSETS,
+    REPLAY_SLOTS,
+    SEATED_SLOTS,
+    overlaps,
+    windowInput,
+} from "#tests/fixtures/board-geometry";
 import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
 import { LYING_Y_SHARE, PAGE_GUTTER, TILE_ASPECT } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
 import { PLATE_GAP } from "@/entities/table/lib/board-geometry-controls";
-import { type BoardRect } from "@/entities/table/lib/board-geometry-frame";
+import { type BoardRect, type BoardSlots } from "@/entities/table/lib/board-geometry-frame";
 import { northRacks } from "@/entities/table/lib/board-geometry-north-racks";
 import { boardViewValues, pillBox, tableView } from "@/entities/table/lib/table-view";
 import { SEAT_POSITIONS, type SeatPosition } from "@/entities/table/model/board-types";
@@ -19,13 +25,11 @@ function boardWithRacks(
     width: number,
     height: number,
     gutter: number,
-    decisionCapacity?: number,
+    slots: BoardSlots = SEATED_SLOTS,
 ): BoardGeometry {
     return northRacks(
-        boardGeometry({
-            ...windowInput({ height, width }, gutter, NO_INSETS),
-            slots: { ...SEATED_SLOTS, decisionCapacity },
-        }),
+        boardGeometry({ ...windowInput({ height, width }, gutter, NO_INSETS), slots }),
+        slots,
     );
 }
 
@@ -120,7 +124,10 @@ describe("northRacks", () => {
         "keeps a %ix%i window's four racks by their own plates, clear of full rivers and the waits, a ron's buttons over the right one's first North at most",
         (width, height, gutter) => {
             const board = boardWithRacks(width, height, gutter);
-            const offered = boardWithRacks(width, height, gutter, RON_AND_PASS);
+            const offered = boardWithRacks(width, height, gutter, {
+                ...SEATED_SLOTS,
+                decisionCapacity: RON_AND_PASS,
+            });
 
             const met = SEAT_POSITIONS.flatMap((seat) => {
                 const rack = drawnRack(board, seat);
@@ -159,6 +166,32 @@ describe("northRacks", () => {
             expect(SEAT_POSITIONS.map((seat) => offered.areas[`norths-${seat}`])).toEqual(
                 SEAT_POSITIONS.map((seat) => board.areas[`norths-${seat}`]),
             );
+        },
+    );
+
+    it.each([
+        [1024, 768],
+        [1200, 1000],
+        [1280, 640],
+        [1280, 720],
+        [1280, 1024],
+        [1366, 657],
+        [1440, 700],
+        [1440, 900],
+        [1920, 1080],
+    ])(
+        "keeps a %ix%i replay's racks clear of its standing controls, the rivers and the plates",
+        (width, height) => {
+            const board = boardWithRacks(width, height, PAGE_GUTTER, REPLAY_SLOTS);
+
+            const met = SEAT_POSITIONS.flatMap((seat) => {
+                const rack = drawnRack(board, seat);
+                return [...otherPlaces(board, seat), ["controls", board.areas["actions"]!] as const]
+                    .filter(([, place]) => overlaps(rack, place))
+                    .map(([name]) => `norths-${seat} x ${name}`);
+            });
+
+            expect(met).toEqual([]);
         },
     );
 });
