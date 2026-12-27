@@ -15,7 +15,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 )
 
@@ -120,50 +119,6 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 		if diff := cmp.Diff(rows, query(t, conn, q)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", q, diff)
 		}
-	}
-}
-
-func TestMigrate_WhenStatsAreStoredByName_ShouldKeepEveryCounterInItsSlot(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "python.db")
-	loadSQL(t, path, filepath.Join("testdata", "python_lobby.sql"))
-	conn, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	full := `{"places":[1,2,3,4],"final_score_tenths":10,"negative":11,"tobi":12,"rounds":13,"wins_riichi":14,"wins_open":15,"wins_dama":16,"tsumo":17,"deal_ins":18,"riichi":19,"called":20,"win_points":21,"win_turns":22,"max_dealer_repeats":23,"yaku":{"1":5,"22":6},"exhaustive_draws":24,"tenpai_at_draw":25,"deal_in_points":26,"riichi_deal_ins":27,"called_deal_ins":28,"score_delta":-29,"win_limits":{"kazoe_yakuman":1,"mangan":7,"none":8,"yakuman":2},"win_han":30,"dealer_rounds":31,"dealer_wins":32,"riichi_chasing":33,"riichi_chased":34,"riichi_turns":35,"wins_uradora":36,"riichi_multi_wait":37,"riichi_furiten":38,"yakuman":[{"game_id":"old","seat":1,"round":2,"yaku":[102]}]}`
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO player_stats (user_id, game_type, data) VALUES "+
-		`('full', 'hanchan', ?), ('sparse', 'hanchan', '{"rounds":4}')`, full)
-	if err != nil {
-		t.Fatal(err)
-	}
-	closeDB(t, conn)
-
-	conn = open(t, path)
-	defer closeDB(t, conn)
-
-	stored := `[[1,2,3,4,13,14,15,16,18,19,20,-29,11,17,21,22,23,24,25,26,27,28,8,3,30,31,32,33,34,35,36,37,38],{"1":5,"22":6},[{"game_id":"old","seat":1,"round":2,"yaku":[102]}]]`
-	want := [][]any{
-		{"full", "hanchan", int64(0), stored},
-		{"sparse", "hanchan", int64(0), "[[0,0,0,0,4" + strings.Repeat(",0", 28) + "],null]"},
-	}
-	if diff := cmp.Diff(want, query(t, conn, "SELECT user_id, game_type, with_bots, data FROM player_stats ORDER BY user_id")); diff != "" {
-		t.Errorf("migrated player_stats (-want +got):\n%s", diff)
-	}
-
-	var got playerstats.Stored
-	err = json.Unmarshal([]byte(stored), &got)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	wantStats := playerstats.Stored{
-		Places: [4]int{1, 2, 3, 4}, Yaku: map[int]int{1: 5, 22: 6}, WinsBelowMangan: 8, WinsYakuman: 3,
-		Yakuman: []playerstats.YakumanWin{{GameID: "old", Seat: 1, Round: 2, Yaku: []int{102}}},
-		Rounds:  13, WinsRiichi: 14, WinsOpen: 15, WinsDama: 16, DealIns: 18, Riichi: 19, Called: 20, ScoreDelta: -29, Negative: 11, Tsumo: 17, WinPoints: 21, WinTurns: 22, MaxDealerRepeats: 23, ExhaustiveDraws: 24, TenpaiAtDraw: 25, DealInPoints: 26, RiichiDealIns: 27, CalledDealIns: 28, WinHan: 30, DealerRounds: 31, DealerWins: 32, RiichiChasing: 33, RiichiChased: 34, RiichiTurns: 35, WinsUradora: 36, RiichiMultiWait: 37, RiichiFuriten: 38,
-	}
-	if diff := cmp.Diff(wantStats, got); diff != "" {
-		t.Errorf("the migrated row as stats (-want +got):\n%s", diff)
 	}
 }
 

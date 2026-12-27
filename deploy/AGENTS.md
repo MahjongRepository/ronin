@@ -32,7 +32,7 @@ the user's request.
   `docker compose up -d`. Rolling back past the Go lobby's first release also needs the backup the
   deploy took first restored (`restore.sh`): its migration `0006_players_flattened` rebuilds
   `players` without the `data` column, which the older image cannot read. So does rolling back past
-  `0014_player_stats_slices`, which rebuilds `player_stats` with a wider key: the older game server
+  `0014_player_stats_slices`, which recreates `player_stats` empty with a wider key: the older game server
   cannot write it, and the finish of every completed game fails.
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
@@ -181,6 +181,7 @@ the user's request.
   deploy that changes the stat counters, their slices or what an achievement slot counts (`backend/game/AGENTS.md`,
   Stats rebuild). It rewrites `player_stats`, `tournament_player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
+  Past `0014_player_stats_slices` every stats page is empty until it runs, so run it right after that deploy.
 * `/app/prune-solo-games` in the same container lists the stored solo games (one player, every other
   seat an AI player's); `-apply` removes them and rebuilds what `stats-rebuild` does. The user runs it once, after the deploy
   that stops recording them, and reruns `-apply` after any failure. Not alongside `stats-rebuild`,

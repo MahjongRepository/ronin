@@ -246,17 +246,14 @@ func restoreStatsRows(t *testing.T, conn *sql.DB) {
 		t.Fatal(err)
 	}
 
-	statements := []string{"DELETE FROM player_stats"}
 	for line := range strings.Lines(string(rows)) {
-		if strings.HasPrefix(line, "INSERT INTO player_stats ") {
-			statements = append(statements, line)
+		if !strings.HasPrefix(line, "INSERT INTO player_stats ") {
+			continue
 		}
-	}
 
-	for _, statement := range statements {
-		_, err = conn.ExecContext(t.Context(), statement)
+		_, err = conn.ExecContext(t.Context(), line)
 		if err != nil {
-			t.Fatalf("%s: %v", statement, err)
+			t.Fatalf("%s: %v", line, err)
 		}
 	}
 }
