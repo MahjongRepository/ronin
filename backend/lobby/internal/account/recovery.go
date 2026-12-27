@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -27,7 +28,7 @@ func (a *Accounts) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !a.emailsByClient.consume(clientIP(r)) || !a.recoveriesByAddress.consume(mailbox(address)) {
+	if !a.emailsByClient.consume(clientIP(r)) || !a.recoveriesByAddress.consume(strings.ToLower(address)) {
 		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "email_rate_limited"})
 		return
 	}

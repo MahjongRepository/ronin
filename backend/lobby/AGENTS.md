@@ -132,8 +132,8 @@ such a leaf.
   account's links, ends all its sessions, cancels its API token and signs the player in.
 * An address may belong to several accounts, and no answer says that another account has it.
 * Emails are rate-limited per client IP and per mailbox (a `+tag` counts as the same one), in process memory, because
-  anyone may type anyone's address. Recovery has its own limit per mailbox, so confirmation emails a stranger asks for
-  cannot block it.
+  anyone may type anyone's address. Recovery has its own limit per exact address, the one it looks up, so neither
+  confirmation emails nor recoveries of another spelling that a stranger asks for can block it.
 * A change of the email names the account the page shows, and is refused as `account_changed` when another one is signed in
   by then.
 * The email routes refuse an API key, the one exception to a token's reach: the address will recover the password.

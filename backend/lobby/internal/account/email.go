@@ -343,7 +343,8 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 	})
 }
 
-// removeEmail takes the password for a confirmed address, which recovers the account.
+// removeEmail takes the password for a confirmed address, which recovers the account, and removes nothing when
+// the page showed another address than the one saved by now.
 func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
 	account, body, ok := a.accountForEmail(w, r, p)
 	if !ok {
@@ -353,6 +354,11 @@ func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Princi
 	saved, err := a.emailOf(r.Context(), account.UserID)
 	if err != nil {
 		a.site.Fail(w, r, err)
+		return
+	}
+
+	if body["email"] != saved.address() {
+		a.answerEmail(w, r, p)
 		return
 	}
 

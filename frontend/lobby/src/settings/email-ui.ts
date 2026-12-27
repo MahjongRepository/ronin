@@ -6,7 +6,7 @@ import { type EmailEdit, type EmailState } from "@/settings/email";
 export interface EmailActions {
     readonly reload: () => void;
     readonly edit: (editing: EmailEdit | null) => void;
-    readonly remove: (password: string) => void;
+    readonly remove: (email: string, password: string) => void;
     readonly send: (email: string, password: string) => void;
 }
 
@@ -96,7 +96,7 @@ function addressForm(state: EmailState, actions: EmailActions): TemplateResult {
 }
 
 function removalForm(state: EmailState, actions: EmailActions, address: string): TemplateResult {
-    return html`<form @submit=${onSubmit(({ password }) => actions.remove(password))}>
+    return html`<form @submit=${onSubmit(({ password }) => actions.remove(address, password))}>
         <p class="lobby-muted settings-email__note">
             ${t("settings.email.remove_note", { email: address })}
         </p>
@@ -137,7 +137,7 @@ function savedAddress(
                 type="button"
                 class="outline secondary lobby-small-btn"
                 ?disabled=${busy}
-                @click=${() => (confirmed ? actions.edit("remove") : actions.remove(""))}
+                @click=${() => (confirmed ? actions.edit("remove") : actions.remove(address, ""))}
             >
                 ${t("settings.email.remove")}
             </button>

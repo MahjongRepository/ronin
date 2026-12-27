@@ -178,7 +178,8 @@ export function startEmailSection(host: HTMLElement, render: () => void): EmailS
     const actions = {
         edit,
         reload: () => void loadEmail(state, context),
-        remove: (password: string) => void request(state, context, "remove", { password }),
+        remove: (email: string, password: string) =>
+            void request(state, context, "remove", { email, password }),
         send: (email: string, password: string) =>
             void request(state, context, "send", { email, password }),
     };

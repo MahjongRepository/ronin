@@ -261,6 +261,7 @@ describe("mountSettingsView", () => {
         await settled();
 
         expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({
+            email: "dev@example.com",
             password: "dev-password",
             username: "dev",
         });

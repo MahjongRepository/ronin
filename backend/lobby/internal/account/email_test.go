@@ -121,12 +121,13 @@ func TestEmail_WhenItIsConfirmed_ShouldChangeOnlyWithThePasswordAndTellTheOldAdd
 		return outcomeOf(t, c.PostJSON("/api/lobby/email",
 			map[string]string{"username": "mover", "email": address, "password": password}))
 	}
-	remove := func(password string) string {
+	remove := func(address, password string) string {
 		t.Helper()
-		return outcomeOf(t, c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "mover", "password": password}))
+		return outcomeOf(t, c.PostJSON("/api/lobby/email/remove",
+			map[string]string{"username": "mover", "email": address, "password": password}))
 	}
 
-	refused := []string{set("new@example.com", ""), remove("guess"), set("typo@refused.example", "old-password")}
+	refused := []string{set("new@example.com", ""), remove("old@example.com", "guess"), set("typo@refused.example", "old-password")}
 	if diff := cmp.Diff([]string{"400 wrong_password", "400 wrong_password", "502 email_not_sent"}, refused); diff != "" {
 		t.Errorf("changes without the password or a working address (-want +got):\n%s", diff)
 	}
@@ -142,10 +143,13 @@ func TestEmail_WhenItIsConfirmed_ShouldChangeOnlyWithThePasswordAndTellTheOldAdd
 	}
 
 	confirmEmail(t, c, link)
+	remove("old@example.com", "old-password")
+	checkEmailState(t, c, "after the removal of the address an old page shows", emailState("mover", "new@example.com", true, false))
+
 	for range 2 {
-		remove("guess")
+		remove("new@example.com", "guess")
 	}
-	if got := remove("old-password"); got != "429 password_rate_limited" {
+	if got := remove("new@example.com", "old-password"); got != "429 password_rate_limited" {
 		t.Errorf("a sixth password within a minute answered %s, want 429 password_rate_limited", got)
 	}
 }
@@ -213,10 +217,16 @@ func TestEmail_WhenAMailboxOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSendBu
 
 	victim := l.NewClient(t)
 	header := http.Header{"X-Csrf-Token": {victim.CSRFToken()}, "X-Forwarded-For": {"203.0.113.7"}}
+	recoverAt := func(address string) int {
+		t.Helper()
+		return victim.Do(http.MethodPost, "/api/lobby/auth/forgot-password", header, []byte(`{"email": "`+address+`"}`)).Status
+	}
+	for i := range 4 {
+		recoverAt(fmt.Sprintf("victim+%d@example.com", i))
+	}
 	var recoveries []int
 	for range 6 {
-		recoveries = append(recoveries,
-			victim.Do(http.MethodPost, "/api/lobby/auth/forgot-password", header, []byte(`{"email": "victim@example.com"}`)).Status)
+		recoveries = append(recoveries, recoverAt("victim@example.com"))
 	}
 	if diff := cmp.Diff([]int{200, 200, 200, 200, 200, 429}, recoveries); diff != "" {
 		t.Errorf("recoveries of the mailed address (-want +got):\n%s", diff)
