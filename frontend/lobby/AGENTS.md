@@ -33,7 +33,8 @@ navigation.
   share one. Until the answer, the player and achievements pages take the last known user (`lastKnownUser`) only to
   mark the viewer's own tab and name, and to load another player's achievements without waiting.
 * **Data** goes through `api.ts`, which carries the CSRF rotation and the login redirect, and is
-  validated before use. The log export copied in `games-history.ts` is the one direct `fetch`.
+  validated before use. The log export copied in `games-history.ts` and the preload of the
+  game's files (`session/game-preload.ts`) are the direct `fetch`es.
 * **Settings** (`settings/`) open from the account menu in a dialog over the page, which stays mounted with its socket
   and seat, and as a page at `/settings`. They write the same localStorage keys the game client reads, only through the
   shared settings modules and rows, except the Character tab's pick and the Account tab's email, which are saved on the
@@ -176,7 +177,7 @@ starts, an error that may answer it arrives or the connection drops, and the sea
 handoff contract in `docs/architecture.md`; change them only together with the game client.
 
 The pages a game starts from load the game page's files into the cache (`session/game-preload.ts`), once the lobby's
-feed answered or the room or tournament is joined, so they never compete with a page's first load; the other pages
+feed answered, the room is joined or a tournament's first past games settled, so they never compete with a page's first load; the other pages
 load none. They load one at a time: all at once held the next room back by 12 seconds at 18 KB/s. Stopping
 the load when the user creates a table was measured to open the room no sooner and to waste what had arrived.
 

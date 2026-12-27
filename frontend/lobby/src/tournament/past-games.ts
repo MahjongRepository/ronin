@@ -5,7 +5,7 @@ import { type TournamentState } from "@/tournament/state";
 export interface PastGames {
     readonly dispose: () => void;
     readonly loadMore: () => void;
-    readonly refresh: () => void;
+    readonly refresh: () => Promise<void>;
 }
 
 function pastGamesPath(tournamentId: string, before: string | null): string {
@@ -103,6 +103,7 @@ export function createPastGames(
                 refreshQueued = true;
                 enqueue(reload);
             }
+            return queue;
         },
     };
 }

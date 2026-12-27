@@ -7,6 +7,7 @@ import { createLogCopy } from "@/history/log-copy";
 import { type GamesPage } from "@/history/state";
 import { t } from "@/i18n";
 import { handleMessage } from "@/message-handlers";
+import { preloadGameOnce } from "@/session";
 import { SocketSession } from "@/socket-session";
 import {
     type Navigate,
@@ -181,7 +182,7 @@ interface TournamentLists {
     readonly dispose: () => void;
     readonly ownStats: LatestLoader;
     readonly pastGames: PastGames;
-    readonly refresh: () => void;
+    readonly refresh: () => Promise<void>;
     readonly refreshTab: () => void;
     readonly results: LatestLoader;
 }
@@ -211,8 +212,9 @@ function createLists(
         ownStats,
         pastGames,
         refresh: () => {
-            pastGames.refresh();
+            const pastGamesSettled = pastGames.refresh();
             refreshTab();
+            return pastGamesSettled;
         },
         refreshTab,
         results,
@@ -249,7 +251,7 @@ function openTournament(
         config.finishedAt === null
             ? createSession(state, config.wsUrl, draw, {
                   refreshLists: () => {
-                      lists.refresh();
+                      void refreshThenPreloadGame();
                       roundDialog.refreshLadder();
                   },
                   reload,
@@ -265,16 +267,22 @@ function openTournament(
         copyLog: logCopy.copy,
         loadMore: lists.pastGames.loadMore,
         openRound: roundDialog.open,
-        refreshPastGames: lists.pastGames.refresh,
+        refreshPastGames: () => void lists.pastGames.refresh(),
     };
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
         roundDialog.redraw();
     }
+    async function refreshThenPreloadGame(): Promise<void> {
+        await lists.refresh();
+        if (!disposed) {
+            preloadGameOnce();
+        }
+    }
     const stopRedraws = session === null ? null : redrawElapsedTimes(draw);
     if (session === null) {
         draw();
-        lists.refresh();
+        void lists.refresh();
     } else {
         session.connect();
     }
