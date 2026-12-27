@@ -2,6 +2,7 @@ package commandlog
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 )
 
@@ -9,16 +10,23 @@ const maxHeadBytes = 1024
 
 type head struct {
 	content []byte
+	dropped int
 }
 
 func (h *head) Write(p []byte) (int, error) {
-	room := maxHeadBytes - len(h.content)
-	h.content = append(h.content, p[:min(len(p), room)]...)
+	kept := min(len(p), maxHeadBytes-len(h.content))
+	h.content = append(h.content, p[:kept]...)
+	h.dropped += len(p) - kept
 	return len(p), nil
 }
 
 func (h *head) String() string {
-	return strings.ToValidUTF8(string(bytes.TrimSpace(h.content)), "")
+	text := strings.ToValidUTF8(string(bytes.TrimSpace(h.content)), "")
+	if h.dropped == 0 {
+		return text
+	}
+
+	return fmt.Sprintf("%s ... (%d more bytes)", text, h.dropped)
 }
 
 type lastLine struct {

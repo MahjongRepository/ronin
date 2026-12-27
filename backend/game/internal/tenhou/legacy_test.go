@@ -1,7 +1,9 @@
 package tenhou
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -42,5 +44,33 @@ func TestConvertEvents_WhenTheRewrittenChankanReplayConverts_ShouldWriteThePytho
 
 	if got != chankanExport {
 		t.Errorf("convertEvents =\n%s\nwant the Python export with Tenhou dice\n%s", got, chankanExport)
+	}
+}
+
+func TestConvert_WhenGivenEveryRewrittenReplay_ShouldFailOnlyTheOnesWithNoGameEnd(t *testing.T) {
+	paths, err := filepath.Glob("../wire/testdata/rewritten/*.msgpack")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("glob the rewritten replays: %d files, %v", len(paths), err)
+	}
+
+	for _, path := range paths {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			content, readErr := os.ReadFile(path)
+			if readErr != nil {
+				t.Fatalf("read %s: %v", path, readErr)
+			}
+
+			records, decodeErr := wire.DecodeReplay(content)
+			if decodeErr != nil {
+				t.Fatalf("DecodeReplay error = %v", decodeErr)
+			}
+
+			lastEvent, _ := records[len(records)-1].Get(wire.KeyEventType)
+			ended := lastEvent == wire.Int(wire.EventGameEnd)
+			_, convertErr := Convert(content)
+			if ended && convertErr != nil || !ended && !errors.Is(convertErr, ErrNoGameEnd) {
+				t.Errorf("Convert error = %v; game ended %v", convertErr, ended)
+			}
+		})
 	}
 }

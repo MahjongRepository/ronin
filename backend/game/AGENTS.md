@@ -72,7 +72,8 @@ a contract.
 * A change to the replay format bumps `wire.ReplayVersion`, except that a `-dev` version takes an additive
   change, one every replay already written at that version still passes, without a bump.
 * `internal/wire/testdata/` holds the goldens a Go test owns and the replays a past migration rewrote from
-  `0.4-dev` (`rewritten/`), frozen copies of what production still stores: nothing regenerates them.
+  `0.4-dev` (`rewritten/`), like the ones production still stores. A release that bumps the version runs
+  its own migration over them, as over the stored replays; otherwise they are never edited.
   `go test ./game/internal/wire -update` rewrites the goldens. An update accepts whatever the code
   writes, so its diff is the only check that the bytes changed as intended.
 

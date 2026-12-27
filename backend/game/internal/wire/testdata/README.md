@@ -16,8 +16,8 @@
   current shapes to the same bytes, past the replay version, and the fuzz tests seed from them; never
   rewrite them.
 - `rewritten/`: replays played as replay version `0.4-dev` and rewritten into the current one by a migration since
-  removed, frozen: production stores replays like these, so both readers must keep reading them, and nothing
-  regenerates them. 25 come from the game client's fixtures of that time; `double_yakuman.msgpack` (a dealer's
+  removed. Production stores replays like these, so both readers must keep reading them. A release that bumps the
+  version runs its own migration over them too; otherwise they are never edited. 25 come from the game client's fixtures of that time; `double_yakuman.msgpack` (a dealer's
   13-sided kokushi tsumo, scored as a double yakuman, that ends the game) and `calls_red_fives.msgpack` (a chi taking
   a red 5p and a pon holding a red 5m, then a ron) were played through the Python game server's staged games.
   In `chankan_added.msgpack` seat 1 raises its pon of 6p (tiles 56, 57, 58, called 58 from seat 0)

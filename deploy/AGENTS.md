@@ -155,7 +155,7 @@ the user's request.
   compose points `COMMAND_LOG_FILE` at `/proc/1/fd/1`, the server's own stdout, and `lobby-admin` and
   `stats-rebuild` write a `command started` and a `command finished` line there
   (`backend/internal/commandlog`; `README.md`, Querying logs). A failed run is an error line, so the log check
-  reports it. It works for `docker compose exec`, as the containers' own user.
+  reports it; one refused for wrong arguments (exit code 2) is only a warning, which it leaves out. It works for `docker compose exec`, as the containers' own user.
 * The log check (`backend/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
   journal's `CONTAINER_TAG=ronin` lines from before the switch, until those age out. JSON output from
   `journalctl` needs `--all`, or a line over 4 KiB reads as null.

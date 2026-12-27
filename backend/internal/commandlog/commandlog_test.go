@@ -16,10 +16,16 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/commandlog"
 )
 
+const failedWriteCode = 99
+
 func commandWriting(stdout, stderr string, code int) commandlog.RunFunc {
 	return func(_ context.Context, _ []string, _ func(string) string, out, errOut io.Writer) int {
-		_, _ = io.WriteString(out, stdout)
-		_, _ = io.WriteString(errOut, stderr)
+		_, outErr := io.WriteString(out, stdout)
+		_, errOutErr := io.WriteString(errOut, stderr)
+		if outErr != nil || errOutErr != nil {
+			return failedWriteCode
+		}
+
 		return code
 	}
 }
@@ -85,6 +91,14 @@ func TestCommand_WhenItRuns_ShouldLogItsStartAndItsOutcomeAndPassTheOutputThroug
 			command: commandlog.Command{Run: commandWriting("", "usage\n", commandlog.ExitUsage)},
 			code:    commandlog.ExitUsage,
 			outcome: map[string]any{"level": "WARN", "exit_code": 2.0, "error": "usage"},
+		},
+		{
+			name:    "failure with a long error",
+			command: commandlog.Command{Run: commandWriting("", strings.Repeat("x", 1500), 1)},
+			code:    1,
+			outcome: map[string]any{
+				"level": "ERROR", "exit_code": 1.0, "error": strings.Repeat("x", 1024) + " ... (476 more bytes)",
+			},
 		},
 	}
 	for _, tc := range tests {
