@@ -255,6 +255,9 @@ user sees lobby, loader, board.
   `/achievements` sends a registered player to their own and shows a guest the same layout, locked, with a warning in place of the summary and above each category. What the stats card
   also draws, the medals, lives outside the folder (`medals.ts`, `medals-ui.ts`) with the lobby's texts, and their coin in
   `frontend/shared` (`achievement-coin.ts`), since the game's end draws it too.
+* A page in a lazy chunk (Learn, achievements, monitoring) opened in a tab left open during a deploy asks for a file the new
+  release no longer has. `lazyRoute` then compares the server's page with this tab's entry script and reloads only when
+  they differ (`frontend/shared/src/replaced-release.ts`), so a lost connection or a broken page never loops.
 * The Learn pages have a translator and a catalog of their own too, in their lazy chunk: inside `learn/` use only
   `@/learn/i18n`, never `@/i18n`.
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,

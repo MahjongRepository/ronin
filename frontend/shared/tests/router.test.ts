@@ -3,6 +3,8 @@ import { type TemplateResult, html, render } from "lit-html";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PATTERN = /^\/lazy$/;
+const OWN = '<script type="module" src="/assets/lobby-old.js"></script>';
+const NEWER = '<script type="module" src="/assets/lobby-new.js"></script>';
 
 function failedView(): TemplateResult {
     return html`<p class="route-error">Failed.</p>`;
@@ -29,6 +31,24 @@ function clickRecordingIntercepts(root: HTMLElement, selectors: readonly string[
         );
     }
     return intercepted;
+}
+
+async function openFailing(served: string, status: number, page: string): Promise<string> {
+    document.body.innerHTML = page;
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+    vi.spyOn(window, "fetch").mockImplementation((address) =>
+        Promise.resolve(
+            address === location.href
+                ? new Response(served, { status })
+                : new Response("", { status: 404 }),
+        ),
+    );
+    const host = document.createElement("div");
+    const failed = Promise.reject(new Error("chunk 404"));
+    lazyRoute(PATTERN, () => failed, failedView).mount(host, {}, new URL(location.href));
+    await vi.waitFor(() => expect(reload.mock.calls.length + host.childElementCount).toBe(1));
+    return reload.mock.calls.length === 1 ? "reloaded" : host.textContent;
 }
 
 beforeEach(() => {
@@ -71,6 +91,28 @@ describe("lazyRoute", () => {
                 (host) => host.querySelector(".route-error")?.textContent,
             ),
         ).toEqual(["Failed.", "Failed."]);
+    });
+
+    describe("when its module fails to load", () => {
+        afterEach(() => {
+            document.body.replaceChildren();
+        });
+
+        it.each([
+            { outcome: "reloaded", page: OWN, served: NEWER, status: 200, when: "a newer release" },
+            { outcome: "Failed.", page: OWN, served: OWN, status: 200, when: "the same release" },
+            { outcome: "Failed.", page: OWN, served: "<p>Hi</p>", status: 200, when: "no script" },
+            { outcome: "Failed.", page: OWN, served: NEWER, status: 502, when: "an error page" },
+            {
+                outcome: "Failed.",
+                page: `${OWN}<dialog open></dialog>`,
+                served: NEWER,
+                status: 200,
+                when: "a newer release under an open dialog",
+            },
+        ])("$outcome for $when", async ({ page, served, status, outcome }) => {
+            expect(await openFailing(served, status, page)).toBe(outcome);
+        });
     });
 });
 

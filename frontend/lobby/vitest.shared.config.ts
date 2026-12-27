@@ -26,6 +26,9 @@ export default defineConfig({
             reportsDirectory: "../shared/coverage",
         },
         environment: "happy-dom",
+        environmentOptions: {
+            happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } },
+        },
         include: ["../shared/tests/**/*.test.ts"],
     },
 });

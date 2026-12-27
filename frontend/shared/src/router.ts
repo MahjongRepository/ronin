@@ -1,5 +1,7 @@
 import { type TemplateResult, render } from "lit-html";
 
+import { dialogIsOpen, runsReplacedRelease } from "./replaced-release";
+
 /** Undo a route's mount: cancel its timers, IO and listeners. */
 export type Unmount = () => void;
 
@@ -50,8 +52,9 @@ function asMountedView(mounted: Unmount | MountedView): MountedView {
 
 /**
  * A route whose mount loads with its module on first use, so its code and styles ship in a chunk of their own. An
- * unmount before the load settles drops it. A load that fails or a mount that throws, either way, says so on the page
- * and on the console, unless the route was unmounted meanwhile.
+ * unmount before the load settles drops it. A load that fails or a mount that throws says so on the console and, unless
+ * the route was unmounted meanwhile, reloads a tab left open since an older release or says so on the page. An open
+ * dialog may hold unsaved input, so it keeps the tab from reloading.
  */
 export function lazyRoute(
     pattern: RegExp,
@@ -68,13 +71,24 @@ export function lazyRoute(
                     mounted = asMountedView(mount(host, params, url));
                 }
             }
+            async function reloadOrSayFailed(): Promise<void> {
+                const replaced = await runsReplacedRelease();
+                if (disposed) {
+                    return;
+                }
+                if (replaced && !dialogIsOpen()) {
+                    window.location.reload();
+                    return;
+                }
+                render(failed(), host);
+            }
             mountLoaded().catch((error: unknown) => {
                 if (disposed) {
                     return;
                 }
                 const detail = error instanceof Error ? error.message : String(error);
                 console.error(`Route failed to load: ${detail}`);
-                render(failed(), host);
+                void reloadOrSayFailed();
             });
             return {
                 rerender: () => mounted?.rerender(),
