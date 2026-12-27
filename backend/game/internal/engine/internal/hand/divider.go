@@ -271,13 +271,16 @@ func (ds *Decompositions) push(d Decomposition) {
 }
 
 func Divide(concealed tile.Counts) (Decompositions, error) {
-	counts := concealed.Array()
-	count := total(counts)
+	count := concealed.Total()
 	if count > tile.MaxConcealedTiles || count%setTiles != 2 {
 		return Decompositions{}, WrongTileCountError{Count: count}
 	}
 
-	ds := divideConcealed(counts)
+	ds := divideConcealed(concealed)
+	if ds.len <= 1 {
+		return ds, nil
+	}
+
 	var keyed [maxDecompositions]keyedDecomposition
 	for i, d := range ds.readings[:ds.len] {
 		keyed[i] = keyedDecomposition{decomposition: d, key: d.blocks()}
@@ -400,12 +403,13 @@ func (rs *suitReadings) push(r partReading) {
 	rs.len++
 }
 
-func divideConcealed(counts [tile.KindCount]uint8) Decompositions {
+func divideConcealed(concealed tile.Counts) Decompositions {
 	var ds Decompositions
-	if pairs, ok := sevenPairsOf(counts); ok {
+	if pairs, ok := sevenPairsOf(concealed); ok {
 		ds.push(Decomposition{sevenPairs: true, pairs: pairs})
 	}
 
+	counts := concealed.Array()
 	suits := suitsOf(counts)
 	remainders := suitRemainders(suits)
 	honorCounts := counts[tile.HonorStart:]
@@ -453,24 +457,20 @@ func joinParts(parts [4]partReading) SetsAndPair {
 	return hand
 }
 
-func sevenPairsOf(counts [tile.KindCount]uint8) ([sevenPairs]tile.Kind, bool) {
+func sevenPairsOf(concealed tile.Counts) ([sevenPairs]tile.Kind, bool) {
 	var pairs [sevenPairs]tile.Kind
-	found := 0
-	for kind, count := range counts {
-		switch count {
-		case 0:
-		case 2:
-			if found < sevenPairs {
-				pairs[found] = tile.Kind(kind)
-			}
-
-			found++
-		default:
-			return pairs, false
-		}
+	paired := concealed.AtLeast(2)
+	if paired.Len() != sevenPairs {
+		return pairs, false
 	}
 
-	return pairs, found == sevenPairs
+	found := 0
+	for kind := range paired.All() {
+		pairs[found] = kind
+		found++
+	}
+
+	return pairs, true
 }
 
 func suitReadingsOf(suit suitCounts, start tile.Kind, remainder int) suitReadings {
