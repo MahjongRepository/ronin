@@ -1,6 +1,10 @@
 import { createTranslator } from "@ronin/shared/i18n";
 import { type Locale } from "@ronin/shared/locale";
 import { switchLocale } from "@ronin/shared/locale-switch";
+import sharedEn from "@ronin/shared/locales/en.json";
+import sharedJa from "@ronin/shared/locales/ja.json";
+import sharedRu from "@ronin/shared/locales/ru.json";
+import { provideSharedTexts } from "@ronin/shared/shared-i18n";
 
 import en from "./locales/en.json";
 import ja from "./locales/ja.json";
@@ -9,6 +13,9 @@ import ru from "./locales/ru.json";
 type MessageKey = keyof typeof en;
 
 const { isMessageKey, t, tParts } = createTranslator({ en, ja, ru });
+provideSharedTexts("en", sharedEn);
+provideSharedTexts("ja", sharedJa);
+provideSharedTexts("ru", sharedRu);
 
 function applyPageLocale(locale: Locale): void {
     switchLocale(locale);

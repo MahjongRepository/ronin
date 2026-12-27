@@ -30,5 +30,6 @@ export default defineConfig({
             happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } },
         },
         include: ["../shared/tests/**/*.test.ts"],
+        setupFiles: ["../shared/tests/provide-texts.ts"],
     },
 });

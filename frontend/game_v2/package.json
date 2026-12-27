@@ -4,6 +4,7 @@
     "type": "module",
     "sideEffects": [
         "*.scss",
+        "./src/shared/i18n/index.ts",
         "./src/zod-setup.ts"
     ],
     "imports": {

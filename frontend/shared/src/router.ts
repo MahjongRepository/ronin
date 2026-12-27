@@ -102,6 +102,9 @@ export function lazyRoute(
                     disposed = true;
                     mounted?.unmount();
                 },
+                get update() {
+                    return mounted?.update;
+                },
             };
         },
         pattern,

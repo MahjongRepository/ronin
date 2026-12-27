@@ -26,5 +26,6 @@ export default defineConfig({
             happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } },
         },
         include: ["src/**/*.test.ts"],
+        setupFiles: ["./src/__tests__/load-languages.ts"],
     },
 });

@@ -11,7 +11,8 @@ the lobby's, run from `frontend/lobby`.
 * `build-plugins/` holds the Vite plugins both apps' builds run in Node. They import only Node's own modules, and each
   app typechecks them through its `vite.config.ts`.
 * Shared UI translates through `t` from `shared-i18n.ts` and its own catalogs (`src/locales/`), never
-  an app's `t` or catalog (`docs/i18n.md`, In code).
+  an app's `t` or catalog (`docs/i18n.md`, In code). The app hands those catalogs over (`provideSharedTexts`) before it
+  draws anything, so no module here may import them.
 * The flat tile lives here for both apps: its markup (`flat-tile.ts`), its styles (`tile-face.scss`, coloured by each
   app's own `--ronin-tile-*` tokens), the faces' names and notation (`tile-faces.ts`) and the generated sprites
   (`tile-sprites/`, `npm run sprite` in the game client). A tile draws only once its page has injected the chosen set's

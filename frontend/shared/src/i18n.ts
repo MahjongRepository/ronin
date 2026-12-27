@@ -9,6 +9,7 @@ const PLACEHOLDER = /\{(?<name>[a-z][a-z0-9_]*)\}/g;
 type PluralForms = Readonly<Partial<Record<Intl.LDMLPluralRule, string>>>;
 type Message = string | PluralForms;
 type Catalog = Readonly<Record<string, Message>>;
+type LoadedCatalogs = Partial<Record<Locale, Catalog>>;
 type Params = Readonly<Record<string, string | number>>;
 type PartParams = Readonly<Record<string, string | number | TemplateResult>>;
 type Part = string | TemplateResult;
@@ -117,32 +118,35 @@ function renderFallback(source: Message | undefined, key: string, params: PartPa
     return splitMessage(text, params);
 }
 
+/** The English texts, or the page's own while English is not loaded: `check-i18n` holds every language to the same keys. */
+function sourceCatalog(catalogs: Readonly<LoadedCatalogs>): Catalog {
+    return catalogs[DEFAULT_LOCALE] ?? catalogs[pageLocale()] ?? {};
+}
+
 function renderMessage(
-    catalogs: Readonly<Record<Locale, Catalog>>,
+    catalogs: Readonly<LoadedCatalogs>,
     key: string,
     params: PartParams,
 ): Part[] {
-    const source = ownValue(catalogs[DEFAULT_LOCALE], key);
+    const source = ownValue(sourceCatalog(catalogs), key);
     if (source === undefined) {
         throw new I18nError(key, "missing key");
     }
     checkParams(key, source, params);
     const locale = pageLocale();
-    const message = ownValue(catalogs[locale], key);
+    const message = ownValue(catalogs[locale] ?? {}, key);
     if (message === undefined) {
         throw new I18nError(key, `missing ${locale} translation`);
     }
     return splitMessage(pickText(key, message, params), params);
 }
 
-function createTranslator<Source extends Catalog>(
-    catalogs: Readonly<Record<Locale, Catalog>> & { readonly en: Source },
-): Translator<Extract<keyof Source, string>> {
-    type Key = Extract<keyof Source, string>;
-    const source: Catalog = catalogs[DEFAULT_LOCALE];
-
+/** A translator over catalogs that arrive while the app runs; `Key` names the keys they will hold. */
+function createLateTranslator<Key extends string>(
+    catalogs: Readonly<LoadedCatalogs>,
+): Translator<Key> {
     function isMessageKey(key: string): key is Key {
-        return hasKey(source, key);
+        return hasKey(sourceCatalog(catalogs), key);
     }
 
     function lookupParts(key: string, params: PartParams): Part[] {
@@ -153,7 +157,7 @@ function createTranslator<Source extends Catalog>(
                 throw error;
             }
             reportI18nError(key, error.reason);
-            return renderFallback(ownValue(source, key), key, params);
+            return renderFallback(ownValue(sourceCatalog(catalogs), key), key, params);
         }
     }
 
@@ -164,5 +168,11 @@ function createTranslator<Source extends Catalog>(
     };
 }
 
-export { I18nError, createTranslator, reportI18nError };
-export type { Params, Part, PartParams, Translator };
+function createTranslator<Source extends Catalog>(
+    catalogs: Readonly<Record<Locale, Catalog>> & { readonly en: Source },
+): Translator<Extract<keyof Source, string>> {
+    return createLateTranslator(catalogs);
+}
+
+export { I18nError, createLateTranslator, createTranslator, reportI18nError };
+export type { LoadedCatalogs, Params, Part, PartParams, Translator };

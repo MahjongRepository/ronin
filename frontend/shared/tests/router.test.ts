@@ -129,6 +129,24 @@ describe("lazyRoute", () => {
 });
 
 describe("startRouter", () => {
+    it("hands a page that loaded late its new addresses in place, as it does one that was there", async () => {
+        const update = vi.fn();
+        const mount = vi.fn(() => ({ rerender: () => {}, unmount: () => {}, update }));
+        const loaded = Promise.resolve(mount);
+        history.replaceState(null, "", "/lazy");
+        const router = startRouter(
+            document.createElement("div"),
+            [lazyRoute(PATTERN, () => loaded, failedView)],
+            () => {},
+        );
+        await vi.waitFor(() => expect(mount).toHaveBeenCalledOnce());
+
+        router.navigate("/lazy?hand=123m");
+
+        expect(update).toHaveBeenCalledExactlyOnceWith(new URL("/lazy?hand=123m", location.href));
+        expect(mount).toHaveBeenCalledOnce();
+    });
+
     it("hands a route its parameters decoded, and treats a path that does not decode as unmatched", () => {
         const mount = vi.fn<Route["mount"]>(() => () => {});
         const unmatched = vi.fn();

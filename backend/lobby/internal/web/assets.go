@@ -9,11 +9,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
 const (
 	lobbyEntry      = "src/index.ts"
+	lobbyTextsDir   = "src/i18n/locales/"
+	sharedTextsDir  = "../shared/src/locales/"
 	lobbyAssetsPath = "/lobby-assets"
 	hashedFilesDir  = "assets/"
 	releasesURL     = "https://github.com/MahjongRepository/ronin/releases/tag"
@@ -27,6 +30,12 @@ const (
 type lobbyAssetURLs struct {
 	css string
 	js  string
+
+	textsByLocale map[string][]string
+}
+
+func (u lobbyAssetURLs) lacksTexts() bool {
+	return slices.ContainsFunc(locales[:], func(locale string) bool { return len(u.textsByLocale[locale]) != 2 })
 }
 
 func lobbyAssetURLsOf(assetsDir, viteDevURL string) (lobbyAssetURLs, error) {
@@ -61,6 +70,16 @@ func lobbyAssetURLsOf(assetsDir, viteDevURL string) (lobbyAssetURLs, error) {
 
 	if len(entry.CSS) > 0 {
 		urls.css = lobbyAssetsPath + "/" + entry.CSS[0]
+	}
+
+	urls.textsByLocale = map[string][]string{}
+	for _, locale := range locales {
+		for _, dir := range []string{lobbyTextsDir, sharedTextsDir} {
+			texts := manifest[dir+locale+".json"]
+			if texts.File != "" {
+				urls.textsByLocale[locale] = append(urls.textsByLocale[locale], lobbyAssetsPath+"/"+texts.File)
+			}
+		}
 	}
 
 	return urls, nil

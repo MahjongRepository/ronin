@@ -17,8 +17,9 @@ import {
     withoutTrailingSlash,
 } from "@/app/chrome-ui";
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
+import { askQuestion } from "@/app/question";
 import { type Session } from "@/app/session";
-import { pageLocale, t } from "@/i18n";
+import { LOCALES, languageIsLoaded, loadLanguage, pageLocale, t } from "@/i18n";
 
 export interface ChromeMounts {
     readonly content: HTMLElement;
@@ -83,6 +84,24 @@ export function toggleOfMenuHolding(link: Element): HTMLElement | null {
     return null;
 }
 
+async function tryLoadingLanguage(locale: Locale): Promise<boolean> {
+    try {
+        await loadLanguage(locale);
+        return true;
+    } catch (error: unknown) {
+        console.error(`language ${locale} not loaded`, error);
+        return false;
+    }
+}
+
+function loadOtherLanguages(): void {
+    for (const locale of LOCALES) {
+        if (!languageIsLoaded(locale)) {
+            void tryLoadingLanguage(locale);
+        }
+    }
+}
+
 export function startChrome(
     mounts: ChromeMounts,
     meta: PageMeta,
@@ -91,11 +110,15 @@ export function startChrome(
 ): Chrome {
     let session: Session | undefined = seededSession ?? undefined;
     let openMenu: MenuName | null = null;
+    let wantedLanguage: Locale | null = null;
     mounts.content.tabIndex = -1;
 
     function setOpenMenu(name: MenuName | null): void {
         openMenu = name;
         drawChrome();
+        if (name === "language") {
+            loadOtherLanguages();
+        }
     }
 
     function menuOf(name: MenuName): Menu {
@@ -174,13 +197,41 @@ export function startChrome(
         }
     }
 
-    function switchLanguage(locale: Locale): void {
-        if (locale === pageLocale()) {
+    function askToRetryLanguage(locale: Locale): void {
+        askQuestion({
+            confirm: t("current_games.retry"),
+            detail: t("nav.language_failed.detail"),
+            onConfirm: () => switchLanguage(locale),
+            refuse: t("common.cancel"),
+            title: t("nav.language_failed.title"),
+        });
+    }
+
+    async function switchOnceLoaded(locale: Locale): Promise<void> {
+        const loaded = await tryLoadingLanguage(locale);
+        if (wantedLanguage !== locale) {
             return;
         }
-        switchLocale(locale);
-        renderChrome();
-        onLanguageSwitched();
+        if (loaded) {
+            switchLanguage(locale);
+        } else {
+            wantedLanguage = null;
+            askToRetryLanguage(locale);
+        }
+    }
+
+    function switchLanguage(locale: Locale): void {
+        wantedLanguage = locale;
+        if (!languageIsLoaded(locale)) {
+            void switchOnceLoaded(locale);
+            return;
+        }
+        wantedLanguage = null;
+        if (locale !== pageLocale()) {
+            switchLocale(locale);
+            renderChrome();
+            onLanguageSwitched();
+        }
     }
 
     document.addEventListener("click", closeOnOutsideClick);

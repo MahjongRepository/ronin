@@ -1,6 +1,12 @@
-import { createTranslator } from "./i18n";
-import en from "./locales/en.json";
-import ja from "./locales/ja.json";
-import ru from "./locales/ru.json";
+import { type LoadedCatalogs, createLateTranslator } from "./i18n";
+import { type Locale } from "./locale";
+import type en from "./locales/en.json";
 
-export const { isMessageKey, t } = createTranslator({ en, ja, ru });
+const catalogs: LoadedCatalogs = {};
+
+export const { isMessageKey, t } = createLateTranslator<keyof typeof en>(catalogs);
+
+/** Each app brings the shared texts with its own: the game all languages at once, the lobby one at a time. */
+export function provideSharedTexts(locale: Locale, texts: LoadedCatalogs[Locale]): void {
+    catalogs[locale] = texts;
+}

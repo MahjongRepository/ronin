@@ -91,7 +91,7 @@ navigation.
   storybook is a development-only route; production ships none of it.
 
 Text follows `docs/i18n.md` (In code) through `@/i18n`. The lobby's own consequence: the language
-switch redraws the chrome and the page in place through each view's `rerender`, and chat lines keep the
+switch redraws the chrome and the page in place through each view's `rerender`, once the language's texts are loaded, and chat lines keep the
 language they arrived in, except their times.
 
 `lobby-socket.ts`'s close codes are a contract with the server; change them only together. The page
@@ -160,7 +160,9 @@ language change.
 ## Build
 
 The lobby backend maps `src/index.ts`'s script and stylesheet from the Vite manifest into its templates
-(`backend/lobby/internal/web/assets.go`), so the build keeps that one entry.
+(`backend/lobby/internal/web/assets.go`), so the build keeps that one entry. It maps the catalogs of the page's
+language the same way, by their source paths, so moving a catalog changes both; the lobby logs a warning when the
+manifest lacks one.
 Development-only styles go through `styles/development.scss`; `scripts/check-build.ts` (run by `lint`)
 rejects them and any light-theme CSS in the production build.
 Pico's form styles are trimmed to the lobby's inputs and chat composer. Extend this local subset
@@ -255,7 +257,11 @@ user sees lobby, loader, board.
   `/achievements` sends a registered player to their own and shows a guest the same layout, locked, with a warning in place of the summary and above each category. What the stats card
   also draws, the medals, lives outside the folder (`medals.ts`, `medals-ui.ts`) with the lobby's texts, and their coin in
   `frontend/shared` (`achievement-coin.ts`), since the game's end draws it too.
-* A page in a lazy chunk (Learn, achievements, monitoring) opened in a tab left open during a deploy asks for a file the new
+* The tournament pages, games history, stats and hand analysis load when first opened too (`app/lazy-page.ts`), because
+  few first visits need them. What the chrome or another page needs of theirs (addresses, `stats/ui`'s section
+  links) comes from a `state` or template module, never from the folder's `index.ts`, which would pull the page back
+  into the entry.
+* A page in a lazy chunk opened in a tab left open during a deploy asks for a file the new
   release no longer has. `lazyRoute` then compares the server's page with this tab's entry script and reloads only when
   they differ, no dialog is open and no navigation has begun (`frontend/shared/src/replaced-release.ts`), so a lost connection or a broken page never loops.
 * The lobby page makes the same check when its feed reconnects and when it is opened from another page

@@ -59,6 +59,10 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 		return nil, err
 	}
 
+	if assets.js != "" && cfg.ViteDevURL == "" && assets.lacksTexts() {
+		logger.Warn("not every language's texts are in the lobby build, so pages load them late", "dir", cfg.AssetsDir)
+	}
+
 	gameAssets, err := gamePageAssets(cfg.GameClientV2Dir, cfg.GameClientV2DevURL)
 	if err != nil {
 		return nil, err
@@ -87,7 +91,9 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 			ViteDevURL:  cfg.ViteDevURL,
 			LobbyCSSURL: assets.css,
 			LobbyJSURL:  assets.js,
-			GameAssets:  gameAssets,
+
+			lobbyTextsURLs: assets.textsByLocale,
+			GameAssets:     gameAssets,
 		},
 		devClient: &http.Client{Timeout: devServerTimeout},
 

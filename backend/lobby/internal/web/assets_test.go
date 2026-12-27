@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -136,5 +137,45 @@ func writeContent(t *testing.T, path, content string) {
 
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLobbyPage_WhenLanguageIsChosen_ShouldPreloadOnlyThatLanguagesTexts(t *testing.T) {
+	t.Parallel()
+	assets := t.TempDir()
+	writeContent(t, filepath.Join(assets, ".vite", "manifest.json"), `{
+		"src/index.ts": {"file": "assets/lobby-a1.js", "css": ["assets/lobby-a1.css"]},
+		"src/i18n/locales/en.json": {"file": "assets/en-b2.json"},
+		"../shared/src/locales/en.json": {"file": "assets/en-shared.json"},
+		"src/i18n/locales/ja.json": {"file": "assets/ja-c3.json"},
+		"../shared/src/locales/ja.json": {"file": "assets/ja-shared.json"},
+		"src/i18n/locales/ru.json": {"file": "assets/ru-d4.json"},
+		"../shared/src/locales/ru.json": {"file": "assets/ru-shared.json"}
+	}`)
+
+	site, err := web.New(web.Config{AssetsDir: assets}, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	preloads := regexp.MustCompile(`<link rel="preload" href="([^"]+)" as="fetch">`)
+	for lang, want := range map[string][]string{
+		"en": {"/lobby-assets/assets/en-b2.json", "/lobby-assets/assets/en-shared.json"},
+		"ja": {"/lobby-assets/assets/ja-c3.json", "/lobby-assets/assets/ja-shared.json"},
+		"ru": {"/lobby-assets/assets/ru-d4.json", "/lobby-assets/assets/ru-shared.json"},
+	} {
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+		request.AddCookie(&http.Cookie{Name: "lang", Value: lang})
+		recorder := httptest.NewRecorder()
+		site.RenderShell(recorder, request, "")
+
+		var got []string
+		for _, match := range preloads.FindAllStringSubmatch(recorder.Body.String(), -1) {
+			got = append(got, match[1])
+		}
+
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("%s page preloads (-want +got):\n%s", lang, diff)
+		}
 	}
 }

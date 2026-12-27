@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants } from "node:zlib";
 
-const COMPRESSED_FILE = /^assets\/.*\.(?:js|css|svg)$/;
+const COMPRESSED_FILE = /^assets\/.*\.(?:js|css|svg|json)$/;
 const SMALLEST_FILE_TRAEFIK_COMPRESSES = 1024;
 const WINDOW_BITS_AS_IN_TRAEFIK = 18;
 

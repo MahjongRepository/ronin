@@ -40,15 +40,22 @@ function findChromeMounts(host: HTMLElement): ChromeMounts | null {
 }
 
 function withDismissalOnUpdate(mounted: Unmount | MountedView): Unmount | MountedView {
-    if (typeof mounted === "function" || mounted.update === undefined) {
+    if (typeof mounted === "function") {
         return mounted;
     }
-    const { update } = mounted;
     return {
-        ...mounted,
-        update(url) {
-            dismissLobbyDialogs();
-            update(url);
+        leavingGivesUpSeat: mounted.leavingGivesUpSeat,
+        rerender: mounted.rerender,
+        unmount: mounted.unmount,
+        get update() {
+            const { update } = mounted;
+            if (update === undefined) {
+                return undefined;
+            }
+            return (url: URL) => {
+                dismissLobbyDialogs();
+                update(url);
+            };
         },
     };
 }

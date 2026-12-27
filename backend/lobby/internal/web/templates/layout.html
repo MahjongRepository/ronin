@@ -20,6 +20,9 @@
     {{if .ViteDevURL}}
     <script type="module" src="{{.ViteDevURL}}/@vite/client"></script>
     {{end}}
+    {{range .LobbyTextsURLs}}
+    <link rel="preload" href="{{.}}" as="fetch">
+    {{end}}
     {{if .LobbyCSSURL}}
     <link rel="stylesheet" href="{{.LobbyCSSURL}}">
     {{end}}

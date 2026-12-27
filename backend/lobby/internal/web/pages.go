@@ -92,6 +92,8 @@ type pageGlobals struct {
 	LobbyCSSURL string
 	LobbyJSURL  string
 	GameAssets  string
+
+	lobbyTextsURLs map[string][]string
 }
 
 type pageData struct {
@@ -109,6 +111,10 @@ type pageData struct {
 
 func (p pageData) DefaultTitle() string {
 	return p.catalogs.translate(p.Locale, keyTitleDefault)
+}
+
+func (p pageData) LobbyTextsURLs() []string {
+	return p.lobbyTextsURLs[p.Locale]
 }
 
 func (p pageData) TitleWithPage(page string) string {

@@ -318,6 +318,8 @@
     "nav.beta": "Beta",
     "nav.games": "対局",
     "nav.hand_analysis": "牌効率",
+    "nav.language_failed.detail": "接続を確認して、もう一度お試しください。Roninが更新された直後は、先にページを再読み込みしてください。",
+    "nav.language_failed.title": "言語を読み込めませんでした。",
     "nav.language_menu": "言語：{language}",
     "nav.learn": "学習",
     "nav.log_in": "ログイン",

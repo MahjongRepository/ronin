@@ -1,7 +1,6 @@
 import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type Locale } from "@ronin/shared/locale";
 import {
-    type Mount,
     type MountedView,
     type NavigateOptions,
     type Route,
@@ -11,8 +10,9 @@ import {
 
 import { mountAchievementsHidden } from "@/app/achievements-hidden";
 import { renderAchievementsLoading } from "@/app/achievements-loading";
+import { lazyPages } from "@/app/lazy-page";
 import { renderLearnLoading } from "@/app/learn-loading";
-import { pageFailedView } from "@/app/page-failed";
+import { pageCodeFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
 import {
     mountConfirmEmailView,
@@ -21,21 +21,10 @@ import {
     mountRegisterView,
     mountResetPasswordView,
 } from "@/auth";
-import { mountHandAnalysisView } from "@/hand-analysis";
-import { mountHistoryView } from "@/history";
-import type * as LearnModule from "@/learn";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
-import {
-    mountPlayerStatsView,
-    mountPlayersListView,
-    mountStatsView,
-    mountYakumanView,
-} from "@/stats";
 import { playerAchievementsPath } from "@/stats/state";
-import { mountTournamentView } from "@/tournament";
-import { mountTournamentsView } from "@/tournaments";
 
 export interface RouteDeps {
     readonly navigate: (url: string, options?: NavigateOptions) => void;
@@ -109,7 +98,7 @@ function lazyAchievementsRoute(
                             return view;
                         };
                     },
-                    pageFailedView,
+                    pageCodeFailedView,
                 ).mount(host, params, url);
             }
             const mounted = mountSignedInOnly(
@@ -194,30 +183,78 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
 }
 
 function learnRoutes(deps: RouteDeps): Route[] {
-    let loaded: typeof LearnModule | null = null;
-    async function load(): Promise<Mount> {
-        const knownSession = parseSession(deps.sessionSeed());
-        const learn = await import("@/learn");
-        loaded = learn;
-        return (host, params) => learn.mountLearnView(host, params, knownSession);
-    }
+    let knownSession: Session | null = null;
+    const page = lazyPages(
+        () => import("@/learn"),
+        (host, params) => renderLearnLoading(host, params.course === undefined),
+    );
     return [
         /^\/learn\/?$/,
         /^\/learn\/(?<course>[^/]+)\/?$/,
         /^\/learn\/(?<course>[^/]+)\/(?<lesson>[^/]+)\/?$/,
     ].map((pattern) => {
-        const route = lazyRoute(pattern, load, pageFailedView);
+        const route = page(
+            pattern,
+            (learn) => (host, params) => learn.mountLearnView(host, params, knownSession),
+        );
         return {
             mount: (host, params, url) => {
-                if (loaded !== null) {
-                    return loaded.mountLearnView(host, params, parseSession(deps.sessionSeed()));
-                }
-                renderLearnLoading(host, params.course === undefined);
+                knownSession = parseSession(deps.sessionSeed());
                 return route.mount(host, params, url);
             },
             pattern,
         };
     });
+}
+
+function signedInOnly(route: ViewRoute, deps: RouteDeps): Route {
+    return {
+        mount: (host, params, url) =>
+            mountSignedInOnly(url, deps, () => route.mount(host, params, url)),
+        pattern: route.pattern,
+    };
+}
+
+function statsRoutes(deps: RouteDeps): Route[] {
+    const page = lazyPages(() => import("@/stats"));
+    return [
+        page(/^\/stats\/?$/, (stats) => (host, _params, url) => stats.mountStatsView(host, url)),
+        page(
+            /^\/stats\/players\/?$/,
+            (stats) => (host, _params, url) => stats.mountPlayersListView(host, url),
+        ),
+        page(
+            /^\/stats\/players\/(?<username>[^/]+)\/?$/,
+            (stats) => (host, params, url) =>
+                stats.mountPlayerStatsView(host, params.username ?? "", url),
+        ),
+        page(
+            /^\/stats\/yakuman\/?$/,
+            (stats) => (host, _params, url) => stats.mountYakumanView(host, url),
+        ),
+    ].map((route) => signedInOnly(route, deps));
+}
+
+function gamesRoutes({ navigate }: RouteDeps): Route[] {
+    return [
+        lazyPages(() => import("@/tournaments"))(
+            /^\/tournaments\/?$/,
+            (page) => (host) => page.mountTournamentsView(host, { navigate }),
+        ),
+        lazyPages(() => import("@/tournament"))(
+            /^\/tournaments\/(?<id>[^/]+)\/?$/,
+            (page) => (host, params) =>
+                page.mountTournamentView(host, params.id ?? "", { navigate }),
+        ),
+        lazyPages(() => import("@/history"))(
+            /^\/games\/?$/,
+            (page) => (host, _params, url) => page.mountHistoryView(host, url, { navigate }),
+        ),
+        lazyPages(() => import("@/hand-analysis"))(
+            /^\/tools\/analysis\/?$/,
+            (page) => (host, _params, url) => page.mountHandAnalysisView(host, url),
+        ),
+    ];
 }
 
 function developmentRoutes(): Route[] {
@@ -231,7 +268,7 @@ function developmentRoutes(): Route[] {
                 const { mountStorybookView } = await import("@/storybook");
                 return mountStorybookView;
             },
-            pageFailedView,
+            pageCodeFailedView,
         ),
     ];
 }
@@ -251,23 +288,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                 mountRoomView(host, params.id ?? "", { navigate: deps.navigate }),
             pattern: /^\/rooms\/(?<id>[^/]+)\/?$/,
         },
-        {
-            mount: (host) => mountTournamentsView(host, { navigate: deps.navigate }),
-            pattern: /^\/tournaments\/?$/,
-        },
-        {
-            mount: (host, params) =>
-                mountTournamentView(host, params.id ?? "", { navigate: deps.navigate }),
-            pattern: /^\/tournaments\/(?<id>[^/]+)\/?$/,
-        },
-        {
-            mount: (host, _params, url) => mountHistoryView(host, url, { navigate: deps.navigate }),
-            pattern: /^\/games\/?$/,
-        },
-        {
-            mount: (host, _params, url) => mountHandAnalysisView(host, url),
-            pattern: /^\/tools\/analysis\/?$/,
-        },
+        ...gamesRoutes(deps),
         {
             mount: (host, _params, url) => mountLoginView(host, url, deps.sessionSeed()),
             pattern: /^\/login\/?$/,
@@ -298,28 +319,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                 ),
             pattern: /^\/settings\/?$/,
         },
-        {
-            mount: (host, _params, url) =>
-                mountSignedInOnly(url, deps, () => mountStatsView(host, url)),
-            pattern: /^\/stats\/?$/,
-        },
-        {
-            mount: (host, _params, url) =>
-                mountSignedInOnly(url, deps, () => mountPlayersListView(host, url)),
-            pattern: /^\/stats\/players\/?$/,
-        },
-        {
-            mount: (host, params, url) =>
-                mountSignedInOnly(url, deps, () =>
-                    mountPlayerStatsView(host, params.username ?? "", url),
-                ),
-            pattern: /^\/stats\/players\/(?<username>[^/]+)\/?$/,
-        },
-        {
-            mount: (host, _params, url) =>
-                mountSignedInOnly(url, deps, () => mountYakumanView(host, url)),
-            pattern: /^\/stats\/yakuman\/?$/,
-        },
+        ...statsRoutes(deps),
         ...achievementsRoutes(deps),
         ...learnRoutes(deps),
         lazyRoute(
@@ -328,7 +328,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
                 const { mountMonitoringView } = await import("@/monitoring");
                 return mountMonitoringView;
             },
-            pageFailedView,
+            pageCodeFailedView,
         ),
         ...developmentRoutes(),
     ];

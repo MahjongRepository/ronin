@@ -19,6 +19,7 @@ const LIMITS = {
 
 async function freshStartLobbyApp(): Promise<typeof startLobbyApp> {
     vi.resetModules();
+    await import("@/__tests__/load-languages");
     const fresh = await import("@/app/start");
     return fresh.startLobbyApp;
 }
