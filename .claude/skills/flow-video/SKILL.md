@@ -14,6 +14,7 @@ works in any checkout or worktree.
 | `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser`; it prints where the internal API secret is, for the game server's own routes such as `POST /games` |
 | `record_bot_game.py OUT_DIR [--want call kan riichi win] [--max-rounds 12] [--name bot-game] [--size 1440x900] [--skip-build]` | the same stack unthrottled, one game of four bots at human pace, watched live: films the first round holding everything in `--want` (default `call riichi win`; a bare `--want` takes any), from just before its deal until the page has left its result, plus 5 s (so never the game's first, dealt before the page opens), into `OUT_DIR/<name>.mp4`, and writes `<name>-events.md`: the commit, the measured frame rate and every event at its second of the video |
 | `record_profile.py lobby\|hanchan OUT_DIR [--size 1440x900] [--seed 0]` | the same stack unthrottled, with readable function names: records a Chrome performance trace (`<scenario>-trace.json.gz`), a HAR with the socket's messages (`<scenario>.har`) and a summary (`<scenario>.md`) of a new guest's visit to the lobby, about 10 s, or of a whole hanchan against three bots, 15 to 20 minutes |
+| `record_profile.py rerun OUT_DIR --game HAR [--rounds 2] [--cpu-slowdown 4]` | the same recording of a recorded hanchan's first rounds, sent to the page again by a stand-in server: the same moves every time, about 90 s, for a before/after |
 | `summarize_profile.py TRACE` | the summary alone, from any trace saved by Chrome's tracing |
 | `frames.sh VIDEO OUT_DIR [THRESHOLD]` | one PNG per visual change (ffmpeg scene detection), `index.txt` (frame → seconds) and a `sheet.png` contact sheet |
 
@@ -107,6 +108,12 @@ Performance → Load profile; the `.json.gz` loads as it is, and each deal is a 
   over about 500 MB unpacked, which a whole game with them exceeds. The summary says when a very long game still does.
 - A trace Chrome dropped events from fails the run (`TRACE_BUFFER_KB`).
 
+### Measuring a fix
+
+Two hanchans never play alike, so compare a fix on `rerun`: take the HAR of one recorded hanchan, run it before the change and after, two
+runs of each, at `--cpu-slowdown 1` and at `4`, which stands for a phone and shows the slow tasks a fast machine hides. Two runs of one build
+differ by up to 10%. Nobody clicks in it and waits are cut to 0.6 s, so clicks, long idle times and the game's end need a hanchan.
+
 ### Finding problems in a trace
 
 Start from the summary, then take the tool that fits; all three read the `.json.gz` as recorded, with no upload.
@@ -138,6 +145,11 @@ Start from the summary, then take the tool that fits; all three read the `.json.
   Many `Layout` and `UpdateLayoutTree` in one task are a layout forced again and again.
 - **`devtools-tracing`** on npm, a third-party build of DevTools' trace engine for Node: the same insights without a browser, for a
   script or an agent. Its `stats` command works on a game's trace; the insights need its library API.
+
+- **`--restyle-causes`** when `UpdateLayoutTree` takes much of a trace or reaches many elements (`elementCount`): the trace then holds
+  `StyleRecalcInvalidationTracking` and `StyleInvalidatorInvalidationTracking` events before each pass, which name the elements, the CSS
+  selector or inline style, and the function behind it. One `:has()` rule or custom property can restyle the whole board. It slows the page, so
+  take times from a run without it.
 
 `chrome-devtools-mcp` records and explains a page of its own, but opens no saved trace.
 

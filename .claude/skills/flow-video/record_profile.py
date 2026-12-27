@@ -7,6 +7,7 @@ import argparse
 import base64
 import contextlib
 import gzip
+import json
 import random
 import re
 import secrets
@@ -18,7 +19,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from playwright.sync_api import Browser, BrowserContext, CDPSession, Page, sync_playwright
+import msgpack
+from playwright.sync_api import Browser, BrowserContext, CDPSession, Page, WebSocketRoute, sync_playwright
 from record import (
     BASE_URL,
     BOARD_READY,
@@ -39,12 +41,16 @@ from record import (
 )
 from record_bot_game import (
     BOT_NAMES,
+    Event,
+    Key,
     Observer,
     check_game,
     create_game,
     describe_source,
     find_bot,
     observing,
+    parse_rounds,
+    read_event,
     sharing_bot_logs,
     start_bot,
 )
@@ -60,6 +66,7 @@ TRACE_CATEGORIES = (
     "loading",
     "v8.execute",
 )
+INVALIDATION_CATEGORY = "disabled-by-default-devtools.timeline.invalidationTracking"
 TRACE_BUFFER_KB = 2_000_000
 BUFFER_REPORT_MS = 5000
 TRACE_SAVE_DEADLINE_S = 600
@@ -75,6 +82,11 @@ GAME_DEADLINE_S = 2 * 60 * 60
 PROBE_EVERY_MS = 200
 THINK_S = (0.5, 2.5)
 BUTTON_SHARE = 0.5
+JOIN_DEADLINE_S = 30
+LONGEST_GAP_S = 0.6
+LONGEST_RESULT_S = 6.0
+PING_NUMBER = 126
+PONG_KIND = 108
 KEEP_EVERY_ROUND = {"tobi": False}
 SERVER_TIMEOUT_PATTERN = re.compile(r'msg="(?:turn timeout, auto-|meld timeout, auto-)')
 
@@ -107,6 +119,7 @@ STORE_HANDOFF = """([gameId, wsUrl, gameTicket]) => sessionStorage.setItem(
 @dataclass
 class Tracer:
     page_cdp: CDPSession
+    categories: tuple[str, ...]
     fullest: float = 0
 
     def start(self) -> None:
@@ -120,7 +133,7 @@ class Tracer:
                 "traceConfig": {
                     "recordMode": "recordAsMuchAsPossible",
                     "traceBufferSizeInKb": TRACE_BUFFER_KB,
-                    "includedCategories": list(TRACE_CATEGORIES),
+                    "includedCategories": list(self.categories),
                     "excludedCategories": ["*"],
                 },
             },
@@ -220,6 +233,74 @@ class RandomPlayer:
 
 
 @dataclass(frozen=True)
+class ServerMessage:
+    body: bytes
+    gap_s: float
+    deal: str | None
+
+
+def read_event_record(body: bytes) -> dict[int, Any]:
+    return msgpack.unpackb(body, strict_map_key=False)
+
+
+def read_recorded_game(har: Path, rounds: int) -> tuple[str, list[ServerMessage]]:
+    """read_recorded_game takes the game id and what the server sent in the first rounds, its long waits cut."""
+    entries = json.loads(har.read_text())["log"]["entries"]
+    game = next(
+        (
+            entry
+            for entry in entries
+            if "/ws/" in entry["request"]["url"]
+            and "/play/" not in entry["request"]["url"]
+            and not entry["request"]["url"].endswith("/ws/lobby")
+        ),
+        None,
+    )
+    if game is None:
+        raise StackError(f"{har} holds no game socket: record one with the hanchan scenario")
+
+    messages: list[ServerMessage] = []
+    deals = 0
+    previous_at: float | None = None
+    longest_gap_s = LONGEST_GAP_S
+    for sent in game["_webSocketMessages"]:
+        body = base64.b64decode(sent["data"])
+        record = read_event_record(body)
+        if sent["type"] != "receive" or record.get(PONG_KIND) == "pong":
+            continue
+
+        kind = record.get(Key.EVENT_TYPE)
+        deals += kind == Event.ROUND_STARTED
+        if deals > rounds:
+            break
+
+        gap_s = 0 if previous_at is None else min((sent["time"] - previous_at) / 1000, longest_gap_s)
+        deal = read_event(record)[2] if kind == Event.ROUND_STARTED else None
+        messages.append(ServerMessage(body=body, gap_s=gap_s, deal=deal))
+        previous_at = sent["time"]
+        longest_gap_s = LONGEST_RESULT_S if kind == Event.ROUND_END else LONGEST_GAP_S
+
+    return game["request"]["url"].rsplit("/", 1)[-1], messages
+
+
+@dataclass
+class RecordedServer:
+    socket: WebSocketRoute | None = None
+    joined: bool = False
+
+    def accept(self, socket: WebSocketRoute) -> None:
+        self.socket = socket
+        socket.on_message(self.answer)
+
+    def answer(self, body: str | bytes) -> None:
+        number = read_event_record(body).get(PING_NUMBER) if isinstance(body, bytes) else None
+        if number is None:
+            self.joined = True
+        elif self.socket is not None:
+            self.socket.send(msgpack.packb({PONG_KIND: "pong", PING_NUMBER: number}))
+
+
+@dataclass(frozen=True)
 class Stage:
     page: Page
     tracer: Tracer
@@ -227,6 +308,8 @@ class Stage:
     run_dir: Path
     internal_secret: str
     seed: int
+    game: Path | None
+    rounds: int
 
 
 def build_readable_frontends(root: Path, run_dir: Path) -> Frontends:
@@ -324,7 +407,52 @@ def profile_hanchan(stage: Stage) -> list[str]:
     ]
 
 
-SCENARIOS: dict[str, Callable[[Stage], list[str]]] = {"lobby": profile_lobby, "hanchan": profile_hanchan}
+def profile_rerun(stage: Stage) -> list[str]:
+    if stage.game is None:
+        raise StackError("rerun needs --game, the HAR of a recorded hanchan")
+
+    page = stage.page
+    game_id, messages = read_recorded_game(stage.game, stage.rounds)
+    server = RecordedServer()
+    ws_url = f"ws://localhost:{GAME_PORT}/ws/{game_id}"
+    page.route_web_socket(ws_url, server.accept)
+    enter_lobby_as_guest(page, Clock())
+    page.evaluate(STORE_HANDOFF, [game_id, ws_url, secrets.token_urlsafe(24)])
+
+    stage.tracer.start()
+    page.goto(f"{BASE_URL}/play/{game_id}", wait_until="commit")
+    deadline = time.monotonic() + JOIN_DEADLINE_S
+    while not server.joined:
+        if time.monotonic() > deadline:
+            raise StackError("the page never joined the recorded game")
+
+        page.wait_for_timeout(50)
+
+    due = time.monotonic()
+    for message in messages:
+        due += message.gap_s
+        page.wait_for_timeout(max(0, due - time.monotonic()) * 1000)
+        if message.deal is not None:
+            page.evaluate(MARK_AT, [message.deal, time.time() * 1000])
+            print(f"deal: {message.deal}", flush=True)
+
+        server.socket.send(message.body)
+
+    page.wait_for_timeout(LONGEST_RESULT_S * 1000)
+    if page.locator(".game-board").count() == 0:
+        raise StackError("the page left the board during the recorded game")
+
+    return [
+        f"The first {stage.rounds} rounds of {stage.game} sent to the page again by a stand-in server: the same moves "
+        "every run, nobody clicking, long waits cut."
+    ]
+
+
+SCENARIOS: dict[str, Callable[[Stage], list[str]]] = {
+    "lobby": profile_lobby,
+    "hanchan": profile_hanchan,
+    "rerun": profile_rerun,
+}
 
 
 def record_profile(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -> bool:
@@ -344,7 +472,10 @@ def record_profile(args: argparse.Namespace, root: Path, run_dir: Path, out_dir:
         with recording_context(browser, args.size, out_dir / f"{args.scenario}.har") as context:
             page = context.new_page()
             page.on("pageerror", lambda error: page_errors.append(str(error)))
-            tracer = Tracer(context.new_cdp_session(page))
+            page_cdp = context.new_cdp_session(page)
+            categories = (*TRACE_CATEGORIES, *([INVALIDATION_CATEGORY] if args.restyle_causes else []))
+            page_cdp.send("Emulation.setCPUThrottlingRate", {"rate": args.cpu_slowdown})
+            tracer = Tracer(page_cdp, categories)
             stage = Stage(
                 page=page,
                 tracer=tracer,
@@ -352,6 +483,8 @@ def record_profile(args: argparse.Namespace, root: Path, run_dir: Path, out_dir:
                 run_dir=run_dir,
                 internal_secret=internal_secret,
                 seed=args.seed,
+                game=args.game,
+                rounds=args.rounds,
             )
             story = SCENARIOS[args.scenario](stage)
             tracer.save(page, run_dir / "raw-trace.json.gz")
@@ -366,7 +499,8 @@ def record_profile(args: argparse.Namespace, root: Path, run_dir: Path, out_dir:
     lines = [
         source,
         *story,
-        f"Chromium {version} headless at {args.size[0]}x{args.size[1]}, trace buffer {tracer.fullest:.0%} full.",
+        f"Chromium {version} headless at {args.size[0]}x{args.size[1]}, CPU slowed {args.cpu_slowdown}x, "
+        f"trace buffer {tracer.fullest:.0%} full.",
         f"Page errors: {len(page_errors)}.",
         *page_errors,
     ]
@@ -381,6 +515,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("out_dir", type=Path)
     parser.add_argument("--size", type=parse_size, default=(1440, 900))
     parser.add_argument("--seed", type=int, default=0, help="of the random player's choices")
+    parser.add_argument("--cpu-slowdown", type=int, default=1, help="slow the page's CPU this many times, 4 as a phone")
+    parser.add_argument("--restyle-causes", action="store_true", help="also trace what made each style pass run")
+    parser.add_argument("--game", type=Path, help="rerun: the HAR of the recorded hanchan")
+    parser.add_argument("--rounds", type=parse_rounds, default=2, help="rerun: how many of its rounds")
     return parser.parse_args()
 
 
