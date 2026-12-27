@@ -1,6 +1,6 @@
 ## The price of a discard
 
-You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,000 points. You have dealt in. Who pays?
+You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,000 points. This is called dealing in. Who pays?
 
 `hand 234567m56p / 22567s + 7p` Your discard
 
@@ -14,7 +14,7 @@ A riichi is the clearest warning. But an open hand can be close too, like this o
 `discards 222678p999p` Called by the player on your left
 
 - [ ] 5m: The called groups are all circles. Characters fit this hand less often.
-- [x] 5p: Right. An open hand needs a yaku, and all tiles in one suit is one. This player seems to collect circles.
+- [x] 5p: Right. An open hand needs a yaku, and all tiles in one suit is one. This player seems to be collecting circles.
 - [ ] 5s: The called groups are all circles. Bamboo fits this hand less often.
 
 ## Go on or fold
@@ -61,7 +61,7 @@ Look at the other discards too. The player on your left discarded 5s before the 
 
 ## The most dangerous tiles
 
-If you have no safe tile, avoid the most dangerous ones. Winning tiles most often complete a sequence. Which of these tiles fits into the most different sequences?
+If you have no safe tile, avoid the most dangerous ones. Winning tiles most often complete a sequence. Which of these tiles fits into the largest number of sequences?
 
 `tap 1m5p9s4z`
 
@@ -72,7 +72,7 @@ If you have no safe tile, avoid the most dangerous ones. Winning tiles most ofte
 
 ## Suji
 
-A common wait is two neighbors: 5p 6p wait for 4p and 7p. This player has discarded 4p, so furiten forbids ron on both. Which two tiles does the 4p make safer?
+A common wait is two neighbors: 5p 6p wait for 4p and 7p. This player has discarded 4p, so with that wait furiten would forbid ron on either. Which two tiles does the 4p make safer?
 
 > Tiles three numbers apart in one suit, such as 1p 4p 7p, are called suji.
 
@@ -81,7 +81,7 @@ A common wait is two neighbors: 5p 6p wait for 4p and 7p. This player has discar
 `tap 1578p`
 
 - [x] 17p: Right. 2p 3p would wait for 1p and 4p, and 5p 6p for 4p and 7p. With 4p discarded, neither pair of neighbors can win by ron.
-- [ ] 5p: 3p 4p would wait for 2p and 5p, and 6p 7p for 5p and 8p. None of these has been discarded, so 5p is still dangerous.
+- [ ] 5p: 3p 4p would wait for 2p and 5p, and 6p 7p for 5p and 8p. They have not discarded 2p, 5p or 8p, so 5p is still dangerous.
 - [ ] 8p: 6p 7p would wait for 5p and 8p. Neither has been discarded, so 8p is still dangerous.
 
 ## When suji fails
@@ -138,7 +138,7 @@ You kept folding. The round ends in a draw, and the riichi player shows this han
 
 ## Question 2 of 3
 
-Another round. Last turn, after this riichi, you discarded 7s, and nobody called ron. Now you drew 4p. Which discard is the safest?
+Another round. Last turn, after this riichi, you discarded 7s, and nobody called ron. Now you draw 4p. Which discard is the safest?
 
 `discards 9p1z2s4m1p'5z` The riichi player's discards
 
@@ -172,6 +172,6 @@ A new round, and another riichi. But this time you are in tenpai, waiting for 3s
 
 - After a ron, only the player who discarded the winning tile pays.
 - Against a riichi, fold if you are not in tenpai.
-- The riichi player's own discards and every tile passed after the riichi are completely safe against that player.
+- The riichi player's own discards are completely safe against that player. So is every tile discarded after the riichi without a ron.
 - Suji are safer, but never completely safe.
 - Middle tiles that nobody has discarded are the most dangerous.
