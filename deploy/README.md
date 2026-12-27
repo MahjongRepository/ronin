@@ -52,7 +52,7 @@ LOBBY_SMTP_PASSWORD='<SMTP password>'
 LOBBY_SMTP_FROM="Ronin <address the SMTP server may send from>"
 ```
 
-The lobby sends its email confirmation codes through this SMTP server: port 465 uses TLS from the start, any other port STARTTLS. Keep the password in single quotes, or Compose expands a `$` in it.
+The lobby sends its confirmation and password recovery emails through this SMTP server: port 465 uses TLS from the start, any other port STARTTLS. Keep the password in single quotes, or Compose expands a `$` in it.
 
 Edit `/opt/ronin/.env.system`:
 

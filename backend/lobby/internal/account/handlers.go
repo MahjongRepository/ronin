@@ -239,7 +239,7 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if email != "" {
-		a.queueRegistrationCode(r, codeRequest{
+		a.queueRegistrationLink(r, linkRequest{
 			UserID: p.UserID, Username: username, Address: email, Locale: web.RequestLocale(r),
 		})
 	}

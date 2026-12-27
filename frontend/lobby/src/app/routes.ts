@@ -13,6 +13,7 @@ import { renderAchievementsLoading } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
 import {
+    mountConfirmEmailView,
     mountForgotPasswordView,
     mountLoginView,
     mountRegisterView,
@@ -252,6 +253,10 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, _params, url) => mountResetPasswordView(host, url, deps.sessionSeed()),
             pattern: /^\/reset-password\/?$/,
+        },
+        {
+            mount: (host) => mountConfirmEmailView(host),
+            pattern: /^\/confirm-email\/?$/,
         },
         {
             mount: (host, _params, url) =>

@@ -184,6 +184,7 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 		{name: "register", send: jsonPost("/api/lobby/auth/register",
 			`{"username": "intruder", "password": "intruder-pw", "confirm_password": "intruder-pw"}`)},
 		{name: "login", send: jsonPost("/api/lobby/auth/login", `{"username": "csrf_user", "password": "`+password+`"}`)},
+		{name: "confirm email", send: jsonPost("/api/lobby/email/confirm", `{"token": "guess"}`)},
 		{name: "forgot password", send: jsonPost("/api/lobby/auth/forgot-password", `{"email": "player@example.com"}`)},
 		{name: "reset password", send: jsonPost("/api/lobby/auth/reset-password",
 			`{"token": "guess", "password": "intruder-pw", "confirm_password": "intruder-pw"}`)},

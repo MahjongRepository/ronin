@@ -19,7 +19,6 @@ const (
 type emailFields struct {
 	Locale   string
 	Username string
-	Code     string
 	Link     string
 }
 
@@ -84,11 +83,10 @@ func RequestLocale(r *http.Request) string {
 	return locale
 }
 
-// ConfirmationEmail words the email, still without a recipient, that carries an address's confirmation code and a
-// link to the page that takes it.
-func (s *Site) ConfirmationEmail(locale, username, code, link string) (mail.Message, error) {
+// ConfirmationEmail words the email, still without a recipient, that carries the link confirming an address.
+func (s *Site) ConfirmationEmail(locale, username, link string) (mail.Message, error) {
 	return wordEmail(s.emails[emailFile(confirmationEmail, locale)],
-		emailFields{Locale: locale, Username: username, Code: code, Link: link})
+		emailFields{Locale: locale, Username: username, Link: link})
 }
 
 // RecoveryEmail words the email, still without a recipient, that carries the link to a new password.

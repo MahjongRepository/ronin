@@ -13,26 +13,23 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
-func emailCode(t *testing.T, received lobbytest.ReceivedMail) string {
+func linkToken(t *testing.T, received lobbytest.ReceivedMail, page string) string {
 	t.Helper()
-	code := regexp.MustCompile(`\d{6}`).FindString(received.Text)
-	if code == "" || !strings.Contains(received.Subject, code) {
-		t.Fatalf("email %+v carries no code in its subject and text", received)
+	link := regexp.MustCompile(regexp.QuoteMeta(lobbytest.AllowedOrigin+page) + `#(\S+)`).FindStringSubmatch(received.Text)
+	if link == nil || !strings.Contains(received.HTML, `href="`+link[0]+`"`) {
+		t.Fatalf("email %+v does not link to %s in its text and HTML", received, page)
 	}
 
-	return code
+	return link[1]
 }
 
-func wrongCode(code string) string {
-	if code == "000000" {
-		return "000001"
-	}
-
-	return "000000"
+func confirmEmail(t *testing.T, c *lobbytest.Client, received lobbytest.ReceivedMail) string {
+	t.Helper()
+	return outcomeOf(t, c.PostJSON("/api/lobby/email/confirm", map[string]string{"token": linkToken(t, received, "/confirm-email")}))
 }
 
-func emailState(username string, email any, confirmed, codeSent bool) map[string]any {
-	return map[string]any{"has_account": true, "username": username, "email": email, "confirmed": confirmed, "code_sent": codeSent}
+func emailState(username string, email any, confirmed, linkSent bool) map[string]any {
+	return map[string]any{"has_account": true, "username": username, "email": email, "confirmed": confirmed, "link_sent": linkSent}
 }
 
 func checkEmailState(t *testing.T, c *lobbytest.Client, step string, want map[string]any) {
@@ -47,7 +44,7 @@ func outcomeOf(t *testing.T, answer lobbytest.Response) string {
 	return fmt.Sprint(answer.Status, " ", answer.JSON(t)["error"])
 }
 
-func TestRegister_WhenAnEmailIsGiven_ShouldSignInUnconfirmedAndMailACodeThatConfirmsIt(t *testing.T) {
+func TestRegister_WhenAnEmailIsGiven_ShouldSignInUnconfirmedAndMailALinkThatConfirmsIt(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
 	c := l.NewClient(t)
@@ -70,57 +67,47 @@ func TestRegister_WhenAnEmailIsGiven_ShouldSignInUnconfirmedAndMailACodeThatConf
 		t.Errorf("registration email = %+v, want a Russian one to player@example.com", received)
 	}
 
-	code := emailCode(t, received)
 	deadline := time.Now().Add(5 * time.Second)
-	for c.Get("/api/lobby/email", nil).JSON(t)["code_sent"] != true {
+	for c.Get("/api/lobby/email", nil).JSON(t)["link_sent"] != true {
 		if time.Now().After(deadline) {
-			t.Fatal("the registration's code was never saved")
+			t.Fatal("the registration's link was never saved")
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
 	checkEmailState(t, c, "after the registration", emailState("mail_user", "player@example.com", false, true))
 
-	c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "mail_user", "code": code})
-	checkEmailState(t, c, "after the code", emailState("mail_user", "player@example.com", true, false))
+	for _, opened := range [...]string{"first", "second"} {
+		if got := confirmEmail(t, l.NewClient(t), received); got != "200 <nil>" {
+			t.Errorf("the link opened the %s time, without a session, answered %s, want 200", opened, got)
+		}
+	}
+	checkEmailState(t, c, "after the link", emailState("mail_user", "player@example.com", true, false))
 }
 
-func TestEmailCode_WhenGuessedOrExpired_ShouldStopWorking(t *testing.T) {
+func TestConfirmEmail_WhenTheLinkIsOldOrReplaced_ShouldRefuse(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	start := time.Unix(1_800_000_000, 0)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config, Start: start})
 	c := l.NewClient(t)
-	c.Register("guesser", "guesser-password")
-	send := func() string {
+	c.Register("mover", "mover-password")
+	send := func(address string) lobbytest.ReceivedMail {
 		t.Helper()
-		if sent := c.PostJSON("/api/lobby/email", map[string]string{"username": "guesser", "email": "player@example.com"}); sent.Status != http.StatusOK {
-			t.Fatalf("send a code = %d %s, want 200", sent.Status, sent.Body)
-		}
-
-		return emailCode(t, mails.Next(t))
-	}
-	confirm := func(code string) string {
-		t.Helper()
-		return outcomeOf(t, c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "guesser", "code": code}))
+		c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": address})
+		return mails.Next(t)
 	}
 
-	code := send()
-	var got []string
-	for range 5 {
-		got = append(got, confirm(wrongCode(code)))
-	}
-	got = append(got, confirm(code))
-	wrong, expired := "400 email_code_wrong", "400 email_code_expired"
-	if diff := cmp.Diff([]string{wrong, wrong, wrong, wrong, expired, expired}, got); diff != "" {
-		t.Errorf("five wrong codes, then the right one (-want +got):\n%s", diff)
+	replaced := send("old@example.com")
+	late := send("new@example.com")
+	expired := "400 email_link_expired"
+	if got := confirmEmail(t, c, replaced); got != expired {
+		t.Errorf("the link to a replaced address answered %s, want %s", got, expired)
 	}
 
-	code = send()
 	l.Clock.Set(start.Add(day))
-	if late := confirm(code); late != expired {
-		t.Errorf("a code a day old answered %s, want %s", late, expired)
+	if got := confirmEmail(t, c, late); got != expired {
+		t.Errorf("a link a day old answered %s, want %s", got, expired)
 	}
-
-	checkEmailState(t, c, "after the refused codes", emailState("guesser", "player@example.com", false, false))
+	checkEmailState(t, c, "after the refused links", emailState("mover", "new@example.com", false, false))
 }
 
 func TestSetEmail_WhenTheSendFails_ShouldKeepTheConfirmedAddressUntilAnotherIsSent(t *testing.T) {
@@ -129,7 +116,7 @@ func TestSetEmail_WhenTheSendFails_ShouldKeepTheConfirmedAddressUntilAnotherIsSe
 	c := l.NewClient(t)
 	c.Register("mover", "mover-password")
 	c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "old@example.com"})
-	c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "mover", "code": emailCode(t, mails.Next(t))})
+	confirmEmail(t, c, mails.Next(t))
 
 	failed := outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "typo@refused.example"}))
 	if failed != "502 email_not_sent" {

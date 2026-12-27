@@ -117,15 +117,14 @@ such a leaf.
   The token grants everything the account can do except reading or changing its email. A guest has no account, so no token and no
   character.
 * An email address is optional, kept in `player_emails` apart from `players`, and only for password recovery; the
-  privacy page promises no other use. It is confirmed by a 6-digit code typed in the settings, never by a link,
-  since credentials never travel in a URL. A code is stored as a hash and stops working after a day or five wrong tries.
-  Registration saves the address and mails its code from the background loop, so a slow or failing mail server never
+  privacy page promises no other use. It is confirmed by a link that works for a day without a
+  session, because a mail app often opens it in another browser, and only the latest link sent works.
+  Registration saves the address and mails its link from the background loop, so a slow or failing mail server never
   holds up or fails it. The settings send first and save after, so a failed send keeps the saved address.
 * Password recovery mails a one-time link to every account that confirmed the address. The request answers the same for
   any address and looks it up only in the background loop, so neither the answer nor its time tells who has an account.
-  The link's token sits in the URL's fragment, which browsers never send, so no log holds it; it works for an hour and only
-  while the account keeps that confirmed address. A new password uses up the account's links, ends all its sessions and
-  signs the player in; its API token stays.
+  The link works for an hour and only while the account keeps that confirmed address. A new password uses up the
+  account's links, ends all its sessions and signs the player in; its API token stays.
 * An address may belong to several accounts, and no answer says that another account has it.
 * Emails are rate-limited per client IP and per address, in process memory, because anyone may type anyone's address.
 * A change of the email names the account the page shows, and is refused as `account_changed` when another one is signed in
@@ -168,7 +167,8 @@ such a leaf.
 * Unknown `Host` headers are refused; a new deployment host goes in `LOBBY_ALLOWED_HOSTS`.
 * Never raise the body cap for one route: it also keeps bot JSON far below the parser's depth. A
   handler reads its body before any side effect, so a refused body changes nothing.
-* Credentials never travel in a URL's path or query: Traefik logs both. An answer carrying
+* Credentials never travel in a URL's path or query: Traefik logs both. An emailed link carries its token in the fragment,
+  which browsers never send. An answer carrying
   a credential (a game ticket) is `Cache-Control: no-store`. The internal API secret goes only to the
   game server, as a bearer header; no page or browser answer holds it.
 * A new route fits one of the two CSP tiers (lobby and game paths, `web/middleware.go`) or gets an

@@ -2,12 +2,9 @@ package account
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
-	"math/big"
 	"net/http"
 	"regexp"
 	"strings"
@@ -17,10 +14,8 @@ import (
 )
 
 const (
-	emailMaxLength           = 254
-	emailCodeDigits          = 6
-	emailCodeMaxAttempts     = 5
-	emailCodeLifetimeSeconds = daySeconds
+	emailMaxLength                  = 254
+	confirmationLinkLifetimeSeconds = daySeconds
 
 	emailsPerClientBurst      = 10
 	emailsPerClientPerSecond  = 1.0 / 360
@@ -48,9 +43,8 @@ func validateOptionalEmail(address string) error {
 type savedEmail struct {
 	Address       string
 	Confirmed     bool
-	CodeHash      sql.NullString
-	CodeExpiresAt sql.NullFloat64
-	CodeAttempts  int
+	LinkHash      sql.NullString
+	LinkExpiresAt sql.NullFloat64
 }
 
 func (e *savedEmail) address() string {
@@ -61,16 +55,16 @@ func (e *savedEmail) address() string {
 	return e.Address
 }
 
-func (e *savedEmail) codeWorksAt(now float64) bool {
-	return e.CodeHash.Valid && e.CodeExpiresAt.Float64 > now
+func (e *savedEmail) awaitsConfirmationAt(now float64) bool {
+	return !e.Confirmed && e.LinkHash.Valid && e.LinkExpiresAt.Float64 > now
 }
 
-const selectEmailSQL = "SELECT email, confirmed_at IS NOT NULL, code_hash, code_expires_at, code_attempts " +
+const selectEmailSQL = "SELECT email, confirmed_at IS NOT NULL, link_hash, link_expires_at " +
 	"FROM player_emails WHERE user_id = ?"
 
 func scanEmail(row *sql.Row) (*savedEmail, error) {
 	var e savedEmail
-	err := row.Scan(&e.Address, &e.Confirmed, &e.CodeHash, &e.CodeExpiresAt, &e.CodeAttempts)
+	err := row.Scan(&e.Address, &e.Confirmed, &e.LinkHash, &e.LinkExpiresAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -107,22 +101,16 @@ func (a *Accounts) writeEmail(ctx context.Context, action, query string, args ..
 	return nil
 }
 
-type codeRequest struct {
+type linkRequest struct {
 	UserID   string
 	Username string
 	Address  string
 	Locale   string
 }
 
-func (a *Accounts) sendEmailCode(ctx context.Context, to codeRequest) (codeHash string, err error) {
-	limit := new(big.Int).Exp(big.NewInt(10), big.NewInt(emailCodeDigits), nil)
-	number, err := rand.Int(rand.Reader, limit)
-	if err != nil {
-		return "", fmt.Errorf("draw an email code: %w", err)
-	}
-
-	code := fmt.Sprintf("%0*d", emailCodeDigits, number)
-	message, err := a.site.ConfirmationEmail(to.Locale, to.Username, code, a.cfg.PublicOrigin+"/settings?tab=account")
+func (a *Accounts) sendConfirmationLink(ctx context.Context, to linkRequest) (linkHash string, err error) {
+	token, linkHash := newToken()
+	message, err := a.site.ConfirmationEmail(to.Locale, to.Username, a.cfg.PublicOrigin+"/confirm-email#"+token)
 	if err != nil {
 		return "", err
 	}
@@ -130,10 +118,10 @@ func (a *Accounts) sendEmailCode(ctx context.Context, to codeRequest) (codeHash 
 	message.To = to.Address
 	err = a.cfg.SendMail(ctx, message)
 	if err != nil {
-		return "", fmt.Errorf("send an email code: %w", err)
+		return "", fmt.Errorf("send a confirmation link: %w", err)
 	}
 
-	return hashToken(code), nil
+	return linkHash, nil
 }
 
 func (a *Accounts) mayEmail(r *http.Request, address string) bool {
@@ -155,9 +143,9 @@ func (a *Accounts) queueEmail(purpose string, send func(ctx context.Context) err
 	}
 }
 
-func (a *Accounts) queueRegistrationCode(r *http.Request, request codeRequest) {
+func (a *Accounts) queueRegistrationLink(r *http.Request, request linkRequest) {
 	if a.mayEmail(r, request.Address) {
-		a.queueEmail("registration", func(ctx context.Context) error { return a.sendRegistrationCode(ctx, request) })
+		a.queueEmail("registration", func(ctx context.Context) error { return a.sendRegistrationLink(ctx, request) })
 	}
 }
 
@@ -179,25 +167,25 @@ func (a *Accounts) sendQueuedEmails(ctx context.Context) {
 	}
 }
 
-func (a *Accounts) sendRegistrationCode(ctx context.Context, request codeRequest) error {
+func (a *Accounts) sendRegistrationLink(ctx context.Context, request linkRequest) error {
 	saved, err := a.emailOf(ctx, request.UserID)
 	if err != nil {
 		return err
 	}
 
-	if saved == nil || saved.Address != request.Address || saved.Confirmed || saved.CodeHash.Valid {
+	if saved == nil || saved.Address != request.Address || saved.Confirmed || saved.LinkHash.Valid {
 		return nil
 	}
 
-	codeHash, err := a.sendEmailCode(ctx, request)
+	linkHash, err := a.sendConfirmationLink(ctx, request)
 	if err != nil {
 		return err
 	}
 
-	return a.writeEmail(context.WithoutCancel(ctx), "save a registration email's code",
-		"UPDATE player_emails SET code_hash = ?, code_expires_at = ?, code_attempts = 0 "+
-			"WHERE user_id = ? AND email = ? AND confirmed_at IS NULL AND code_hash IS NULL",
-		codeHash, a.now()+emailCodeLifetimeSeconds, request.UserID, request.Address)
+	return a.writeEmail(context.WithoutCancel(ctx), "save a registration email's link",
+		"UPDATE player_emails SET link_hash = ?, link_expires_at = ? "+
+			"WHERE user_id = ? AND email = ? AND confirmed_at IS NULL AND link_hash IS NULL",
+		linkHash, a.now()+confirmationLinkLifetimeSeconds, request.UserID, request.Address)
 }
 
 type emailAnswer struct {
@@ -205,7 +193,7 @@ type emailAnswer struct {
 	Username   string  `json:"username"`
 	Email      *string `json:"email"`
 	Confirmed  bool    `json:"confirmed"`
-	CodeSent   bool    `json:"code_sent"`
+	LinkSent   bool    `json:"link_sent"`
 }
 
 func (a *Accounts) answerEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
@@ -219,7 +207,7 @@ func (a *Accounts) answerEmail(w http.ResponseWriter, r *http.Request, p *Princi
 	if saved != nil {
 		answer.Email = &saved.Address
 		answer.Confirmed = saved.Confirmed
-		answer.CodeSent = saved.codeWorksAt(a.now())
+		answer.LinkSent = saved.awaitsConfirmationAt(a.now())
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, answer)
@@ -273,8 +261,8 @@ func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Pr
 	return account, values, true
 }
 
-// setEmail sends a code to the address and only then saves it, so a failed send keeps the saved one; the
-// address already saved and unconfirmed gets a new code.
+// setEmail sends a link to the address and only then saves it, so a failed send keeps the saved one; the
+// address already saved and unconfirmed gets a new link.
 func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
 	account, values, ok := a.accountForEmail(w, r, p, "email")
 	if !ok {
@@ -304,16 +292,16 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 	}
 
 	ctx := context.WithoutCancel(r.Context())
-	codeHash, err := a.sendEmailCode(ctx, codeRequest{
+	linkHash, err := a.sendConfirmationLink(ctx, linkRequest{
 		UserID: account.UserID, Username: account.Username, Address: address, Locale: web.RequestLocale(r),
 	})
 	if err != nil {
-		a.logger.Error("email code not sent", "user_id", account.UserID, "error", err)
+		a.logger.Error("confirmation link not sent", "user_id", account.UserID, "error", err)
 		web.NoStoreJSON(w, http.StatusBadGateway, web.ErrorAnswer{Error: "email_not_sent"})
 		return
 	}
 
-	err = a.replaceEmail(ctx, account.UserID, saved, address, codeHash)
+	err = a.replaceEmail(ctx, account.UserID, saved, address, linkHash)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
@@ -323,7 +311,7 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 }
 
 // replaceEmail changes nothing when the saved address is no longer the one in before, or was confirmed meanwhile.
-func (a *Accounts) replaceEmail(ctx context.Context, userID string, before *savedEmail, address, codeHash string) error {
+func (a *Accounts) replaceEmail(ctx context.Context, userID string, before *savedEmail, address, linkHash string) error {
 	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
 		current, err := scanEmail(tx.QueryRowContext(ctx, selectEmailSQL, userID))
 		if err != nil {
@@ -335,8 +323,8 @@ func (a *Accounts) replaceEmail(ctx context.Context, userID string, before *save
 		}
 
 		_, err = tx.ExecContext(ctx,
-			"INSERT OR REPLACE INTO player_emails (user_id, email, code_hash, code_expires_at) VALUES (?, ?, ?, ?)",
-			userID, address, codeHash, a.now()+emailCodeLifetimeSeconds)
+			"INSERT OR REPLACE INTO player_emails (user_id, email, link_hash, link_expires_at) VALUES (?, ?, ?, ?)",
+			userID, address, linkHash, a.now()+confirmationLinkLifetimeSeconds)
 		return err
 	})
 	if err != nil {
@@ -361,60 +349,46 @@ func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Princi
 	a.answerEmail(w, r, p)
 }
 
-func (a *Accounts) confirmEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
-	account, values, ok := a.accountForEmail(w, r, p, "code")
+type confirmedEmailAnswer struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+}
+
+// confirmEmail asks for no session, since a mail app often opens the link in another browser, and answers the same
+// when a link is opened again.
+func (a *Accounts) confirmEmail(w http.ResponseWriter, r *http.Request) {
+	_, fields, ok := a.readCredentials(w, r, "token")
 	if !ok {
 		return
 	}
 
-	refusal, err := a.tryEmailCode(r.Context(), account.UserID, values[0])
+	confirmed, err := a.confirmEmailByLink(r.Context(), hashToken(fields[0]))
 	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "email_link_expired"})
 	case err != nil:
 		a.site.Fail(w, r, err)
-	case refusal != "":
-		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: refusal})
 	default:
-		a.answerEmail(w, r, p)
+		web.NoStoreJSON(w, http.StatusOK, confirmed)
 	}
 }
 
-const (
-	refusalCodeWrong   = "email_code_wrong"
-	refusalCodeExpired = "email_code_expired"
-)
-
-func (a *Accounts) tryEmailCode(ctx context.Context, userID, code string) (refusal string, err error) {
+func (a *Accounts) confirmEmailByLink(ctx context.Context, linkHash string) (confirmed confirmedEmailAnswer, err error) {
 	now := a.now()
 	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
-		saved, txErr := scanEmail(tx.QueryRowContext(ctx, selectEmailSQL, userID))
+		var userID string
+		txErr := tx.QueryRowContext(ctx, "UPDATE player_emails SET confirmed_at = COALESCE(confirmed_at, ?) "+
+			"WHERE link_hash = ? AND link_expires_at > ? RETURNING user_id, email", now, linkHash, now).
+			Scan(&userID, &confirmed.Email)
 		if txErr != nil {
 			return txErr
 		}
 
-		switch {
-		case saved != nil && saved.Confirmed:
-			return nil
-		case saved == nil || !saved.codeWorksAt(now):
-			refusal = refusalCodeExpired
-			return nil
-		case subtle.ConstantTimeCompare([]byte(hashToken(code)), []byte(saved.CodeHash.String)) == 1:
-			_, txErr = tx.ExecContext(ctx, "UPDATE player_emails SET confirmed_at = ?, code_hash = NULL, "+
-				"code_expires_at = NULL, code_attempts = 0 WHERE user_id = ?", now, userID)
-			return txErr
-		case saved.CodeAttempts+1 >= emailCodeMaxAttempts:
-			refusal = refusalCodeExpired
-			_, txErr = tx.ExecContext(ctx, "UPDATE player_emails SET code_hash = NULL, code_expires_at = NULL, "+
-				"code_attempts = 0 WHERE user_id = ?", userID)
-			return txErr
-		default:
-			refusal = refusalCodeWrong
-			_, txErr = tx.ExecContext(ctx, "UPDATE player_emails SET code_attempts = code_attempts + 1 WHERE user_id = ?", userID)
-			return txErr
-		}
+		return tx.QueryRowContext(ctx, "SELECT username FROM players WHERE id = ?", userID).Scan(&confirmed.Username)
 	})
 	if err != nil {
-		return "", fmt.Errorf("try an email code: %w", err)
+		return confirmedEmailAnswer{}, fmt.Errorf("confirm an email: %w", err)
 	}
 
-	return refusal, nil
+	return confirmed, nil
 }

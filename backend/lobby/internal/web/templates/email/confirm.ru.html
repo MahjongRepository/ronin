@@ -1,9 +1,8 @@
-{{define "subject"}}Код подтверждения Ronin: {{.Code}}{{end}}
+{{define "subject"}}Подтвердите адрес почты для Ronin{{end}}
 {{define "content"}}
-<p>Этот код подтверждает адрес электронной почты для аккаунта <strong>{{.Username}}</strong> в Ronin:</p>
-{{template "code" .}}
-<p>Введите его в настройках, на вкладке «Аккаунт». Код действует 24 часа.</p>
-<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; background: #336b3f; color: #ffffff; text-decoration: none">Открыть настройки</a></p>
+<p>Подтвердите, что это адрес электронной почты аккаунта <strong>{{.Username}}</strong> в Ronin:</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 4px; background: #336b3f; color: #ffffff; text-decoration: none">Подтвердить адрес</a></p>
+<p>Ссылка действует 24 часа.</p>
 <p style="color: #5d6660; font-size: 14px">Адрес нужен только для восстановления пароля. Мы никогда не отправляем рекламу.<br>
-Если вы не запрашивали код, просто проигнорируйте это письмо.</p>
+Если вы этого не запрашивали, просто проигнорируйте это письмо.</p>
 {{end}}

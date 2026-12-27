@@ -86,6 +86,7 @@ func (a *Accounts) Register(router *Router) {
 	router.PublicMaybeSignedIn("GET /register", a.shell)
 	router.PublicMaybeSignedIn("GET /forgot-password", a.shell)
 	router.PublicMaybeSignedIn("GET /reset-password", a.shell)
+	router.PublicMaybeSignedIn("GET /confirm-email", a.shell)
 	if a.cfg.DevMode {
 		router.PublicMaybeSignedIn("GET /storybook", a.shell)
 	}
@@ -102,7 +103,7 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("POST /api/lobby/character", a.setCharacter)
 	router.ProtectedJSON("GET /api/lobby/email", a.email)
 	router.ProtectedJSON("POST /api/lobby/email", a.setEmail)
-	router.ProtectedJSON("POST /api/lobby/email/confirm", a.confirmEmail)
+	router.Public("POST /api/lobby/email/confirm", http.HandlerFunc(a.confirmEmail))
 	router.ProtectedJSON("POST /api/lobby/email/remove", a.removeEmail)
 	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
 	router.ProtectedJSON("GET /api/lobby/stats/players/{username}/achievements", a.playerAchievements)

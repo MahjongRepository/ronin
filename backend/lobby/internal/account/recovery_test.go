@@ -2,8 +2,6 @@ package account_test
 
 import (
 	"net/http"
-	"regexp"
-	"strings"
 	"testing"
 	"time"
 
@@ -15,7 +13,7 @@ func registerWithConfirmedEmail(t *testing.T, l *lobbytest.Lobby, mails *lobbyte
 	c := l.NewClient(t)
 	c.Register(username, "old-password")
 	c.PostJSON("/api/lobby/email", map[string]string{"username": username, "email": email})
-	c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": username, "code": emailCode(t, mails.Next(t))})
+	confirmEmail(t, c, mails.Next(t))
 	checkEmailState(t, c, "of "+username, emailState(username, email, true, false))
 	return c
 }
@@ -30,16 +28,7 @@ func askForResetLink(t *testing.T, l *lobbytest.Lobby, email string) {
 
 func resetToken(t *testing.T, received lobbytest.ReceivedMail) string {
 	t.Helper()
-	link := regexp.MustCompile(regexp.QuoteMeta(lobbytest.AllowedOrigin) + `/reset-password#(\S+)`).FindStringSubmatch(received.Text)
-	if link == nil {
-		t.Fatalf("email %+v carries no reset link", received)
-	}
-
-	if !strings.Contains(received.HTML, `href="`+link[0]+`"`) {
-		t.Errorf("the HTML of %+v does not link to %s", received, link[0])
-	}
-
-	return link[1]
+	return linkToken(t, received, "/reset-password")
 }
 
 func resetPassword(t *testing.T, c *lobbytest.Client, token string) string {

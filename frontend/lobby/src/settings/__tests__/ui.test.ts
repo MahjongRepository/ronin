@@ -182,45 +182,25 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("confirms an email with a code typed in full-width digits, after an expired one was sent again", async () => {
+    it("shows the email confirmed once the player comes back from the link opened in another tab", async () => {
         const email = {
-            code_sent: true,
             confirmed: false,
             email: "dev@example.com",
             has_account: true,
+            link_sent: true,
             username: "dev",
         };
-        const fetchMock = answerByPath({
-            [EMAIL_PATH]: [email],
+        answerByPath({
+            [EMAIL_PATH]: [email, { ...email, confirmed: true, link_sent: false }],
             [SESSION_PATH]: [ACCOUNT_SESSION],
         });
-        const host = settingsPage();
+        const host = settingsPage("/settings?tab=account");
         await settled();
-        click(host, "#settings-tab-account");
-        async function enterCode(typed: string, answer: Response): Promise<void> {
-            const code = host.querySelector<HTMLInputElement>("#account-email-code");
-            assert(code !== null);
-            code.value = typed;
-            fetchMock.mockResolvedValueOnce(answer);
-            click(host, ".settings-email form button[type=submit]");
-            await settled();
-        }
+        expect(host.querySelector(".settings-email__status")?.textContent).toBe("Not confirmed");
 
-        await enterCode("111111", Response.json({ error: "email_code_expired" }, { status: 400 }));
-        click(host, ".settings-email form button[type=button]");
+        document.dispatchEvent(new Event("visibilitychange"));
         await settled();
-        expect(host.querySelector<HTMLInputElement>("#account-email-code")?.value).toBe("");
 
-        await enterCode(
-            "１２３ ４５６",
-            Response.json({ ...email, code_sent: false, confirmed: true }),
-        );
-
-        expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({
-            code: "123456",
-            username: "dev",
-        });
-        expect(host.querySelector("#account-email-code")).toBeNull();
         expect(host.querySelector(".settings-email__status")?.textContent).toBe("Confirmed");
     });
 

@@ -3,16 +3,16 @@ import { type TemplateResult } from "lit-html";
 import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
 import { lastKnownUser } from "@/app/session";
 import { type MessageKey } from "@/i18n";
-import { EMAIL_CODE_INPUT_ID, EMAIL_INPUT_ID, emailTemplate } from "@/settings/email-ui";
+import { EMAIL_INPUT_ID, emailTemplate } from "@/settings/email-ui";
 
 export interface EmailStatus {
-    readonly codeSent: boolean;
     readonly confirmed: boolean;
     readonly email: string | null;
+    readonly linkSent: boolean;
     readonly username: string;
 }
 
-export type EmailAction = "confirm" | "remove" | "send";
+export type EmailAction = "remove" | "send";
 
 export interface EmailState {
     busy: EmailAction | null;
@@ -24,43 +24,38 @@ export interface EmailState {
 }
 
 interface EmailContext {
-    readonly focusEmpty: (inputId: string) => void;
     readonly isDisposed: () => boolean;
     readonly render: () => void;
 }
 
 const EMAIL_API: Readonly<Record<EmailAction, string>> = {
-    confirm: "/api/lobby/email/confirm",
     remove: "/api/lobby/email/remove",
     send: "/api/lobby/email",
 };
 
 const ACCOUNT_CHANGED = "account_changed";
-const CODE_EXPIRED = "email_code_expired";
 
 const EMAIL_ERROR_TEXT: ReadonlyMap<string, MessageKey> = new Map([
-    ["email_code_wrong", "settings.email.error.email_code_wrong"],
     ["email_invalid", "settings.email.error.email_invalid"],
     ["email_not_sent", "settings.email.error.email_not_sent"],
     ["email_rate_limited", "settings.email.error.email_rate_limited"],
     [ACCOUNT_CHANGED, "settings.email.error.account_changed"],
-    [CODE_EXPIRED, "settings.email.error.email_code_expired"],
 ]);
 
 function parseEmailStatus(data: unknown): EmailStatus | null {
     if (!isRecord(data)) {
         return null;
     }
-    const { code_sent: codeSent, confirmed, email, username } = data;
+    const { confirmed, email, link_sent: linkSent, username } = data;
     if (
-        typeof codeSent !== "boolean" ||
+        typeof linkSent !== "boolean" ||
         typeof confirmed !== "boolean" ||
         typeof username !== "string"
     ) {
         return null;
     }
     return email === null || typeof email === "string"
-        ? { codeSent, confirmed, email, username }
+        ? { confirmed, email, linkSent, username }
         : null;
 }
 
@@ -96,9 +91,6 @@ function showAnswer(state: EmailState, result: ApiResult): void {
         return;
     }
     state.error = describeFailure(result);
-    if (!result.ok && result.error === CODE_EXPIRED && state.status !== null) {
-        state.status = { ...state.status, codeSent: false };
-    }
 }
 
 async function request(
@@ -127,13 +119,10 @@ async function request(
         return;
     }
     context.render();
-    if (action === "send" && result.ok) {
-        context.focusEmpty(EMAIL_CODE_INPUT_ID);
-    }
 }
 
-function digitsOf(code: string): string {
-    return code.normalize("NFKC").replaceAll(/\D/gu, "");
+function awaitsLink({ busy, changing, status }: EmailState): boolean {
+    return busy === null && !changing && status?.confirmed === false && status.email !== null;
 }
 
 export interface EmailSection {
@@ -154,13 +143,6 @@ export function startEmailSection(host: HTMLElement, render: () => void): EmailS
     };
     let disposed = false;
     const context: EmailContext = {
-        focusEmpty: (inputId) => {
-            const input = host.querySelector<HTMLInputElement>(`#${inputId}`);
-            if (input !== null) {
-                input.value = "";
-                input.focus();
-            }
-        },
         isDisposed: () => disposed,
         render,
     };
@@ -169,22 +151,27 @@ export function startEmailSection(host: HTMLElement, render: () => void): EmailS
         state.error = null;
         render();
         if (changing) {
-            context.focusEmpty(EMAIL_INPUT_ID);
+            host.querySelector<HTMLInputElement>(`#${EMAIL_INPUT_ID}`)?.focus();
         }
     }
     const actions = {
-        confirm: (code: string) =>
-            void request(state, context, "confirm", { code: digitsOf(code) }),
         reload: () => void loadEmail(state, context),
         remove: () => void request(state, context, "remove", {}),
         send: (email: string) => void request(state, context, "send", { email }),
         setChanging,
     };
+    function reloadWhenSeenAgain(): void {
+        if (document.visibilityState === "visible" && awaitsLink(state)) {
+            void loadEmail(state, context);
+        }
+    }
+    document.addEventListener("visibilitychange", reloadWhenSeenAgain);
     void loadEmail(state, context);
     return {
         available: () => state.status !== null || state.loadFailed,
         dispose: () => {
             disposed = true;
+            document.removeEventListener("visibilitychange", reloadWhenSeenAgain);
         },
         loading: () => state.loading,
         template: () => emailTemplate(state, actions),

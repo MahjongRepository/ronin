@@ -78,3 +78,4 @@ export const mountForgotPasswordView = authViewMount("forgot");
 export const mountLoginView = authViewMount("login");
 export const mountRegisterView = authViewMount("register");
 export const mountResetPasswordView = authViewMount("reset");
+export { mountConfirmEmailView } from "@/auth/confirm-email";
