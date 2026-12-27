@@ -131,6 +131,7 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
     const router = startRouter(host, routes, showUnmatched, settingsDialog.claimPop);
     started = true;
     askBeforeGivingUpSeat(mounts.nav, router);
+    askBeforeGivingUpSeat(mounts.footer, router);
     interceptLinks(router, routes);
     if (seededSession === null) {
         void fetchSession();

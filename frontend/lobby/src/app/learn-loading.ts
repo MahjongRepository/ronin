@@ -1,12 +1,17 @@
-import { html, nothing, render } from "lit-html";
+import { html, render } from "lit-html";
 
 import { t } from "@/i18n";
+import { listLoadingTemplate } from "@/list-loading";
+
+const LOADING_ROWS = 4;
 
 export function renderLearnLoading(host: HTMLElement, isHub: boolean): void {
     const title = t("nav.learn");
     document.title = t("page.title.with_page", { page: title });
     render(
-        html`<section class="lobby-section learn-page">${isHub ? html`<h1>${title}</h1>` : nothing}</section>`,
+        html`<section class="lobby-section learn-page">
+            ${isHub ? html`<h1>${title}</h1>` : listLoadingTemplate("rows", LOADING_ROWS)}
+        </section>`,
         host,
     );
 }

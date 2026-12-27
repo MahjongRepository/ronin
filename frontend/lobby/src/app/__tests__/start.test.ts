@@ -392,24 +392,31 @@ describe("startLobbyApp", () => {
         expect(canCreateTable(host)).toBe(true);
     });
 
-    it("asks a seated player before a header link leaves the table, and follows it only on Leave", async () => {
-        await startSeatedRoom();
-        const entries = history.length;
+    it.each([
+        { page: "/games", place: "header", root: "[data-lobby-nav]" },
+        { page: "/learn", place: "footer", root: "[data-lobby-footer]" },
+    ])(
+        "asks a seated player before a $place link leaves the table, and follows it only on Leave",
+        async ({ page, root }) => {
+            await startSeatedRoom();
+            const entries = history.length;
+            const link = document.querySelector<HTMLElement>(`${root} a[href="${page}"]`);
 
-        clickGamesInHeader();
-        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
-        answerLeaveQuestion("Stay");
-        expect(document.querySelector("dialog")).toBeNull();
-        expect(location.pathname).toBe("/rooms/room-1");
+            link?.click();
+            expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+            answerLeaveQuestion("Stay");
+            expect(document.querySelector("dialog")).toBeNull();
+            expect(location.pathname).toBe("/rooms/room-1");
 
-        clickGamesInHeader();
-        expect(location.pathname).toBe("/rooms/room-1");
-        answerLeaveQuestion("Leave table");
+            link?.click();
+            expect(location.pathname).toBe("/rooms/room-1");
+            answerLeaveQuestion("Leave table");
 
-        expect(document.querySelector("dialog")).toBeNull();
-        expect(location.pathname).toBe("/games");
-        expect(history.length).toBe(entries);
-    });
+            expect(document.querySelector("dialog")).toBeNull();
+            expect(location.pathname).toBe(page);
+            expect(history.length).toBe(entries);
+        },
+    );
 
     it("drops the leave question when the game starts", async () => {
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});

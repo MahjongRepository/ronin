@@ -4,8 +4,8 @@ import { toggleOfMenuHolding } from "@/app/chrome";
 import { askQuestion } from "@/app/question";
 import { t } from "@/i18n";
 
-export function askBeforeGivingUpSeat(nav: HTMLElement, router: Router): void {
-    nav.addEventListener("click", (event) => {
+export function askBeforeGivingUpSeat(links: HTMLElement, router: Router): void {
+    links.addEventListener("click", (event) => {
         const link = linkClickedInPlace(event);
         if (link === null || !router.leavingGivesUpSeat()) {
             return;

@@ -51,7 +51,7 @@ navigation.
   router's pop hook, so Back closes it and Forward reopens it without a remount. A forced dismissal drops the id before
   closing and never calls `history.back()`, which could leave a room that has just mounted.
 * While the mounted view says leaving gives up the seat (`leavingGivesUpSeat`, the room only), a plain click on a header
-  link asks first (`app/leave-question.ts`). The room's own Leave button and links do not ask. The question is
+  or footer link asks first (`app/leave-question.ts`). The room's own Leave button and links do not ask. The question is
   dismissed like every lobby dialog: by a route mount, an in-place address update or a game handoff.
 * **Hand analysis** (`hand-analysis/`, `/tools/analysis`) needs no login. The address is the hand shown: a new hand enters the
   history only once its analysis is shown, a refused one never does, and an address without a hand is replaced by a
