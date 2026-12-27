@@ -5,6 +5,8 @@ import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 export interface Question {
     readonly confirm: string;
     readonly detail: string;
+    /** Confirming loses nothing, so its button is the one in focus and has no danger colour. */
+    readonly harmless?: boolean;
     readonly onConfirm: () => void;
     readonly refuse: string;
     readonly title: string;
@@ -26,14 +28,25 @@ function questionTemplate(question: Question): TemplateResult {
         dismissQuestion();
         question.onConfirm();
     }
+    const harmless = question.harmless === true;
     return html`<div class="lobby-dialog__panel lobby-question">
         <h2 id=${TITLE_ID}>${question.title}</h2>
         <p id=${DETAIL_ID}>${question.detail}</p>
         <div class="lobby-question__answers">
-            <button type="button" class="secondary" autofocus @click=${dismissQuestion}>
+            <button
+                type="button"
+                class="secondary"
+                ?autofocus=${!harmless}
+                @click=${dismissQuestion}
+            >
                 ${question.refuse}
             </button>
-            <button type="button" class="lobby-question__confirm" @click=${confirm}>
+            <button
+                type="button"
+                class=${harmless ? "" : "lobby-question__confirm"}
+                ?autofocus=${harmless}
+                @click=${confirm}
+            >
                 ${question.confirm}
             </button>
         </div>

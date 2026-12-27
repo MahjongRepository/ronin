@@ -44,8 +44,8 @@ async function openPage(): Promise<ReturnType<typeof startChrome>> {
     );
 }
 
-function questionButton(kind: string): HTMLButtonElement | null {
-    return document.querySelector<HTMLButtonElement>(`dialog .${kind}`);
+function retryButton(): HTMLButtonElement | null {
+    return document.querySelector(".lobby-question__answers button:last-child");
 }
 
 beforeEach(() => {
@@ -70,12 +70,12 @@ describe("a language whose texts are not loaded yet", () => {
         connected = false;
 
         chrome.switchLanguage("ja");
-        await vi.waitFor(() => expect(questionButton("lobby-question__confirm")).not.toBeNull());
+        await vi.waitFor(() => expect(retryButton()).not.toBeNull());
         expect(document.documentElement.lang).not.toBe("ja");
         expect(document.cookie).not.toContain("lang=ja");
 
         connected = true;
-        questionButton("lobby-question__confirm")?.click();
+        retryButton()?.click();
         await vi.waitFor(() => expect(switched).toHaveBeenCalledOnce());
         expect(document.documentElement.lang).toBe("ja");
         expect(document.cookie).toContain("lang=ja");

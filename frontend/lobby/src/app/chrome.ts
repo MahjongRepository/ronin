@@ -201,6 +201,7 @@ export function startChrome(
         askQuestion({
             confirm: t("current_games.retry"),
             detail: t("nav.language_failed.detail"),
+            harmless: true,
             onConfirm: () => switchLanguage(locale),
             refuse: t("common.cancel"),
             title: t("nav.language_failed.title"),
