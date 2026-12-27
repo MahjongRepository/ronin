@@ -4,6 +4,9 @@ import { type MessageKey } from "@/learn/i18n";
 import howToWinEn from "@/learn/lessons/how-to-win/en.md?raw";
 import howToWinJa from "@/learn/lessons/how-to-win/ja.md?raw";
 import howToWinRu from "@/learn/lessons/how-to-win/ru.md?raw";
+import yakuEn from "@/learn/lessons/yaku/en.md?raw";
+import yakuJa from "@/learn/lessons/yaku/ja.md?raw";
+import yakuRu from "@/learn/lessons/yaku/ru.md?raw";
 
 export interface Lesson {
     readonly about: MessageKey;
@@ -26,7 +29,12 @@ const BASICS_LESSONS: readonly Lesson[] = [
         source: { en: howToWinEn, ja: howToWinJa, ru: howToWinRu },
         title: "lesson.how_to_win.title",
     },
-    { about: "lesson.yaku.about", id: "yaku", title: "lesson.yaku.title" },
+    {
+        about: "lesson.yaku.about",
+        id: "yaku",
+        source: { en: yakuEn, ja: yakuJa, ru: yakuRu },
+        title: "lesson.yaku.title",
+    },
     { about: "lesson.riichi.about", id: "riichi", title: "lesson.riichi.title" },
     { about: "lesson.calls.about", id: "calls", title: "lesson.calls.title" },
     { about: "lesson.furiten.about", id: "furiten", title: "lesson.furiten.title" },

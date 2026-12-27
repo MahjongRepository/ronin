@@ -21,7 +21,7 @@ func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted 
 			return txErr
 		}
 
-		knownLessons := []string{achievements.LessonHowToWin}
+		knownLessons := []string{achievements.LessonHowToWin, achievements.LessonYaku}
 		completed := slices.DeleteFunc(knownLessons, func(lesson string) bool {
 			return !slices.Contains(state.Learning.Lessons, lesson) && !slices.Contains(posted, lesson)
 		})

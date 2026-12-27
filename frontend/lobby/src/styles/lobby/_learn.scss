@@ -639,6 +639,19 @@
     }
 
     .lesson-options {
+        gap: 0.5rem;
         margin-top: 1.25rem;
+    }
+
+    .lesson-option[aria-pressed] {
+        padding-inline: 0.25rem;
+        word-break: keep-all;
+
+        svg {
+            top: -0.5rem;
+            left: -0.375rem;
+            border-radius: 50%;
+            background: var(--ronin-surface-elevated);
+        }
     }
 }

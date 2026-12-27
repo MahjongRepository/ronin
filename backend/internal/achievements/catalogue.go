@@ -41,6 +41,8 @@ type Group struct {
 
 const LessonHowToWin = "how-to-win"
 
+const LessonYaku = "yaku"
+
 func Catalogue() []Group {
 	return catalogue
 }
