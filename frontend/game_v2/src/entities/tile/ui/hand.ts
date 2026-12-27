@@ -107,7 +107,7 @@ function joinedInRun({ tiles, turn }: HandProps, index: number): boolean {
 }
 
 function slotPaint(props: HandProps, fromEnd: number): string | typeof nothing {
-    return props.turn === 270 ? `z-index: ${fromEnd}` : nothing;
+    return props.turn === 180 || props.turn === 270 ? `z-index: ${fromEnd}` : nothing;
 }
 
 function runSlotPlace(props: HandProps, index: number, count: number): SlotPlace {

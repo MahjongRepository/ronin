@@ -235,7 +235,7 @@ describe("Meld - open and added kans", () => {
         ]);
     });
 
-    test("paints an added kan's tile nearer the screen's bottom last at every seat, square-topped against the other: the called one, the added one at the top seat", () => {
+    test("paints an added kan's tile nearer the screen's bottom or right last at every seat, square-topped against one above it", () => {
         const input: MeldInput = {
             addedTileId: 3,
             calledTileId: 2,
@@ -266,7 +266,7 @@ describe("Meld - open and added kans", () => {
 
         expect(paintOrder).toEqual([
             ["added", "called"],
-            ["added", "called"],
+            ["called", "added"],
             ["called", "added"],
             ["added", "called"],
         ]);

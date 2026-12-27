@@ -49,9 +49,8 @@ below).
   in (the centre, the strips' tiles, never a strip's whole box, which reaches over the side plates).
 - **The top hand stands in its own host.** The top seat's hand is not in its strip's piece but in
   `.board-strip--top-hand`, a sibling on the same grid area, stood on its foot by a flat `matrix()` (`topHandValues`
-  in `table-view.ts`). It stays an unturned child of `.board-strips`, so it casts its shadow with the strips' and
-  motion snapshots read its tiles as their boxes; nested in the strip's turned frame, its shadow would turn with the
-  frame.
+  in `table-view.ts`). It stays an unturned child of `.board-strips`, so motion snapshots read
+  its tiles as their boxes.
 - **One strip primitive, four seats.** An opponent's strip is a grid area the geometry sizes to its turned
   footprint, its frame turned to the seat inside by a rotation, never `writing-mode`, which leaves each tile's SVG
   unturned. A stylesheet never fits tiles to the room content leaves: the strips' meld lengths are `stripLayout`'s
@@ -62,7 +61,7 @@ below).
   stands in the tile's own top left corner and turns with it. `--bw`, an opponent's hand tile, is the river tile but
   for a table that keeps places for Norths (`--geo-opponent-tile`).
 - **A rack of Norths by a plate is a grid area** (`norths-<seat>`, `.board-rack`, `game-board/_north-racks.scss`), inside
-  `.board-strips` for the shared shadow but outside every `.board-strip`: its tile is `--geo-norths-tile`, and its row
+  `.board-strips` but outside every `.board-strip`: its tile is `--geo-norths-tile`, and its row
   wraps at the length the geometry names (`--geo-norths-<seat>-line`), which makes the two-by-two racks.
 - **One river primitive, four seats.** A river's overflow is an explicit per-seat policy (`RIVER_OVERFLOW`,
   `entities/table/ui/game-board.ts`), never a stylesheet's wrap; its frame is turned to the seat by a rotation, as a
@@ -128,19 +127,27 @@ below).
   Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. The covered
   back's contact line fades in over the last frames of the slide (`hand-tile--closing`), on the slide's own start
   time, and is whole as the tile lands: shown all along it crosses the open end, first shown on landing it reads as a
-  snap, and changing after it as a blink. A face-up hand's slot that starts over the slot after it (a drawn tile
+  snap, and changing after it as a blink. The own hand's slot that starts over the slot after it (a drawn tile
   sorting in) is marked `hand-tile--crossing` while it slides and painted over the later slots; unmarked it passes
   behind them and vanishes. A slot only closing a gap is never raised: it would paint its edge or its shadow over the
   resting tile after it. The raised own tile's shadow is cut at its right side above the foot, so it falls on the felt
   alone, never on the row, and nothing blinks as the tile lands. The left hand's tiles overlap, so there the slide's own
-  `z-index` raises the slot and lets it under the next tile just before it lands; the right hand's paint order already
-  keeps it on top.
-- **One cast shadow per group.** Tiles lying together cast one drop shadow from an unturned ancestor: the rivers'
-  from `.board-rivers`, the opponents' from `.board-strips`, never from a turned frame (Firefox on macOS draws a
-  filter inside one unturned and clipped to its box) nor from a piece the view seam transforms (Chrome rasterizes a
-  filtered 3D-transformed piece at 1x, blurring it on a 2x screen). A tile alone casts its own; a hand that takes input
-  casts one per button, pulled in so it never reaches past the tile's left side. The shadows' shares of a tile's width
-  are `_tile.scss`'s (`$lying-cast-*`, `$standing-cast-*`); the shadow stays short, so it never reads as more edge.
+  `z-index` raises the slot and lets it under the next tile just before it lands; the top and right hands' paint order
+  already keeps it on top.
+- **Each tile casts its own shadow, and no filter covers a group of tiles.** Safari redraws a filtered element in
+  software for any repaint inside it, so one `drop-shadow` over a river or the strips redrew the whole table at every
+  frame of a dora's shine or a moving tile. A lying tile or a standing back casts from its `::before`, a `box-shadow`
+  the size of its body (`--cast-across`, `--cast-start`: a side seat's standing back fills part of its box) turned
+  back with it; a standing face casts from its `<svg>`. Abutting shadows read as one because every tile is painted
+  after its neighbours to the left and above on the screen: a shadow falls to the right and down, under what is
+  painted next, and its `clip-path` cuts what would reach left or up. That order is the inline `z-index`es', the
+  rivers' and the melds' in `_tile.scss`; a new group of tiles needs it too. In a side river the lower left corner of a
+  shadow would still touch the column beside it, so `discard-tile--beside` cuts it. Tiles laid on one spot (a seat's
+  Norths) cast once, from the last. Each group isolates its paint order. A hand that takes input casts one per button,
+  pulled in so it never reaches past the tile's left side. The shadows' shares of a tile's width are `_tile.scss`'s
+  (`$lying-cast-*`, `$standing-cast-*`); the shadow stays short, so it never reads as more edge.
+- **A replay's tsumogiri shade is `.tile__shade`**, a black rectangle over the body, the face and any tint, for the
+  same reason not a `brightness` filter.
 - **Motion moves `translate`, and a flight also `scale`.** Flying tiles are shadowless solid copies of their
   destination, its body, size and turn set once on the image (`--motion-*`), upright on the screen; only their
   `translate` and their `scale`, about the tile's centre, animate. Native

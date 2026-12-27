@@ -23,6 +23,7 @@
     pointer-events: none;
 }
 
+.board-strip--top-hand.board-strip--revealed .board-reveal-back::before,
 .board-strip--top-hand.board-strip--revealed .board-reveal-back > .tile__body {
     --reveal-back-foot: calc(var(--tile-w) * (var(--body-down) - var(--body-top) / 2));
 

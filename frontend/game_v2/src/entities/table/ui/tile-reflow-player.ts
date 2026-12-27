@@ -228,20 +228,18 @@ function startsOverNextSlot(
     return across > SHIFT_TOLERANCE && across - nextAcross > SHIFT_TOLERANCE;
 }
 
-const RAISED_BY_MARK: ReadonlySet<SeatPosition> = new Set(["bottom", "top"]);
-
 function findCrossingSlots(sliding: Iterable<TileReflow>): Set<HTMLElement> {
     return new Set(
         [...sliding].flatMap(({ passesNext, target }) => {
             const slot = target.element.parentElement;
-            return passesNext && RAISED_BY_MARK.has(target.seat) && slot !== null ? [slot] : [];
+            return passesNext && target.seat === "bottom" && slot !== null ? [slot] : [];
         }),
     );
 }
 
 /**
  * The left hand's tiles overlap, so a raised one would keep its edge over the next tile until the slide ends and lose it
- * in one frame: it goes under that tile while still moving. The right hand's own paint order needs no raise.
+ * in one frame: it goes under that tile while still moving. The top and right hands' own paint order needs no raise.
  */
 function tuckInFrames({ seat }: TileSite, passesNext: boolean): Keyframe[] {
     if (seat !== "left" || !passesNext) {

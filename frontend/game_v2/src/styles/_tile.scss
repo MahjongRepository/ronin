@@ -1,4 +1,6 @@
 @forward "@ronin/shared/tile-face";
+@use "@ronin/shared/tile-face" as *;
+@use "sass:list";
 @use "sass:math";
 
 $standing-art-shade: 12%;
@@ -10,17 +12,44 @@ $lying-cast-x: 0.08;
 $lying-cast-y: 0.16;
 $lying-cast-blur: 0.12;
 $max-strip-melds: 4;
+$cast-reach: 60%;
 
-@mixin cast-shadow($unit, $x: $lying-cast-x, $y: $lying-cast-y, $blur: $lying-cast-blur) {
-    filter: drop-shadow(
-        calc(#{$unit} * #{$x}) calc(#{$unit} * #{$y}) calc(#{$unit} * #{$blur})
-            var(--ronin-tile-shadow)
+.tile:not(.tile--standing, .tile--flat)::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--tile-w) * var(--cast-across));
+    height: calc(var(--tile-w) * var(--body-down));
+    margin-left: calc(var(--tile-w) * (var(--cast-start) - var(--body-across) / 2));
+    margin-top: calc(var(--tile-w) * var(--body-top) / -2);
+    border-radius: calc(var(--tile-w) * #{$corner-share});
+    box-shadow: calc(var(--tile-w) * #{$lying-cast-x}) calc(var(--tile-w) * #{$lying-cast-y})
+        calc(var(--tile-w) * #{2 * $lying-cast-blur}) var(--ronin-tile-shadow);
+    clip-path: polygon(
+        0 0,
+        100% + $cast-reach 0,
+        100% + $cast-reach 100% + $cast-reach,
+        var(--cast-left-reach, #{-$cast-reach}) 100% + $cast-reach,
+        var(--cast-left-reach, #{-$cast-reach}) 100%,
+        0 100%
     );
+    transform-origin: calc(var(--tile-w) * (var(--body-across) / 2 - var(--cast-start)))
+        calc(var(--tile-w) * var(--body-top) / 2);
+    transform: rotate(var(--body-turn, 0deg));
+    pointer-events: none;
+}
+
+.discard-tile--beside {
+    --cast-left-reach: 0%;
+}
+
+.board-motion__tile > .tile::before,
+.board-norths .norths__tile:not(:last-child) > .tile::before {
+    content: none;
 }
 
 .tile__body {
-    @include cast-shadow(var(--tile-w));
-
     position: absolute;
     left: 50%;
     top: 50%;
@@ -81,17 +110,8 @@ $max-strip-melds: 4;
     height: auto;
 }
 
-:where(
-        .discards,
-        .meld,
-        .norths,
-        .hand:not(:has(> button)),
-        .board-dora__tiles,
-        .round-end-result__wall-row,
-        .board-motion
-    )
-    .tile__body {
-    filter: none;
+.tile__shade {
+    fill: none;
 }
 
 .discards,
@@ -99,36 +119,29 @@ $max-strip-melds: 4;
 .norths,
 .hand:not(:has(> button)),
 .board-dora__tiles,
-.round-end-result__wall-row {
-    @include cast-shadow(var(--board-tile-w, 60px));
-
-    .tile--standing {
-        --tile-lift: 0 0 transparent;
-    }
-}
-
-.hand:not(:has(> button)):has(.tile--standing) {
-    @include cast-shadow(
-        var(--board-tile-w, 60px),
-        $standing-cast-x,
-        $standing-cast-y,
-        $standing-cast-blur
-    );
-}
-
-.board-rivers {
-    @include cast-shadow(var(--rw));
-
-    .discards {
-        filter: none;
-    }
-}
-
+.round-end-result__wall-row,
+.board-rivers,
 .board-strips {
-    @include cast-shadow(var(--bw));
+    isolation: isolate;
+}
 
-    :is(.hand, .meld, .norths) {
-        filter: none;
+:is(.board-rivers, .board-strips) :is(.discards, .meld, .norths, .hand) {
+    isolation: auto;
+}
+
+$river-paint-order: left, top, bottom, right;
+
+@each $seat in $river-paint-order {
+    .board-river--#{$seat} {
+        z-index: list.index($river-paint-order, $seat);
+    }
+}
+
+.board-strip--top .board-melds {
+    @for $k from 1 through $max-strip-melds {
+        > :nth-child(#{$k}) {
+            z-index: $max-strip-melds + 1 - $k;
+        }
     }
 }
 

@@ -98,11 +98,37 @@ describe("Discards row splitting", () => {
 });
 
 describe("Discards paint order", () => {
-    function zIndexes(el: HTMLElement): string[][] {
-        return [...el.querySelectorAll(".discard-row")].map((row) =>
-            [...row.querySelectorAll<HTMLElement>(":scope > .discard-tile")].map(
-                (tile) => tile.style.zIndex,
-            ),
+    const TURNS = [0, 90, 180, 270] as const;
+
+    function screenPlace(turn: (typeof TURNS)[number], row: number, index: number) {
+        return {
+            0: { across: index, down: row },
+            180: { across: -index, down: -row },
+            270: { across: row, down: -index },
+            90: { across: -row, down: index },
+        }[turn];
+    }
+
+    function tilesPaintedOverTheirSuccessor(turn: (typeof TURNS)[number]): string[] {
+        const el = renderTo(Discards(makeTiles(20), "wrap", turn));
+        const rows = [...el.querySelectorAll(".discard-row")].map((row) => [
+            ...row.querySelectorAll<HTMLElement>(":scope > .discard-tile"),
+        ]);
+        const painted = rows
+            .flatMap((row, rowIndex) =>
+                row.map((tile, index) => ({
+                    ...screenPlace(turn, rowIndex, index),
+                    level: Number(tile.style.zIndex),
+                })),
+            )
+            .toSorted((one, other) => one.level - other.level);
+        const orderAt = new Map(
+            painted.map(({ across, down }, order) => [`${across},${down}`, order]),
+        );
+        return painted.flatMap(({ across, down }, order) =>
+            [`${across + 1},${down}`, `${across},${down + 1}`]
+                .filter((next) => (orderAt.get(next) ?? Infinity) < order)
+                .map((next) => `${across},${down} over ${next}`),
         );
     }
 
@@ -114,7 +140,11 @@ describe("Discards paint order", () => {
         );
     }
 
-    test("paints each tile over the edge of the one above it on the screen, square-topped against it, whatever the river's turn", () => {
+    test("paints each tile after the ones to its left and above it on the screen, so no shadow falls on a tile, whatever the river's turn", () => {
+        expect(TURNS.map((turn) => tilesPaintedOverTheirSuccessor(turn))).toEqual([[], [], [], []]);
+    });
+
+    test("squares a tile's top against the one above it on the screen, whatever the river's turn", () => {
         const tiles = makeTiles(8);
         const rivers = [
             Discards(tiles, "run-on", 0),
@@ -122,20 +152,7 @@ describe("Discards paint order", () => {
             Discards(tiles, "wrap", 270),
             Discards(tiles, "wrap", 90),
         ].map((river) => renderTo(river));
-        const [unturned, top, right] = rivers.map((river) => zIndexes(river));
 
-        expect(unturned).toEqual([
-            ["", "", "", "", "", ""],
-            ["", ""],
-        ]);
-        expect(top).toEqual([
-            ["2", "2", "2", "2", "2", "2"],
-            ["1", "1"],
-        ]);
-        expect(right).toEqual([
-            ["6", "5", "4", "3", "2", "1"],
-            ["2", "1"],
-        ]);
         expect(rivers.map((river) => joined(river))).toEqual([
             [
                 [false, false, false, false, false, false],

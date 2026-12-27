@@ -22,7 +22,8 @@ function slotWrapperStyle(layout: MeldLayout, paint: string | typeof nothing): s
 
 /**
  * A kan's stacked pair: on the bottom and top strips one tile lies on screen below the other, laid against its edge
- * and painted over it; on a side strip they lie side by side, joined only as the whole slot is.
+ * and painted over it; on a side strip they lie side by side, joined only as the whole slot is, the right one painted
+ * last.
  */
 interface MeldSlot {
     readonly joined: boolean;
@@ -42,7 +43,7 @@ function StackedTile(
     const bottom = html`<span class="meld-tile-stacked-bottom meld-tile-sideways" data-tile-id=${tile.bottomId ?? ""}>${Tile(tile.bottom, "face", tileLayout(layout, true, joinedPart("bottom")))}</span>`;
     const topLayout = { ...tileLayout(layout, true, joinedPart("top")), upended: tile.added };
     const top = html`<span class="meld-tile-stacked-top meld-tile-sideways" data-tile-id=${tile.topId ?? ""}>${Tile(tile.top, "face", topLayout)}</span>`;
-    const parts = layout.turn === 180 ? [bottom, top] : [top, bottom];
+    const parts = layout.turn === 90 || layout.turn === 180 ? [bottom, top] : [top, bottom];
     return html`<span class="meld-tile meld-tile-stacked" style=${slotWrapperStyle(layout, paint)}>${parts}</span>`;
 }
 
@@ -65,7 +66,7 @@ function MeldTileView(tile: MeldTile, layout: MeldLayout, slot: MeldSlot): Templ
 }
 
 function paintOrder({ turn }: MeldLayout, index: number, count: number) {
-    return turn === 270 ? `z-index: ${count - index}` : nothing;
+    return turn === 180 || turn === 270 ? `z-index: ${count - index}` : nothing;
 }
 
 /** Whether a side strip's meld tile lies against the edge of the tile above it on screen, painted over it. */

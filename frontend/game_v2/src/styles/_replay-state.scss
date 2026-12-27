@@ -1,3 +1,4 @@
+@use "sass:math";
 @use "@/styles/game-board/queries" as *;
 
 $tsumogiri-shade: 0.78;
@@ -272,12 +273,10 @@ $round-list-clear: 8px;
     translate: none;
 }
 
-/* The reader's tsumogiri switch marks the discards of the tile just drawn: shaded, a corner mark at rest. */
 .game-board--marks-tsumogiri
     :is(.discard-tile[data-tsumogiri="true"], .board-motion__tile--tsumogiri)
-    > .tile
-    > .tile__body {
-    filter: brightness($tsumogiri-shade);
+    .tile__shade {
+    fill: rgb(0 0 0 / #{math.percentage(1 - $tsumogiri-shade)});
 }
 
 /* A sideways tile's artwork is turned a quarter, so its corner mark stands at the box's top left. */

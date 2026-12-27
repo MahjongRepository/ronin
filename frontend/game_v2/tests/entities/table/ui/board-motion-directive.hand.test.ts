@@ -211,7 +211,7 @@ describe("own hand sort", () => {
 describe("open hand sort", () => {
     it.each([
         ["bottom", "mark", 1, 0],
-        ["top", "mark", -1, 0],
+        ["top", "own order", -1, 0],
         ["left", "slide", 0, 1],
         ["right", "own order", 0, -1],
     ] as const)(

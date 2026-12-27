@@ -22,18 +22,34 @@ function rowOf(index: number, overflow: RiverOverflow): number {
 }
 
 interface RowsPlace {
+    readonly rowIndex: number;
     readonly rowsAfter: number;
+    readonly rowLength: number;
     readonly tilesAfter: number;
 }
 
-function rowsPaintOrder(turn: SeatTurn, { rowsAfter, tilesAfter }: RowsPlace) {
-    if (turn === 180) {
-        return `z-index: ${rowsAfter + 1}`;
+/** A tile is painted after its neighbours to the left and above on the screen, so its shadow never falls on a tile. */
+function rowsPaintOrder(
+    turn: SeatTurn,
+    { rowIndex, rowLength, rowsAfter, tilesAfter }: RowsPlace,
+): string | typeof nothing {
+    switch (turn) {
+        case 0: {
+            return nothing;
+        }
+        case 90: {
+            return `z-index: ${rowsAfter + 1}`;
+        }
+        case 180: {
+            return `z-index: ${rowsAfter * rowLength + tilesAfter + 1}`;
+        }
+        case 270: {
+            return `z-index: ${rowIndex * rowLength + tilesAfter + 1}`;
+        }
+        default: {
+            return assertNever(turn);
+        }
     }
-    if (turn === 270) {
-        return `z-index: ${tilesAfter + 1}`;
-    }
-    return nothing;
 }
 
 /**
@@ -95,6 +111,18 @@ function bordersEarlierTile(
     return start < rowSpan(rows[rowIndex - 1] ?? []);
 }
 
+/** Whether a side river's tile has another to its left on the screen, which its shadow's lower left corner would touch. */
+function hasTileOnScreenLeft(
+    turn: SeatTurn,
+    rows: readonly (readonly DiscardTile[])[],
+    { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
+): boolean {
+    if (turn === 90) {
+        return index < (rows[rowIndex + 1]?.length ?? 0);
+    }
+    return turn === 270 && rowIndex > 0;
+}
+
 function riichiSlotStyle(turn: SeatTurn, paint: string | typeof nothing): string {
     const slot = lyingSlotStyle({ turn });
     return paint === nothing ? slot : `${paint}; ${slot}`;
@@ -112,6 +140,8 @@ function Discards(
         rows[row] = [...(rows[row] ?? []), tile];
     }
 
+    const rowLength = Math.max(...rows.map((row) => row.length));
+
     return html`<span class="discards"
         >${rows.map(
             (row, rowIndex) =>
@@ -127,7 +157,12 @@ function Discards(
                                 classes.push("discard-tile--bordered");
                             }
                         }
+                        if (hasTileOnScreenLeft(turn, rows, { index, rowIndex })) {
+                            classes.push("discard-tile--beside");
+                        }
                         const order = rowsPaintOrder(turn, {
+                            rowIndex,
+                            rowLength,
                             rowsAfter: rows.length - 1 - rowIndex,
                             tilesAfter: row.length - 1 - index,
                         });

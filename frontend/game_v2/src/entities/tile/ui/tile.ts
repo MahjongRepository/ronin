@@ -95,7 +95,7 @@ function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
     const apartOutline =
         body.apartId === null ? nothing : `--apart-outline: url(#${body.apartId}-outline)`;
     const lyingShine = { height: inBodyUnits(body.top), top: "0", width };
-    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g class=${body.apartId === null ? nothing : "tile__clip"} clip-path="url(#${body.id}-outline)" style=${apartOutline}>${BodyUses(body)}<svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg>${Shine(lyingShine)}<rect class="tile__tint" width="${width}" height="${height}"/></g></svg>`;
+    return svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-label="${spokenTileName(face)}"><g class=${body.apartId === null ? nothing : "tile__clip"} clip-path="url(#${body.id}-outline)" style=${apartOutline}>${BodyUses(body)}<svg class="tile__face" x="0" y="0" width="${width}" height="${height}" viewBox="${viewBoxOf(spread.viewBox)}" preserveAspectRatio="none"><g transform="${ART_TURNS[body.artTurn](view)}">${FaceArt(face, view, { labels, room: spread.labelRoom, squeeze: { across: LYING_BODY.topShare, turned: body.artTurn % 180 === 90 } })}</g></svg>${Shine(lyingShine)}<rect class="tile__tint" width="${width}" height="${height}"/><rect class="tile__shade" width="${width}" height="${height}"/></g></svg>`;
 }
 
 const BODY_VIEW_HEIGHT = BODY_VIEW_WIDTH * STANDING_BODY.height;
@@ -157,6 +157,8 @@ function bodyStyle(body: TileBody, layout: TileLayout): string {
         `--body-across: ${roundShare(body.across)}`,
         `--body-top: ${roundShare(body.top)}`,
         `--body-down: ${roundShare(body.top + body.edge)}`,
+        `--cast-across: ${roundShare(body.cast.across)}`,
+        `--cast-start: ${roundShare(body.cast.start)}`,
         `--body-turn: ${-(layout.turn ?? 0)}deg`,
         slotStyle(body.slot),
     ].join("; ");

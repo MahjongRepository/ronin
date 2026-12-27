@@ -216,15 +216,30 @@ interface TileSlot {
     readonly down: number;
 }
 
+/** The part of a body's width that casts its shadow: a side seat's standing back fills only some of its box. */
+interface CastSpan {
+    readonly across: number;
+    readonly start: number;
+}
+
 interface TileBody {
     readonly across: number;
     readonly apartId: LyingBodyId | StandingBackBodyId | null;
     readonly artTurn: SeatTurn;
+    readonly cast: CastSpan;
     readonly edge: number;
     readonly face: LyingFaceBox | null;
     readonly id: LyingBodyId | StandingBackBodyId;
     readonly slot: TileSlot;
     readonly top: number;
+}
+
+function standingBackCast(shape: StandingBackShape): CastSpan {
+    if (shape.backLayerSide === "bottom") {
+        return { across: shape.across, start: 0 };
+    }
+    const { back, face, start } = standingBackSpan(shape);
+    return { across: back + face, start };
 }
 
 const STANDING_SLOT: TileSlot = { across: 1, down: 1 };
@@ -273,9 +288,20 @@ function tileBody({ end, joined, lay, material, sideways, turn }: TileBodyReques
     if (lay === "standing" && material === "back") {
         const id = STANDING_BACK_BY_TURN[turn][end];
         const { shown } = STANDING_BACK_BY_TURN[turn];
-        const { across, edge, top } = STANDING_BACK_BODIES[id];
+        const shape: StandingBackShape = STANDING_BACK_BODIES[id];
+        const { across, edge, top } = shape;
         const apartId = id === shown ? null : shown;
-        return { across, apartId, artTurn, edge, face: null, id, slot: STANDING_SLOT, top };
+        return {
+            across,
+            apartId,
+            artTurn,
+            cast: standingBackCast(shape),
+            edge,
+            face: null,
+            id,
+            slot: STANDING_SLOT,
+            top,
+        };
     }
     const turned = artTurn % 180 === 90;
     const id = lyingBodyId(material, turned, joined);
@@ -284,6 +310,7 @@ function tileBody({ end, joined, lay, material, sideways, turn }: TileBodyReques
         across: shape.across,
         apartId: joined ? lyingBodyId(material, turned, false) : null,
         artTurn,
+        cast: { across: shape.across, start: 0 },
         edge: shape.edge,
         face: material === "face" ? lyingFaceBox(shape) : null,
         id,
