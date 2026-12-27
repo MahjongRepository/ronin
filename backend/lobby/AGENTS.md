@@ -29,8 +29,10 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   `0003_player_stats` and `0010_player_achievements` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
   each game, is kept by triggers on `played_games`, and `player_stats` and `player_achievements` are written only by the game
   server: lobby code writes none of them.
-* `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC) and the unlocked ids
-  their page has shown. Unlocks are never stored: they are derived on read from it and `player_achievements`.
+* `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC), the unlocked ids
+  their page has shown and the lessons they finished (`learn_completed`: NULL until they open Learn, then a list, empty
+  at first). The lessons are here and not in `player_achievements` because `stats-rebuild` erases that table.
+  Unlocks are never stored: they are derived on read from it and `player_achievements`.
   Any signed-in user may read a player's achievements, but a catalogue group marked `Private` (the visits) reaches only
   its owner, in the list, the totals and the medals alike, and another player's unlocked secret stays masked.
 * The `registered_accounts(id)` view is the game server's only read of lobby data: the ids whose stats
@@ -70,8 +72,9 @@ package only when one is needed.
   per-socket rate limits.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
-  registry, the email addresses with their confirmation and password reset links, the visits and the achievements. Building the session answer for a registered player signed in by cookie
-  records the day's visit; an API key never does.
+  registry, the email addresses with their confirmation and password reset links, the visits, the
+  achievements and the Learn progress. Building the session answer for a registered player signed in by
+  cookie records the day's visit; an API key never does.
 * `mail`: sends an email, as HTML with a plain-text copy made from it, through the configured SMTP server; a development build without one logs the email
   instead, which is how to open a link locally.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat

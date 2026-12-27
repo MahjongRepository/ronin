@@ -446,7 +446,7 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild` | Lobby stats API |
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions | Lobby session answer, achievements API and the medals of the stats card |
-| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown | Lobby session answer, achievements API and the medals of the stats card |
+| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn and the finished lessons | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute | Lobby admin monitoring page, read-only |
 | Replay files | Game server finalizer, completed and failed games (abandoned and solo ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
@@ -532,6 +532,11 @@ honours this contract can replace it.
   secret: its JSON is cached, its 400 error codes pass through, and a failed call is a 502. The page is the lobby's,
   `/tools/analysis?q=<mpsz>[&d=<discard>][&mode=sanma]`, open without a login; a replay opens it on the hand shown, with the
   discard that followed as `d`. `/play/analysis` redirects there with its query.
+* **Learn progress:** `POST /api/lobby/learn/progress`, body `{completed: [lesson ids]}`, for registered players only (a
+  guest gets 403 `guest_account`), answers `{completed, has_new_achievements}`. It is idempotent: ids the server does not know
+  are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list reads the progress and
+  still records that Learn was opened. The server believes the page that a lesson was finished. The pages, `/learn` and
+  below, are the lobby's and open without a login; without an account the finished lessons stay in the browser.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last

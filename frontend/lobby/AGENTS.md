@@ -57,6 +57,18 @@ navigation.
   history only once its analysis is shown, a refused one never does, and an address without a hand is replaced by a
   random one's. The last analysis stays on screen until the next answers. Its tiles are the shared flat tile in the tile
   set and labels the settings hold, followed while the page is open.
+* **Learn** (`learn/`, `/learn`) needs no login. An address of an unknown or upcoming lesson draws its course, of an
+  unknown course the hub. The lesson's step in the address replaces the entry, so a reload keeps the step and Back leaves
+  the lesson. Only right answers to all its closing questions in one visit finish a lesson, never reaching the recap.
+  Lesson tiles always show their corner labels, whatever the settings say, since a beginner cannot read the faces yet.
+* **Learn progress**: without an account the finished lessons stay in this browser (`learnStore`). A registered player's
+  page posts that list on every opening, which also records the visit, posts a lesson at its finish, and forgets what the
+  answer confirms, so the next registered account to open Learn here takes over what was finished without one. Only a
+  registered player's page may call the endpoint, since `api.ts` turns a visitor's 401 into the login page. Until the
+  answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished.
+* **Adding a lesson** is data, not code: its steps in `learn/lessons/`, given to its entry in `courses.ts`, its texts in the
+  three catalogs, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
+  other id, so without it a registered player's finish is never saved.
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 
@@ -79,7 +91,7 @@ The room, the tournament and the lobby's feed each name the message types their 
 
 The nav bar fits one row at every width in every language; a new nav item folds like the existing ones
 (`app/chrome-ui.ts`, `styles/lobby/_nav.scss`). Russian is the longest and tightest just above each fold: 577px for a
-visitor, 769px signed in.
+visitor; 769px, 1024px (Tools) and 1280px (Learn) signed in.
 
 The tournament page (`tournament/`) holds no seat. Its settings (name, chat, table) come with
 the config, in `joined` and in `settings_changed`. Everyone always has the Results tab, and the Settings tab until it finishes, then only the owner:
@@ -220,6 +232,8 @@ user sees lobby, loader, board.
   `/achievements` sends a registered player to their own and shows a guest the same layout, locked, with a warning in place of the summary and above each category. What the stats card
   also draws, the medals, lives outside the folder (`medals.ts`, `medals-ui.ts`) with the lobby's texts, and their coin in
   `frontend/shared` (`achievement-coin.ts`), since the game's end draws it too.
+* The Learn pages have a translator and a catalog of their own too, in their lazy chunk: inside `learn/` use only
+  `@/learn/i18n`, never `@/i18n`.
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,
   stored type, the value a room request sends); a view never asks which mode it is. Player
   count and game length are separate facts and never stand in for each other: a game shows its length (南 or 東,
