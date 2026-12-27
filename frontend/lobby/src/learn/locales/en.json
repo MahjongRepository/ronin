@@ -40,7 +40,7 @@
     "how_to_win.recap.yaku": "Every win also needs a yaku.",
     "how_to_win.ron": "Ron",
     "how_to_win.sequence.done": "Right. 4p 5p 6p are three circles in a row.",
-    "how_to_win.sequence.honors": "Winds and dragons have no order, so they never make a sequence.",
+    "how_to_win.sequence.honors": "Only number tiles can form a sequence. These are honors.",
     "how_to_win.sequence.other_suit": "6s is bamboo. Only circles can join 4p and 5p in a sequence.",
     "how_to_win.sequence.text": "A sequence is three numbers in a row, all in one suit. Tap the three tiles that make one.",
     "how_to_win.sequence.title": "Sequence",

@@ -170,6 +170,7 @@
 }
 
 .lesson {
+    --lobby-page-background: var(--pico-background-color);
     --lesson-tile-max: 3.5rem;
     --lesson-tile-gap: 4px;
 
@@ -313,7 +314,7 @@
             height: 1rem;
             border-radius: 50%;
             background: var(--ronin-success);
-            box-shadow: 0 0 0 2px var(--pico-background-color);
+            box-shadow: 0 0 0 2px var(--lobby-page-background);
         }
 
         &[data-mark="right"]::after {
@@ -324,7 +325,7 @@
             left: calc(50% - 0.1875rem);
             width: 0.375rem;
             height: 0.625rem;
-            border: solid var(--pico-background-color);
+            border: solid var(--lobby-page-background);
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
         }

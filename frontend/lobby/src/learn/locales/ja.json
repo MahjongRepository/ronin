@@ -40,7 +40,7 @@
     "how_to_win.recap.yaku": "どの和了にも役が必要です。",
     "how_to_win.ron": "ロン",
     "how_to_win.sequence.done": "正解です。4\u2060筒 5\u2060筒 6\u2060筒は、筒子で数が続く3枚です。",
-    "how_to_win.sequence.honors": "風や三元牌（サンゲンパイ）には順番がないので、順子にはなりません。",
+    "how_to_win.sequence.honors": "順子になるのは、1から9までの数牌（シュウハイ）だけです。これは字牌です。",
     "how_to_win.sequence.other_suit": "6\u2060索は索子です。4\u2060筒 5\u2060筒と順子になるのは筒子だけです。",
     "how_to_win.sequence.text": "順子（シュンツ）は、同じ種類で数が続く3枚です。順子になる3枚をタップしてください。",
     "how_to_win.sequence.title": "順子",

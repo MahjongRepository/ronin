@@ -3,6 +3,7 @@ import { formatNumber } from "@ronin/shared/format";
 import { type TileFace, spokenTileName } from "@ronin/shared/tile-faces";
 import { pageWindScript } from "@ronin/shared/winds";
 import { type TemplateResult, html, nothing } from "lit-html";
+import { keyed } from "lit-html/directives/keyed.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { t } from "@/learn/i18n";
@@ -104,7 +105,7 @@ function feedbackTemplate(visit: StepVisit): TemplateResult {
                 </div>`,
         )}
         <div role="status" data-tone=${shown?.tone ?? nothing}>
-            ${shown === null ? nothing : feedbackBody(shown)}
+            ${shown === null ? nothing : keyed(visit.tapped, feedbackBody(shown))}
         </div>
     </div>`;
 }

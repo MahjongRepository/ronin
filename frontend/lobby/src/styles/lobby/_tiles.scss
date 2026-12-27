@@ -12,7 +12,7 @@
 
 .lobby-tile-button[aria-pressed="true"] .tile {
     box-shadow:
-        0 0 0 1px var(--pico-background-color),
+        0 0 0 1px var(--lobby-page-background),
         0 0 0 3px var(--ronin-text);
 }
 
