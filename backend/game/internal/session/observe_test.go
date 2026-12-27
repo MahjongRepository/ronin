@@ -139,6 +139,12 @@ func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *t
 			t.Errorf("the observed deal %v holds no wall hash", startRecords[1])
 		}
 
+		const pastTheEnd = 1000
+		ahead := h.spectate(t, pastTheEnd)
+		if got := ahead.take().Next; got != started.Next {
+			t.Errorf("next shown to a spectator past the end = %d, want %d, only what is old enough", got, started.Next)
+		}
+
 		sleep(5 * time.Second)
 		wantTurn := []wire.EventType{wire.EventDiscard}
 		for range 3 {
@@ -148,6 +154,10 @@ func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *t
 		turnRecords := recordsOf(t, turn)
 		if diff := cmp.Diff(wantTurn, eventTypes(turnRecords)); diff != "" {
 			t.Errorf("records of alice's discard up to the one she may chi differ (-want +got):\n%s", diff)
+		}
+
+		if diff := cmp.Diff(turnRecords, recordsOf(t, ahead.take())); diff != "" {
+			t.Errorf("records then shown to the spectator past the end differ (-want +got):\n%s", diff)
 		}
 
 		back := h.spectate(t, started.Next).take()

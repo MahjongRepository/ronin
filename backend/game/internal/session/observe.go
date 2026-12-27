@@ -3,6 +3,7 @@ package session
 import (
 	"context"
 	"slices"
+	"sort"
 	"sync"
 	"time"
 
@@ -122,11 +123,8 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 
 	cutoff := now.Add(-t.started.ObserveDelay)
 	shownSinceStart := cutoff.Sub(t.started.StartedAt)
-	first := min(from, len(t.entries))
-	last := first
-	for last < len(t.entries) && t.entries[last].sinceStart <= shownSinceStart {
-		last++
-	}
+	last := sort.Search(len(t.entries), func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
+	first := min(from, last)
 
 	seen := Observation{
 		Game:        t.started.copied(),
