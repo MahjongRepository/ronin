@@ -99,7 +99,23 @@ describe("parseLesson", () => {
         });
     });
 
+    it("reads labeled tiles and a table beside answers in words, without a hand", () => {
+        const step =
+            "## Pay\n\nWho?\n\n`shown 4p` Indicator\n\n| You | Left |\n|---|---|\n| 1 | 2 |\n\n- [x] You: Yes.\n- [ ] Left: No.\n";
+
+        expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
+            kind: "choose",
+            options: [{ label: "You" }, { label: "Left" }],
+            shown: [{ faces: ["4p"], label: "Indicator" }],
+            table: [
+                { heading: "You", value: "1" },
+                { heading: "Left", value: "2" },
+            ],
+        });
+    });
+
     it.each([
+        ["a table with a missing cell", "| You | Left |\n|---|---|\n| 1 |\n\n- [x] You: Yes."],
         ["a tile no answer explains", "`tap 123m`\n\n- [x] 12m: Yes."],
         ["no right answer", "- [ ] 12m: No."],
         ["a tile that does not exist", "- [ ] 8z: No.\n- [x] 1m: Yes."],

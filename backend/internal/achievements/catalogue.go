@@ -47,6 +47,8 @@ const (
 	LessonFuriten  = "furiten"
 )
 
+const LessonScoring = "scoring"
+
 func Catalogue() []Group {
 	return catalogue
 }

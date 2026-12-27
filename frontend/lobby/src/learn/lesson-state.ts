@@ -35,12 +35,24 @@ export interface DiscardRow {
     readonly riichi: number | null;
 }
 
+export interface LabeledTiles {
+    readonly faces: readonly TileFace[];
+    readonly label: string;
+}
+
+export interface TableColumn {
+    readonly heading: string;
+    readonly value: string;
+}
+
 interface TaskTexts extends StepTexts {
     readonly answers: readonly number[];
     readonly discards?: DiscardRow;
     readonly done: string;
     readonly isClosing?: boolean;
     readonly parts: readonly WrongPart[];
+    readonly shown?: readonly LabeledTiles[];
+    readonly table?: readonly TableColumn[];
 }
 
 export interface HeldTiles {
@@ -68,9 +80,9 @@ export interface PickStep extends TaskTexts {
 }
 
 export interface ChooseStep extends TaskTexts {
-    readonly hand: HeldTiles;
+    readonly hand?: HeldTiles;
     readonly kind: "choose";
-    readonly lastTile: LastTile;
+    readonly lastTile?: LastTile;
     readonly options: readonly ChooseOption[];
 }
 

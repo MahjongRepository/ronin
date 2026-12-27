@@ -210,9 +210,39 @@ function handTemplate(faces: readonly TileFace[], row: Omit<Row, "columns"> = {}
     </div>`;
 }
 
+function shownTilesTemplate({
+    shown = [],
+}: ChooseStep | PickStep): TemplateResult | typeof nothing {
+    return shown.length === 0
+        ? nothing
+        : html`<div class="lesson-shown">
+              ${shown.map(
+                  ({ faces, label }) =>
+                      html`<div>
+                          <span class="lesson-suit-label">${label}</span>
+                          ${rowTemplate({ columns: faces.length }, faces.map(lessonTile))}
+                      </div>`,
+              )}
+          </div>`;
+}
+
+function tableTemplate({ table }: ChooseStep | PickStep): TemplateResult | typeof nothing {
+    return table === undefined
+        ? nothing
+        : html`<dl class="lesson-table">
+              ${table.map(
+                  ({ heading, value }) =>
+                      html`<div>
+                          <dt>${heading}</dt>
+                          <dd>${value}</dd>
+                      </div>`,
+              )}
+          </dl>`;
+}
+
 function heldTemplate({ called, tiles, wrap }: HeldTiles, mostCalled?: number): TemplateResult {
     return called.length === 0
-        ? handTemplate(tiles)
+        ? handTemplate(tiles, { wrap })
         : html`<div class="lesson-hand">
               ${openRowTemplate({ called, mostCalled, wrap }, tiles.map(lessonTile))}
           </div>`;
@@ -261,14 +291,21 @@ function handWithLastTile(
     </div>`;
 }
 
-function offerTemplate(step: ChooseStep, tapped: number | null): TemplateResult {
-    const outcomes = step.options.map(({ leadsTo }) => leadsTo);
-    const mostCalled = Math.max(
-        ...[step.hand, ...outcomes].map((held) => held?.called.length ?? 0),
-    );
+function offerTemplate(
+    { hand, lastTile, options }: ChooseStep,
+    tapped: number | null,
+): TemplateResult | typeof nothing {
+    if (hand === undefined) {
+        return nothing;
+    }
+    if (lastTile === undefined) {
+        return heldTemplate(hand);
+    }
+    const outcomes = options.map(({ leadsTo }) => leadsTo);
+    const mostCalled = Math.max(...[hand, ...outcomes].map((held) => held?.called.length ?? 0));
     const chosen = tapped === null ? undefined : outcomes[tapped];
     return html`<div class="lesson-offer">
-        <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(step.hand, step.lastTile, mostCalled)}</div>
+        <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(hand, lastTile, mostCalled)}</div>
         ${outcomes.map((held) =>
             held === undefined
                 ? nothing
@@ -391,7 +428,7 @@ function chooseTemplate(
         </button>`;
     }
     return html`${shownDiscards(step)}${offerTemplate(step, visit.tapped)}
-        <div class="lesson-options">${step.options.map(optionButton)}</div>`;
+        <div class="lesson-options" ?data-last-tile-above=${step.lastTile !== undefined}>${step.options.map(optionButton)}</div>`;
 }
 
 function showTemplate({ hands }: ShowStep): TemplateResult {
@@ -435,7 +472,10 @@ function moveButton(label: string, className: string, move: (() => void) | null)
 }
 
 function hasShownTiles(step: LessonStep): boolean {
-    return isTask(step) && (step.hand !== undefined || step.discards !== undefined);
+    return (
+        step.kind === "choose" ||
+        (step.kind === "pick" && (step.hand !== undefined || step.discards !== undefined))
+    );
 }
 
 function stepTemplate(visit: StepVisit, current: number, actions: LessonActions): TemplateResult {
@@ -447,7 +487,10 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
     }
     return html`<p class="lesson-text">${step.text}</p>
         ${step.note === undefined ? nothing : html`<p class="lesson-note">${step.note}</p>`}
-        <div class="lesson-tiles">${tilesTemplate(visit, actions)}</div>
+        <div class="lesson-tiles">
+            ${isTask(step) ? html`${shownTilesTemplate(step)}${tableTemplate(step)}` : nothing}
+            ${tilesTemplate(visit, actions)}
+        </div>
         <div class="lesson-bar" ?data-in-place=${hasShownTiles(step)}>
             ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
             <div class="lesson-moves">

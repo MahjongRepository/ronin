@@ -13,6 +13,9 @@ import howToWinRu from "@/learn/lessons/how-to-win/ru.md?raw";
 import riichiEn from "@/learn/lessons/riichi/en.md?raw";
 import riichiJa from "@/learn/lessons/riichi/ja.md?raw";
 import riichiRu from "@/learn/lessons/riichi/ru.md?raw";
+import scoringEn from "@/learn/lessons/scoring/en.md?raw";
+import scoringJa from "@/learn/lessons/scoring/ja.md?raw";
+import scoringRu from "@/learn/lessons/scoring/ru.md?raw";
 import yakuEn from "@/learn/lessons/yaku/en.md?raw";
 import yakuJa from "@/learn/lessons/yaku/ja.md?raw";
 import yakuRu from "@/learn/lessons/yaku/ru.md?raw";
@@ -62,7 +65,12 @@ const BASICS_LESSONS: readonly Lesson[] = [
         source: { en: furitenEn, ja: furitenJa, ru: furitenRu },
         title: "lesson.furiten.title",
     },
-    { about: "lesson.scoring.about", id: "scoring", title: "lesson.scoring.title" },
+    {
+        about: "lesson.scoring.about",
+        id: "scoring",
+        source: { en: scoringEn, ja: scoringJa, ru: scoringRu },
+        title: "lesson.scoring.title",
+    },
     { about: "lesson.defense.about", id: "defense", title: "lesson.defense.title" },
 ];
 
