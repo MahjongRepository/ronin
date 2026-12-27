@@ -1,6 +1,6 @@
 ## Riichi is a yaku
 
-A hand built without other players' discards is closed. In tenpai, a closed hand can declare riichi, and that alone is a yaku. This hand had no yaku, so you declared it. Can you call ron on 4p?
+A hand built without other players' discards is closed. In tenpai, a closed hand can declare riichi, and that alone is a yaku. This hand had no yaku, so you declared riichi. Can you call ron on 4p?
 
 `hand 123m5699p / 222678s + 4p` Discarded by another player
 
@@ -85,8 +85,8 @@ Win after riichi but before your next discard, and you also get Ippatsu, one mor
 `hand 123m5699p / 222678s + 7p` Discarded by another player
 
 - [x] Right after riichi: Right. You have not discarded again, and nobody has taken a discard. A win on your very next draw would count too.
-- [ ] After your next discard: Too late. That discard ended the chance. You still win with riichi, but without Ippatsu.
-- [ ] After someone takes a discard: Too late. As soon as any player takes a discard, the chance is gone for everyone. You still win with riichi.
+- [ ] After your next discard: Too late. That discard ended the chance. You still win with Riichi, but without Ippatsu.
+- [ ] After someone takes a discard: Too late. As soon as any player takes a discard, the chance is gone for everyone. You still win with Riichi.
 
 ## Ura dora
 
@@ -116,7 +116,7 @@ You drew 8s and want to declare riichi. Which discard leaves the most tiles to w
 
 `tap 2678m3456p / 22279s + 8s`
 
-- [x] 2m: Right. 3p 4p 5p 6p wait for 3p or 6p: one of them makes the pair, and the rest is a group.
+- [x] 2m: Right. 3p 4p 5p 6p wait for 3p or 6p. Either one makes the pair, and the other three tiles are a group.
 - [ ] 678m: This is a finished group. Keep it.
 - [ ] 3p: This is tenpai, but only 2m would win, as the pair. You hold one, so 3 tiles at most. Another discard gives you more.
 - [ ] 45p: Without 4p or 5p the circles fall apart, and the hand is not in tenpai.
