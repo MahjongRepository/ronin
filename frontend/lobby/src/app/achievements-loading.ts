@@ -61,6 +61,10 @@ function platesLoadingTemplate(): TemplateResult {
     </div>`;
 }
 
+export function nameAchievementsTab(): void {
+    document.title = t("page.title.with_page", { page: t("nav.achievements") });
+}
+
 export function renderAchievementsLoading(
     host: HTMLElement,
     username: string | null,
@@ -69,7 +73,7 @@ export function renderAchievementsLoading(
     const ownName = lastKnownUser()?.username ?? null;
     const isOwn = username === null || username === ownName;
     const title = t("nav.achievements");
-    document.title = t("page.title.with_page", { page: title });
+    nameAchievementsTab();
     render(
         achievementsFrame(
             isOwn,

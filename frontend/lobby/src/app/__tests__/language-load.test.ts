@@ -157,6 +157,33 @@ describe("a language whose texts are not loaded yet", () => {
         expect(document.querySelectorAll("dialog")).toHaveLength(1);
     });
 
+    it("asks nothing once the page is left for a game, neither a waiting question nor a late one", async () => {
+        const chrome = await openPage();
+        const { askQuestion } = await import("@/app/question");
+        const { dismissLobbyDialogs } = await import("@/lobby-dialog");
+        const { servedRelease } = await import("@ronin/shared/replaced-release");
+        const question = {
+            confirm: "Yes",
+            detail: "",
+            onConfirm: () => {},
+            refuse: "No",
+            title: "",
+        };
+        connected = false;
+        askQuestion(question);
+        askQuestion(question);
+        chrome.switchLanguage("ja");
+
+        dismissLobbyDialogs();
+        await vi.waitFor(() => expect(console.error).toHaveBeenCalled());
+        await servedRelease();
+        await new Promise((resolve) => {
+            setTimeout(resolve, 5);
+        });
+
+        expect(document.querySelector("dialog")).toBeNull();
+    });
+
     it("reloads in the chosen language, once the player agrees, when a deploy removed its texts", async () => {
         const chrome = await openPage();
         const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});

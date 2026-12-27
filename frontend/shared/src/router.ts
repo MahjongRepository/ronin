@@ -50,6 +50,12 @@ function asMountedView(mounted: Unmount | MountedView): MountedView {
     return typeof mounted === "function" ? { rerender: () => {}, unmount: mounted } : mounted;
 }
 
+/** What stands in for a page whose module is still loading; the tab keeps the name when the load fails. */
+export interface LoadingPage {
+    readonly draw: (host: HTMLElement, params: Record<string, string>, url: URL) => void;
+    readonly nameTab: (params: Record<string, string>) => void;
+}
+
 /**
  * A route whose mount loads with its module on first use, so its code and styles ship in a chunk of their own. An
  * unmount before the load settles drops it. A load that fails or a mount that throws says so on the console and, unless
@@ -60,6 +66,7 @@ export function lazyRoute(
     pattern: RegExp,
     load: () => Promise<Mount>,
     failed: () => TemplateResult,
+    loading?: LoadingPage,
 ): ViewRoute {
     return {
         mount(host, params, url) {
@@ -90,6 +97,8 @@ export function lazyRoute(
                 saysFailed = true;
                 render(failed(), host);
             }
+            loading?.nameTab(params);
+            loading?.draw(host, params, url);
             mountLoaded().catch((error: unknown) => {
                 if (disposed) {
                     return;
@@ -100,10 +109,15 @@ export function lazyRoute(
             });
             return {
                 rerender: () => {
+                    if (mounted !== null) {
+                        mounted.rerender();
+                        return;
+                    }
+                    loading?.nameTab(params);
                     if (saysFailed) {
                         render(failed(), host);
                     } else {
-                        mounted?.rerender();
+                        loading?.draw(host, params, url);
                     }
                 },
                 unmount: () => {

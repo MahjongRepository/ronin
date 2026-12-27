@@ -69,23 +69,36 @@ afterEach(() => {
 });
 
 describe("lazyRoute", () => {
-    it("says again that it failed, in the page's new language", async () => {
+    it("draws what stands in for it, and that it failed, again in the page's new language", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         vi.spyOn(window, "fetch").mockRejectedValue(new Error("offline"));
-        let words = "failed";
+        let language = "en";
+        const failures: (() => void)[] = [];
         const host = document.createElement("div");
-        const route = lazyRoute(
+        const view = lazyRoute(
             PATTERN,
-            () => Promise.reject(new Error("chunk 404")),
-            () => html`<p>${words}</p>`,
-        );
-        const view = route.mount(host, {}, new URL(location.href));
-        await vi.waitFor(() => expect(host.textContent).toBe("failed"));
+            () =>
+                new Promise((_resolve, reject) => {
+                    failures.push(() => reject(new Error("chunk 404")));
+                }),
+            () => html`<p>${language} failed</p>`,
+            {
+                draw: (target) => render(html`<p>${language} loading</p>`, target),
+                nameTab: () => {
+                    document.title = `${language} title`;
+                },
+            },
+        ).mount(host, {}, new URL(location.href));
 
-        words = "не загрузилась";
+        language = "ru";
         view.rerender();
+        expect([document.title, host.textContent]).toEqual(["ru title", "ru loading"]);
 
-        expect(host.textContent).toBe("не загрузилась");
+        failures[0]?.();
+        await vi.waitFor(() => expect(host.textContent).toBe("ru failed"));
+        language = "ja";
+        view.rerender();
+        expect([document.title, host.textContent]).toEqual(["ja title", "ja failed"]);
     });
 
     it("drops a mount whose route was unmounted before its module loaded", async () => {

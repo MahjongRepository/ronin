@@ -21,6 +21,7 @@ import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { askQuestion } from "@/app/question";
 import { type Session } from "@/app/session";
 import { LOCALES, languageIsLoaded, loadLanguage, pageLocale, t } from "@/i18n";
+import { registerDialogDismissal } from "@/lobby-dialog";
 
 export interface ChromeMounts {
     readonly content: HTMLElement;
@@ -125,6 +126,10 @@ export function startChrome(
     let session: Session | undefined = seededSession ?? undefined;
     let openMenu: MenuName | null = null;
     let languageChoice = 0;
+    let dialogsDismissed = 0;
+    registerDialogDismissal(() => {
+        dialogsDismissed += 1;
+    });
     mounts.content.tabIndex = -1;
 
     function setOpenMenu(name: MenuName | null): void {
@@ -224,6 +229,7 @@ export function startChrome(
 
     async function switchOnceLoaded(locale: Locale): Promise<void> {
         const choice = languageChoice;
+        const dismissedBefore = dialogsDismissed;
         const loaded = await tryLoadingLanguage(locale);
         const release = loaded ? "same" : await servedRelease();
         if (choice !== languageChoice) {
@@ -231,7 +237,13 @@ export function startChrome(
         }
         if (loaded) {
             switchLanguage(locale);
-        } else if (release === "newer") {
+            return;
+        }
+        const leftForAnotherPageOrGame = dialogsDismissed !== dismissedBefore;
+        if (leftForAnotherPageOrGame) {
+            return;
+        }
+        if (release === "newer") {
             askToReloadForLanguage(locale);
         } else {
             askToRetryLanguage(locale);

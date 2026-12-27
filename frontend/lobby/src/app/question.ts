@@ -22,7 +22,10 @@ export function dismissQuestion(): void {
     shown?.close();
 }
 
-registerDialogDismissal(dismissQuestion);
+registerDialogDismissal(() => {
+    waiting = null;
+    dismissQuestion();
+});
 
 function questionTemplate(question: Question): TemplateResult {
     function confirm(): void {

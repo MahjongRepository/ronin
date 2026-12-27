@@ -9,11 +9,11 @@ import {
 } from "@ronin/shared/router";
 
 import { mountAchievementsHidden } from "@/app/achievements-hidden";
-import { renderAchievementsLoading } from "@/app/achievements-loading";
+import { nameAchievementsTab, renderAchievementsLoading } from "@/app/achievements-loading";
 import { lazyPages } from "@/app/lazy-page";
 import { renderLearnLoading } from "@/app/learn-loading";
 import { pageCodeFailedView } from "@/app/page-failed";
-import { type Session, fetchSession, parseSession } from "@/app/session";
+import { type Session, fetchSession, lastKnownUser, parseSession } from "@/app/session";
 import {
     mountConfirmEmailView,
     mountForgotPasswordView,
@@ -21,6 +21,7 @@ import {
     mountRegisterView,
     mountResetPasswordView,
 } from "@/auth";
+import { t } from "@/i18n";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
@@ -84,7 +85,6 @@ function lazyAchievementsRoute(
                         onSession?.(session);
                     }
                 });
-                renderAchievementsLoading(host, username, url.searchParams.has("category"));
                 return lazyRoute(
                     pattern,
                     async () => {
@@ -100,6 +100,15 @@ function lazyAchievementsRoute(
                         };
                     },
                     pageCodeFailedView,
+                    {
+                        draw: () =>
+                            renderAchievementsLoading(
+                                host,
+                                username,
+                                latestUrl.searchParams.has("category"),
+                            ),
+                        nameTab: nameAchievementsTab,
+                    },
                 ).mount(host, params, url);
             }
             const mounted = mountSignedInOnly(
@@ -186,7 +195,6 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
 function learnRoutes(deps: RouteDeps): Route[] {
     let knownSession: Session | null = null;
     const page = lazyPages(
-        "nav.learn",
         () => import("@/learn"),
         (host, params) => renderLearnLoading(host, params.course === undefined),
     );
@@ -197,6 +205,7 @@ function learnRoutes(deps: RouteDeps): Route[] {
     ].map((pattern) => {
         const route = page(
             pattern,
+            () => t("nav.learn"),
             (learn) => (host, params) => learn.mountLearnView(host, params, knownSession),
         );
         return {
@@ -217,9 +226,10 @@ interface StatsPageMount {
 }
 
 function statsRoutes(deps: RouteDeps): Route[] {
-    const page = lazyPages("nav.stats", () => import("@/stats"));
+    const page = lazyPages(() => import("@/stats"));
     function statsRoute(
         pattern: RegExp,
+        title: (params: Record<string, string>) => string,
         open: (stats: typeof StatsPages, mount: StatsPageMount) => MountedView,
     ): Route {
         return {
@@ -227,6 +237,7 @@ function statsRoutes(deps: RouteDeps): Route[] {
                 mountSignedInOnly(url, deps, (sessionLoaded) =>
                     page(
                         pattern,
+                        title,
                         (stats) => () => open(stats, { host, params, sessionLoaded, url }),
                     ).mount(host, params, url),
                 ),
@@ -234,40 +245,55 @@ function statsRoutes(deps: RouteDeps): Route[] {
         };
     }
     return [
-        statsRoute(/^\/stats\/?$/, (stats, { host, sessionLoaded, url }) =>
-            stats.mountStatsView(host, url, sessionLoaded),
+        statsRoute(
+            /^\/stats\/?$/,
+            () => t("nav.stats"),
+            (stats, { host, sessionLoaded, url }) => stats.mountStatsView(host, url, sessionLoaded),
         ),
-        statsRoute(/^\/stats\/players\/?$/, (stats, { host, sessionLoaded, url }) =>
-            stats.mountPlayersListView(host, url, sessionLoaded),
+        statsRoute(
+            /^\/stats\/players\/?$/,
+            () => t("stats.tab.all"),
+            (stats, { host, sessionLoaded, url }) =>
+                stats.mountPlayersListView(host, url, sessionLoaded),
         ),
         statsRoute(
             /^\/stats\/players\/(?<username>[^/]+)\/?$/,
+            ({ username }) =>
+                username === undefined || username === lastKnownUser()?.username
+                    ? t("nav.stats")
+                    : username,
             (stats, { host, params, sessionLoaded, url }) =>
                 stats.mountPlayerStatsView(host, params.username ?? "", url, sessionLoaded),
         ),
-        statsRoute(/^\/stats\/yakuman\/?$/, (stats, { host, url }) =>
-            stats.mountYakumanView(host, url),
+        statsRoute(
+            /^\/stats\/yakuman\/?$/,
+            () => t("stats.tab.yakuman"),
+            (stats, { host, url }) => stats.mountYakumanView(host, url),
         ),
     ];
 }
 
 function gamesRoutes({ navigate }: RouteDeps): Route[] {
     return [
-        lazyPages("nav.tournaments", () => import("@/tournaments"))(
+        lazyPages(() => import("@/tournaments"))(
             /^\/tournaments\/?$/,
+            () => t("nav.tournaments"),
             (page) => (host) => page.mountTournamentsView(host, { navigate }),
         ),
-        lazyPages("nav.tournaments", () => import("@/tournament"))(
+        lazyPages(() => import("@/tournament"))(
             /^\/tournaments\/(?<id>[^/]+)\/?$/,
+            () => t("tournament.fallback_name"),
             (page) => (host, params) =>
                 page.mountTournamentView(host, params.id ?? "", { navigate }),
         ),
-        lazyPages("nav.games", () => import("@/history"))(
+        lazyPages(() => import("@/history"))(
             /^\/games\/?$/,
+            () => t("nav.games"),
             (page) => (host, _params, url) => page.mountHistoryView(host, url, { navigate }),
         ),
-        lazyPages("analysis.title", () => import("@/hand-analysis"))(
+        lazyPages(() => import("@/hand-analysis"))(
             /^\/tools\/analysis\/?$/,
+            () => t("analysis.title"),
             (page) => (host, _params, url) => page.mountHandAnalysisView(host, url),
         ),
     ];

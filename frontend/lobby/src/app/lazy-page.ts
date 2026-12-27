@@ -1,8 +1,8 @@
-import { type ViewRoute, lazyRoute } from "@ronin/shared/router";
+import { type LoadingPage, type ViewRoute, lazyRoute } from "@ronin/shared/router";
 import { html, render } from "lit-html";
 
 import { pageCodeFailedView } from "@/app/page-failed";
-import { type MessageKey, t } from "@/i18n";
+import { t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 
 const LOADING_ROWS = 6;
@@ -15,19 +15,19 @@ function renderPageLoading(host: HTMLElement): void {
 }
 
 /**
- * Routes whose pages share a module that loads on first use. Until then `drawLoading` stands in under the tab name
- * `title`; once it is here, a page mounts at once, so moving between them never shows an empty page.
+ * Routes whose pages share a module that loads on first use. Until then `drawLoading` stands in under the page's own
+ * tab name; once it is here, a page mounts at once, so moving between them never shows an empty page.
  */
 export function lazyPages<Page>(
-    title: MessageKey,
     load: () => Promise<Page>,
-    drawLoading: (host: HTMLElement, params: Record<string, string>) => void = renderPageLoading,
-): (pattern: RegExp, open: (page: Page) => ViewRoute["mount"]) => ViewRoute {
+    drawLoading: LoadingPage["draw"] = renderPageLoading,
+): (
+    pattern: RegExp,
+    title: (params: Record<string, string>) => string,
+    open: (page: Page) => ViewRoute["mount"],
+) => ViewRoute {
     let loaded: Page | null = null;
-    function nameTab(): void {
-        document.title = t("page.title.with_page", { page: t(title) });
-    }
-    return (pattern, open) => {
+    return (pattern, title, open) => {
         const route = lazyRoute(
             pattern,
             async () => {
@@ -35,28 +35,16 @@ export function lazyPages<Page>(
                 return open(loaded);
             },
             pageCodeFailedView,
+            {
+                draw: drawLoading,
+                nameTab: (params) => {
+                    document.title = t("page.title.with_page", { page: title(params) });
+                },
+            },
         );
         return {
-            mount: (host, params, url) => {
-                if (loaded !== null) {
-                    return open(loaded)(host, params, url);
-                }
-                nameTab();
-                drawLoading(host, params);
-                const view = route.mount(host, params, url);
-                return {
-                    rerender: () => {
-                        if (loaded === null) {
-                            nameTab();
-                        }
-                        view.rerender();
-                    },
-                    unmount: view.unmount,
-                    get update() {
-                        return view.update;
-                    },
-                };
-            },
+            mount: (host, params, url) =>
+                loaded === null ? route.mount(host, params, url) : open(loaded)(host, params, url),
             pattern,
         };
     };
