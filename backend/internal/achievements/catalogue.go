@@ -43,6 +43,7 @@ const (
 	LessonHowToWin = "how-to-win"
 	LessonYaku     = "yaku"
 	LessonRiichi   = "riichi"
+	LessonCalls    = "calls"
 )
 
 func Catalogue() []Group {

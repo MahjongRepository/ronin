@@ -1,0 +1,142 @@
+## Chii
+
+Call chii to take a discard and finish a sequence, but only from the player on your left, who goes right before you. They discard 6s. Do you take it?
+
+`hand 22m145p78s4z / 66777z + 6s` From your left
+
+- [x] Chii | 6'78s: Right. The group now lies open beside your hand. The tile you took is turned sideways, on the left, because it came from the left.
+- [ ] Pass: You may always pass, but here the call only helps. It finishes a group, and the three red dragons already give you a yaku.
+
+## Pon
+
+Call pon to take a discard and finish a triplet. It can come from any player. The player on your right discards a green dragon. What do you do?
+
+> If one player calls pon and another calls chii on the same tile, pon goes first.
+
+`hand 22m145p / 66777z + 6z | 6'78s` From your right
+
+- [ ] Chii: Honors never make a sequence. Chii also works only on a discard from your left.
+- [x] Pon | 666'z: Right. You held two green dragons, and the third makes a triplet. It came from the right, so the right tile is sideways.
+- [ ] Pass: You hold two green dragons, and this is the third. Only one more is left in the game, so do not count on another chance.
+
+## Discard after a call
+
+A called group stays as it is until the round ends. You took a tile instead of drawing one, so now you discard. Which discard puts you in tenpai?
+
+`tap 22m145p / 777z | 666'z 6'78s`
+
+- [ ] 22m: This is your only pair. Keep it.
+- [x] 1p: Right. 1p fits nothing. Three groups and a pair are ready, and 4p 5p wait for 3p or 6p.
+- [ ] 45p: 4p and 5p belong together: 3p or 6p would finish the last group. Keep both.
+- [ ] 777z: This is a finished group. Keep it.
+
+## An open hand can win
+
+A hand with a called group is open. Yours waits for 3p and 6p, and the player on your right discards 6p. What do you call?
+
+`hand 22m45p / 777z + 6p | 666'z 6'78s` From your right
+
+- [ ] Chii: Chii works only on a discard from your left. And you do not need it: this tile completes the whole hand.
+- [x] Ron: Right. The winning tile can come from any player, even when it finishes a sequence. A triplet of dragons is a yaku in an open hand too.
+- [ ] Pass: Four groups, a pair and a yaku: this hand can win right now.
+
+## What a call costs
+
+An open hand cannot declare riichi or win with Menzen Tsumo. This hand has no other yaku in sight. The player on your left discards 3s. Do you take it?
+
+`hand 55789m234p / 67p12s4z + 3s` From your left
+
+- [ ] Chii | 3'12s: You could discard North and be in tenpai, but without a yaku. 9m and 1s spoil Tanyao, and an open hand has no riichi.
+- [x] Pass: Right. The hand stays closed, so you can still draw 3s yourself and declare riichi. It is slower, but it can win.
+
+## Tenpai without a yaku
+
+Suppose you did take 3s. Later you draw 8p, and the shape is complete. What can you do now?
+
+`hand 55789m / 23467p + 8p | 3'12s` You drew it
+
+- [ ] Tsumo: The hand is open, so there is no Menzen Tsumo, and it has no other yaku.
+- [ ] Riichi: Riichi needs a closed hand. A call cannot be taken back.
+- [x] Discard: Right. That is all you can do. Many beginners get stuck like this. Before your first call, ask yourself which yaku the open hand will have.
+
+## Tanyao in an open hand
+
+Tanyao, a hand of only numbers from 2 to 8, works in an open hand too. This hand can get it. The player on your left discards 9m. Do you take it?
+
+`hand 23478m678p / 2246s4z + 9m` From your left
+
+- [ ] Chii | 9'78m: This finishes a group, but 9m spoils Tanyao, and you cannot change the group later. The open hand has no yaku.
+- [x] Pass: Right. 7m 8m can wait for 6m, which keeps Tanyao possible.
+
+## The other end
+
+A turn later, the player on your left discards 6m. What do you do now?
+
+`hand 23478m678p / 2246s4z + 6m` From your left
+
+- [x] Chii | 6'78m: Right. Discard North, and every tile is from 2 to 8. You are in tenpai for 5s, and Tanyao is your yaku.
+- [ ] Pon: For pon you need two 6m in your hand. You have none.
+- [ ] Pass: This time the call spoils nothing. It finishes a group, and Tanyao is still there.
+
+## Kan
+
+If you hold three identical tiles, you can call kan on the fourth, from any player. This opens the hand too. You are in tenpai. Do you take this 8s?
+
+`hand 666m23467p / 99p888s + 8s` From your right
+
+- [ ] Kan | 8888's: 8s 8s 8s was already a group, so you gain none. But the hand is open now, with no riichi and no other yaku.
+- [x] Pass: Right. Your triplet is already a finished group. The hand stays closed, so you can still declare riichi.
+
+## Closed kan
+
+Now you draw the fourth 6m yourself. Four tiles of your own can make a closed kan, and the hand stays closed. Tap all four.
+
+> Every kan also reveals one more dora, a bonus tile that makes a win worth more, whoever wins.
+
+`tap 666m23467p / 99p888s + 6m`
+
+- [x] 6666m: Right. A kan counts as one group, so you draw one more tile to replace the fourth. Sometimes you can do this even in riichi, if your winning tiles stay the same.
+- [ ] 234p: This is a sequence. A kan is four identical tiles.
+- [ ] 67p: These are two different tiles. A kan is four identical tiles.
+- [ ] 99p: This is a pair. A kan needs all four.
+- [ ] 888s: You hold only three. The fourth 8s has already been discarded.
+
+## Question 1 of 3
+
+The round is East 1, and your seat wind is South. The player across from you discards West. What do you do?
+
+`hand 34789m456p / 67s334z + 3z` From across
+
+- [ ] Chii: Honors never make a sequence, and chii works only on a discard from your left.
+- [ ] Pon | 33'3z: West is neither the round wind nor your seat wind, so this triplet is not a yaku. The hand is open now, with no yaku in sight.
+- [x] Pass: Right. A triplet of West gives you no yaku here. The pair is useful as it is, and a closed hand can still declare riichi.
+
+## Question 2 of 3
+
+The player on your left discards 5p. You could use it in two ways. Which choice lets you discard East and be in tenpai with a yaku?
+
+`hand 34678m4556p / 234s1z + 5p` From your left
+
+- [x] Chii | 5'46p: Right. 5p 5p stays as your pair, and 3m 4m wait for 2m or 5m. Every tile is from 2 to 8, so you have Tanyao.
+- [ ] Pon | 5'55p: This uses up your only pair, and 4p 6p is still unfinished. The hand is not in tenpai.
+- [ ] Pass: Without 5p you are not in tenpai yet. You have three groups, but no pair.
+
+## Question 3 of 3
+
+The player on your right is about to discard one of these tiles. Which one is worth a call?
+
+`hand 4599m1789p / 13s477z`
+
+- [ ] 6m: It would finish 4m 5m 6m, but chii works only on a discard from your left.
+- [ ] 9m: You could call pon, but a triplet of 9m is not a yaku. It opens the hand and gives you nothing to win with.
+- [ ] 2s: It would finish 1s 2s 3s, but chii works only on a discard from your left.
+- [x] 7z: Right. Pon works on a discard from any player, and three red dragons are a yaku in an open hand too.
+
+# Recap
+
+- Chii finishes a sequence, only with a discard from the player on your left. Pon finishes a triplet, with a discard from anyone.
+- After chii or pon you discard. The called group lies open and never changes.
+- An open hand has no riichi and no Menzen Tsumo, but it still needs a yaku.
+- A triplet of dragons, of the round wind or of your seat wind is a yaku in an open hand too. So is Tanyao.
+- Kan is four identical tiles that count as one group. Only a closed kan keeps the hand closed.
+- Before you call, know your yaku. If there is none, pass.

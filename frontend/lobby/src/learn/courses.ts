@@ -1,6 +1,9 @@
 import { type Locale } from "@ronin/shared/locale";
 
 import { type MessageKey } from "@/learn/i18n";
+import callsEn from "@/learn/lessons/calls/en.md?raw";
+import callsJa from "@/learn/lessons/calls/ja.md?raw";
+import callsRu from "@/learn/lessons/calls/ru.md?raw";
 import howToWinEn from "@/learn/lessons/how-to-win/en.md?raw";
 import howToWinJa from "@/learn/lessons/how-to-win/ja.md?raw";
 import howToWinRu from "@/learn/lessons/how-to-win/ru.md?raw";
@@ -44,7 +47,12 @@ const BASICS_LESSONS: readonly Lesson[] = [
         source: { en: riichiEn, ja: riichiJa, ru: riichiRu },
         title: "lesson.riichi.title",
     },
-    { about: "lesson.calls.about", id: "calls", title: "lesson.calls.title" },
+    {
+        about: "lesson.calls.about",
+        id: "calls",
+        source: { en: callsEn, ja: callsJa, ru: callsRu },
+        title: "lesson.calls.title",
+    },
     { about: "lesson.furiten.about", id: "furiten", title: "lesson.furiten.title" },
     { about: "lesson.scoring.about", id: "scoring", title: "lesson.scoring.title" },
     { about: "lesson.defense.about", id: "defense", title: "lesson.defense.title" },
