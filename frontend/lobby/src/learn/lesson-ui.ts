@@ -97,7 +97,7 @@ function feedbackBody({ text, tone }: Feedback): TemplateResult {
 
 function feedbackTemplate(visit: StepVisit): TemplateResult {
     const shown = shownFeedback(visit);
-    return html`<div class="lesson-feedback">
+    return html`<div class="lesson-feedback" ?data-in-place=${visit.step.kind === "choose"}>
         ${possibleFeedback(visit).map(
             (feedback) =>
                 html`<div class="lesson-feedback-room" aria-hidden="true">

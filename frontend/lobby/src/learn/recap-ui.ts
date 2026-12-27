@@ -17,11 +17,13 @@ export interface LessonPlace {
     readonly course: Course;
     readonly learn: LearnState;
     readonly played: PlayedLesson;
+    readonly showsAchievements: boolean;
 }
 
 type RecapNote = "browser_only" | "new_achievement" | "not_saved" | "saving";
 
-function shownNote({ hasNewAchievement, save, session }: LearnState): RecapNote | null {
+function shownNote({ learn, showsAchievements }: LessonPlace): RecapNote | null {
+    const { hasNewAchievements, save, session } = learn;
     if (save === "failed") {
         return "not_saved";
     }
@@ -31,7 +33,7 @@ function shownNote({ hasNewAchievement, save, session }: LearnState): RecapNote 
     if (session?.user?.isGuest !== false) {
         return "browser_only";
     }
-    return hasNewAchievement ? "new_achievement" : null;
+    return hasNewAchievements && showsAchievements ? "new_achievement" : null;
 }
 
 function possibleNotes({ session }: LearnState): readonly RecapNote[] {
@@ -86,10 +88,8 @@ const OUTCOME_TONES: Readonly<Record<LessonOutcome, string | null>> = {
     unknown: null,
 };
 
-export function outcomeTemplate(
-    { learn, played }: LessonPlace,
-    { saveAgain }: LessonActions,
-): TemplateResult {
+export function outcomeTemplate(place: LessonPlace, { saveAgain }: LessonActions): TemplateResult {
+    const { learn, played } = place;
     const outcome = lessonOutcome(learn, played);
     return html`<div class="lesson-feedback lesson-outcome" tabindex="-1">
         ${possibleNotes(learn).map(
@@ -99,7 +99,7 @@ export function outcomeTemplate(
                 </div>`,
         )}
         <div role="status" data-tone=${OUTCOME_TONES[outcome] ?? nothing}>
-            ${outcomeBody(outcome, shownNote(learn), saveAgain)}
+            ${outcomeBody(outcome, shownNote(place), saveAgain)}
         </div>
     </div>`;
 }

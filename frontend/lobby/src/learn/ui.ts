@@ -118,18 +118,27 @@ function courseTemplate(course: Course, completed: readonly string[]): TemplateR
     </section>`;
 }
 
-function pageTemplate(state: LearnState, actions: LessonActions): TemplateResult {
+function pageTemplate(
+    state: LearnState,
+    showsAchievements: boolean,
+    actions: LessonActions,
+): TemplateResult {
     const { completed, course, played } = state;
     if (course === null) {
         return hubTemplate(state);
     }
     return played === null
         ? courseTemplate(course, completed)
-        : lessonTemplate({ course, learn: state, played }, actions);
+        : lessonTemplate({ course, learn: state, played, showsAchievements }, actions);
 }
 
-export function renderLearn(host: HTMLElement, state: LearnState, actions: LessonActions): void {
+export function renderLearn(
+    host: HTMLElement,
+    state: LearnState,
+    showsAchievements: boolean,
+    actions: LessonActions,
+): void {
     const title = state.played?.lesson.title ?? state.course?.title ?? "learn.title";
     document.title = t("page.title.with_page", { page: t(title) });
-    render(pageTemplate(state, actions), host);
+    render(pageTemplate(state, showsAchievements, actions), host);
 }

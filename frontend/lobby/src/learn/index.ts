@@ -3,14 +3,16 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, fetchSession } from "@/app/session";
 import { firstOpenQuestion, goToStep, isRecap, tapItem } from "@/learn/lesson-state";
-import { type Progress, learnStore, saveFinishedLesson, syncProgress } from "@/learn/progress";
+import { type Progress, saveFinishedLesson, syncProgress } from "@/learn/progress";
 import { type LearnState, type PlayedLesson, openCourse, openLesson } from "@/learn/state";
 import { renderLearn } from "@/learn/ui";
 import { followTiles } from "@/tiles";
 
+const achievementSetting = achievementSettingStore();
+
 function keepProgress(state: LearnState, { completed, hasNewAchievements }: Progress): void {
     state.completed = completed;
-    state.hasNewAchievement = hasNewAchievements && achievementSettingStore().load().shown;
+    state.hasNewAchievements = hasNewAchievements;
     state.sync = "settled";
 }
 
@@ -22,9 +24,9 @@ export function mountLearnView(
     const course = openCourse(params.course);
     const played = openLesson(course, params.lesson, window.location.search);
     const state: LearnState = {
-        completed: learnStore().load(),
+        completed: [],
         course,
-        hasNewAchievement: false,
+        hasNewAchievements: false,
         played,
         save: null,
         session: knownSession,
@@ -47,7 +49,7 @@ export function mountLearnView(
         state.save = "running";
         render();
         await syncing;
-        if (state.sync === "settled" && state.completed.includes(lesson.id)) {
+        if (state.completed.includes(lesson.id)) {
             state.save = null;
             render();
             return;
@@ -68,20 +70,24 @@ export function mountLearnView(
             void save(lesson);
         }
         render();
+        host.querySelector(".lesson-feedback[data-in-place]")?.scrollIntoView({ block: "nearest" });
     }
 
     function goTo({ state: lesson }: PlayedLesson, step: number): void {
         const wasRecap = isRecap(lesson);
-        const focusVisible = document.activeElement?.matches(":focus-visible") ?? false;
+        const pressed = document.activeElement;
+        const focusVisible = pressed?.matches(":focus-visible") ?? false;
         if (!goToStep(lesson, step)) {
             return;
         }
         window.history.replaceState(window.history.state, "", `?step=${step}`);
         render();
         window.scrollTo(0, 0);
-        if (isRecap(lesson) !== wasRecap) {
-            const entered = host.querySelector<HTMLElement>(wasRecap ? "h1" : ".lesson-outcome");
-            entered?.focus({ focusVisible, preventScroll: true });
+        const isBelowScreen =
+            pressed !== null && pressed.getBoundingClientRect().bottom > window.innerHeight;
+        if (isRecap(lesson) !== wasRecap || (focusVisible && isBelowScreen)) {
+            const start = isRecap(lesson) ? ".lesson-outcome" : "h1";
+            host.querySelector<HTMLElement>(start)?.focus({ focusVisible, preventScroll: true });
         }
     }
 
@@ -89,7 +95,7 @@ export function mountLearnView(
         if (disposed) {
             return;
         }
-        renderLearn(host, state, {
+        renderLearn(host, state, achievementSetting.load().shown, {
             goTo: (step) => {
                 if (played !== null) {
                     goTo(played, step);

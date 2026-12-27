@@ -96,6 +96,16 @@ function answerStep(page: HTMLElement, step: LessonStep): void {
     }
 }
 
+async function answerClosingSteps(session: Session): Promise<void> {
+    window.history.replaceState(null, "", "/?step=9");
+    const page = await openPage(session, "how-to-win");
+    for (const step of CLOSING_STEPS) {
+        answerStep(page, step);
+        press(page, ".lesson-moves button", 1);
+    }
+    await settle();
+}
+
 afterEach(() => {
     rememberSession(null);
     localStorage.clear();
@@ -122,12 +132,13 @@ describe("mountLearnView", () => {
     it.each([
         ["visitor", VISITOR],
         ["guest", GUEST],
-    ])("shows a %s the browser's progress without asking the server", async (_who, session) => {
+    ])("keeps a %s's finished lesson in the browser only", async (_who, session) => {
         const requests = stubApi();
-        localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
 
+        await answerClosingSteps(session);
         const page = await openPage(session);
 
+        expect(localStorage.getItem(LEARN_KEY)).toBe('["how-to-win"]');
         expect(page.querySelectorAll('[data-status="done"]')).toHaveLength(1);
         expect(requests).toEqual([]);
     });
@@ -162,14 +173,8 @@ describe("mountLearnView", () => {
     it("saves a lesson finished again after its first upload failed", async () => {
         const requests = stubApi({ failsFirst: true });
         localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
-        window.history.replaceState(null, "", "/?step=9");
-        const page = await openPage(REGISTERED, "how-to-win");
 
-        for (const step of CLOSING_STEPS) {
-            answerStep(page, step);
-            press(page, ".lesson-moves button", 1);
-        }
-        await settle();
+        await answerClosingSteps(REGISTERED);
 
         const upload = { body: { completed: ["how-to-win"] }, path: PROGRESS_API };
         expect(requests).toEqual([upload, upload]);

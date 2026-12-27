@@ -442,6 +442,11 @@
     margin-block: 1.25rem 1rem;
     pointer-events: none;
 
+    &[data-in-place] {
+        position: static;
+        scroll-margin-bottom: 0.5rem;
+    }
+
     @media (width <= breakpoints.$phone) {
         margin-block: 0.75rem 0.625rem;
     }

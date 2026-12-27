@@ -444,11 +444,14 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
         return nothing;
     }
     const query = nextQuery(url);
+    const isLearnPage = currentSection(url.pathname, LEARN_PATH) !== nothing;
+    const registerQuery =
+        query === "" && isLearnPage ? `?${new URLSearchParams({ next: LEARN_PATH })}` : query;
     return html`<li>
             <a href="/login${query}" class="lobby-nav-link">${t("nav.log_in")}</a>
         </li>
         <li class="lobby-nav-register">
-            <a href="/register${query}" class="lobby-link-btn outline lobby-small-btn"
+            <a href="/register${registerQuery}" class="lobby-link-btn outline lobby-small-btn"
                 >${t("nav.register")}</a
             >
         </li>`;

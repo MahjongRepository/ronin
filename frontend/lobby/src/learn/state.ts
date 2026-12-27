@@ -13,7 +13,7 @@ export interface PlayedLesson {
 export interface LearnState {
     completed: readonly string[];
     readonly course: Course | null;
-    hasNewAchievement: boolean;
+    hasNewAchievements: boolean;
     readonly played: PlayedLesson | null;
     save: "failed" | "running" | null;
     session: Session | null;

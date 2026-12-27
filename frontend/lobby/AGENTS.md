@@ -68,7 +68,8 @@ navigation.
   answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished.
 * **Adding a lesson** is data, not code: its steps in `learn/lessons/`, given to its entry in `courses.ts`, its texts in the
   three catalogs, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
-  other id, so without it a registered player's finish is never saved.
+  other id, so without it a registered player's finish is never saved. Its last three task steps are marked `isClosing`,
+  since finishing and saving hang on them and the recap text every lesson shares says "all three questions".
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 
