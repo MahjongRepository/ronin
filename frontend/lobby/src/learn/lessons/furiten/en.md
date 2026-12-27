@@ -1,16 +1,16 @@
 ## No ron button
 
-Another player discards 8s. It completes your hand, and you have a yaku, but no ron button appears. The reason is among your own discards. Tap it.
+Another player discards 8s. It completes your hand, and you have a yaku, but no ron button appears. The reason is one of your own discards. Tap that tile.
 
 `tap discards 4z8s1p9s3z` Your discards
 
 `hand 12399m456p / 67s555z + 8s` Discarded by another player
 
-- [ ] 4z: You have no North in your hand, so one more would not complete it. Discarding it blocks nothing.
+- [ ] 4z: You have no North in your hand, so a single North would not complete it. Discarding it blocks nothing.
 - [x] 8s: Right. You discarded 8s yourself earlier. You cannot call ron on a tile you have already thrown away.
 - [ ] 1p: 4p 5p 6p is already a group. 1p would not complete your hand, so it blocks nothing.
 - [ ] 9s: 6s 7s needs 5s or 8s. 9s would not complete your hand, so it blocks nothing.
-- [ ] 3z: You have no West in your hand, so one more would not complete it. Discarding it blocks nothing.
+- [ ] 3z: You have no West in your hand, so a single West would not complete it. Discarding it blocks nothing.
 
 ## Furiten
 
@@ -23,7 +23,7 @@ A winning tile is one that completes your hand. If you have discarded one, you a
 `hand 12399m456p / 67s555z + 5s` Discarded by another player
 
 - [ ] Yes: You never discarded 5s, but you did discard 8s, and it is a winning tile too. That one discard blocks ron on both.
-- [x] No: Right. One winning tile among your discards blocks ron on all of them, 5s as well as 8s.
+- [x] No: Right. One winning tile among your discards blocks ron on every winning tile, 5s as well as 8s.
 
 ## Find every winning tile
 
@@ -47,10 +47,10 @@ This is the same hand. Which of your discards makes you furiten?
 `hand 34567m789p / 55s666z`
 
 - [ ] 9s: Your bamboo tiles are a finished pair. 9s is not a winning tile.
-- [ ] 1z: You have no East in your hand, so one more would not complete it. It is not a winning tile.
+- [ ] 1z: You have no East in your hand, so a single East would not complete it. It is not a winning tile.
 - [x] 5m: Right. 5m is one of your three winning tiles, so you cannot call ron on 2m, 5m or 8m.
 - [ ] 6p: 7p 8p 9p is already a group. 6p is not a winning tile.
-- [ ] 4z: You have no North in your hand, so one more would not complete it. It is not a winning tile.
+- [ ] 4z: You have no North in your hand, so a single North would not complete it. It is not a winning tile.
 - [ ] 9m: Your winning tiles are 2m, 5m and 8m. 9m is not one of them.
 
 ## Tsumo still wins
