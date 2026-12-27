@@ -15,7 +15,10 @@ import (
 const (
 	lobbyEntry      = "src/index.ts"
 	lobbyAssetsPath = "/lobby-assets"
+	hashedFilesDir  = "assets/"
 	releasesURL     = "https://github.com/MahjongRepository/ronin/releases/tag"
+
+	hashedFileCacheControl = "public, max-age=31536000, immutable"
 )
 
 type lobbyAssetURLs struct {
@@ -103,6 +106,10 @@ func (s *Site) filesUnder(prefix, dir string) http.Handler {
 		if err != nil || info.IsDir() {
 			s.Error(w, r, http.StatusNotFound)
 			return
+		}
+
+		if strings.HasPrefix(name, hashedFilesDir) {
+			w.Header().Set("Cache-Control", hashedFileCacheControl)
 		}
 
 		http.ServeContent(w, r, name, info.ModTime(), file)

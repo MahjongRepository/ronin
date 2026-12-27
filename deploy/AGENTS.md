@@ -67,7 +67,9 @@ the user's request.
   A response the app already encodes (the gzip replay files) passes through as is.
 * Immutable asset caching applies only to the Vite-generated `assets/` directories of the lobby
   and game client, whose filenames contain content hashes. Entry HTML, manifests and public files
-  outside those directories must not receive that policy.
+  outside those directories must not receive that policy. The lobby sets it, on a file it found
+  (`backend/lobby/internal/web/assets.go`), never Traefik: Traefik would put it on a 404 too, and a tab that
+  asked for a file during another release would keep that 404 for a year.
 * Per-service settings live in compose `environment:`, secrets only in `.env`. A deployment-specific
   setting has no default (`backend/lobby/cmd/lobby/config.go`,
   `backend/game/cmd/gameserver/config.go`), so a new one is added here or the service fails to
