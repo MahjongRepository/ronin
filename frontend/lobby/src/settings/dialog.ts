@@ -1,10 +1,9 @@
-import { type Locale } from "@ronin/shared/locale";
 import { type MountedView } from "@ronin/shared/router";
 import { SettingsHeader } from "@ronin/shared/settings-frame";
 import { type TemplateResult, html, render } from "lit-html";
 
 import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
-import { mountSettingsView } from "@/settings";
+import { type SettingsViewDeps, mountSettingsView } from "@/settings";
 
 export interface SettingsDialog {
     readonly claimPop: () => boolean;
@@ -66,18 +65,20 @@ function drawFrame(dialog: HTMLDialogElement): void {
     );
 }
 
-function mountBody(dialog: HTMLDialogElement, setLanguage: (locale: Locale) => void): MountedView {
+type SettingsDialogDeps = Pick<SettingsViewDeps, "onAchievementsChanged" | "setLanguage">;
+
+function mountBody(dialog: HTMLDialogElement, deps: SettingsDialogDeps): MountedView {
     const body = dialog.querySelector<HTMLElement>(".settings-dialog__body");
     if (body === null) {
         throw new Error("settings dialog has no body");
     }
     return mountSettingsView(body, new URL("/settings", window.location.href), {
+        ...deps,
         presentation: "dialog",
-        setLanguage,
     });
 }
 
-export function createSettingsDialog(setLanguage: (locale: Locale) => void): SettingsDialog {
+export function createSettingsDialog(deps: SettingsDialogDeps): SettingsDialog {
     let shown: ShownSettings | null = null;
     let ownedId: string | null = null;
 
@@ -103,7 +104,7 @@ export function createSettingsDialog(setLanguage: (locale: Locale) => void): Set
                 }
             },
         });
-        shown = { dialog, view: mountBody(dialog, setLanguage) };
+        shown = { dialog, view: mountBody(dialog, deps) };
     }
 
     function open(): void {

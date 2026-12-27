@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { type Router, startRouter } from "@ronin/shared/router";
 import { claimGameSession, getGameSession, storeGameSession } from "@ronin/shared/session-storage";
@@ -63,6 +64,7 @@ function clickLanguage(locale: string): void {
 }
 
 afterEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     document.body.replaceChildren();
     document.head.replaceChildren();
@@ -110,6 +112,16 @@ describe("startChrome", () => {
         });
         chrome.showSession(seeded ?? { user: null });
         expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(2);
+
+        const setting = achievementSettingStore();
+        setting.save({ newDot: false, shown: true });
+        chrome.render();
+        expect(nav.querySelectorAll(buttonAndLinkDots)).toHaveLength(0);
+        setting.save({ newDot: true, shown: false });
+        chrome.render();
+        expect(nav.querySelectorAll(".lobby-new-dot, a[href$='/achievements']")).toHaveLength(0);
+        setting.save({ newDot: true, shown: true });
+        chrome.render();
 
         const toggle = nav.querySelector<HTMLButtonElement>(".lobby-account-toggle");
         toggle?.click();

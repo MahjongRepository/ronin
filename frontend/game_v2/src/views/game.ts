@@ -3,6 +3,7 @@ import { createRef } from "lit-html/directives/ref.js";
 
 import {
     ARRIVAL_PACE_CLEARED,
+    type AchievementSetting,
     type ArrivalPace,
     type AutoWinSetting,
     CLIENT_STEPPED,
@@ -108,6 +109,7 @@ export interface GameViewDeps {
     readonly copyText: (text: string) => Promise<void>;
     readonly sound: GameSound;
     readonly inputSetting: LocalStore<InputSetting>;
+    readonly achievementSetting: Pick<LocalStore<AchievementSetting>, "load">;
     readonly motionSetting: LocalStore<MotionSetting>;
     readonly stickerSetting: LocalStore<StickerSetting>;
     readonly autoWinSetting: LocalStore<AutoWinSetting>;
@@ -251,6 +253,7 @@ class GameViewController {
         this.loaderShownAt = deps.clock.now() - deps.pageLoaderShownMs;
         this.ui = {
             ...NO_PLAY_UI,
+            achievementsShown: deps.achievementSetting.load().shown,
             animationsOn: deps.motionSetting.load().animations,
             browserBars: deps.browserBars.shown(),
             canEnterFullscreen: deps.browserBars.canEnterFullscreen(),

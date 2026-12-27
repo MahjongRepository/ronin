@@ -10,7 +10,14 @@ import {
 } from "#tests/fixtures/scenario-runs";
 import { branchAfter, loadSeatScenario, receivedPayload } from "#tests/fixtures/seat-transcripts";
 import { wireGameError, wireRuleRefusal, wireSessionError } from "#tests/fixtures/wire";
-import { type LiveClient, nextDeadline, roundConfirmOf, stepGameClient } from "@/entities/client";
+import {
+    type LiveClient,
+    NO_PLAY_UI,
+    nextDeadline,
+    playDisplay,
+    roundConfirmOf,
+    stepGameClient,
+} from "@/entities/client";
 import { CALLOUT_MS, roundEndDisplay } from "@/entities/table";
 import {
     GAME_ERROR_CODE,
@@ -194,6 +201,9 @@ describe("stepGameClient - generated round advance", () => {
             now: 5100,
             unlocked: [{ id: 2020, tier: "silver" }],
         });
+        const hidden = { ...NO_PLAY_UI, achievementsShown: false };
+        expect(playDisplay(unlocked.state, NO_PLAY_UI).unlocked).toHaveLength(1);
+        expect(playDisplay(unlocked.state, hidden).unlocked).toEqual([]);
     });
 
     it("keeps the last win's call through the game's end and the socket's close, until its own time ends it", () => {

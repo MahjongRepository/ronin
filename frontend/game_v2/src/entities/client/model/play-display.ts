@@ -214,7 +214,7 @@ export interface PlayDisplay {
     /** The result panel's controls while the viewer has a round result to confirm or waits on one; else null. */
     readonly result: ResultControls | null;
     readonly replayKept: boolean;
-    /** What the finished game unlocked for the player. */
+    /** What the finished game unlocked for the player; empty while they keep achievements hidden. */
     readonly unlocked: readonly GameEndAchievement[];
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
@@ -792,7 +792,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents,
-        unlocked: state.unlocked,
+        unlocked: ui.achievementsShown ? state.unlocked : [],
         waits: shown.waits,
         ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs, ui.serverStalled),
     };

@@ -98,11 +98,19 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
         },
         seededSession,
     );
-    const settingsDialog = createSettingsDialog(chrome.switchLanguage);
+    function redrawAchievements(): void {
+        chrome.render();
+        router.rerender();
+    }
+    const settingsDialog = createSettingsDialog({
+        onAchievementsChanged: redrawAchievements,
+        setLanguage: chrome.switchLanguage,
+    });
     watchLoadedSessions(chrome.showSession);
     const routes = withChromeRender(
         lobbyRoutes({
             navigate: (url, options) => router.navigate(url, options),
+            onAchievementsChanged: redrawAchievements,
             sessionSeed: () => firstViewSeed,
             setLanguage: chrome.switchLanguage,
         }),

@@ -44,6 +44,7 @@ import {
     VOICE_KINDS,
     type VoiceCue,
     type VoiceKind,
+    achievementSettingStore,
     motionSettingStore,
     readAutoWinSetting,
     readInputSetting,
@@ -283,6 +284,7 @@ function browserBars(): BrowserBars {
 
 function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
     return {
+        achievementSetting: achievementSettingStore(),
         autoWinSetting: localStore(
             AUTO_WIN_SETTING_KEY,
             readAutoWinSetting,

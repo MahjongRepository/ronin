@@ -5,6 +5,7 @@ import { GAME_ID, HANDOFF } from "#tests/fixtures/scenario";
 import { loadSeatScenario, receivedThrough } from "#tests/fixtures/seat-transcripts";
 import { WIRE_GAME_JOINED, WIRE_GAME_STARTED, WIRE_ROUND_STARTED } from "#tests/fixtures/wire";
 import {
+    DEFAULT_ACHIEVEMENT_SETTING,
     DEFAULT_AUTO_WIN_SETTING,
     DEFAULT_INPUT_SETTING,
     DEFAULT_STICKER_SETTING,
@@ -118,6 +119,7 @@ export interface FakeOverrides {
     readonly recoverHandoff?: GameViewDeps["recoverHandoff"];
     readonly soundSetting?: SoundSetting;
     readonly inputSetting?: GameViewDeps["inputSetting"];
+    readonly achievementSetting?: GameViewDeps["achievementSetting"];
     readonly motionSetting?: GameViewDeps["motionSetting"];
     readonly stickerSetting?: GameViewDeps["stickerSetting"];
     readonly pageLoaderShownMs?: number;
@@ -175,6 +177,9 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     const sound: FakeSound = { played: [], setting: overrides.soundSetting ?? { sound_on: true } };
     const host = document.createElement("div");
     const dispose = mountGameView(host, GAME_ID, {
+        achievementSetting: overrides.achievementSetting ?? {
+            load: () => DEFAULT_ACHIEVEMENT_SETTING,
+        },
         autoWinSetting: overrides.autoWinSetting ?? {
             load: () => DEFAULT_AUTO_WIN_SETTING,
             save: () => true,

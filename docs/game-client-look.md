@@ -595,7 +595,7 @@ usable beside it.
   nothing extra. The tier is a word beside the name; a phone's column has no width for it, so there it is left to a
   screen reader. The last line, the one counting the rest where there is one, ends in a small gold text link to the page
   of all the player's achievements; it is no button, so OK stays the one primary way on. A game that unlocked nothing
-  shows nothing, the link included.
+  shows nothing, the link included, and neither does one whose player turned achievements off in the lobby's settings.
 
 ### Tile motion
 

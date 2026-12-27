@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { supportsBoardCss } from "@ronin/shared/browser-support";
 import { type Locale } from "@ronin/shared/locale";
 import { switchLocale } from "@ronin/shared/locale-switch";
@@ -62,6 +63,8 @@ function prepareLogout(event: SubmitEvent): void {
     }
 }
 
+const achievementSetting = achievementSettingStore();
+
 type MenuName = keyof Menus;
 
 const MENU_PARTS: Readonly<Record<MenuName, { readonly root: string; readonly toggle: string }>> = {
@@ -108,7 +111,13 @@ export function startChrome(
     }
 
     function accountMenu(): AccountMenu {
-        const menu = { ...menuOf("account"), prepareLogout };
+        const { newDot, shown } = achievementSetting.load();
+        const menu = {
+            ...menuOf("account"),
+            marksNewAchievements: shown && newDot,
+            prepareLogout,
+            showsAchievements: shown,
+        };
         if (openSettings === undefined) {
             return { ...menu, chooseSettings: nothing };
         }

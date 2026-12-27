@@ -1,11 +1,14 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type Locale } from "@ronin/shared/locale";
 import {
     type MountedView,
     type NavigateOptions,
     type Route,
+    type ViewRoute,
     lazyRoute,
 } from "@ronin/shared/router";
 
+import { mountAchievementsHidden } from "@/app/achievements-hidden";
 import { renderAchievementsLoading } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
@@ -27,6 +30,7 @@ import { mountTournamentsView } from "@/tournaments";
 
 export interface RouteDeps {
     readonly navigate: (url: string, options?: NavigateOptions) => void;
+    readonly onAchievementsChanged: () => void;
     readonly sessionSeed: () => unknown;
     readonly setLanguage: (locale: Locale) => void;
 }
@@ -63,7 +67,7 @@ function lazyAchievementsRoute(
     pattern: RegExp,
     deps: RouteDeps,
     onSession: (session: Session | null) => void = () => {},
-): Route {
+): ViewRoute {
     return {
         mount: (host, params, url) => {
             const username = params.username ?? null;
@@ -110,6 +114,40 @@ function lazyAchievementsRoute(
     };
 }
 
+const achievementSetting = achievementSettingStore();
+
+function hiddenByChoice(route: ViewRoute, deps: RouteDeps): Route {
+    return {
+        mount: (host, params, url) => {
+            let latestUrl = url;
+            let { shown } = achievementSetting.load();
+            let view = open();
+            function open(): MountedView {
+                return shown
+                    ? route.mount(host, params, latestUrl)
+                    : mountSignedInOnly(latestUrl, deps, () => mountAchievementsHidden(host));
+            }
+            return {
+                rerender: () => {
+                    if (achievementSetting.load().shown === shown) {
+                        view.rerender();
+                        return;
+                    }
+                    view.unmount();
+                    shown = !shown;
+                    view = open();
+                },
+                unmount: () => view.unmount(),
+                update: (next) => {
+                    latestUrl = next;
+                    view.update?.(next);
+                },
+            };
+        },
+        pattern: route.pattern,
+    };
+}
+
 function achievementsRoutes(deps: RouteDeps): Route[] {
     function openOwnPage(session: Session | null): void {
         const user = session?.user ?? null;
@@ -119,8 +157,11 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
         }
     }
     return [
-        lazyAchievementsRoute(/^\/achievements\/?$/, deps, openOwnPage),
-        lazyAchievementsRoute(/^\/stats\/players\/(?<username>[^/]+)\/achievements\/?$/, deps),
+        hiddenByChoice(lazyAchievementsRoute(/^\/achievements\/?$/, deps, openOwnPage), deps),
+        hiddenByChoice(
+            lazyAchievementsRoute(/^\/stats\/players\/(?<username>[^/]+)\/achievements\/?$/, deps),
+            deps,
+        ),
     ];
 }
 
@@ -183,7 +224,10 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, _params, url) =>
                 mountSignedInOnly(url, deps, () =>
-                    mountSettingsView(host, url, { setLanguage: deps.setLanguage }),
+                    mountSettingsView(host, url, {
+                        onAchievementsChanged: deps.onAchievementsChanged,
+                        setLanguage: deps.setLanguage,
+                    }),
                 ),
             pattern: /^\/settings\/?$/,
         },

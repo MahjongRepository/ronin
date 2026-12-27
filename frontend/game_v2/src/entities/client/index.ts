@@ -127,6 +127,11 @@ export {
 } from "@ronin/shared/auto-win-setting";
 export type { AutoWinSetting } from "@ronin/shared/auto-win-setting";
 export {
+    DEFAULT_ACHIEVEMENT_SETTING,
+    achievementSettingStore,
+} from "@ronin/shared/achievement-setting";
+export type { AchievementSetting } from "@ronin/shared/achievement-setting";
+export {
     DEFAULT_INPUT_SETTING,
     INPUT_SETTING_KEY,
     readInputSetting,

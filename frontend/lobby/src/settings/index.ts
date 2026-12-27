@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import {
     AUTO_WIN_SETTING_KEY,
     DEFAULT_AUTO_WIN_SETTING,
@@ -45,6 +46,7 @@ import {
 export interface SettingsViewDeps {
     readonly presentation?: SettingsPresentation;
     readonly showApiToken?: boolean;
+    readonly onAchievementsChanged: () => void;
     readonly setLanguage: (locale: Locale) => void;
 }
 
@@ -84,6 +86,7 @@ function accountTabs(
 const soundStore = localStore(SOUND_SETTING_KEY, readSoundSetting, DEFAULT_SOUND_SETTING);
 const motionStore = motionSettingStore();
 const stickerStore = localStore(STICKER_SETTING_KEY, readStickerSetting, DEFAULT_STICKER_SETTING);
+const achievementStore = achievementSettingStore();
 const inputStore = localStore(INPUT_SETTING_KEY, readInputSetting, DEFAULT_INPUT_SETTING);
 const autoWinStore = localStore(AUTO_WIN_SETTING_KEY, readAutoWinSetting, DEFAULT_AUTO_WIN_SETTING);
 
@@ -133,6 +136,14 @@ export function mountSettingsView(
                 },
             },
             game: {
+                achievements: {
+                    onChange: (setting) => {
+                        achievementStore.save(setting);
+                        render();
+                        deps.onAchievementsChanged();
+                    },
+                    setting: achievementStore.load(),
+                },
                 animations: {
                     on: motion.animations,
                     onToggle: saveAndRender(() =>

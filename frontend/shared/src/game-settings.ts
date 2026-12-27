@@ -1,5 +1,6 @@
 import { type TemplateResult, html, nothing, svg } from "lit-html";
 
+import { type AchievementSetting } from "./achievement-setting";
 import { DISCARD_CLICKS, type DiscardClicks, type InputSetting } from "./input-setting";
 import { LANGUAGE_NAMES, LOCALES, type Locale, pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow, type SwitchRowProps } from "./settings-rows";
@@ -11,6 +12,11 @@ export interface InputRowsProps {
     readonly onChange: (setting: InputSetting) => void;
 }
 
+export interface AchievementRowsProps {
+    readonly setting: AchievementSetting;
+    readonly onChange: (setting: AchievementSetting) => void;
+}
+
 export interface SoundRowProps extends SwitchRowProps {
     readonly onVolumeSample: () => void;
 }
@@ -20,6 +26,8 @@ export interface GameSettingsProps {
     readonly animations: SwitchRowProps;
     readonly stickers: SwitchRowProps;
     readonly keepAutoWin: SwitchRowProps;
+    /** The lobby's settings only: a game's own menus leave achievements out. */
+    readonly achievements?: AchievementRowsProps;
     readonly input: InputRowsProps;
     readonly controlsHelp?: TemplateResult;
     readonly gameInfo?: TemplateResult;
@@ -94,6 +102,38 @@ function KeyHintsRow(input: InputRowsProps): TemplateResult {
     );
 }
 
+function AchievementRows({ onChange, setting }: AchievementRowsProps): readonly TemplateResult[] {
+    return [
+        SwitchRow(
+            {
+                hint: t("settings.achievements.hint"),
+                name: t("settings.achievements"),
+                setting: "achievements",
+            },
+            {
+                on: setting.shown,
+                onToggle: () => onChange({ newDot: !setting.shown, shown: !setting.shown }),
+            },
+        ),
+        SwitchRow(
+            {
+                hint: t(
+                    setting.shown
+                        ? "settings.achievements_dot.hint"
+                        : "settings.achievements_dot.hidden_hint",
+                ),
+                name: t("settings.achievements_dot"),
+                setting: "achievementsDot",
+            },
+            {
+                disabled: !setting.shown,
+                on: setting.shown && setting.newDot,
+                onToggle: () => onChange({ ...setting, newDot: !setting.newDot }),
+            },
+        ),
+    ];
+}
+
 function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
     const current = pageLocale();
     return ChoiceRow({
@@ -112,8 +152,17 @@ function LanguageRow(onLanguage: (locale: Locale) => void): TemplateResult {
 }
 
 export function GameSettings(props: GameSettingsProps): TemplateResult {
-    const { animations, controlsHelp, gameInfo, input, keepAutoWin, onLanguage, sound, stickers } =
-        props;
+    const {
+        achievements,
+        animations,
+        controlsHelp,
+        gameInfo,
+        input,
+        keepAutoWin,
+        onLanguage,
+        sound,
+        stickers,
+    } = props;
     return html`${SettingsGroup([
         SwitchRow(
             {
@@ -131,5 +180,5 @@ export function GameSettings(props: GameSettingsProps): TemplateResult {
     ])}${SettingsGroup(MouseRows(input), t("settings.group.mouse"))}${SettingsGroup(
         [KeyHintsRow(input), controlsHelp ?? nothing],
         t("settings.group.keyboard"),
-    )}${SettingsGroup([gameInfo ?? nothing])}${SettingsGroup([LanguageRow(onLanguage)])}`;
+    )}${achievements === undefined ? nothing : SettingsGroup(AchievementRows(achievements), t("settings.group.achievements"))}${SettingsGroup([gameInfo ?? nothing])}${SettingsGroup([LanguageRow(onLanguage)])}`;
 }

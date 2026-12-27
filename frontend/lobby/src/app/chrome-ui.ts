@@ -16,6 +16,8 @@ export interface Menu {
 }
 
 export interface AccountMenu extends Menu {
+    readonly marksNewAchievements: boolean;
+    readonly showsAchievements: boolean;
     readonly chooseSettings: ((event: MouseEvent) => void) | typeof nothing;
     readonly prepareLogout: (event: SubmitEvent) => void;
 }
@@ -297,9 +299,13 @@ function toolsItems(path: string, menu: Menu, folding: boolean): TemplateResult 
     </li>`;
 }
 
-function achievementsLink(user: SessionUser, path: string): TemplateResult {
+function hasNewDot(user: SessionUser, menu: AccountMenu): boolean {
+    return menu.marksNewAchievements && user.hasNewAchievements === true;
+}
+
+function achievementsLink(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
     const href = user.isGuest ? ACHIEVEMENTS_PATH : playerAchievementsPath(user.username);
-    const newDot = user.hasNewAchievements
+    const newDot = hasNewDot(user, menu)
         ? html`<span class="lobby-new-dot"
               ><span class="lobby-visually-hidden">${t("nav.achievements_new")}</span></span
           >`
@@ -321,7 +327,7 @@ function accountPanel(user: SessionUser, path: string, menu: AccountMenu): Templ
     >
         <p class="lobby-account-name">${user.username}</p>
         ${foldedPanelItems(path)}
-        ${achievementsLink(user, path)}
+        ${menu.showsAchievements ? achievementsLink(user, path, menu) : nothing}
         <a
             href=${SETTINGS_PATH}
             class="lobby-menu-item"
@@ -341,7 +347,8 @@ function accountPanel(user: SessionUser, path: string, menu: AccountMenu): Templ
 
 function accountItems(user: SessionUser, path: string, menu: AccountMenu): TemplateResult {
     const { username } = user;
-    const label = user.hasNewAchievements
+    const newDot = hasNewDot(user, menu);
+    const label = newDot
         ? t("nav.account_menu_new_achievements", { username })
         : t("nav.account_menu", { username });
     return html`<li
@@ -358,7 +365,7 @@ function accountItems(user: SessionUser, path: string, menu: AccountMenu): Templ
             @click=${menu.toggle}
         >
             <span class="lobby-account-avatar"
-                >${personIcon()}${user.hasNewAchievements ? html`<span class="lobby-new-dot"></span>` : nothing}</span
+                >${personIcon()}${newDot ? html`<span class="lobby-new-dot"></span>` : nothing}</span
             ><span class="lobby-username" title=${username}>${username}</span>${chevronIcon()}
         </button>
         ${accountPanel(user, path, menu)}

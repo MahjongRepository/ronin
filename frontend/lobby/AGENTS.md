@@ -43,6 +43,9 @@ navigation.
 * **Dialogs** (`lobby-dialog.ts`) live on `<body>`, outside `#lobby-spa`, so a view's unmount does not remove them.
   Each owner registers its own dismissal, and a route mount, an in-place address update and a game handoff dismiss
   them all.
+* **Achievements off** (`@ronin/shared/achievement-setting`) is this browser's choice, made in the lobby's settings only: it hides
+  the account menu's link and dot, the player card's medals and link, the achievements page (a note takes its place, and
+  nothing is marked as seen) and the game's end column. The servers keep counting and other players still see them.
 * The settings dialog owns the history entries it pushed, by an id in their state, and claims pops onto them through the
   router's pop hook, so Back closes it and Forward reopens it without a remount. A forced dismissal drops the id before
   closing and never calls `history.back()`, which could leave a room that has just mounted.

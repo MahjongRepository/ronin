@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -606,13 +607,19 @@ function playerGamesUrl(username: string, gameType: HistoryGameType): string {
     });
 }
 
+const achievementSetting = achievementSettingStore();
+
 function playerHeader(username: string, isBot: boolean, medals: Medals | null): TemplateResult {
     return html`<div class="lobby-section-header stats-player-header">
         <h2>${username}</h2>
         ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
-        <a class="stats-player-achievements" href=${playerAchievementsPath(username)}
-            >${medalsTemplate(medals)}<span>${t("stats.player.achievements")}</span></a
-        >
+        ${
+            achievementSetting.load().shown
+                ? html`<a class="stats-player-achievements" href=${playerAchievementsPath(username)}
+                      >${medalsTemplate(medals)}<span>${t("stats.player.achievements")}</span></a
+                  >`
+                : nothing
+        }
     </div>`;
 }
 
@@ -632,7 +639,7 @@ function statsLoadingTemplate(username: string | null): TemplateResult {
                     username === null
                         ? html`<div class="lobby-section-header stats-player-header stats-loading-heading">
                               <span class="list-loading-bar list-loading-bar--lead"></span>
-                              <span class="stats-player-achievements">${medalsTemplate(null)}</span>
+                              ${achievementSetting.load().shown ? html`<span class="stats-player-achievements">${medalsTemplate(null)}</span>` : nothing}
                           </div>`
                         : nothing
                 }

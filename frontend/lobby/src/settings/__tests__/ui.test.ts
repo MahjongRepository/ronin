@@ -19,6 +19,7 @@ function settingsPage(path = "/settings", { showApiToken = false } = {}): HTMLEl
         null,
     );
     const view = mountSettingsView(host, new URL(path, "http://localhost"), {
+        onAchievementsChanged: () => {},
         setLanguage: chrome.switchLanguage,
         showApiToken,
     });
@@ -143,6 +144,7 @@ describe("mountSettingsView", () => {
         const host = document.createElement("main");
         document.body.append(host);
         const view = mountSettingsView(host, new URL("http://localhost/settings?tab=board"), {
+            onAchievementsChanged: () => {},
             setLanguage: () => {},
         });
         const field = host.querySelector<HTMLInputElement>(".board-image__url");

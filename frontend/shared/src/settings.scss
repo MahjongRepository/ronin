@@ -251,6 +251,10 @@ $volume-thumb: 1rem;
     color: var(--settings-muted);
 }
 
+.settings__row:has(> .settings__switch:disabled) > .settings__name {
+    color: var(--settings-muted);
+}
+
 .settings__hint {
     flex: 0 0 100%;
     font-size: 0.8125rem;

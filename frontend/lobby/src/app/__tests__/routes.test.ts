@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type Router, startRouter } from "@ronin/shared/router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,7 @@ function signedOutFetch(path: string): Promise<Response> {
 }
 
 afterEach(() => {
+    localStorage.clear();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     document.body.replaceChildren();
@@ -36,6 +38,7 @@ function startedRouter(): Router {
         host,
         lobbyRoutes({
             navigate: (url, options) => router.navigate(url, options),
+            onAchievementsChanged: () => {},
             sessionSeed: () => null,
             setLanguage: () => {},
         }),
@@ -69,6 +72,28 @@ describe("lobbyRoutes", () => {
             expect(window.location.pathname + window.location.search).toBe(
                 "/stats/players/dev/achievements?category=2",
             );
+        });
+    });
+
+    it("asks for no player's achievements while they are turned off, and opens them once turned on", async () => {
+        const fetchMock = vi.fn(playerStatsFetch);
+        vi.stubGlobal("fetch", fetchMock);
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const setting = achievementSettingStore();
+        setting.save({ newDot: true, shown: false });
+        history.replaceState(null, "", "/stats/players/ken/achievements");
+        const asked = "/api/lobby/stats/players/ken/achievements";
+
+        const router = startedRouter();
+        await vi.waitFor(() => {
+            expect(document.querySelector('main a[href="/settings"]')).not.toBeNull();
+        });
+        expect(fetchMock).not.toHaveBeenCalledWith(asked, expect.anything());
+
+        setting.save({ newDot: true, shown: true });
+        router.rerender();
+        await vi.waitFor(() => {
+            expect(fetchMock).toHaveBeenCalledWith(asked, expect.anything());
         });
     });
 

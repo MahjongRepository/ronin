@@ -164,6 +164,8 @@ export interface PlayUi {
     readonly stickersOn: boolean;
     /** The keyboard and mouse settings the page keeps in this browser. */
     readonly input: InputSetting;
+    /** Whether the game's end shows what it unlocked: the lobby's setting, which no menu here changes. */
+    readonly achievementsShown: boolean;
     readonly tileSprite: TileSpriteStatus;
     readonly browserBars: boolean;
     readonly canEnterFullscreen: boolean;
@@ -178,6 +180,7 @@ export interface PlayUi {
 }
 
 export const NO_PLAY_UI: PlayUi = {
+    achievementsShown: true,
     animationsOn: true,
     armedTile: null,
     browserBars: false,
