@@ -193,6 +193,7 @@
 
     h1 {
         margin-block: 1.25rem 0.5rem;
+        font-size: min(1.5rem, 6.5vw);
     }
 
     @media (width <= breakpoints.$phone) {
@@ -292,8 +293,9 @@
 .lesson-row {
     --lesson-columns: var(--lesson-row-tiles);
     --lesson-apart-gap: 0.75rem;
+    --lesson-group-gap: 0.625rem;
     --lesson-tile-w: min(
-        calc((100cqi - var(--lesson-apart-gap) - 13 * var(--lesson-tile-gap)) / 14),
+        calc((100cqi - 4 * var(--lesson-group-gap) - 13 * var(--lesson-tile-gap)) / 14),
         3.125rem
     );
 
@@ -338,6 +340,18 @@
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
         }
+    }
+}
+
+.lesson-grouped-tile {
+    display: grid;
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition: translate 200ms ease-out;
+    }
+
+    [data-split] > & {
+        translate: calc(var(--lesson-gaps-before) * var(--lesson-group-gap));
     }
 }
 
@@ -602,6 +616,10 @@
 
         &[data-long] {
             --lesson-columns: var(--lesson-row-wrap);
+        }
+
+        &[data-split] > .lesson-grouped-tile {
+            translate: calc(var(--lesson-line-gaps-before) * var(--lesson-group-gap));
         }
     }
 

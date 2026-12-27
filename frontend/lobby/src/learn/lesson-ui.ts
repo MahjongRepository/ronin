@@ -12,6 +12,7 @@ import {
     type ChooseStep,
     type ExploreStep,
     type LessonActions,
+    type LessonStep,
     type PickStep,
     type ShowStep,
     type StepVisit,
@@ -39,7 +40,9 @@ interface ItemState {
 
 interface Row {
     readonly columns: number;
+    readonly groupSizes?: readonly number[];
     readonly isLastApart?: boolean;
+    readonly isSplit?: boolean;
     readonly wrap?: number;
 }
 
@@ -121,23 +124,42 @@ function lessonTileButton(
     return tileButton(face, press, { ...state, labels: pageWindScript() });
 }
 
+function groupedTiles(
+    groupSizes: readonly number[],
+    wrap: number,
+    tiles: readonly TemplateResult[],
+): readonly TemplateResult[] {
+    const groupOf = groupSizes.flatMap((size, group) => Array<number>(size).fill(group));
+    return tiles.map((tile, index) => {
+        const group = groupOf[index] ?? 0;
+        const lineStart = index < wrap ? 0 : (groupOf[wrap] ?? 0);
+        const gaps = {
+            "--lesson-gaps-before": String(group),
+            "--lesson-line-gaps-before": String(group - lineStart),
+        };
+        return html`<span class="lesson-grouped-tile" style=${styleMap(gaps)}>${tile}</span>`;
+    });
+}
+
 function rowTemplate(
-    { columns, isLastApart = false, wrap = 8 }: Row,
+    { columns, groupSizes, isLastApart = false, isSplit = false, wrap = 8 }: Row,
     tiles: readonly TemplateResult[],
 ): TemplateResult {
+    const isLong = columns > (groupSizes === undefined ? 9 : 8);
     return html`<div
         class="lesson-row"
-        ?data-long=${columns > 9}
+        ?data-long=${isLong}
         ?data-last-apart=${isLastApart}
+        ?data-split=${isSplit}
         style=${styleMap({ "--lesson-row-tiles": String(columns), "--lesson-row-wrap": String(wrap) })}
     >
-        ${tiles}
+        ${groupSizes === undefined ? tiles : groupedTiles(groupSizes, isLong ? wrap : columns, tiles)}
     </div>`;
 }
 
-function handTemplate(faces: readonly TileFace[], wrap?: number): TemplateResult {
+function handTemplate(faces: readonly TileFace[], row: Omit<Row, "columns"> = {}): TemplateResult {
     return html`<div class="lesson-hand">
-        ${rowTemplate({ columns: faces.length, wrap }, faces.map(lessonTile))}
+        ${rowTemplate({ ...row, columns: faces.length }, faces.map(lessonTile))}
     </div>`;
 }
 
@@ -192,10 +214,16 @@ function itemState(step: ChooseStep | PickStep, visit: StepVisit, item: number):
 }
 
 function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions): TemplateResult {
-    const { faces, facesWrap, hand, handWrap, isLastDrawn } = step;
-    return html`${hand === undefined ? nothing : handTemplate(hand, handWrap)}
+    const { faces, facesWrap, groupSizes, hand, handWrap, isLastDrawn } = step;
+    const split = { groupSizes, isSplit: isAnswered(visit) };
+    return html`${hand === undefined ? nothing : handTemplate(hand, { ...split, wrap: handWrap })}
     ${rowTemplate(
-        { columns: faces.length, isLastApart: isLastDrawn, wrap: facesWrap },
+        {
+            columns: faces.length,
+            isLastApart: isLastDrawn,
+            wrap: facesWrap,
+            ...(hand === undefined && split),
+        },
         faces.map((face, tile) =>
             lessonTileButton(
                 face,
@@ -271,6 +299,10 @@ function moveButton(label: string, className: string, move: (() => void) | null)
     </button>`;
 }
 
+function hasShownHand(step: LessonStep): boolean {
+    return isTask(step) && step.hand !== undefined;
+}
+
 function stepTemplate(visit: StepVisit, current: number, actions: LessonActions): TemplateResult {
     const { step } = visit;
     function moveTo(target: number): () => void {
@@ -281,7 +313,7 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
     return html`<p class="lesson-text">${step.text}</p>
         ${step.note === undefined ? nothing : html`<p class="lesson-note">${step.note}</p>`}
         <div class="lesson-tiles">${tilesTemplate(visit, actions)}</div>
-        <div class="lesson-bar" ?data-in-place=${step.kind === "choose"}>
+        <div class="lesson-bar" ?data-in-place=${hasShownHand(step)}>
             ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
             <div class="lesson-moves">
                 ${moveButton(

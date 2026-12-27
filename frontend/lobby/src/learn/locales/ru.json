@@ -34,11 +34,11 @@
     "lesson.furiten.title": "Почему нельзя объявить рон?",
     "lesson.how_to_win.about": "Четыре сета и пара, которые завершает последний тайл.",
     "lesson.how_to_win.title": "Как выиграть",
-    "lesson.riichi.about": "Ставка на свою руку и бонусные тайлы.",
-    "lesson.riichi.title": "Риичи и дора",
-    "lesson.scoring.about": "Кто платит и сколько.",
+    "lesson.riichi.about": "Когда можно объявить риичи и зачем это делать.",
+    "lesson.riichi.title": "Риичи",
+    "lesson.scoring.about": "Кто сколько платит и как дора увеличивает очки.",
     "lesson.scoring.title": "Очки и конец раздачи",
-    "lesson.yaku.about": "Яку: комбинации, без которых нет победы.",
+    "lesson.yaku.about": "Яку: сочетания и условия, без которых нет победы.",
     "lesson.yaku.title": "Почему не удаётся выиграть?",
     "page.title.with_page": "{page} · Ronin Beta"
 }

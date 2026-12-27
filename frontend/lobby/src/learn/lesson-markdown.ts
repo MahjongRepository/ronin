@@ -13,7 +13,9 @@ import {
 import { type TileRow, parseTileRow, parseTiles } from "@/learn/tile-notation";
 
 const CLOSING_QUESTIONS = 3;
+const GROUPED_LINE = 8;
 const HAND_SIZE = 13;
+const MOST_GROUPS = 5;
 const RECAP = "# Recap";
 
 interface Line {
@@ -110,6 +112,11 @@ function parseTileLine(heading: Line, lines: readonly Line[]): TileLine | null {
     }
     const { label = "", notation = "", use } = takeOne(found, heading, "line of tiles");
     const row = parseTileRow(notation) ?? fail(heading, `cannot read the tiles "${notation}"`);
+    const { groupSizes = [], tiles, wrap = GROUPED_LINE } = row;
+    const longestLine = Math.max(wrap, tiles.length - wrap);
+    if (groupSizes.length > MOST_GROUPS || (groupSizes.length > 0 && longestLine > GROUPED_LINE)) {
+        fail(heading, `at most ${MOST_GROUPS} groups, ${GROUPED_LINE} tiles before and after "/"`);
+    }
     return { isTapped: use === "tap", label: typeset(label), row };
 }
 
@@ -163,6 +170,7 @@ function parsePick(task: Task, groups: readonly (readonly TileFace[])[]): PickSt
         kind: "pick",
         parts: wrongParts(answers, items),
         ...(tapped?.row.wrap !== undefined && { facesWrap: tapped.row.wrap }),
+        ...(tiles?.row.groupSizes !== undefined && { groupSizes: tiles.row.groupSizes }),
         ...(drawn !== null && { isLastDrawn: true }),
         ...(tiles !== null &&
             tapped === null && { hand: tiles.row.tiles, handWrap: tiles.row.wrap }),

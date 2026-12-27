@@ -34,11 +34,11 @@
     "lesson.furiten.title": "Why can't I ron?",
     "lesson.how_to_win.about": "Four groups and a pair, completed by the last tile.",
     "lesson.how_to_win.title": "How to win",
-    "lesson.riichi.about": "Betting on your hand, and bonus tiles.",
-    "lesson.riichi.title": "Riichi and dora",
-    "lesson.scoring.about": "Who pays, and how much.",
+    "lesson.riichi.about": "Declaring that you are one tile away, and what it costs.",
+    "lesson.riichi.title": "Riichi",
+    "lesson.scoring.about": "Who pays, how much, and how dora add points.",
     "lesson.scoring.title": "Points and the end of a hand",
-    "lesson.yaku.about": "Yaku, the patterns every win needs.",
+    "lesson.yaku.about": "Yaku, the patterns and conditions behind every win.",
     "lesson.yaku.title": "Why can't I win?",
     "page.title.with_page": "{page} · Ronin Beta"
 }

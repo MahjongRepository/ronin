@@ -1,11 +1,42 @@
 ## The tiles
 
-There are 34 different tiles, four of each. Three suits run from 1 to 9; the seven honors have no numbers. Tap any tile to see its name.
+There are 34 different tiles, four of each. Three suits run from 1 to 9. Winds and dragons, the honors, have no numbers. Tap any tile to see its name.
 
-- 123456789m Characters (m): {tile}: characters
-- 123456789p Circles (p): {tile}: circles
-- 123456789s Bamboo (s): {tile}: bamboo
-- 1234567z Honors: {tile}: honor tile
+- 123456789m Characters (man, m): {tile}: characters
+- 123456789p Circles (pin, p): {tile}: circles
+- 123456789s Bamboo (sou, s): {tile}: bamboo
+- 1234567z 4 winds, 3 dragons: {tile}: honor tile
+
+## Your turn
+
+Four players race to win. You hold 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
+
+`tap 258m13477p / 26s146z + 9m`
+
+- [ ] 258m13477p26s146z: These 13 tiles are your hand. The drawn tile lies a little apart, on the right.
+- [x] 9m: Right. You now have 14 tiles. If they do not win, discard one to return to 13.
+
+## Pair
+
+A pair is two identical tiles. Tap the two tiles that make one.
+
+`tap 6m689p66s23z`
+
+- [ ] 6m6p: The number is the same, but the suits differ. These are two different tiles.
+- [ ] 89p: These numbers are neighbors. A pair needs the same tile twice.
+- [x] 66s: Right. 6s and 6s are the same tile.
+- [ ] 23z: South and West are both winds, but they are two different tiles.
+
+## Triplet
+
+A triplet is three identical tiles. Tap the three tiles that make one.
+
+`tap 44m567p / 56777z`
+
+- [ ] 44m: This is a pair. A triplet needs a third 4m.
+- [ ] 567p: These are three different tiles. A triplet needs the same tile three times.
+- [ ] 56z: White and green are different dragons. A triplet needs the same tile three times.
+- [x] 777z: Right. These are three red dragons. Any three identical tiles make a triplet.
 
 ## Sequence
 
@@ -18,115 +49,98 @@ A sequence is three numbers in a row, all in one suit. Tap the three tiles that 
 - [ ] 6s: 6s is bamboo. Only circles can join 4p and 5p in a sequence.
 - [ ] 123z: Only number tiles can form a sequence. These are honors.
 
-## Triplet
-
-A triplet is three identical tiles. Tap the three tiles that make one.
-
-`tap 5m3345p5999s`
-
-- [ ] 5m5p5s: The number is the same, but the suits differ. These are three different tiles.
-- [ ] 33p: Two identical tiles are a pair. A triplet needs a third 3p.
-- [ ] 4p: 4p fits the sequence 3p 4p 5p, but a triplet needs identical tiles.
-- [x] 999s: Right. Honors can make triplets too.
-
 ## A complete hand
 
-A group is a sequence or a triplet. A pair is two identical tiles. Most winning hands have four groups and a pair. Tap the pair.
+Sequences and triplets are groups. Most winning hands are four groups and a pair, 14 tiles in all. Tap the pair that leaves four groups.
 
-`tap 44678m345p / 567s777z`
+`tap 345m 88m 567p / 234s 777z`
 
-- [x] 44m: Right. 4m 4m is the pair, and the other 12 tiles are the four groups.
-- [ ] 678m: This is one of the four groups, a sequence.
-- [ ] 345p: This is one of the four groups, a sequence.
-- [ ] 567s: This is one of the four groups, a sequence.
-- [ ] 777z: This is one of the four groups, a triplet of red dragons.
+- [ ] 345m: This is one of the four groups, a sequence.
+- [x] 88m: Right. 8m 8m is the pair. The other 12 tiles are the four groups: three sequences and a triplet.
+- [ ] 567p: This is one of the four groups, a sequence.
+- [ ] 234s: This is one of the four groups, a sequence.
+- [ ] 777z: Two of these would make a pair, but the third would be left alone. All three are a triplet.
+
+## Yaku
+
+The shape alone does not win. You also need a yaku, a special pattern or condition. Here it is the triplet of dragons. Tap it.
+
+`tap 34588m567p / 234s777z`
+
+- [ ] 345m: This sequence completes the shape, but it is not a yaku.
+- [ ] 88m: The pair completes the shape, but it is not a yaku.
+- [ ] 567p: This sequence completes the shape, but it is not a yaku.
+- [ ] 234s: This sequence completes the shape, but it is not a yaku.
+- [x] 777z: Right. A triplet of any dragon is a yaku, so this hand can win.
 
 ## One tile away
 
-This hand needs one more tile to win. That is called Tenpai. Which tiles complete it? There are two.
+Take out 2s. The hand is now one tile short of a complete shape. That is Tenpai. Two different tiles would each complete it. Tap both.
 
-`hand 44678m345p / 67s777z`
+`hand 345m 88m 567p / 34s 777z`
 
-- [ ] 4m: Three 4m would make a triplet, but the hand would have no pair, and 6s 7s would still be unfinished.
-- [ ] 2p: 3p 4p 5p is already a group. 2p adds nothing to it.
-- [x] 58s: Right. 5s makes 5s 6s 7s, and 8s makes 6s 7s 8s.
-- [ ] 9s: 6s 7s needs the tile right before or right after it. 9s is one too far.
+- [ ] 8m: Three 8m would make a triplet, but the hand would have no pair, and 3s 4s would still be unfinished.
+- [ ] 8p: You could make 6p 7p 8p, but then 5p is left over, and 3s 4s is still unfinished.
+- [x] 25s: Right. 2s makes 2s 3s 4s, and 5s makes 3s 4s 5s. Either one is enough.
+- [ ] 6s: 3s 4s needs the tile right before or right after it. 6s is one too far.
 
 ## Draw and discard
 
-On your turn you draw one tile, then discard one. You drew 1p. Which discard keeps you in Tenpai?
+You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in Tenpai?
 
-`tap 44678m345p / 67s777z + 1p`
+`tap 34588m567p / 34s777z + 1p`
 
-- [ ] 44m: This is your only pair. Without it the hand is not in Tenpai.
-- [ ] 678m: This is a finished group. Keep it.
-- [ ] 345p: This is a finished group. Keep it.
-- [ ] 67s: 6s 7s is waiting for 5s or 8s. Without it there is no tile to win on.
+- [ ] 345m: This is a finished group. Keep it.
+- [ ] 88m: This is your only pair. Without it the hand is not in Tenpai.
+- [ ] 567p: This is a finished group. Keep it.
+- [ ] 34s: 3s 4s is waiting for 2s or 5s. Without it there is no tile to win on.
 - [ ] 777z: This is a finished group. Keep it.
-- [x] 1p: Right. 1p fits nothing, and the hand still waits for 5s and 8s.
+- [x] 1p: Right. 1p fits nothing, and the hand still waits for 2s and 5s.
 
-## Tsumo and Ron
+## Ron and Tsumo
 
-Call Ron to win on another player's discard, Tsumo to win on a tile you draw yourself. Another player discards 8s. Which call wins?
+Call Ron to win on another player's discard, Tsumo to win on a tile you draw yourself. Another player discards 5s. Which call wins?
 
-> A win also needs a yaku, a scoring pattern. Here it is the three red dragons.
+`hand 34588m567p / 34s777z + 5s` Discarded by another player
 
-`hand 44678m345p / 67s777z + 8s` Discarded by another player
-
-- [x] Ron: Right. The discard completes 6s 7s 8s, so you win by Ron.
+- [x] Ron: Right. The discard completes 3s 4s 5s, so you win by Ron.
 - [ ] Tsumo: Tsumo is for a winning tile you draw yourself. This one is another player's discard.
-
-## Two special hands
-
-Two hands win without four groups. Just learn to recognize them.
-
-### Chiitoitsu (seven pairs)
-
-Seven different pairs.
-
-`hand 2255m3388p / 1166s44z`
-
-### Kokushi Musou (thirteen orphans)
-
-Every 1, 9 and honor, and a second copy of one.
-
-`hand 19m19p19s12z / 345677z`
 
 ## Question 1 of 3
 
 Which tile completes this hand?
 
-`hand 234567m678p / 555z9s`
+`hand 234567m678p / 9s555z`
 
 - [ ] 78s: The four groups are ready. You need a second 9s for the pair.
 - [x] 9s: Right. The four groups are ready, and a second 9s makes the pair.
 
 ## Question 2 of 3
 
-You drew West. Which discard keeps you in Tenpai?
+You are not in Tenpai yet, and you drew 8s. Which discard gets you there?
 
-`tap 234m44678p / 78s666z + 3z`
+`tap 234m44678p / 7s4666z + 8s`
 
 - [ ] 234m: This is a finished group. Keep it.
-- [ ] 44p: This is your only pair. Without it the hand is not in Tenpai.
+- [ ] 44p: This is your only pair. Keep it.
 - [ ] 678p: This is a finished group. Keep it.
-- [ ] 78s: 7s 8s is waiting for 6s or 9s. Without it there is no tile to win on.
+- [ ] 78s: 7s and 8s belong together: 6s or 9s would finish the group. Keep both.
+- [x] 4z: Right. North fits nothing. 8s joins 7s, and the hand now waits for 6s and 9s.
 - [ ] 666z: This is a finished group. Keep it.
-- [x] 3z: Right. West fits nothing, and the hand still waits for 6s and 9s.
 
 ## Question 3 of 3
 
-You draw the tile that completes your hand. What do you call?
+On your next turn you draw 9s. What do you call?
 
 `hand 234m44678p / 78s666z + 9s` You drew it
 
 - [ ] Ron: Ron is for another player's discard. You drew this tile yourself.
-- [x] Tsumo: Right. You drew it yourself, so it is Tsumo.
+- [x] Tsumo: Right. 9s completes the hand, and you drew it yourself, so it is Tsumo.
 
 # Recap
 
-- Four groups and a pair make a winning hand.
+- Most winning hands are four groups and a pair.
 - A group is a sequence or a triplet.
-- One tile away from winning is Tenpai.
-- Ron wins on a discard, Tsumo on a tile you draw.
 - Every win also needs a yaku.
+- One tile short of a complete shape is Tenpai.
+- Ron wins on a discard, Tsumo on a tile you draw.

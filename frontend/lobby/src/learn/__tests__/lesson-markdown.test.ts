@@ -51,11 +51,26 @@ describe("parseLesson", () => {
         });
     });
 
+    it("reads the spaces in a row of tiles as the borders of its groups", () => {
+        const step =
+            "## Pair\n\nTap.\n\n`tap 345m 88m / 777z`\n\n- [ ] 345m777z: No.\n- [x] 88m: Yes.\n";
+
+        expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
+            answers: [3, 4],
+            facesWrap: 5,
+            groupSizes: [3, 2, 3],
+        });
+    });
+
     it.each([
         ["a tile no answer explains", "`tap 123m`\n\n- [x] 12m: Yes."],
         ["no right answer", "- [ ] 12m: No."],
         ["a tile that does not exist", "- [ ] 8z: No.\n- [x] 1m: Yes."],
         ["a hand of twelve tiles", "`hand 123456789m123p`\n\n- [x] 1m: Yes."],
+        [
+            "groups too wide for a phone",
+            "`tap 123m 456p 789s / 11z`\n\n- [x] 123m456p789s11z: Yes.",
+        ],
         ["a line in no known form", "- [] 1m: No.\n- [x] 2m: Yes."],
     ])("refuses %s", (_mistake, answers) => {
         expect(() => parseLesson(lessonWith(`## Step\n\nTap.\n\n${answers}\n`))).toThrow(

@@ -33,6 +33,7 @@ export interface PickStep extends TaskTexts {
     readonly faces: readonly TileFace[];
     readonly hand?: readonly TileFace[];
     readonly facesWrap?: number;
+    readonly groupSizes?: readonly number[];
     readonly handWrap?: number;
     readonly isLastDrawn?: boolean;
     readonly kind: "pick";

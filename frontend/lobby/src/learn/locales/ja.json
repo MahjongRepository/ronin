@@ -32,13 +32,13 @@
     "lesson.defense.title": "放銃を避ける",
     "lesson.furiten.about": "自分の捨て牌がロンを妨げる、フリテン。",
     "lesson.furiten.title": "なぜロンできない？",
-    "lesson.how_to_win.about": "4つの面子（メンツ）と雀頭（ジャントウ）を、最後の1枚で完成させる。",
+    "lesson.how_to_win.about": "4つの面子（メンツ）と1つの対子（トイツ）を、最後の1枚で完成させる。",
     "lesson.how_to_win.title": "和了の基本",
-    "lesson.riichi.about": "自分の手に賭けるリーチと、ボーナス牌のドラ。",
-    "lesson.riichi.title": "リーチとドラ",
-    "lesson.scoring.about": "誰が、いくら払うのか。",
+    "lesson.riichi.about": "あと1枚になったら宣言できる、リーチ。",
+    "lesson.riichi.title": "リーチ",
+    "lesson.scoring.about": "誰がいくら払うのか。ドラで点数が上がる仕組み。",
     "lesson.scoring.title": "点数と局の終わり",
-    "lesson.yaku.about": "どの和了にも必要な形、役（ヤク）。",
+    "lesson.yaku.about": "どの和了にも必要な形や条件、役（ヤク）。",
     "lesson.yaku.title": "なぜ和了できない？",
     "page.title.with_page": "{page} · Ronin Beta"
 }

@@ -99,7 +99,7 @@ function answerStep(page: HTMLElement, step: LessonStep): void {
 }
 
 async function answerClosingSteps(session: Session): Promise<void> {
-    window.history.replaceState(null, "", "/?step=9");
+    window.history.replaceState(null, "", "/?step=11");
     const page = await openPage(session, "how-to-win");
     for (const step of CLOSING_STEPS) {
         answerStep(page, step);
@@ -174,7 +174,7 @@ describe("mountLearnView", () => {
 
     it("clears the right tiles picked so far when a wrong one is tapped", async () => {
         stubApi();
-        window.history.replaceState(null, "", "/?step=2");
+        window.history.replaceState(null, "", "/?step=5");
         const page = await openPage(VISITOR, "how-to-win");
         const right = '.lesson-tiles [data-mark="right"]';
 
@@ -189,7 +189,7 @@ describe("mountLearnView", () => {
 
     it("lets a finished answer be changed and never saves the lesson twice", async () => {
         const requests = stubApi();
-        window.history.replaceState(null, "", "/?step=9");
+        window.history.replaceState(null, "", "/?step=11");
         const page = await openPage(REGISTERED, "how-to-win");
         for (const step of CLOSING_STEPS) {
             answerStep(page, step);
@@ -230,7 +230,7 @@ describe("mountLearnView", () => {
 
     it("saves nothing when the recap is opened by its address", async () => {
         const requests = stubApi();
-        window.history.replaceState(null, "", "/?step=12");
+        window.history.replaceState(null, "", "/?step=14");
 
         await openPage(REGISTERED, "how-to-win");
         const page = await openPage(VISITOR, "how-to-win");
