@@ -125,6 +125,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "human_return": {
             return message;
         }
+        case "achievements_unlocked":
         case "call_closed":
         case "sticker":
         case "turn":
@@ -368,13 +369,24 @@ function takeParsedMessage(
     return { effects: [...step.effects, ...taken.effects], state: taken.state };
 }
 
+/** The client after a message on an ended session: only what the finished game unlocked still reaches the player. */
+function afterEnd(state: LiveClient, raw: Record<string, unknown>): LiveClient {
+    if (endReasonOf(state.session)?.kind !== "game_ended") {
+        return state;
+    }
+    const [, message] = parseServerMessage(raw);
+    return message?.type === "achievements_unlocked"
+        ? { ...state, unlocked: message.achievements }
+        : state;
+}
+
 /**
  * A server message, on a session that takes them: one that does not parse puts the client out of step (a snapshot
  * that does not parse ends the page).
  */
 function onServerMessage(state: LiveClient, raw: Record<string, unknown>): TracedStep<LiveClient> {
     if (!takesMessages(state.session)) {
-        return untraced({ effects: [], state });
+        return untraced({ effects: [], state: afterEnd(state, raw) });
     }
     const [error, message] = parseServerMessage(raw);
     if (error) {
@@ -516,6 +528,7 @@ export function startGameClient(
         sync: { kind: "in_step", pending: null },
         table: createInitialTableState(),
         timer: null,
+        unlocked: [],
         viewerSeat: null,
     };
     return { effects: step.effects, state };

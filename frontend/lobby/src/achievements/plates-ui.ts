@@ -1,3 +1,5 @@
+import { coinTemplate } from "@ronin/shared/achievement-coin";
+import { achievementName } from "@ronin/shared/achievement-names/index";
 import { formatNumber } from "@ronin/shared/format";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -20,7 +22,7 @@ import {
 import { chevronIcon } from "@/chevron";
 import { hintedText } from "@/hint";
 import { type Tier } from "@/medals";
-import { coinTemplate, tierName } from "@/medals-ui";
+import { tierName } from "@/medals-ui";
 
 type Condition = string | readonly (string | TemplateResult)[];
 
@@ -117,7 +119,7 @@ function namedPart(part: Part): TemplateResult {
     const condition = catalogueText("condition", part.id);
     const standing = part.unlocked ? t("achievements.unlocked") : partCount(part);
     const hint = standing === null ? condition : `${condition} · ${standing}`;
-    return html`<span class="achievement-part">${pip(part)}${hintedText(catalogueText("name", part.id), hint)}</span>`;
+    return html`<span class="achievement-part">${pip(part)}${hintedText(achievementName(part.id), hint)}</span>`;
 }
 
 function conditionOf(achievements: Achievements, id: number): Condition {
@@ -130,7 +132,7 @@ export function earnedPlate(achievements: Achievements, grade: Grade): TemplateR
     return flatPlate({
         condition: conditionOf(achievements, grade.id),
         isNew: grade.isNew,
-        name: catalogueText("name", grade.id),
+        name: achievementName(grade.id),
         progress: nothing,
         tier: grade.tier,
         trailing: tierLabel(grade),
@@ -184,7 +186,7 @@ function listRow(
     return html`<li data-unlocked=${grade.unlocked ? "true" : "false"}>
         ${pip(grade)}
         <span class="achievement-grade-name"
-            >${catalogueText("name", grade.id)}${newMark(grade.isNew)}</span
+            >${achievementName(grade.id)}${newMark(grade.isNew)}</span
         >
         ${unlockedText(grade.unlocked ? grade.tier : null)}
         ${count === null ? nothing : html`<span class="achievement-count">${count}</span>`}
@@ -204,7 +206,7 @@ function openSinglePlate(achievements: Achievements, single: OpenSingle): Templa
     const plate: Plate = {
         condition: conditionOf(achievements, single.id),
         isNew: single.isNew,
-        name: catalogueText("name", single.id),
+        name: achievementName(single.id),
         progress: progressTemplate(single.value, single),
         tier: single.unlocked ? single.tier : null,
         trailing: tierLabel(single),

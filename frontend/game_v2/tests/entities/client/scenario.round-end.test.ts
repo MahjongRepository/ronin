@@ -174,6 +174,28 @@ describe("stepGameClient - generated round advance", () => {
         expect(dismissed.state.showsLastResult).toBe(false);
     });
 
+    it("takes what the finished game unlocked after the game's end", () => {
+        const { scenario } = FINAL_ROUND;
+        const gameEnd = stateAt(scenario, runClean(scenario), "game end");
+        const unlocked = stepGameClient(gameEnd, {
+            at: 5100,
+            kind: "server_message",
+            raw: {
+                [WIRE_KEY.ACHIEVEMENTS]: [
+                    { [WIRE_KEY.ACHIEVEMENT_ID]: 2020, [WIRE_KEY.ACHIEVEMENT_TIER]: "silver" },
+                ],
+                [WIRE_KEY.SESSION_TYPE]: "achievements_unlocked",
+            },
+        });
+
+        expect(unlocked.effects).toEqual([]);
+        expect(unlocked.state).toEqual({
+            ...gameEnd,
+            now: 5100,
+            unlocked: [{ id: 2020, tier: "silver" }],
+        });
+    });
+
     it("keeps the last win's call through the game's end and the socket's close, until its own time ends it", () => {
         const { scenario } = FINAL_ROUND;
         const run = runClean(scenario);

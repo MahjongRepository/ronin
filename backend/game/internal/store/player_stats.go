@@ -54,11 +54,14 @@ type Totals struct {
 	Achievements map[string]achievements.Progress
 }
 
+// SeatUnlocks is what each seat's registered player unlocked in a game, by seat index.
+type SeatUnlocks [][]achievements.Unlock
+
 type FoldGames func(onto Totals, games []CompletedGame) (Totals, error)
 
-func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, result Result) error {
+func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, result Result) (SeatUnlocks, error) {
 	if result.SeatStats == nil && result.Achievements == nil {
-		return nil
+		return nil, nil
 	}
 
 	userIDs := make([]string, 0, len(start.Seats))
@@ -70,12 +73,13 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 	if errors.Is(err, ErrNoAccountsView) {
 		db.logger.Warn("no registered_accounts view, the game's stats and achievements are not counted: "+
 			"run stats-rebuild once the lobby migrates the database", "game_id", start.GameID)
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 
+	unlocked := make(SeatUnlocks, len(start.Seats))
 	for seat, player := range start.Seats {
 		if !accounts[player.UserID] {
 			continue
@@ -84,19 +88,19 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 		if result.SeatStats != nil {
 			err = addSeatStats(ctx, tx, player.UserID, start.GameType, result.SeatStats[seat])
 			if err != nil {
-				return err
+				return nil, err
 			}
 		}
 
 		if result.Achievements != nil {
-			err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat])
+			unlocked[seat], err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat])
 			if err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
 
-	return nil
+	return unlocked, nil
 }
 
 func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game playerstats.Stats) error {
@@ -119,24 +123,27 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, userID, gameType string, game
 	return nil
 }
 
-func addSeatAchievements(ctx context.Context, tx *sql.Tx, userID string, game achievements.Game) error {
+func addSeatAchievements(
+	ctx context.Context, tx *sql.Tx, userID string, game achievements.Game,
+) ([]achievements.Unlock, error) {
 	var stored achievements.Progress
 	err := decodeStored(tx.QueryRowContext(ctx, selectAchievementsSQL, userID), &stored)
 	if err != nil {
-		return fmt.Errorf("read achievements of %s: %w", userID, err)
+		return nil, fmt.Errorf("read achievements of %s: %w", userID, err)
 	}
 
-	added, err := json.Marshal(stored.Add(game))
+	progress := stored.Add(game)
+	added, err := json.Marshal(progress)
 	if err != nil {
-		return fmt.Errorf("encode achievements of %s: %w", userID, err)
+		return nil, fmt.Errorf("encode achievements of %s: %w", userID, err)
 	}
 
 	_, err = tx.ExecContext(ctx, upsertAchievementsSQL, userID, string(added))
 	if err != nil {
-		return fmt.Errorf("write achievements of %s: %w", userID, err)
+		return nil, fmt.Errorf("write achievements of %s: %w", userID, err)
 	}
 
-	return nil
+	return achievements.NewlyUnlocked(stored, progress), nil
 }
 
 func decodeStored(row *sql.Row, into any) error {

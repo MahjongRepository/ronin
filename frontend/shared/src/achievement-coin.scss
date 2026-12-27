@@ -1,0 +1,15 @@
+.achievement-coin-face {
+    fill: var(--achievement-tier);
+}
+
+.achievement-coin-relief {
+    fill: none;
+    stroke: color-mix(in srgb, var(--achievement-tier) 65%, black);
+    stroke-width: 1.25;
+}
+
+.achievement-coin-rim {
+    fill: none;
+    stroke: color-mix(in srgb, var(--achievement-tier) 65%, white);
+    stroke-width: 1.5;
+}

@@ -585,8 +585,17 @@ usable beside it.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
   apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay where one was kept, and
   Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game
-  ended. Everything works the moment it opens; only the
-  place badges are accented in turn. A game that ended by tobi is never shown as a failure.
+  ended. Everything works the moment it opens; the
+  place badges are accented in turn, then the player's new achievements land. A game that ended by tobi is never shown
+  as a failure.
+- **New achievements.** Decision: the achievements the player unlocked in this game stand in a column to the right of
+  the seats, one alone too, and under them only on a desktop board too narrow for both; by name, the total in their
+  heading: gold first, at most four rows, the last one counting the rest. Each row's coin stamps as a result's value
+  does while its name slides in, one row a beat, all landed within two seconds of the panel opening; a gold one gets
+  nothing extra. The tier is a word beside the name; a phone's column has no width for it, so there it is left to a
+  screen reader. The last line, the one counting the rest where there is one, ends in a small gold text link to the page
+  of all the player's achievements; it is no button, so OK stays the one primary way on. A game that unlocked nothing
+  shows nothing, the link included.
 
 ### Tile motion
 

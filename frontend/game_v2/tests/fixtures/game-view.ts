@@ -190,6 +190,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
             save: () => true,
         },
         links: {
+            achievements: "/achievements",
             confirm: CONTINUE_URL,
             replay: (seat) => {
                 if (draws.throwing > 0) {

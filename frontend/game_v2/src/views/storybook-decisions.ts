@@ -171,6 +171,7 @@ function storyBoard(
         clock: browserClock,
         display: playDisplay(state, ui),
         links: {
+            achievements: STORYBOOK_INDEX,
             confirm: STORYBOOK_INDEX,
             replay: replayPageUrl(state.table.gameId, state.viewerSeat),
         },

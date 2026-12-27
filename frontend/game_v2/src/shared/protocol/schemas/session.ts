@@ -88,6 +88,29 @@ const stickerSchema = z.pipe(
     })),
 );
 
+/** What the finished game unlocked for this player, sent once its result is stored, so after the game's end. */
+const achievementsUnlockedSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.ACHIEVEMENTS]: z.array(
+            z.pipe(
+                z.object({
+                    [WIRE_KEY.ACHIEVEMENT_ID]: z.int().check(z.gte(1)),
+                    [WIRE_KEY.ACHIEVEMENT_TIER]: z.enum(["bronze", "silver", "gold"]),
+                }),
+                z.transform((raw) => ({
+                    id: raw[WIRE_KEY.ACHIEVEMENT_ID],
+                    tier: raw[WIRE_KEY.ACHIEVEMENT_TIER],
+                })),
+            ),
+        ),
+        [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.ACHIEVEMENTS_UNLOCKED),
+    }),
+    z.transform((raw) => ({
+        achievements: raw[WIRE_KEY.ACHIEVEMENTS],
+        type: "achievements_unlocked" as const,
+    })),
+);
+
 // --- Dispatch ---
 
 export type SessionErrorMessage = z.output<typeof sessionErrorSchema>;
@@ -95,6 +118,7 @@ export type GameJoinedMessage = z.output<typeof gameJoinedSchema>;
 export type SeatControlMessage = z.output<typeof seatControlSchema>;
 export type CallClosedMessage = z.output<typeof callClosedSchema>;
 export type StickerMessage = z.output<typeof stickerSchema>;
+export type AchievementsUnlockedMessage = z.output<typeof achievementsUnlockedSchema>;
 
 export type SessionMessage =
     | SessionErrorMessage
@@ -102,6 +126,7 @@ export type SessionMessage =
     | SeatControlMessage
     | CallClosedMessage
     | StickerMessage
+    | AchievementsUnlockedMessage
     | UnknownSessionMessage;
 
 /** A session message of a type this client does not know, which it skips. */
@@ -139,6 +164,9 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         }
         case SESSION_MESSAGE_TYPE.STICKER: {
             return stickerSchema.parse(raw);
+        }
+        case SESSION_MESSAGE_TYPE.ACHIEVEMENTS_UNLOCKED: {
+            return achievementsUnlockedSchema.parse(raw);
         }
         case SESSION_MESSAGE_TYPE.PONG:
         case SESSION_MESSAGE_TYPE.GAME_RECONNECTED: {

@@ -48,7 +48,11 @@ function seatCountsDrawn(scenario: SeatScenario, ui: PlayUi): readonly number[] 
             PlayBoard({
                 clock: PAGE_CLOCK,
                 display: playDisplay(state, ui),
-                links: { confirm: "/games/g/continue", replay: "/play/history/g" },
+                links: {
+                    achievements: "/achievements",
+                    confirm: "/games/g/continue",
+                    replay: "/play/history/g",
+                },
                 onBoardAppearance: () => {},
                 onCommand: () => {},
                 onLanguage: () => {},

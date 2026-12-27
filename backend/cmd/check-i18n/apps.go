@@ -44,8 +44,14 @@ var apps = []app{
 		catalogDir:      "frontend/lobby/src/achievements/locales",
 		sourceRoots:     []string{"frontend/lobby/src/achievements"},
 		sourceSuffixes:  []string{".ts"},
-		dynamicPrefixes: []string{"condition.", "group.", "group_about.", "name.", "series."},
+		dynamicPrefixes: []string{"condition.", "group.", "group_about.", "series."},
 		identicalKeys:   []string{"page.title.with_page"},
+	},
+	{
+		catalogDir:      "frontend/shared/src/achievement-names/locales",
+		sourceRoots:     []string{"frontend/shared/src/achievement-names"},
+		sourceSuffixes:  []string{".ts"},
+		dynamicPrefixes: []string{"name."},
 	},
 	{
 		catalogDir:      "frontend/game_v2/src/shared/i18n/locales",
@@ -73,6 +79,7 @@ var apps = []app{
 	{
 		catalogDir:      "frontend/shared/src/locales",
 		sourceRoots:     []string{"frontend/shared/src"},
+		excludedDirs:    []string{"frontend/shared/src/achievement-names"},
 		sourceSuffixes:  []string{".ts"},
 		dynamicPrefixes: []string{"tile.spoken.", "yaku."},
 		identicalKeys: []string{

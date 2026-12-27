@@ -4,6 +4,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
@@ -27,13 +28,14 @@ const (
 )
 
 const (
-	sessionErrorType    = "session_error"
-	gameJoinedType      = "game_joined"
-	gameReconnectedType = "game_reconnected"
-	seatControlType     = "seat_control"
-	stickerType         = "sticker"
-	callClosedType      = "call_closed"
-	pongType            = "pong"
+	sessionErrorType         = "session_error"
+	gameJoinedType           = "game_joined"
+	gameReconnectedType      = "game_reconnected"
+	seatControlType          = "seat_control"
+	stickerType              = "sticker"
+	callClosedType           = "call_closed"
+	achievementsUnlockedType = "achievements_unlocked"
+	pongType                 = "pong"
 )
 
 type Seconds struct {
@@ -94,6 +96,22 @@ func Sticker(seat tile.Seat, characterID character.ID, sticker int) wire.Map {
 
 func CallClosed() wire.Map {
 	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(callClosedType)}}
+}
+
+// AchievementsUnlocked tells a player, after the game's end, what the game unlocked for them.
+func AchievementsUnlocked(unlocks []achievements.Unlock) wire.Map {
+	list := make(wire.Array, 0, len(unlocks))
+	for _, unlock := range unlocks {
+		list = append(list, wire.Map{
+			{Key: wire.KeyAchievementID, Value: wire.Int(unlock.ID)},
+			{Key: wire.KeyAchievementTier, Value: wire.Str(unlock.Tier)},
+		})
+	}
+
+	return wire.Map{
+		{Key: wire.KeySessionType, Value: wire.Str(achievementsUnlockedType)},
+		{Key: wire.KeyAchievements, Value: list},
+	}
 }
 
 // Pong answers a ping, carrying the ping's id when it named one.

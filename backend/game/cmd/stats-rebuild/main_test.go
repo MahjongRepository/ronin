@@ -210,7 +210,7 @@ func (f fixture) recordLiveAs(t *testing.T, gameType string, r playedReplay, hum
 		t.Fatalf("RecordStart(%s): %v", start.GameID, err)
 	}
 
-	err = f.db.RecordCompleted(t.Context(), start, start.StartedAt.Add(time.Hour), result)
+	_, err = f.db.RecordCompleted(t.Context(), start, start.StartedAt.Add(time.Hour), result)
 	if err != nil {
 		t.Fatalf("RecordCompleted(%s): %v", start.GameID, err)
 	}

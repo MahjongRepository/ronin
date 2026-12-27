@@ -101,6 +101,13 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 			t.Errorf("player_achievements differ from the saved replay's facts (-want +got):\n%s", diff)
 		}
 
+		wantUnlocked := messaging.AchievementsUnlocked(
+			achievements.NewlyUnlocked(achievements.Progress{}, wantProgress["user-Alice"]))
+		messages := alice.messages()
+		if diff := cmp.Diff(wantUnlocked, messages[len(messages)-1]); diff != "" {
+			t.Errorf("alice's last message is not what the game unlocked (-want +got):\n%s", diff)
+		}
+
 		var kinds []wire.EventType
 		for _, record := range h.replay(t)[1:5] {
 			typ, _ := eventType(record)

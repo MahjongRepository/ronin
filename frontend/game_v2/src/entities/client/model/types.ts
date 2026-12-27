@@ -2,6 +2,7 @@ import { type SessionEffect, type SessionState } from "@/entities/session";
 import {
     type BoardMotionCue,
     type Call,
+    type GameEndAchievement,
     type SeatSticker,
     type TableState,
 } from "@/entities/table";
@@ -340,6 +341,8 @@ export interface LiveClient extends ClientBase {
      * are the server's.
      */
     readonly showsLastResult: boolean;
+    /** What the finished game unlocked for the player, told after the game's end; empty until then. */
+    readonly unlocked: readonly GameEndAchievement[];
     /** The latest short-lived notice, until it expires or a newer one replaces it. */
     readonly notice: TimedNotice | null;
     /** The stickers the board shows, at most one a seat, each until it expires or its seat's next replaces it. */

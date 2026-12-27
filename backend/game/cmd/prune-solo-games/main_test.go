@@ -140,7 +140,7 @@ func (f fixture) complete(t *testing.T, fixtureName string, userIDs ...string) s
 		result.Placements = append(result.Placements, store.Placement{Seat: seat, Place: seat + 1})
 	}
 
-	err = f.db.RecordCompleted(t.Context(), start, f.startedAt.Add(time.Hour), result)
+	_, err = f.db.RecordCompleted(t.Context(), start, f.startedAt.Add(time.Hour), result)
 	if err != nil {
 		t.Fatalf("RecordCompleted(%s): %v", folded.GameID, err)
 	}

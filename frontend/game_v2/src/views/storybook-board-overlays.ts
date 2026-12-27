@@ -23,6 +23,7 @@ import {
     type BoardStoryState,
     isSanmaStory,
 } from "./storybook-board-story";
+import { storyAchievements } from "./storybook-board-unlocks";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { realisticDoubleRon, withMaxIndicators } from "./storybook-result-mocks";
 import { resultStoryTable } from "./storybook-results";
@@ -150,7 +151,15 @@ export function buildOverlay(
         viewerFuriten: false,
         viewerSeat: 0,
     });
-    return panel === null ? undefined : TablePanelDisplay(panel, { endActions: gameEndActions() });
+    return panel === null
+        ? undefined
+        : TablePanelDisplay(panel, {
+              endAchievements: {
+                  allHref: STORYBOOK_INDEX,
+                  unlocked: storyAchievements(story.unlocked),
+              },
+              endActions: gameEndActions(),
+          });
 }
 
 /**

@@ -67,6 +67,7 @@ export interface BoardStoryState {
     readonly overlay: OverlayMode;
     /** The game ends with two seats sharing first place, kept in the page's `?end=tied`. */
     readonly endTied: boolean;
+    readonly unlocked: number;
     readonly story: TableStory;
     readonly result: ResultStory;
     /** The result shows the most indicators a hand can, kept in the page's `?indicators=max`. */
@@ -134,6 +135,7 @@ export interface BoardStoryHandlers {
     readonly toggleDebug: () => void;
     readonly toggleRiichiSticks: () => void;
     readonly layRiichiStick: () => void;
+    readonly showUnlocked: (count: number) => void;
     readonly toggleOverlay: (mode: OverlayMode) => void;
     readonly openNotice: (open: boolean) => void;
     readonly toggleStickers: () => void;

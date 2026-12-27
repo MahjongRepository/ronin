@@ -9,7 +9,7 @@ type MessageKey = keyof typeof en;
 
 const { isMessageKey, t, tParts } = createTranslator({ en, ja, ru });
 
-type CatalogueText = "condition" | "group" | "group_about" | "name" | "series";
+type CatalogueText = "condition" | "group" | "group_about" | "series";
 
 function catalogueText(text: CatalogueText, id: number): string {
     const key = `${text}.${id}`;

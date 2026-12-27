@@ -24,6 +24,11 @@ export function gameContinueUrl(gameId: string): string {
     return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/continue`);
 }
 
+/** The signed-in player's own achievements in the lobby. */
+export function achievementsPageUrl(): string {
+    return lobbyPageUrl("/achievements");
+}
+
 /** A game's replay page, shown from `seat` (none: the recorded first dealer's). */
 export function replayPageUrl(gameId: string, seat: number | null): string {
     const params = new URLSearchParams();

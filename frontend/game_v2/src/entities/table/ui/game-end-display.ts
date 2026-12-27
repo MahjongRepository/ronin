@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { type GameEndDisplayState, type GameEndSeat } from "@/entities/table/lib/game-end-display";
 import { t } from "@/shared/i18n";
 
+import { GameEndAchievements, type GameEndUnlocks } from "./game-end-achievements";
 import { type PanelAction, PanelActions } from "./panel-actions";
 import { PlayerName } from "./player-name";
 
@@ -22,11 +23,12 @@ function SeatRow(seat: GameEndSeat, accentTurn: number): TemplateResult {
 
 /**
  * The game's end on the seating panel: the game's length, the seats in placement order with their places, final scores
- * and uma/oka results, and its ways on.
+ * and uma/oka results, what the player unlocked, and its ways on.
  */
 export function GameEndDisplay(
     display: GameEndDisplayState,
     actions: readonly PanelAction[],
+    unlocks?: GameEndUnlocks,
 ): TemplateResult {
     const title =
         display.gameType === null
@@ -42,6 +44,7 @@ export function GameEndDisplay(
             </li>
             ${display.seats.map((seat, index) => SeatRow(seat, display.seats.length - 1 - index))}
         </ol>
+        ${unlocks === undefined ? nothing : GameEndAchievements(unlocks)}
         ${PanelActions(actions)}
     </section>`;
 }

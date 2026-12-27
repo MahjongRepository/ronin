@@ -67,6 +67,7 @@ export type { StickerMutesProps } from "./ui/sticker-mutes";
 export { stickerPlateFocusKey } from "./ui/sticker-mutes";
 export { SmileyIcon } from "./ui/smiley-icon";
 export { PanelKeyCap } from "./ui/panel-actions";
+export type { GameEndAchievement } from "./lib/game-end-achievements";
 export { TablePanelDisplay } from "./ui/table-panel";
 export type { TablePanelControls } from "./ui/table-panel";
 export {

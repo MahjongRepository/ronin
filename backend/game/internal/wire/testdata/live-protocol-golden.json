@@ -441,6 +441,23 @@
       "hex": "846ca7737469636b6572320272027503"
     },
     {
+      "name": "achievements_unlocked",
+      "payload": {
+        "108": "achievements_unlocked",
+        "134": [
+          {
+            "135": 2020,
+            "136": "silver"
+          },
+          {
+            "135": 2079,
+            "136": "gold"
+          }
+        ]
+      },
+      "hex": "826cb5616368696576656d656e74735f756e6c6f636b6564cc869282cc87cd07e4cc88a673696c76657282cc87cd081fcc88a4676f6c64"
+    },
+    {
       "name": "sanma_game_started",
       "payload": {
         "1": 8,
@@ -844,7 +861,10 @@
     "FREEZES_OMITTED": 130,
     "FREEZE_ENDED_AGO_MS": 131,
     "FREEZE_LINK": 132,
-    "RULE_CHANGES": 133
+    "RULE_CHANGES": 133,
+    "ACHIEVEMENTS": 134,
+    "ACHIEVEMENT_ID": 135,
+    "ACHIEVEMENT_TIER": 136
   },
   "characters": {
     "1": {

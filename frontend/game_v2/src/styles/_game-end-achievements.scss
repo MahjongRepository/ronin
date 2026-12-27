@@ -1,0 +1,262 @@
+@use "@/styles/game-board/queries";
+@use "@/styles/type";
+
+$unlocks-at: 900ms;
+$unlocks-step: 150ms;
+$beside-min-width: 45rem;
+
+@function s($factor) {
+    @return calc(#{$factor} * var(--seating-font, 1rem));
+}
+
+@mixin unlocks-beside-standings($min, $max) {
+    .seating--end:has(> .unlocks) {
+        display: grid;
+        grid-template-columns: minmax(min(s(18), 100%), auto) minmax($min, $max);
+        grid-template-rows: auto auto 1fr;
+        column-gap: s(1);
+
+        > .unlocks {
+            grid-area: 1 / 2 / -1 / 3;
+            padding: 0 0 0 s(1);
+            border-top: 0;
+            border-left: 1px solid var(--ronin-panel-edge);
+        }
+
+        > .seating__actions {
+            align-self: end;
+        }
+    }
+}
+
+.unlocks {
+    --unlock-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --unlock-coin: #{s(1.5)};
+
+    display: flex;
+    flex-direction: column;
+    gap: s(0.35);
+    min-width: 0;
+    margin: 0;
+    padding-top: s(0.5);
+    border-top: 1px solid var(--ronin-panel-edge);
+
+    [data-tier="gold"] {
+        --achievement-tier: var(--ronin-gold);
+    }
+
+    [data-tier="silver"] {
+        --achievement-tier: var(--ronin-silver);
+    }
+
+    [data-tier="bronze"] {
+        --achievement-tier: var(--ronin-bronze);
+    }
+}
+
+.unlocks__title {
+    margin: 0;
+    font-size: s(0.85);
+    font-weight: 600;
+    color: var(--ronin-text-secondary);
+    animation: unlock-title 240ms var(--unlock-ease) $unlocks-at backwards;
+}
+
+.unlocks__count {
+    @include type.figures;
+
+    margin-inline-start: s(0.2);
+    font-weight: 700;
+    color: var(--ronin-warm-ivory);
+}
+
+.unlocks__list {
+    display: grid;
+    gap: s(0.2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.unlocks__item {
+    display: flex;
+    align-items: center;
+    gap: s(0.55);
+    margin: 0;
+    font-size: s(0.85);
+    line-height: 1.25;
+    list-style: none;
+}
+
+.unlocks__name {
+    min-width: 0;
+    font-weight: 600;
+    animation: unlock-name 240ms var(--unlock-ease)
+        calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+
+    .unlocks__item--last & {
+        flex: none;
+        font-weight: 400;
+        color: var(--ronin-text-secondary);
+    }
+}
+
+.unlocks__coin {
+    display: grid;
+    flex: none;
+    width: var(--unlock-coin);
+    height: var(--unlock-coin);
+}
+
+.unlocks__item > .unlocks__coin,
+.unlocks__stack {
+    animation: unlock-coin 280ms var(--unlock-ease)
+        calc(#{$unlocks-at + 100ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+}
+
+.unlocks__tier {
+    flex: none;
+    margin-inline-start: auto;
+    padding-inline-end: s(0.4);
+    font-size: s(0.75);
+    color: var(--ronin-text-secondary);
+    animation: unlock-title 240ms var(--unlock-ease)
+        calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+}
+
+.achievement-coin {
+    width: 100%;
+    height: 100%;
+}
+
+.unlocks__stack {
+    display: inline-flex;
+
+    > .unlocks__coin {
+        border-radius: 50%;
+        background: var(--ronin-surface);
+        box-shadow: 0 0 0 1.5px var(--ronin-surface);
+    }
+
+    > .unlocks__coin + .unlocks__coin {
+        margin-inline-start: calc(-0.4 * var(--unlock-coin));
+    }
+}
+
+:where(.game-board):where(#{queries.$phone-board}) {
+    .unlocks__tier {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    @include unlocks-beside-standings(s(11), s(15));
+}
+
+@container game-board (width >= #{$beside-min-width}) {
+    :where(.game-board):where(#{queries.$desktop-board}) {
+        @include unlocks-beside-standings(s(14), s(20));
+    }
+}
+
+.unlocks__item--last {
+    min-height: var(--unlock-coin);
+}
+
+.unlocks__all {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: s(0.25);
+    margin-inline-start: auto;
+    padding-inline-end: s(0.4);
+    font-size: s(0.75);
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    touch-action: manipulation;
+    animation: unlock-title 240ms var(--unlock-ease)
+        calc(#{$unlocks-at + 180ms} + var(--unlock-turn) * #{$unlocks-step}) backwards;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: calc(50% - 20px) 0 calc(50% - 20px) s(-0.5);
+    }
+
+    &,
+    &:is(:hover, :active, :focus) {
+        color: var(--ronin-gold);
+        text-decoration: none;
+    }
+}
+
+.unlocks__all-label {
+    padding-block: 0.15em;
+    background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 1px no-repeat;
+    transition: background-size 200ms var(--unlock-ease);
+}
+
+.unlocks__all-arrow {
+    font-size: 1.35em;
+    line-height: 1;
+    transition: translate 200ms var(--unlock-ease);
+}
+
+@media (hover: hover) {
+    .unlocks__all:hover {
+        .unlocks__all-label {
+            background-size: 100% 1px;
+        }
+
+        .unlocks__all-arrow {
+            translate: 0.2em 0;
+        }
+    }
+}
+
+.unlocks__all-label,
+.unlocks__all-arrow {
+    @include queries.reduced-motion {
+        transition: none;
+    }
+}
+
+@keyframes unlock-title {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes unlock-name {
+    from {
+        opacity: 0;
+        translate: 0.9em 0;
+    }
+}
+
+@keyframes unlock-coin {
+    from {
+        opacity: 0;
+        scale: 1.25;
+    }
+}
+
+.unlocks__title,
+.unlocks__name,
+.unlocks__tier,
+.unlocks__all,
+.unlocks__item > .unlocks__coin,
+.unlocks__stack {
+    @include queries.reduced-motion {
+        animation: none;
+    }
+
+    .board-overlay--leaving & {
+        animation: none;
+    }
+}

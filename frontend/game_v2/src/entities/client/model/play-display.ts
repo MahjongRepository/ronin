@@ -11,6 +11,7 @@ import {
     type BoardStickerMute,
     type BoardStickers,
     type BoardWaits,
+    type GameEndAchievement,
     type GameRulesDisplay,
     type PanelFade,
     type SeatPosition,
@@ -213,6 +214,8 @@ export interface PlayDisplay {
     /** The result panel's controls while the viewer has a round result to confirm or waits on one; else null. */
     readonly result: ResultControls | null;
     readonly replayKept: boolean;
+    /** What the finished game unlocked for the player. */
+    readonly unlocked: readonly GameEndAchievement[];
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
     /** The notices over the table, in `NoticeKind`'s order; none while a failure blocks the board. */
@@ -789,6 +792,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents,
+        unlocked: state.unlocked,
         waits: shown.waits,
         ...connectionDisplay(describePlayerClientStatus(state), ui.roundTripMs, ui.serverStalled),
     };

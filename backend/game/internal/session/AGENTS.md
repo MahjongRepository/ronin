@@ -196,6 +196,9 @@ order.
   connections from the registry at once, so the lobby's "playing" answer flips with it, and the
   game's goroutine then runs the finalizer (replay save, finish row, closes), each step its own
   panic boundary, so a fault in one still lets every connection close.
+* The finish write works out what the game unlocked for each registered player, and the finalizer tells each still
+  connected one its own (`achievements_unlocked`) between that write and the close, so after the game end. A lost one is
+  only not shown: the lobby's achievements page has it.
 * The finish row is built whole from the start row, never from engine or connection state at the
   end, so a seat that never connected keeps its name and `user_id`, and the first finish wins. A game
   that never started, or whose start row was refused, records none and saves no replay, so it never

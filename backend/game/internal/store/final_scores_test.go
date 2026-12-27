@@ -97,7 +97,7 @@ func TestMigrateFinalScores_WhenItRunsAgainBesideARowThisServerWrote_ShouldChang
 	db, path := openDB(t, &bytes.Buffer{})
 	insertRows(t, path, pythonRows(t)...)
 	start := fixtureStart("game-go", fixtureStartedAt)
-	err := db.RecordCompleted(t.Context(), start, fixtureEndedAt, fixtureResult)
+	_, err := db.RecordCompleted(t.Context(), start, fixtureEndedAt, fixtureResult)
 	if err != nil {
 		t.Fatalf("RecordCompleted: %v", err)
 	}

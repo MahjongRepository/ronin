@@ -47,6 +47,7 @@ type AvailableAction = DrawEvent["availableActions"][number];
  * or furiten notice, an error and any other session message keep it.
  */
 const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "keep">> = {
+    achievements_unlocked: "keep",
     ai_replacement: "keep",
     call_closed: "close",
     call_prompt: "close",

@@ -1,6 +1,5 @@
+import { COIN_DISC, COIN_HOLE } from "@ronin/shared/achievement-coin";
 import { type TemplateResult, html, svg } from "lit-html";
-
-import { COIN_DISC, COIN_HOLE } from "@/coin-shape";
 
 const COIN_SIZE = "scale(.457) translate(-24 -24)";
 const COIN_WITH_GAP_SIZE = "scale(.568) translate(-24 -24)";

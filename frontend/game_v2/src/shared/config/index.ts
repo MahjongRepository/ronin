@@ -1,4 +1,5 @@
 export {
+    achievementsPageUrl,
     aiReviewDownloadUrl,
     gameContinueUrl,
     gamePageUrl,

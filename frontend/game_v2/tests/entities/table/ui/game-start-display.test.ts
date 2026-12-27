@@ -21,7 +21,11 @@ function renderBoard(state: LiveClient): HTMLElement {
         PlayBoard({
             clock: PAGE_CLOCK,
             display: playDisplay(state, NO_PLAY_UI),
-            links: { confirm: "/games/g/continue", replay: "/play/history/g" },
+            links: {
+                achievements: "/achievements",
+                confirm: "/games/g/continue",
+                replay: "/play/history/g",
+            },
             onBoardAppearance: () => {},
             onCommand: () => {},
             onLanguage: () => {},

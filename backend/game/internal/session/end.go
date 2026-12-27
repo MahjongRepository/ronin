@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
@@ -22,9 +23,14 @@ const (
 	endFailed
 )
 
+type endedSeat struct {
+	conn Connection
+	seat tile.Seat
+}
+
 type ending struct {
 	reason     endReason
-	conns      []Connection
+	seats      []endedSeat
 	keepReplay bool
 	records    []wire.Map
 	result     play.Option[store.Result]
@@ -53,12 +59,14 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	g.logAnswerTimes()
 
 	conns := make([]Connection, 0, len(g.participants))
+	seats := make([]endedSeat, 0, len(g.participants))
 	for p := range g.connected() {
 		conns = append(conns, p.conn)
+		seats = append(seats, endedSeat{conn: p.conn, seat: p.seat})
 	}
 
 	g.showObserversAll()
-	g.end = ending{reason: reason, conns: conns, result: result, endedAt: g.clock.Now()}
+	g.end = ending{reason: reason, seats: seats, result: result, endedAt: g.clock.Now()}
 	if g.replay != nil && reason != endAbandoned && !g.solo() {
 		g.end.keepReplay, g.end.records = true, g.replay.TakeRecords()
 	}
@@ -118,19 +126,38 @@ func (g *game) finish() {
 		e.result.Value.Achievements = g.readAchievements(e.records)
 	}
 
+	var unlocked store.SeatUnlocks
 	if g.startRecorded {
-		err := retryStoreWrite(g.m.storeCtx, g.clock, func() error { return g.recordEnd(reason, e) })
+		err := retryStoreWrite(g.m.storeCtx, g.clock, func() (recordErr error) {
+			unlocked, recordErr = g.recordEnd(reason, e)
+			return recordErr
+		})
 		if err != nil {
 			g.log.Error("record the finish of a game", "error", err)
 			reason = endFailed
 		}
 	}
 
-	for _, conn := range e.conns {
-		g.closeEnded(conn, reason)
+	for _, ended := range e.seats {
+		if unlocked != nil {
+			g.sendUnlocked(ended.conn, unlocked[ended.seat.Index()])
+		}
+
+		g.closeEnded(ended.conn, reason)
 	}
 
 	g.lifecycle = lifecycleClosed
+}
+
+func (g *game) sendUnlocked(conn Connection, unlocks []achievements.Unlock) {
+	if len(unlocks) == 0 {
+		return
+	}
+
+	err := protect(func() error { return send(conn, messaging.AchievementsUnlocked(unlocks)) })
+	if err != nil {
+		g.log.Error("send the achievements unlocked in a completed game", "error", err)
+	}
 }
 
 func (g *game) closeEnded(conn Connection, reason endReason) {
@@ -197,30 +224,30 @@ func (g *game) solo() bool {
 	return len(g.participants) == 1
 }
 
-func (g *game) recordEnd(reason endReason, e ending) error {
+func (g *game) recordEnd(reason endReason, e ending) (store.SeatUnlocks, error) {
 	if g.solo() {
 		g.log.Info("solo game ended, discarding its row")
-		return g.m.cfg.DB.DiscardGame(g.m.storeCtx, g.id)
+		return nil, g.m.cfg.DB.DiscardGame(g.m.storeCtx, g.id)
 	}
 
 	return g.recordFinish(reason, e)
 }
 
-func (g *game) recordFinish(reason endReason, e ending) error {
+func (g *game) recordFinish(reason endReason, e ending) (store.SeatUnlocks, error) {
 	db, ctx := g.m.cfg.DB, g.m.storeCtx
 	switch reason {
 	case endCompleted:
 		if !e.result.OK {
-			return errNoResult
+			return nil, errNoResult
 		}
 
 		return db.RecordCompleted(ctx, g.start, e.endedAt, e.result.Value)
 	case endAbandoned:
-		return db.RecordAbandoned(ctx, g.start, e.endedAt)
+		return nil, db.RecordAbandoned(ctx, g.start, e.endedAt)
 	case endFailed:
 	}
 
-	return db.RecordFailed(ctx, g.start, e.endedAt)
+	return nil, db.RecordFailed(ctx, g.start, e.endedAt)
 }
 
 func closeWithInternalError(conn Connection) error {

@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -205,7 +206,7 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 				{Counts: achievementCounts(achievements.SlotHanchanGames), Place: 1},
 				{Counts: achievementCounts(achievements.SlotHanchanGames), Place: 3},
 			}
-			return errors.Join(db.RecordStart(ctx, start), db.RecordCompleted(ctx, start, fixtureEndedAt, result))
+			return errors.Join(db.RecordStart(ctx, start), recordCompleted(ctx, db, start, fixtureEndedAt, result))
 		},
 		"abandoned_whole_seconds": func() error {
 			start := fixtureStart("game-abandoned", fixtureWholeSecond)
@@ -265,7 +266,7 @@ func recordSanmaGame(t *testing.T, db *store.DB) {
 			{Places: [4]int{0, 1, 0, 0}, Rounds: 7},
 		},
 	}
-	err := errors.Join(db.RecordStart(t.Context(), start), db.RecordCompleted(t.Context(), start, fixtureEndedAt, result))
+	err := errors.Join(db.RecordStart(t.Context(), start), recordCompleted(t.Context(), db, start, fixtureEndedAt, result))
 	if err != nil {
 		t.Fatalf("record the sanma game: %v", err)
 	}
@@ -381,8 +382,8 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsT
 
 	err := errors.Join(
 		db.RecordStart(t.Context(), start),
-		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
-		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
+		recordCompleted(t.Context(), db, start, fixtureEndedAt, result),
+		recordCompleted(t.Context(), db, start, fixtureEndedAt, result),
 		db.RecordFailed(t.Context(), start, fixtureWholeSecond),
 	)
 	if err != nil {
@@ -453,7 +454,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 
 	early := fixtureStart("game-before-the-lobby", fixtureStartedAt)
 	early.Seats = start.Seats
-	err := errors.Join(db.RecordStart(t.Context(), early), db.RecordCompleted(t.Context(), early, fixtureEndedAt, result))
+	err := errors.Join(db.RecordStart(t.Context(), early), recordCompleted(t.Context(), db, early, fixtureEndedAt, result))
 	if err != nil {
 		t.Fatalf("record before the lobby migrated: %v", err)
 	}
@@ -474,9 +475,9 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	migrateLobbyAccounts(t, path, map[string]string{"human-id": "human", "bot-id": "bot"})
 	err = errors.Join(
 		db.RecordStart(t.Context(), start),
-		db.RecordCompleted(t.Context(), start, fixtureEndedAt, result),
+		recordCompleted(t.Context(), db, start, fixtureEndedAt, result),
 		db.RecordStart(t.Context(), next),
-		db.RecordCompleted(t.Context(), next, fixtureEndedAt, nextResult),
+		recordCompleted(t.Context(), db, next, fixtureEndedAt, nextResult),
 	)
 	if err != nil {
 		t.Fatalf("record: %v", err)
@@ -503,6 +504,13 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
 		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
 	}
+}
+
+func recordCompleted(
+	ctx context.Context, db *store.DB, start store.GameStart, endedAt time.Time, result store.Result,
+) error {
+	_, err := db.RecordCompleted(ctx, start, endedAt, result)
+	return err
 }
 
 func progressJSON(t *testing.T, games ...achievements.Game) string {
@@ -612,7 +620,7 @@ func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAnd
 		db.RecordStart(t.Context(), completed),
 		db.RecordStart(t.Context(), solo),
 		db.RecordStart(t.Context(), sanmaSolo),
-		db.RecordCompleted(t.Context(), completed, fixtureEndedAt, fixtureResult),
+		recordCompleted(t.Context(), db, completed, fixtureEndedAt, fixtureResult),
 		failedDB.RecordFailed(t.Context(), started, fixtureEndedAt),
 	)
 	if err != nil {

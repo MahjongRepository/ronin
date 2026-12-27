@@ -67,6 +67,7 @@ import {
     storySeating,
     syncQueryParam,
 } from "./storybook-board-story";
+import { UNLOCK_COUNTS, parseUnlockCount } from "./storybook-board-unlocks";
 import { STORYBOOK_INDEX } from "./storybook-nav";
 import { RESULT_STORIES, resultStoryLabel } from "./storybook-results";
 
@@ -353,6 +354,19 @@ function storybookBoardTemplate(
                     class="board-storybook__btn ${activeClass(story.overlay === "game_end")}"
                     @click=${() => handlers.toggleOverlay("game_end")}
                 >Game end</button>
+                ${
+                    story.overlay === "game_end"
+                        ? storyPicker({
+                              label: "Achievements unlocked",
+                              onPick: (value) => handlers.showUnlocked(parseUnlockCount(value)),
+                              options: UNLOCK_COUNTS.map((count) => ({
+                                  label: `${String(count)} unlocked`,
+                                  value: String(count),
+                              })),
+                              selected: String(story.unlocked),
+                          })
+                        : ""
+                }
                 ${storyPicker({
                     label: "Call shown",
                     onPick: handlers.showCallout,
@@ -398,6 +412,7 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
         story: parseStoryParam(query.get("state")),
         switchNames: false,
         switches: SWITCHES_OFF,
+        unlocked: parseUnlockCount(query.get("unlocked")),
         viewerSeat: parseViewerParam(query.get("viewer")),
     };
 
@@ -469,6 +484,10 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             }
             syncQueryParam("state", key, DEFAULT_STORY);
             show({ ...story, story: key });
+        },
+        showUnlocked(unlocked) {
+            syncQueryParam("unlocked", String(unlocked), "0");
+            show({ ...story, unlocked });
         },
         showViewer(value) {
             const viewerSeat = parseViewerParam(value);

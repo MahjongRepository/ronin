@@ -3,6 +3,7 @@ import { type TemplateResult } from "lit-html";
 import { type TablePanel } from "@/entities/table/lib/table-panel";
 import { assertNever } from "@/shared/lib";
 
+import { type GameEndUnlocks } from "./game-end-achievements";
 import { GameEndDisplay } from "./game-end-display";
 import { GameStartDisplay } from "./game-start-display";
 import { type PanelAction } from "./panel-actions";
@@ -20,6 +21,7 @@ export interface TablePanelControls {
     readonly resultControls?: TemplateResult;
     readonly onPage?: (page: number) => void;
     readonly endActions?: readonly PanelAction[];
+    readonly endAchievements?: GameEndUnlocks;
     /** The player's Animations switch: off, a held result shows final at once. */
     readonly animationsOn?: boolean;
 }
@@ -46,7 +48,11 @@ export function TablePanelDisplay(
             });
         }
         case "game_end": {
-            return GameEndDisplay(panel.display, controls.endActions ?? []);
+            return GameEndDisplay(
+                panel.display,
+                controls.endActions ?? [],
+                controls.endAchievements,
+            );
         }
         default: {
             return assertNever(panel);

@@ -2,6 +2,7 @@
 @use "@/styles/theme";
 @use "@/styles/game";
 @use "@ronin/shared/settings";
+@use "@ronin/shared/achievement-coin";
 @use "@/styles/tile";
 @use "@/styles/discards";
 @use "@/styles/melds";
@@ -10,6 +11,7 @@
 @use "@/styles/tile-dora";
 @use "@/styles/game-board";
 @use "@/styles/results";
+@use "@/styles/game-end-achievements";
 @use "@/styles/rotate-panel";
 @use "@/styles/waiting-screen";
 @use "@/styles/session-panels";

@@ -49,8 +49,9 @@ import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
 import { StickerPicker } from "./sticker-picker";
 
-/** Where the game's end leads the player: this game's replay and its confirm's way on. */
+/** Where the game's end leads the player: this game's replay, its confirm's way on and all their achievements. */
 export interface GameEndLinks {
+    readonly achievements: string;
     readonly replay: string;
     readonly confirm: string;
 }
@@ -475,6 +476,7 @@ function OverlayPanel(
         case "game_end": {
             return TablePanelDisplay(panel, {
                 animationsOn: display.animationsOn,
+                endAchievements: { allHref: links.achievements, unlocked: display.unlocked },
                 endActions: gameEndActions(display, links),
                 onPage: (page) => onCommand({ kind: "show_result_page", page }),
                 resultControls: ResultControlsView(

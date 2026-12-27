@@ -115,11 +115,13 @@ func (db *DB) RecordStart(ctx context.Context, start GameStart) error {
 
 // RecordCompleted finishes a completed game's row, its standings the result's placements with
 // each seat's player from the start. It returns ErrUnknownSeat for a placement of no seated player.
-func (db *DB) RecordCompleted(ctx context.Context, start GameStart, endedAt time.Time, result Result) error {
+func (db *DB) RecordCompleted(
+	ctx context.Context, start GameStart, endedAt time.Time, result Result,
+) (SeatUnlocks, error) {
 	standings := make([]standingJSON, 0, len(result.Placements))
 	for _, p := range result.Placements {
 		if p.Seat < 0 || p.Seat >= len(start.Seats) {
-			return fmt.Errorf("record game %s: seat %d: %w", start.GameID, p.Seat, ErrUnknownSeat)
+			return nil, fmt.Errorf("record game %s: seat %d: %w", start.GameID, p.Seat, ErrUnknownSeat)
 		}
 
 		player := start.Seats[p.Seat]
@@ -136,7 +138,7 @@ func (db *DB) RecordCompleted(ctx context.Context, start GameStart, endedAt time
 	end := finish{endedAt: endedAt, reason: endCompleted}
 	data, err := playedGameData(start, &end, new(result.RoundsPlayed), standings)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	return db.recordCompleted(ctx, start, end, data, result)
@@ -144,10 +146,10 @@ func (db *DB) RecordCompleted(ctx context.Context, start GameStart, endedAt time
 
 func (db *DB) recordCompleted(
 	ctx context.Context, start GameStart, end finish, data string, result Result,
-) (err error) {
+) (unlocked SeatUnlocks, err error) {
 	tx, err := db.conn.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("record game %s: %w", start.GameID, err)
+		return nil, fmt.Errorf("record game %s: %w", start.GameID, err)
 	}
 
 	committed := false
@@ -159,26 +161,26 @@ func (db *DB) recordCompleted(
 
 	written, err := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if !written {
 		db.warnAlreadyFinished(start.GameID)
-		return nil
+		return nil, nil
 	}
 
-	err = db.addPlayerTotals(ctx, tx, start, result)
+	unlocked, err = db.addPlayerTotals(ctx, tx, start, result)
 	if err != nil {
-		return fmt.Errorf("record player totals of game %s: %w", start.GameID, err)
+		return nil, fmt.Errorf("record player totals of game %s: %w", start.GameID, err)
 	}
 
 	err = tx.Commit()
 	if err != nil {
-		return fmt.Errorf("record game %s: %w", start.GameID, err)
+		return nil, fmt.Errorf("record game %s: %w", start.GameID, err)
 	}
 
 	committed = true
 
-	return nil
+	return unlocked, nil
 }
 
 // RecordAbandoned finishes the row of a game nobody connected stayed in, its standings kept in seat

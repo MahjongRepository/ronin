@@ -145,6 +145,37 @@ func Evaluate(progress Progress, visits Visits) Evaluation {
 	return Evaluation{Values: values, Unlocked: unlocked.With(completed...)}
 }
 
+type Unlock struct {
+	ID   int
+	Tier Tier
+}
+
+func NewlyUnlocked(before, after Progress) []Unlock {
+	gained := Evaluate(after, Visits{}).Unlocked.Without(Evaluate(before, Visits{}).Unlocked)
+
+	var unlocks []Unlock
+
+	add := func(id int, tier Tier) {
+		if gained.Has(id) {
+			unlocks = append(unlocks, Unlock{ID: id, Tier: tier})
+		}
+	}
+
+	for _, group := range catalogue {
+		for _, series := range group.Series {
+			for _, grade := range series.Grades {
+				add(grade.ID, grade.Tier)
+			}
+		}
+
+		for _, single := range group.Singles {
+			add(single.ID, single.Tier)
+		}
+	}
+
+	return unlocks
+}
+
 func (s IDSet) count(ids []int) int {
 	count := 0
 	for _, id := range ids {

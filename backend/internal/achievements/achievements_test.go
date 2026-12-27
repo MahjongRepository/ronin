@@ -113,6 +113,26 @@ func TestEvaluate_WhenAchievementsHaveParts_ShouldCountThePartsReached(t *testin
 	}
 }
 
+func TestNewlyUnlocked_WhenAGameReachesAGradeAndASetOfParts_ShouldNameOnlyWhatItAdded(t *testing.T) {
+	before := achievements.Progress{
+		achievements.SlotEastHand:  9,
+		achievements.SlotSouthHand: 10,
+		achievements.SlotWestHand:  4,
+		achievements.SlotNorthHand: 4,
+	}
+	after := before
+	after[achievements.SlotEastHand]++
+
+	want := []achievements.Unlock{{ID: 2020, Tier: achievements.Silver}, {ID: 2079, Tier: achievements.Gold}}
+	if got := achievements.NewlyUnlocked(before, after); !slices.Equal(got, want) {
+		t.Errorf("unlocked = %v, want %v", got, want)
+	}
+
+	if got := achievements.NewlyUnlocked(after, after); len(got) != 0 {
+		t.Errorf("unlocked by a game that added nothing = %v, want none", got)
+	}
+}
+
 func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testing.T) {
 	stored, err := os.ReadFile("testdata/progress.json")
 	if err != nil {
@@ -197,18 +217,32 @@ func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitRisingTargetsAndKnownP
 	}
 }
 
-func TestCatalogue_ShouldHaveExactlyTheTextsOfTheLobbyPage(t *testing.T) {
-	content, err := os.ReadFile("../../../frontend/lobby/src/achievements/locales/en.json")
+func textKeys(t *testing.T, path string, namespaces ...string) []string {
+	t.Helper()
+
+	content, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read the page's texts: %v", err)
+		t.Fatalf("read the texts: %v", err)
 	}
 
 	var texts map[string]string
 	if err = json.Unmarshal(content, &texts); err != nil {
-		t.Fatalf("decode the page's texts: %v", err)
+		t.Fatalf("decode the texts of %s: %v", path, err)
 	}
 
-	var want []string
+	var keys []string
+	for key := range texts {
+		namespace, _, _ := strings.Cut(key, ".")
+		if slices.Contains(namespaces, namespace) {
+			keys = append(keys, key)
+		}
+	}
+
+	return keys
+}
+
+func TestCatalogue_ShouldHaveExactlyTheTextsOfTheClients(t *testing.T) {
+	want := []string{"name.unknown"}
 	addAchievement := func(id int) {
 		want = append(want, fmt.Sprintf("name.%d", id), fmt.Sprintf("condition.%d", id))
 	}
@@ -227,13 +261,11 @@ func TestCatalogue_ShouldHaveExactlyTheTextsOfTheLobbyPage(t *testing.T) {
 		}
 	}
 
-	var got []string
-	for key := range texts {
-		namespace, _, _ := strings.Cut(key, ".")
-		if slices.Contains([]string{"group", "group_about", "series", "name", "condition"}, namespace) {
-			got = append(got, key)
-		}
-	}
+	const frontend = "../../../frontend/"
+
+	got := append(
+		textKeys(t, frontend+"lobby/src/achievements/locales/en.json", "group", "group_about", "series", "name", "condition"),
+		textKeys(t, frontend+"shared/src/achievement-names/locales/en.json", "name")...)
 
 	slices.Sort(want)
 	slices.Sort(got)

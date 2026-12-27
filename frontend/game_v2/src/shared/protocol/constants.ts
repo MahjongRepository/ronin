@@ -119,6 +119,7 @@ export type GameAction = (typeof GAME_ACTION)[keyof typeof GAME_ACTION];
 // --- Session message types (string `type` field) ---
 
 export const SESSION_MESSAGE_TYPE = {
+    ACHIEVEMENTS_UNLOCKED: "achievements_unlocked",
     CALL_CLOSED: "call_closed",
     ERROR: "session_error",
     GAME_JOINED: "game_joined",

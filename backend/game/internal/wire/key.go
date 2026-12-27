@@ -140,9 +140,12 @@ const (
 	KeyFreezeEndedAgo      Key = 131
 	KeyFreezeLink          Key = 132
 	KeyRuleChanges         Key = 133
+	KeyAchievements        Key = 134
+	KeyAchievementID       Key = 135
+	KeyAchievementTier     Key = 136
 )
 
-const keyCount = int(KeyRuleChanges) + 1
+const keyCount = int(KeyAchievementTier) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -279,6 +282,9 @@ var keyNames = [keyCount]string{
 	KeyFreezeEndedAgo:      "FREEZE_ENDED_AGO_MS",
 	KeyFreezeLink:          "FREEZE_LINK",
 	KeyRuleChanges:         "RULE_CHANGES",
+	KeyAchievements:        "ACHIEVEMENTS",
+	KeyAchievementID:       "ACHIEVEMENT_ID",
+	KeyAchievementTier:     "ACHIEVEMENT_TIER",
 }
 
 func (k Key) String() string {
