@@ -91,7 +91,7 @@ export function outcomeTemplate(
     { saveAgain }: LessonActions,
 ): TemplateResult {
     const outcome = lessonOutcome(learn, played);
-    return html`<div class="lesson-feedback lesson-outcome">
+    return html`<div class="lesson-feedback lesson-outcome" tabindex="-1">
         ${possibleNotes(learn).map(
             (note) =>
                 html`<div class="lesson-feedback-room" aria-hidden="true">

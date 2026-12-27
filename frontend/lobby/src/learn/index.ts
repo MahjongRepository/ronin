@@ -72,6 +72,7 @@ export function mountLearnView(
 
     function goTo({ state: lesson }: PlayedLesson, step: number): void {
         const wasRecap = isRecap(lesson);
+        const focusVisible = document.activeElement?.matches(":focus-visible") ?? false;
         if (!goToStep(lesson, step)) {
             return;
         }
@@ -79,7 +80,8 @@ export function mountLearnView(
         render();
         window.scrollTo(0, 0);
         if (isRecap(lesson) !== wasRecap) {
-            host.querySelector("h1")?.focus({ preventScroll: true });
+            const entered = host.querySelector<HTMLElement>(wasRecap ? "h1" : ".lesson-outcome");
+            entered?.focus({ focusVisible, preventScroll: true });
         }
     }
 

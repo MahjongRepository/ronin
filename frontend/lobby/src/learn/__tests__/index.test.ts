@@ -12,6 +12,8 @@ const VISITOR: Session = { user: null };
 const GUEST: Session = { user: { character: 1, isGuest: true, username: "Nanashi-4821" } };
 const REGISTERED: Session = { user: { character: 1, isGuest: false, username: "dev" } };
 
+const CLOSING_STEPS = HOW_TO_WIN.steps.filter((step) => isTask(step) && step.isClosing);
+
 interface Request {
     readonly body: unknown;
     readonly path: string;
@@ -21,12 +23,15 @@ function postedLessons(body: unknown): readonly string[] {
     return isRecord(body) && Array.isArray(body.completed) ? body.completed : [];
 }
 
-function stubApi(): Request[] {
+function stubApi({ failsFirst = false } = {}): Request[] {
     const requests: Request[] = [];
     const completed = new Set<string>();
     vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
         const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : null;
         requests.push({ body, path });
+        if (failsFirst && requests.length === 1) {
+            return Promise.resolve(Response.json({ error: "server_error" }, { status: 500 }));
+        }
         for (const lesson of postedLessons(body)) {
             completed.add(lesson);
         }
@@ -131,8 +136,7 @@ describe("mountLearnView", () => {
         const requests = stubApi();
         const page = await openPage(REGISTERED, "how-to-win");
         const { steps } = HOW_TO_WIN;
-        const closing = steps.filter((step) => isTask(step) && step.isClosing);
-        const answeredLater = closing.slice(0, 2);
+        const answeredLater = CLOSING_STEPS.slice(0, 2);
         requests.length = 0;
 
         for (const step of steps) {
@@ -150,9 +154,26 @@ describe("mountLearnView", () => {
         }
         await settle();
 
-        expect(closing).toHaveLength(3);
+        expect(CLOSING_STEPS).toHaveLength(3);
         expect(requests).toEqual([{ body: { completed: ["how-to-win"] }, path: PROGRESS_API }]);
         expect(page.querySelector('[data-tone="right"]')).not.toBeNull();
+    });
+
+    it("saves a lesson finished again after its first upload failed", async () => {
+        const requests = stubApi({ failsFirst: true });
+        localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
+        window.history.replaceState(null, "", "/?step=9");
+        const page = await openPage(REGISTERED, "how-to-win");
+
+        for (const step of CLOSING_STEPS) {
+            answerStep(page, step);
+            press(page, ".lesson-moves button", 1);
+        }
+        await settle();
+
+        const upload = { body: { completed: ["how-to-win"] }, path: PROGRESS_API };
+        expect(requests).toEqual([upload, upload]);
+        expect(localStorage.getItem(LEARN_KEY)).toBe("[]");
     });
 
     it("saves nothing when the recap is opened by its address", async () => {
