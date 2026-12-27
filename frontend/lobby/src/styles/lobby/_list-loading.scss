@@ -84,6 +84,37 @@
     }
 }
 
+.list-loading--entries {
+    margin-top: 3.25rem;
+
+    .list-loading-items {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .list-loading-row {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        min-height: 4.45rem;
+        border: 1px solid var(--ronin-border-subtle);
+        border-radius: var(--ronin-corner-panel);
+
+        &:first-child {
+            min-height: 6.15rem;
+            border-color: var(--ronin-edge);
+            background: var(--ronin-surface);
+        }
+    }
+
+    .list-loading-bar--body {
+        width: min(100%, 16rem);
+    }
+
+    .list-loading-bar--tail {
+        display: none;
+    }
+}
+
 .list-loading--compact-rows {
     max-width: 48rem;
 
@@ -105,6 +136,10 @@
 }
 
 @media (width <= breakpoints.$phone) {
+    .list-loading--entries {
+        margin-top: 4.75rem;
+    }
+
     .list-loading--rows .list-loading-row {
         grid-template:
             "lead tail" auto

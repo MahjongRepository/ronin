@@ -48,13 +48,23 @@ export function injectTileSprite(sprite: string): void {
     document.documentElement.toggleAttribute("data-tile-inks-mixed", mixesInks);
 }
 
+let latestRequest: { readonly set: TileSet } | null = null;
+
 async function showTileSprite(set: TileSet): Promise<void> {
+    if (set === latestRequest?.set) {
+        return;
+    }
+    const request = { set };
+    latestRequest = request;
     try {
         const sprite = await fetchTileSprite(set);
-        if (set === pageTileSet()) {
+        if (request === latestRequest) {
             injectTileSprite(sprite);
         }
     } catch (error: unknown) {
+        if (request === latestRequest) {
+            latestRequest = null;
+        }
         console.warn("The tile sprite failed to load:", error);
     }
 }

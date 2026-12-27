@@ -23,6 +23,7 @@ import {
 } from "@/auth";
 import { mountHandAnalysisView } from "@/hand-analysis";
 import { mountHistoryView } from "@/history";
+import type * as LearnModule from "@/learn";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
@@ -193,10 +194,12 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
 }
 
 function learnRoutes(deps: RouteDeps): Route[] {
+    let loaded: typeof LearnModule | null = null;
     async function load(): Promise<Mount> {
         const knownSession = parseSession(deps.sessionSeed());
-        const { mountLearnView } = await import("@/learn");
-        return (host, params) => mountLearnView(host, params, knownSession);
+        const learn = await import("@/learn");
+        loaded = learn;
+        return (host, params) => learn.mountLearnView(host, params, knownSession);
     }
     return [
         /^\/learn\/?$/,
@@ -206,6 +209,9 @@ function learnRoutes(deps: RouteDeps): Route[] {
         const route = lazyRoute(pattern, load, pageFailedView);
         return {
             mount: (host, params, url) => {
+                if (loaded !== null) {
+                    return loaded.mountLearnView(host, params, parseSession(deps.sessionSeed()));
+                }
                 renderLearnLoading(host, params.course === undefined);
                 return route.mount(host, params, url);
             },

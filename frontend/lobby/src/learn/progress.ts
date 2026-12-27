@@ -1,7 +1,7 @@
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
 import { apiPost, isRecord } from "@/api";
-import { type Session, shareNewAchievements } from "@/app/session";
+import { type Session, type SessionUser, lastKnownUser, shareNewAchievements } from "@/app/session";
 
 function readLessonIds(stored: unknown): readonly string[] {
     return Array.isArray(stored) ? stored.filter((id) => typeof id === "string") : [];
@@ -30,17 +30,34 @@ function parseProgress(data: unknown): Progress | null {
     };
 }
 
-async function postProgress(completed: readonly string[]): Promise<Progress | null> {
+interface Answer {
+    readonly completed: readonly string[];
+    readonly username: string;
+}
+
+let lastAnswer: Answer | null = null;
+
+async function postProgress(
+    { username }: SessionUser,
+    completed: readonly string[],
+): Promise<Progress | null> {
     const result = await apiPost("/api/lobby/learn/progress", { completed });
     const answer = result.ok ? parseProgress(result.data) : null;
     if (answer === null) {
         console.error("learn progress not saved", result.ok ? "invalid answer" : result.error);
+    } else {
+        lastAnswer = { completed: answer.completed, username };
     }
     return answer;
 }
 
-function isRegistered({ user }: Session): boolean {
-    return user !== null && !user.isGuest;
+function registeredUser({ user }: Session): SessionUser | null {
+    return user === null || user.isGuest ? null : user;
+}
+
+export function knownCompleted(): readonly string[] {
+    const answered = lastAnswer?.username === lastKnownUser()?.username ? lastAnswer : null;
+    return [...learnStore().load(), ...(answered?.completed ?? [])];
 }
 
 function browserProgress(): Progress {
@@ -56,10 +73,11 @@ export async function syncProgress(session: Session | null): Promise<Progress | 
     if (session === null) {
         return null;
     }
-    if (!isRegistered(session)) {
+    const user = registeredUser(session);
+    if (user === null) {
         return browserProgress();
     }
-    const answer = await postProgress(learnStore().load());
+    const answer = await postProgress(user, learnStore().load());
     if (answer === null) {
         return null;
     }
@@ -75,12 +93,13 @@ export async function saveFinishedLesson(
     if (session === null) {
         return null;
     }
-    if (!isRegistered(session)) {
+    const user = registeredUser(session);
+    if (user === null) {
         const store = learnStore();
         store.save([...store.load(), lesson]);
         return browserProgress();
     }
-    const answer = await postProgress([lesson]);
+    const answer = await postProgress(user, [lesson]);
     if (answer === null || !answer.completed.includes(lesson)) {
         return null;
     }

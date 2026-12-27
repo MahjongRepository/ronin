@@ -100,8 +100,8 @@ function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
             otherPageLink(`/register${nextQuery(state)}`, t("auth.login.register_link")),
             null,
         )}
-        ${errorAlert(state)}
-        ${loginForm(state, actions)} ${guestForm(state, actions)} ${learnNotice()} ${legalNotice()}
+        ${learnNotice()} ${errorAlert(state)}
+        ${loginForm(state, actions)} ${guestForm(state, actions)} ${legalNotice()}
     </article>`;
 }
 

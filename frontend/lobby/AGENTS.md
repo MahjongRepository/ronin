@@ -66,7 +66,11 @@ navigation.
   page posts that list on every opening, which also records the visit, posts a lesson at its finish, and forgets what the
   answer confirms, so the next registered account to open Learn here takes over what was finished without one. Only a
   registered player's page may call the endpoint, since `api.ts` turns a visitor's 401 into the login page. Until the
-  answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished.
+  answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished. The
+  course alone marks what this browser already knows as done, its own list and the last answer to the same player, so a
+  lesson finished a moment ago never looks open.
+* **Lesson tiles load early**: the course page already loads the tile art, so a lesson opened from it rarely starts on
+  the tiles' short names.
 * **Adding a lesson** is writing, not code: a folder in `learn/lessons/` with one markdown file per language, given to its
   entry in `courses.ts`, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
   other id, so without it a registered player's finish is never saved. The course and lesson names stay in the catalogs,

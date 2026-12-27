@@ -16,6 +16,7 @@ import {
     isOpen,
     lessonPath,
     lessonStatus,
+    shownAsDone,
 } from "@/learn/state";
 
 interface EntryNote {
@@ -107,13 +108,14 @@ function hubTemplate(state: LearnState): TemplateResult {
     </section>`;
 }
 
-function courseTemplate(course: Course, completed: readonly string[]): TemplateResult {
+function courseTemplate(course: Course, state: LearnState): TemplateResult {
+    const done = shownAsDone(state);
     return html`<section class="lobby-section learn-page">
         <a class="learn-back" href=${LEARN_PATH}>${t("learn.back")}</a>
         <h1>${t(course.title)}</h1>
         <p class="learn-intro">${t(course.about)}</p>
         <ol class="learn-entries learn-entries--numbered">
-            ${course.lessons?.map((lesson) => entryTemplate(lessonEntry(course, lesson, completed)))}
+            ${course.lessons?.map((lesson) => entryTemplate(lessonEntry(course, lesson, done)))}
         </ol>
     </section>`;
 }
@@ -123,12 +125,12 @@ function pageTemplate(
     showsAchievements: boolean,
     actions: LessonActions,
 ): TemplateResult {
-    const { completed, course, played } = state;
+    const { course, played } = state;
     if (course === null) {
         return hubTemplate(state);
     }
     return played === null
-        ? courseTemplate(course, completed)
+        ? courseTemplate(course, state)
         : lessonTemplate({ course, learn: state, played, showsAchievements }, actions);
 }
 

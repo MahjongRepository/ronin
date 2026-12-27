@@ -22,6 +22,7 @@ export interface PlayedLesson {
 export interface LearnState {
     completed: readonly string[];
     readonly course: Course | null;
+    doneBefore: readonly string[];
     hasNewAchievements: boolean;
     readonly played: PlayedLesson | null;
     save: "failed" | "running" | null;
@@ -70,6 +71,10 @@ export function lessonStatus(lesson: Lesson, completed: readonly string[]): Entr
         return "done";
     }
     return isOpen(lesson) ? "open" : "upcoming";
+}
+
+export function shownAsDone({ completed, doneBefore, sync }: LearnState): readonly string[] {
+    return sync === "settled" ? completed : doneBefore;
 }
 
 export function courseTally({ lessons = [] }: Course, completed: readonly string[]): CourseTally {

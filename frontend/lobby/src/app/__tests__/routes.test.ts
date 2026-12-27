@@ -117,4 +117,17 @@ describe("lobbyRoutes", () => {
             );
         });
     });
+
+    it("moves between Learn pages without an empty page in between once Learn has loaded", async () => {
+        vi.stubGlobal("fetch", vi.fn(signedOutFetch));
+        history.replaceState(null, "", "/learn");
+        const router = startedRouter();
+        await vi.waitFor(() => {
+            expect(document.querySelector('main a[href="/learn/basics"]')).not.toBeNull();
+        });
+
+        router.navigate("/learn/basics");
+
+        expect(document.querySelector('main a[href="/learn/basics/how-to-win"]')).not.toBeNull();
+    });
 });

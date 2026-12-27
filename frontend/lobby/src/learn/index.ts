@@ -3,7 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, fetchSession } from "@/app/session";
 import { firstOpenQuestion, goToStep, isRecap, tapItem } from "@/learn/lesson-state";
-import { type Progress, saveFinishedLesson, syncProgress } from "@/learn/progress";
+import { type Progress, knownCompleted, saveFinishedLesson, syncProgress } from "@/learn/progress";
 import { type LearnState, type PlayedLesson, openCourse, openLesson } from "@/learn/state";
 import { renderLearn } from "@/learn/ui";
 import { followTiles } from "@/tiles";
@@ -26,6 +26,7 @@ export function mountLearnView(
     const state: LearnState = {
         completed: [],
         course,
+        doneBefore: knownCompleted(),
         hasNewAchievements: false,
         played,
         save: null,
@@ -36,6 +37,8 @@ export function mountLearnView(
 
     async function sync(): Promise<void> {
         state.session ??= await fetchSession();
+        state.doneBefore = knownCompleted();
+        render();
         const progress = await syncProgress(state.session);
         if (progress === null) {
             state.sync = "failed";
@@ -116,7 +119,7 @@ export function mountLearnView(
         });
     }
 
-    const stopFollowingTiles = played === null ? null : followTiles(render);
+    const stopFollowingTiles = course === null ? null : followTiles(render);
     render();
     const syncing = sync();
     return {

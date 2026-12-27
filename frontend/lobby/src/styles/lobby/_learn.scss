@@ -513,6 +513,10 @@
     }
 }
 
+.lesson-moves button:last-child {
+    transition-property: box-shadow;
+}
+
 .lesson-moves :is(.lesson-back, .lesson-skip) {
     --pico-background-color: transparent;
     --pico-border-color: transparent;

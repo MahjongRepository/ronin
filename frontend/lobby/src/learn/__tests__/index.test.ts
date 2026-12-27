@@ -145,6 +145,47 @@ describe("mountLearnView", () => {
         expect(requests).toEqual([]);
     });
 
+    it.each([
+        ["visitor", VISITOR],
+        ["registered player", REGISTERED],
+    ])(
+        "shows a %s's finished lesson as done while the session loads and if it fails",
+        async (_who, session) => {
+            stubApi();
+            rememberSession(session);
+            await answerClosingSteps(session);
+
+            const page = document.createElement("main");
+            mountLearnView(page, { course: "basics" }, null);
+
+            expect(page.querySelectorAll('[data-status="done"]')).toHaveLength(1);
+            await settle();
+            expect(page.querySelectorAll('[data-status="done"]')).toHaveLength(1);
+        },
+    );
+
+    it("drops one player's finished lesson once the session names another", async () => {
+        stubApi();
+        rememberSession(REGISTERED);
+        await answerClosingSteps(REGISTERED);
+        vi.stubGlobal("fetch", (path: string) =>
+            path === "/api/lobby/session"
+                ? Promise.resolve(
+                      Response.json({
+                          user: { character: 1, is_guest: false, username: "other" },
+                      }),
+                  )
+                : new Promise(() => {}),
+        );
+
+        const page = document.createElement("main");
+        mountLearnView(page, { course: "basics" }, null);
+        await settle();
+
+        expect(page.querySelector(".learn-entry")).not.toBeNull();
+        expect(page.querySelectorAll('[data-status="done"]')).toHaveLength(0);
+    });
+
     it("saves the lesson once, after the last of the three closing questions", async () => {
         const requests = stubApi();
         const page = await openPage(REGISTERED, "how-to-win");

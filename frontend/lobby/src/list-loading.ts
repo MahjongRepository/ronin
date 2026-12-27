@@ -2,7 +2,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type MessageKey, t } from "@/i18n";
 
-export type ListLoadingShape = "rows" | "compact-rows" | "cards";
+export type ListLoadingShape = "rows" | "compact-rows" | "cards" | "entries";
 
 function rowTemplate(): TemplateResult {
     return html`<div class="list-loading-row">
