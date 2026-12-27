@@ -39,6 +39,7 @@
     "game.button.pass": "Пас",
     "game.call.abort": "Ничья",
     "game.call.chi": "Чи",
+    "game.call.draw": "Ничья",
     "game.call.kan": "Кан",
     "game.call.nuki": "Кита",
     "game.call.pon": "Пон",

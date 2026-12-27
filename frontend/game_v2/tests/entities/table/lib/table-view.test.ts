@@ -207,7 +207,7 @@ describe("a riichi's chip", () => {
             const top =
                 Number.parseFloat(values["--geo-shown-riichi-bottom-0"] ?? "") +
                 Math.max(0, compassShift);
-            const text = Number.parseFloat(values["--geo-riichi-callout-text"] ?? "");
+            const text = Number.parseFloat(values["--geo-callout-text"] ?? "");
             const largestChip = 1.06 * 1.2 * text;
 
             expect(top + largestChip).toBeLessThanOrEqual(

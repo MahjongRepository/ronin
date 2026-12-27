@@ -231,7 +231,6 @@ function phoneChrome(rw: number): PhoneChrome {
 function chromeLengths(tier: TierChrome): [string, number][] {
     return [
         ["action-min-w", tier.actionMinW],
-        ["callout-cap", tier.calloutCap],
         ["cue-w", tier.cueW],
         ["moves-h", tier.movesH],
         ["pill-h", tier.pillH],

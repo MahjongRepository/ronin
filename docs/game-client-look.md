@@ -485,11 +485,15 @@ switches never stand at the board's top.
 - **Callouts.** Decision: a call, a riichi, a kan, a kita, a kyuushu kyuuhai declaration and a win show as one
   large upright word on a flat dark chip over the caller's own river, for about a second (`CALLOUT_MS`). A riichi announces on its
   declaration discard, a kan on its meld before another seat can rob it, a win on the round result; a double or triple
-  ron shows every confirmed winner together. A riichi's chip is smaller, two river rows tall, and never covers its own
-  tile: it stands against the tile, toward the hand from the first row of a top or bottom river and toward the centre
-  from the others, and at a side river over the longer part of the tile's row. A kyuushu kyuuhai's is smaller too, since
-  English names it with a phrase. A chi's and a riichi's word fade in more slowly, so
-  the flying tile stays visible longer. Reduced motion keeps only the fade.
+  ron shows every confirmed winner together.
+- **One chip for every call.** Decision: every call has the same shape, face, type size (two river rows tall) and
+  entrance, and only the word and its tint tell them apart: a light tint of the call's own button, ivory for riichi,
+  the result's gilt for a win, plain for a draw. The face stays the panels' dark, never the button's fill, which would
+  read as something to press and would lose a chi against the felt.
+- **A riichi's chip never covers its own tile.** It stands against the tile, toward the hand from the first row of a
+  top or bottom river and toward the centre from the others, and at a side river over the longer part of the tile's row.
+- A chi's and a riichi's word fade in more slowly, so the flying tile stays visible longer. Reduced motion keeps only
+  the fade.
 - **Stickers.** A seated player sends one from a smiley button at the board's bottom right, under the cog or centred under the pair, with no
   room reserved and nothing displaced. Sends are rate limited (`STICKER_COOLDOWN_MS`), shown as a ring filling round the
   disabled button. A sent sticker shows to every seat for a few seconds (`STICKER_MS`) as one square card beside its

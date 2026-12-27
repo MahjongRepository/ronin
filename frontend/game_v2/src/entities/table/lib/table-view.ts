@@ -178,10 +178,10 @@ function calloutSpot(plane: BoardGeometry, seat: SeatPosition): PlanePoint {
     return spots[seat];
 }
 
-const RIICHI_CHIP_RIVER_TILE_HEIGHTS = 1.75;
+const CHIP_RIVER_TILE_HEIGHTS = 1.75;
 const CHIP_HEIGHT_TO_TYPE = 1.2;
 const RIICHI_CHIP_TILE_GAP = 2;
-const RIICHI_CHIP_ENTRANCE_SCALE = 1.06;
+const CHIP_ENTRANCE_SCALE = 1.06;
 
 function riichiChipEdgeFacingTile(
     plane: BoardGeometry,
@@ -216,20 +216,20 @@ function riichiChipEdgeFacingTile(
     return riverStart[seat] - (above ? farSide + gapBelow : nearSide - gapAbove);
 }
 
-function riichiCalloutText(plane: BoardGeometry): number {
+function calloutText(plane: BoardGeometry): number {
     const at = lengthOf(plane);
     const underFirstRow = riichiChipEdgeFacingTile(plane, "bottom", 0) + compassRiverRise(at);
     const roomOverOwnHand = at("hand-top") - at("own-meld-rise") - underFirstRow;
     const chip = Math.min(
-        RIICHI_CHIP_RIVER_TILE_HEIGHTS * at("rh"),
-        roomOverOwnHand / RIICHI_CHIP_ENTRANCE_SCALE,
+        CHIP_RIVER_TILE_HEIGHTS * at("rh"),
+        roomOverOwnHand / CHIP_ENTRANCE_SCALE,
     );
     return chip / CHIP_HEIGHT_TO_TYPE;
 }
 
 function riichiCalloutValues(plane: BoardGeometry): [string, string][] {
     return [
-        ["--geo-riichi-callout-text", px(riichiCalloutText(plane))],
+        ["--geo-callout-text", px(calloutText(plane))],
         ...SEAT_POSITIONS.flatMap((seat) =>
             Array.from(
                 { length: RIICHI_ROWS_OR_SIDE_COLUMNS[seat] },

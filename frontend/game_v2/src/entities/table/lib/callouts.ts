@@ -26,7 +26,7 @@ export const CALLOUT_SPOTS: Readonly<Record<SeatPosition, readonly [number, numb
     bottom: [3, 1.5],
     left: [3, 4],
     right: [3, 4],
-    top: [3, 2.5],
+    top: [3, 1.5],
 };
 
 export interface RiichiSpot {
@@ -74,7 +74,7 @@ export function isWinCall({ kind }: { readonly kind: CalloutKind }): boolean {
 const CALLOUT_LABELS: Readonly<Record<CalloutKind, MessageKey>> = {
     chi: "game.call.chi",
     kan: "game.call.kan",
-    kyuushu: "game.call.abort",
+    kyuushu: "game.call.draw",
     nuki: "game.call.nuki",
     pon: "game.call.pon",
     riichi: "game.call.riichi",

@@ -134,13 +134,10 @@ interface TierChrome {
     readonly cueW: number;
     /** The play switches' letter size. */
     readonly switchText: number;
-    /** A call's word's cap on the river tile height that sets its size. */
-    readonly calloutCap: number;
 }
 
 const REGULAR_CHROME: TierChrome = {
     actionMinW: 96,
-    calloutCap: 40,
     controlH: 48,
     cueW: 3,
     movesH: 52,
@@ -154,7 +151,6 @@ const REGULAR_CHROME: TierChrome = {
 const TIER_CHROME: Readonly<Record<ChromeTier, TierChrome>> = {
     large: {
         ...REGULAR_CHROME,
-        calloutCap: 56,
         cueW: 4,
         movesH: 60,
         pillH: 42,
@@ -167,7 +163,6 @@ const TIER_CHROME: Readonly<Record<ChromeTier, TierChrome>> = {
     small: {
         ...REGULAR_CHROME,
         actionMinW: 64,
-        calloutCap: 20,
         movesH: 40,
         pillH: 24,
         replayGap: 4,
