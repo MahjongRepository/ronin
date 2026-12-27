@@ -86,6 +86,19 @@ describe("parseLesson", () => {
         });
     });
 
+    it("reads the tiles to tap in a row of discards, with the riichi tile and the hand", () => {
+        const step =
+            "## Discards\n\nTap.\n\n`tap discards 1z9m'2z1z` Yours\n\n`hand 123456789m1234p + 9m` Drawn\n\n- [ ] 1z1z2z: No.\n- [x] 9m: Yes.\n";
+
+        expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
+            answers: [1],
+            discards: { label: "Yours", riichi: 1 },
+            faces: ["1z", "9m", "2z", "1z"],
+            lastTile: { face: "9m", label: "Drawn" },
+            parts: [{ items: [0, 3, 2] }],
+        });
+    });
+
     it.each([
         ["a tile no answer explains", "`tap 123m`\n\n- [x] 12m: Yes."],
         ["no right answer", "- [ ] 12m: No."],
@@ -107,6 +120,8 @@ describe("parseLesson", () => {
             "a tile kept after a call without its discard",
             "`tap 1122334455m | 6'78s`\n\n- [x] 1122334455m: Yes.",
         ],
+        ["two rows to tap", "`tap discards 1m` Yours\n\n`tap 1m`\n\n- [x] 1m: Yes."],
+        ["two riichi tiles", "`discards 1m'2m'` Yours\n\n`tap 1m`\n\n- [x] 1m: Yes."],
         ["a line in no known form", "- [] 1m: No.\n- [x] 2m: Yes."],
     ])("refuses %s", (_mistake, answers) => {
         expect(() => parseLesson(lessonWith(`## Step\n\nTap.\n\n${answers}\n`))).toThrow(

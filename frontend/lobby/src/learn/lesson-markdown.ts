@@ -3,8 +3,10 @@ import { type TileFace } from "@ronin/shared/tile-faces";
 import {
     type ChooseOption,
     type ChooseStep,
+    type DiscardRow,
     type ExploreRow,
     type HeldTiles,
+    type LastTile,
     type LessonContent,
     type LessonStep,
     type PickStep,
@@ -12,7 +14,13 @@ import {
     type StepTexts,
     isTask,
 } from "@/learn/lesson-state";
-import { type TileRow, parseCalledGroup, parseTileRow, parseTiles } from "@/learn/tile-notation";
+import {
+    type TileRow,
+    parseCalledGroup,
+    parseDiscards,
+    parseTileRow,
+    parseTiles,
+} from "@/learn/tile-notation";
 
 const CLOSING_QUESTIONS = 3;
 const GROUPED_LINE = 8;
@@ -37,6 +45,11 @@ interface TileLine {
     readonly row: TileRow;
 }
 
+interface DiscardLine {
+    readonly isTapped: boolean;
+    readonly row: DiscardRow;
+}
+
 interface Answer {
     readonly isRight: boolean;
     readonly name: string;
@@ -45,6 +58,7 @@ interface Answer {
 
 interface Task {
     readonly answers: readonly Answer[];
+    readonly discards: DiscardLine | null;
     readonly done: string;
     readonly heading: Line;
     readonly texts: StepTexts;
@@ -109,7 +123,7 @@ function parseTexts(heading: Line, lines: readonly Line[]): StepTexts {
 }
 
 function parseTileLine(heading: Line, lines: readonly Line[]): TileLine | null {
-    const found = matches(lines, /^`(?<use>hand|tap) (?<notation>[^`]+)`(?: (?<label>.+))?$/);
+    const found = matches(lines, /^`(?<use>hand|tap) (?<notation>\d[^`]*)`(?: (?<label>.+))?$/);
     if (found.length === 0) {
         return null;
     }
@@ -121,6 +135,16 @@ function parseTileLine(heading: Line, lines: readonly Line[]): TileLine | null {
         fail(heading, `at most ${MOST_GROUPS} groups, ${GROUPED_LINE} tiles before and after "/"`);
     }
     return { isTapped: use === "tap", label: typeset(label), row };
+}
+
+function parseDiscardLine(heading: Line, lines: readonly Line[]): DiscardLine | null {
+    const found = matches(lines, /^`(?<tap>tap )?discards (?<notation>[^`]+)` (?<label>.+)$/);
+    if (found.length === 0) {
+        return null;
+    }
+    const { label = "", notation = "", tap } = takeOne(found, heading, "line of discards");
+    const row = parseDiscards(notation) ?? fail(heading, `cannot read the discards "${notation}"`);
+    return { isTapped: tap !== undefined, row: { ...row, label: typeset(label) } };
 }
 
 function claimTiles(
@@ -155,17 +179,49 @@ function checkHand(heading: Line, { called, tiles }: HeldTiles, size = HAND_SIZE
     }
 }
 
+function lastTileOf(heading: Line, { label, row: { drawn } }: TileLine): LastTile | null {
+    if (drawn === null) {
+        return null;
+    }
+    return label === ""
+        ? fail(heading, "the last tile of `hand … + tile` needs a label after it")
+        : { face: drawn, label };
+}
+
+function shownHand(heading: Line, tiles: TileLine): Partial<PickStep> {
+    const lastTile = lastTileOf(heading, tiles);
+    return {
+        hand: tiles.row.tiles,
+        handWrap: tiles.row.wrap,
+        ...(lastTile !== null && { lastTile }),
+    };
+}
+
+function facesToTap(
+    { discards, heading }: Task,
+    tapped: TileLine | null,
+    groups: readonly (readonly TileFace[])[],
+): readonly TileFace[] {
+    if (discards?.isTapped === true) {
+        return tapped === null ? discards.row.faces : fail(heading, "has two rows to tap");
+    }
+    if (tapped === null) {
+        return groups.flat();
+    }
+    const { drawn, tiles } = tapped.row;
+    return drawn === null ? tiles : [...tiles, drawn];
+}
+
 function parsePick(task: Task, groups: readonly (readonly TileFace[])[]): PickStep {
-    const { answers, done, heading, texts, tiles } = task;
+    const { answers, discards, done, heading, texts, tiles } = task;
     const tapped = tiles?.isTapped === true ? tiles : null;
-    const drawn = tapped?.row.drawn ?? null;
-    if (tiles !== null && (tapped === null || drawn !== null)) {
+    const isLastDrawn = tapped !== null && tapped.row.drawn !== null;
+    if (tiles !== null && (tapped === null || isLastDrawn)) {
         checkHand(heading, tiles.row);
     } else if (tiles !== null && tiles.row.called.length > 0) {
         checkHand(heading, tiles.row, HAND_SIZE + 1);
     }
-    const faces =
-        tapped === null ? groups.flat() : [...tapped.row.tiles, ...(drawn === null ? [] : [drawn])];
+    const faces = facesToTap(task, tapped, groups);
     const items =
         claimTiles(faces, groups) ?? fail(heading, "the answers do not cover the tiles to tap");
     return {
@@ -176,11 +232,12 @@ function parsePick(task: Task, groups: readonly (readonly TileFace[])[]): PickSt
         faces,
         kind: "pick",
         parts: wrongParts(answers, items),
+        ...(discards !== null && { discards: discards.row }),
+        ...(discards?.isTapped === true && { tapsDiscards: true }),
         ...(tapped?.row.wrap !== undefined && { facesWrap: tapped.row.wrap }),
         ...(tiles?.row.groupSizes !== undefined && { groupSizes: tiles.row.groupSizes }),
-        ...(drawn !== null && { isLastDrawn: true }),
-        ...(tiles !== null &&
-            tapped === null && { hand: tiles.row.tiles, handWrap: tiles.row.wrap }),
+        ...(isLastDrawn && { isLastDrawn }),
+        ...(tiles !== null && tapped === null && shownHand(heading, tiles)),
     };
 }
 
@@ -222,10 +279,13 @@ function parseOption(
     return { label, leadsTo: { ...left, called: [group, ...called] } };
 }
 
-function parseChoose({ answers, done, heading, texts, tiles }: Task): ChooseStep {
-    const drawn = tiles?.row.drawn ?? null;
-    if (tiles === null || tiles.isTapped || drawn === null || tiles.label === "") {
+function parseChoose({ answers, discards, done, heading, texts, tiles }: Task): ChooseStep {
+    const lastTile = tiles === null || tiles.isTapped ? null : lastTileOf(heading, tiles);
+    if (tiles === null || lastTile === null) {
         return fail(heading, "needs `hand … + tile` with a label after it");
+    }
+    if (discards?.isTapped === true) {
+        return fail(heading, "has discards to tap, but its answers are words");
     }
     checkHand(heading, tiles.row);
     const { called, tiles: hand, wrap } = tiles.row;
@@ -236,9 +296,10 @@ function parseChoose({ answers, done, heading, texts, tiles }: Task): ChooseStep
         done,
         hand: { called, tiles: hand, ...(wrap !== undefined && { wrap }) },
         kind: "choose",
-        lastTile: { face: drawn, label: tiles.label },
+        lastTile,
         options: answers.map(({ name }) => parseOption(heading, name, tiles.row)),
         parts: wrongParts(answers, items),
+        ...(discards !== null && { discards: discards.row }),
     };
 }
 
@@ -246,6 +307,7 @@ function parseTask({ heading, lines }: Section, answers: readonly Answer[]): Les
     const right = answers.filter(({ isRight }) => isRight);
     const task: Task = {
         answers,
+        discards: parseDiscardLine(heading, lines),
         done: takeOne(right, heading, "right answer").text,
         heading,
         texts: parseTexts(heading, lines),
@@ -290,7 +352,7 @@ function parseShownHand({ heading, lines }: Section): ShownHand {
 
 function checkLines(lines: readonly Line[]): void {
     const known =
-        /^(?:### .|> .|`(?:hand|tap) [^`]+`(?: .|$)|- \[[ x]\] .+?: .|- \d\S* .+?: .|[^-#>`])/;
+        /^(?:### .|> .|`(?:hand|tap) \d[^`]*`(?: .|$)|`(?:tap )?discards [^`]+` .|- \[[ x]\] .+?: .|- \d\S* .+?: .|[^-#>`])/;
     for (const line of lines) {
         if (!known.test(line.text) || /<(?!wbr>)/.test(line.text)) {
             fail(line, `cannot read "${line.text}"`);

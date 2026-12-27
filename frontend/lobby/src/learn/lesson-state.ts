@@ -24,8 +24,20 @@ export interface WrongPart {
     readonly reason: string;
 }
 
+export interface LastTile {
+    readonly face: TileFace;
+    readonly label: string;
+}
+
+export interface DiscardRow {
+    readonly faces: readonly TileFace[];
+    readonly label: string;
+    readonly riichi: number | null;
+}
+
 interface TaskTexts extends StepTexts {
     readonly answers: readonly number[];
+    readonly discards?: DiscardRow;
     readonly done: string;
     readonly isClosing?: boolean;
     readonly parts: readonly WrongPart[];
@@ -51,12 +63,14 @@ export interface PickStep extends TaskTexts {
     readonly handWrap?: number;
     readonly isLastDrawn?: boolean;
     readonly kind: "pick";
+    readonly lastTile?: LastTile;
+    readonly tapsDiscards?: boolean;
 }
 
 export interface ChooseStep extends TaskTexts {
     readonly hand: HeldTiles;
     readonly kind: "choose";
-    readonly lastTile: { readonly face: TileFace; readonly label: string };
+    readonly lastTile: LastTile;
     readonly options: readonly ChooseOption[];
 }
 

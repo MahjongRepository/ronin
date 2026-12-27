@@ -10,8 +10,10 @@ import { t } from "@/learn/i18n";
 import { checkIcon, crossIcon } from "@/learn/icons-ui";
 import {
     type ChooseStep,
+    type DiscardRow,
     type ExploreStep,
     type HeldTiles,
+    type LastTile,
     type LessonActions,
     type LessonStep,
     type PickStep,
@@ -54,6 +56,8 @@ interface OpenRow {
     readonly mostCalled?: number;
     readonly wrap?: number;
 }
+
+const DISCARDS_IN_LINE = 6;
 
 const MARK_ICONS: Readonly<Record<Mark, () => TemplateResult>> = {
     right: checkIcon,
@@ -214,8 +218,34 @@ function heldTemplate({ called, tiles, wrap }: HeldTiles, mostCalled?: number): 
           </div>`;
 }
 
-function handWithLastTile({ hand, lastTile }: ChooseStep, mostCalled: number): TemplateResult {
-    const { called, tiles, wrap } = hand;
+function discardsTemplate(
+    { label, riichi }: DiscardRow,
+    tiles: readonly TemplateResult[],
+): TemplateResult {
+    const discards = tiles.map(
+        (tile, order) =>
+            html`<span class="lesson-discard" ?data-riichi=${order === riichi}>${tile}</span>`,
+    );
+    const lines = Array.from({ length: Math.ceil(tiles.length / DISCARDS_IN_LINE) }, (_line, at) =>
+        discards.slice(at * DISCARDS_IN_LINE, (at + 1) * DISCARDS_IN_LINE),
+    );
+    return html`<div class="lesson-discards">
+        <span class="lesson-suit-label">${label}</span>
+        ${lines.map((line) => html`<div class="lesson-discard-line">${line}</div>`)}
+    </div>`;
+}
+
+function shownDiscards({ discards }: ChooseStep | PickStep): TemplateResult | typeof nothing {
+    return discards === undefined
+        ? nothing
+        : discardsTemplate(discards, discards.faces.map(lessonTile));
+}
+
+function handWithLastTile(
+    { called, tiles, wrap }: HeldTiles,
+    lastTile: LastTile,
+    mostCalled = called.length,
+): TemplateResult {
     const shown = [
         ...tiles.map(lessonTile),
         html`<span class="lesson-last-tile">
@@ -238,7 +268,7 @@ function offerTemplate(step: ChooseStep, tapped: number | null): TemplateResult 
     );
     const chosen = tapped === null ? undefined : outcomes[tapped];
     return html`<div class="lesson-offer">
-        <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(step, mostCalled)}</div>
+        <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(step.hand, step.lastTile, mostCalled)}</div>
         ${outcomes.map((held) =>
             held === undefined
                 ? nothing
@@ -286,7 +316,17 @@ function itemState(step: ChooseStep | PickStep, visit: StepVisit, item: number):
 }
 
 function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions): TemplateResult {
-    const { called, faces, facesWrap, groupSizes, hand, handWrap, isLastDrawn } = step;
+    const {
+        called,
+        discards,
+        faces,
+        facesWrap,
+        groupSizes,
+        hand,
+        handWrap,
+        isLastDrawn,
+        lastTile,
+    } = step;
     const split = { groupSizes, isSplit: isAnswered(visit) };
     const buttons = faces.map((face, tile) =>
         lessonTileButton(
@@ -297,18 +337,35 @@ function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions):
             itemState(step, visit, tile),
         ),
     );
-    if (hand === undefined && called.length > 0) {
-        return openRowTemplate({ called, isLastApart: isLastDrawn, wrap: facesWrap }, buttons);
-    }
-    const row = { columns: faces.length, isLastApart: isLastDrawn, wrap: facesWrap };
-    if (hand === undefined) {
-        return rowTemplate({ ...row, ...split }, buttons);
-    }
-    const shown =
-        called.length > 0
-            ? heldTemplate({ called, tiles: hand, wrap: handWrap })
+    function shownHand(): TemplateResult | typeof nothing {
+        if (hand === undefined) {
+            return nothing;
+        }
+        const held = { called, tiles: hand, wrap: handWrap };
+        if (lastTile !== undefined) {
+            return handWithLastTile(held, lastTile);
+        }
+        return called.length > 0
+            ? heldTemplate(held)
             : handTemplate(hand, { ...split, wrap: handWrap });
-    return html`${shown}${rowTemplate(row, buttons)}`;
+    }
+    if (step.tapsDiscards === true && discards !== undefined) {
+        return html`${discardsTemplate(discards, buttons)}${shownHand()}`;
+    }
+    if (hand === undefined && called.length > 0) {
+        const row = { called, isLastApart: isLastDrawn, wrap: facesWrap };
+        return html`${shownDiscards(step)}${openRowTemplate(row, buttons)}`;
+    }
+    return html`${shownDiscards(step)}${shownHand()}
+    ${rowTemplate(
+        {
+            columns: faces.length,
+            isLastApart: isLastDrawn,
+            wrap: facesWrap,
+            ...(hand === undefined && split),
+        },
+        buttons,
+    )}`;
 }
 
 function chooseTemplate(
@@ -333,7 +390,7 @@ function chooseTemplate(
             ${mark === null ? nothing : MARK_ICONS[mark]()}${label}
         </button>`;
     }
-    return html`${offerTemplate(step, visit.tapped)}
+    return html`${shownDiscards(step)}${offerTemplate(step, visit.tapped)}
         <div class="lesson-options">${step.options.map(optionButton)}</div>`;
 }
 
@@ -377,8 +434,8 @@ function moveButton(label: string, className: string, move: (() => void) | null)
     </button>`;
 }
 
-function hasShownHand(step: LessonStep): boolean {
-    return isTask(step) && step.hand !== undefined;
+function hasShownTiles(step: LessonStep): boolean {
+    return isTask(step) && (step.hand !== undefined || step.discards !== undefined);
 }
 
 function stepTemplate(visit: StepVisit, current: number, actions: LessonActions): TemplateResult {
@@ -391,7 +448,7 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
     return html`<p class="lesson-text">${step.text}</p>
         ${step.note === undefined ? nothing : html`<p class="lesson-note">${step.note}</p>`}
         <div class="lesson-tiles">${tilesTemplate(visit, actions)}</div>
-        <div class="lesson-bar" ?data-in-place=${hasShownHand(step)}>
+        <div class="lesson-bar" ?data-in-place=${hasShownTiles(step)}>
             ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
             <div class="lesson-moves">
                 ${moveButton(

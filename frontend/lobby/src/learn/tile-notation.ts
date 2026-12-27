@@ -13,6 +13,11 @@ export interface TileRow {
     readonly wrap?: number;
 }
 
+export interface TileDiscards {
+    readonly faces: readonly TileFace[];
+    readonly riichi: number | null;
+}
+
 export function parseTiles(notation: string): readonly TileFace[] | null {
     if (!/^(?:\d+[mpsz])+$/.test(notation)) {
         return null;
@@ -75,5 +80,18 @@ export function parseTileRow(notation: string): TileRow | null {
         tiles: groups.flat(),
         ...(isGrouped && { groupSizes: groups.map(({ length }) => length) }),
         ...(rest !== undefined && { wrap: start.flat().length }),
+    };
+}
+
+export function parseDiscards(notation: string): TileDiscards | null {
+    const [first = "", rest, ...more] = notation.split("'");
+    const upToRiichi = parseTiles(first);
+    const after = rest === undefined || rest === "" ? [] : parseTiles(rest);
+    if (upToRiichi === null || after === null || more.length > 0) {
+        return null;
+    }
+    return {
+        faces: [...upToRiichi, ...after],
+        riichi: rest === undefined ? null : upToRiichi.length - 1,
     };
 }
