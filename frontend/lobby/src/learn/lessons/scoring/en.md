@@ -11,7 +11,7 @@ Everyone starts with 25,000 points. Only the discarder pays for a ron, but all t
 
 ## Han
 
-Every yaku is worth some han, and they add up. More han means more points. You declared riichi and won with this hand. How many han is it?
+Every yaku is worth some han, and they add up. More han means more points. You declared riichi and won with this hand. How many han do its yaku give?
 
 > 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand).
 
@@ -148,8 +148,8 @@ You have not declared riichi. Another player discards 2m, and it completes your 
 
 `hand 34678m999p12355s + 2m` Discarded by another player
 
-- [ ] Yes, with 3 dora: The three 9p are dora, but dora are not yaku. Without a yaku you cannot win.
-- [x] No, without a yaku: Right. The three 9p are dora, but dora are not yaku. If you drew 2m yourself, Menzen Tsumo would be the yaku.
+- [ ] Yes, I have 3 dora: The three 9p are dora, but dora are not yaku. Without a yaku you cannot win.
+- [x] No, there is no yaku: Right. The three 9p are dora, but dora are not yaku. If you drew 2m yourself, Menzen Tsumo would be the yaku.
 
 ## Question 2 of 3
 
