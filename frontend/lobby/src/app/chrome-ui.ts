@@ -415,7 +415,12 @@ function languageItem(menu: LanguageMenu): TemplateResult {
     </li>`;
 }
 
-const SIGN_IN_PATHS: ReadonlySet<string> = new Set(["/login", "/register"]);
+const SIGN_IN_PATHS: ReadonlySet<string> = new Set([
+    "/forgot-password",
+    "/login",
+    "/register",
+    "/reset-password",
+]);
 
 function signInItems(url: URL): TemplateResult | typeof nothing {
     if (SIGN_IN_PATHS.has(withoutTrailingSlash(url.pathname))) {

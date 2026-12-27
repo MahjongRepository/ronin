@@ -107,6 +107,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		SessionCookie:   cfg.SessionCookie,
 		DevMode:         cfg.DevMode(),
 		WSAllowedOrigin: cfg.WSAllowedOrigin,
+		PublicOrigin:    cfg.WSAllowedOrigin,
 		SendMail:        mail.NewSender(cfg.SMTP, logger).Send,
 		Now:             cfg.Now,
 	}, logger)

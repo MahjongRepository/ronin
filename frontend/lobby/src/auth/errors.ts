@@ -49,6 +49,12 @@ function authErrorOf(data: unknown): AuthFormError {
     return { field: isRecord(data) ? parseField(data.field) : null, key, params };
 }
 
+export const RESET_LINK_EXPIRED: AuthFormError = {
+    field: null,
+    key: "auth.reset.expired",
+    params: {},
+};
+
 export function describeAuthFailure(result: ApiResult): AuthFormError {
     if (result.ok) {
         console.error("sign-in answer invalid");
@@ -67,6 +73,19 @@ export function describeAuthFailure(result: ApiResult): AuthFormError {
         }
         case "guest_rate_limited": {
             return { field: null, key: "auth.form.guest_rate_limited", params: {} };
+        }
+        case "email_invalid": {
+            return {
+                field: AUTH_FIELD.EMAIL,
+                key: "settings.email.error.email_invalid",
+                params: {},
+            };
+        }
+        case "email_rate_limited": {
+            return { field: null, key: "auth.forgot.rate_limited", params: {} };
+        }
+        case "reset_link_expired": {
+            return RESET_LINK_EXPIRED;
         }
         case API_ERROR.CSRF_INVALID: {
             return { field: null, key: "auth.form.session_expired", params: {} };

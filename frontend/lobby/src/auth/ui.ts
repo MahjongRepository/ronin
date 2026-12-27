@@ -1,94 +1,28 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
+import { forgotTemplate, resetTemplate } from "@/auth/recovery-ui";
+import { AUTH_FIELD, type AuthPage, type AuthState, nextQuery } from "@/auth/state";
 import {
-    AUTH_FIELD,
-    type AuthField,
-    type AuthFields,
-    type AuthState,
-    errorField,
-    nextQuery,
-} from "@/auth/state";
+    type AuthActions,
+    autofocused,
+    credentialsButton,
+    describedBy,
+    errorAlert,
+    errorId,
+    headingTemplate,
+    invalid,
+    newPasswordInput,
+    onSubmit,
+    otherPageLink,
+    passwordHelp,
+} from "@/auth/ui-parts";
 import { type MessageKey, t, tParts } from "@/i18n";
-
-export interface AuthActions {
-    readonly startGuest: () => void;
-    readonly submit: (fields: AuthFields) => void;
-}
-
-const FORM_ERROR_ID = "form-error";
-
-function readFields(event: SubmitEvent): AuthFields | null {
-    const form = event.currentTarget;
-    if (!(form instanceof HTMLFormElement)) {
-        return null;
-    }
-    const data = new FormData(form);
-    const confirmPassword = data.get(AUTH_FIELD.CONFIRM_PASSWORD);
-    return {
-        confirmPassword: typeof confirmPassword === "string" ? confirmPassword : null,
-        email: String(data.get(AUTH_FIELD.EMAIL) ?? ""),
-        password: String(data.get(AUTH_FIELD.PASSWORD) ?? ""),
-        username: String(data.get(AUTH_FIELD.USERNAME) ?? ""),
-    };
-}
-
-function onSubmit(actions: AuthActions): (event: SubmitEvent) => void {
-    return (event) => {
-        event.preventDefault();
-        const fields = readFields(event);
-        if (fields !== null) {
-            actions.submit(fields);
-        }
-    };
-}
 
 function onGuest(actions: AuthActions): (event: SubmitEvent) => void {
     return (event) => {
         event.preventDefault();
         actions.startGuest();
     };
-}
-
-function describedBy(...ids: (string | null)[]): string | typeof nothing {
-    const present = ids.filter((id) => id !== null);
-    return present.length > 0 ? present.join(" ") : nothing;
-}
-
-function errorId(state: AuthState, field: AuthField): string | null {
-    return errorField(state) === field ? FORM_ERROR_ID : null;
-}
-
-function invalid(state: AuthState, field: AuthField): "true" | typeof nothing {
-    return state.error?.field === field ? "true" : nothing;
-}
-
-function autofocused(state: AuthState, field: AuthField): boolean {
-    return (errorField(state) ?? AUTH_FIELD.USERNAME) === field;
-}
-
-function errorAlert(state: AuthState, place: "email" | "top"): TemplateResult | typeof nothing {
-    const errorPlace = state.error?.field === AUTH_FIELD.EMAIL ? "email" : "top";
-    if (state.error === null || errorPlace !== place) {
-        return nothing;
-    }
-    return html`<div class="lobby-alert" role="alert" id=${FORM_ERROR_ID}>
-        <p>${t(state.error.key, state.error.params)}</p>
-    </div>`;
-}
-
-function headingTemplate(
-    title: string,
-    otherPage: TemplateResult,
-    subtitle: string | null,
-): TemplateResult {
-    return html`<div class="auth-head">
-        <div class="auth-head-row"><h1>${title}</h1>${otherPage}</div>
-        ${subtitle === null ? nothing : html`<p class="auth-subtitle">${subtitle}</p>`}
-    </div>`;
-}
-
-function otherPageLink(href: string, label: string): TemplateResult {
-    return html`<a class="auth-switch" href=${href}>${label}</a>`;
 }
 
 function legalNotice(): TemplateResult {
@@ -98,21 +32,6 @@ function legalNotice(): TemplateResult {
             terms: html`<a href="/terms">${t("auth.legal.terms_link")}</a>`,
         })}
     </p>`;
-}
-
-function credentialsButton(
-    state: AuthState,
-    label: MessageKey,
-    busyLabel: MessageKey,
-): TemplateResult {
-    const busy = state.submitting && !state.startingGuest;
-    return html`<button
-        type="submit"
-        aria-busy=${busy ? "true" : "false"}
-        aria-disabled=${state.submitting ? "true" : "false"}
-    >
-        ${t(busy ? busyLabel : label)}
-    </button>`;
 }
 
 function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
@@ -147,6 +66,7 @@ function loginForm(state: AuthState, actions: AuthActions): TemplateResult {
                 aria-describedby=${describedBy(errorId(state, AUTH_FIELD.PASSWORD))}
                 ?autofocus=${autofocused(state, AUTH_FIELD.PASSWORD)}
         /></label>
+        <p class="auth-forgot"><a href="/forgot-password">${t("auth.login.forgot_link")}</a></p>
         ${credentialsButton(state, "auth.login.submit", "auth.login.submitting")}
     </form>`;
 }
@@ -172,7 +92,7 @@ function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
             otherPageLink(`/register${nextQuery(state)}`, t("auth.login.register_link")),
             null,
         )}
-        ${errorAlert(state, "top")}
+        ${errorAlert(state)}
         ${loginForm(state, actions)} ${guestForm(state, actions)} ${legalNotice()}
     </article>`;
 }
@@ -185,32 +105,6 @@ function usernameHelp(state: AuthState): string | typeof nothing {
               min: limits.usernameMinLength,
           })
         : nothing;
-}
-
-function passwordHelp(state: AuthState): string | typeof nothing {
-    return state.limits
-        ? t("auth.register.password_help", { count: state.limits.passwordMinLength })
-        : nothing;
-}
-
-function newPasswordInput(
-    state: AuthState,
-    field: AuthField,
-    helpId: string | null,
-): TemplateResult {
-    const { limits } = state;
-    return html`<input
-        type="password"
-        id=${field}
-        name=${field}
-        required
-        minlength=${limits?.passwordMinLength ?? nothing}
-        maxlength=${limits?.passwordMaxLength ?? nothing}
-        autocomplete="new-password"
-        aria-invalid=${invalid(state, field)}
-        aria-describedby=${describedBy(helpId, errorId(state, field))}
-        ?autofocus=${autofocused(state, field)}
-    />`;
 }
 
 function registerForm(state: AuthState, actions: AuthActions): TemplateResult {
@@ -272,14 +166,24 @@ function registerTemplate(state: AuthState, actions: AuthActions): TemplateResul
             otherPageLink(`/login${nextQuery(state)}`, t("auth.register.log_in_link")),
             t("auth.register.subtitle"),
         )}
-        ${errorAlert(state, "top")} ${registerForm(state, actions)} ${legalNotice()}
+        ${errorAlert(state)} ${registerForm(state, actions)} ${legalNotice()}
     </article>`;
 }
 
+interface AuthPageView {
+    readonly template: (state: AuthState, actions: AuthActions) => TemplateResult;
+    readonly title: MessageKey;
+}
+
+const AUTH_PAGES: Readonly<Record<AuthPage, AuthPageView>> = {
+    forgot: { template: forgotTemplate, title: "auth.forgot.title" },
+    login: { template: loginTemplate, title: "auth.login.title" },
+    register: { template: registerTemplate, title: "auth.register.title" },
+    reset: { template: resetTemplate, title: "auth.reset.title" },
+};
+
 export function renderAuth(host: HTMLElement, state: AuthState, actions: AuthActions): void {
-    const titleKey = state.page === "login" ? "auth.login.title" : "auth.register.title";
-    document.title = t("page.title.with_page", { page: t(titleKey) });
-    const template =
-        state.page === "login" ? loginTemplate(state, actions) : registerTemplate(state, actions);
-    render(template, host);
+    const { template, title } = AUTH_PAGES[state.page];
+    document.title = t("page.title.with_page", { page: t(title) });
+    render(template(state, actions), host);
 }

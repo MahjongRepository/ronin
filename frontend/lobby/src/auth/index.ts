@@ -1,8 +1,12 @@
 import { type MountedView } from "@ronin/shared/router";
 
-import { loadLimits, startGuestSession, submitCredentials } from "@/auth/handlers";
 import {
-    AUTH_FIELD,
+    loadLimits,
+    refuseMissingResetToken,
+    startGuestSession,
+    submitCredentials,
+} from "@/auth/handlers";
+import {
     type AuthFields,
     type AuthPage,
     type AuthState,
@@ -11,8 +15,8 @@ import {
 } from "@/auth/state";
 import { renderAuth } from "@/auth/ui";
 
-function focusUsername(host: HTMLElement): void {
-    host.querySelector<HTMLInputElement>(`#${AUTH_FIELD.USERNAME}`)?.focus();
+function focusFirstField(host: HTMLElement): void {
+    host.querySelector<HTMLInputElement>("form input")?.focus();
 }
 
 function clearPasswordsAndFocusErrorField(host: HTMLElement, state: AuthState): void {
@@ -32,6 +36,7 @@ function mountAuthView(
     sessionSeed: unknown,
 ): MountedView {
     const state = createAuthState(page, url, sessionSeed);
+    refuseMissingResetToken(state);
     let disposed = false;
     const context = {
         isDisposed: () => disposed,
@@ -51,7 +56,7 @@ function mountAuthView(
     }
 
     render();
-    focusUsername(host);
+    focusFirstField(host);
     if (state.limits === null) {
         void loadLimits(state, context);
     }
@@ -63,10 +68,13 @@ function mountAuthView(
     };
 }
 
-export function mountLoginView(host: HTMLElement, url: URL, sessionSeed: unknown): MountedView {
-    return mountAuthView(host, "login", url, sessionSeed);
+type AuthViewMount = (host: HTMLElement, url: URL, sessionSeed: unknown) => MountedView;
+
+function authViewMount(page: AuthPage): AuthViewMount {
+    return (host, url, sessionSeed) => mountAuthView(host, page, url, sessionSeed);
 }
 
-export function mountRegisterView(host: HTMLElement, url: URL, sessionSeed: unknown): MountedView {
-    return mountAuthView(host, "register", url, sessionSeed);
-}
+export const mountForgotPasswordView = authViewMount("forgot");
+export const mountLoginView = authViewMount("login");
+export const mountRegisterView = authViewMount("register");
+export const mountResetPasswordView = authViewMount("reset");

@@ -31,7 +31,7 @@ type Site struct {
 	globals   pageGlobals
 	devClient *http.Client
 
-	confirmationEmails map[string]*texttemplate.Template
+	emails map[string]*texttemplate.Template
 }
 
 func New(cfg Config, logger *slog.Logger) (*Site, error) {
@@ -45,7 +45,7 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 		return nil, err
 	}
 
-	confirmationEmails, err := parseConfirmationEmails()
+	emails, err := parseEmails()
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 		},
 		devClient: &http.Client{Timeout: devServerTimeout},
 
-		confirmationEmails: confirmationEmails,
+		emails: emails,
 	}, nil
 }
 

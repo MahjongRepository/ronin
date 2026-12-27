@@ -12,7 +12,12 @@ import { mountAchievementsHidden } from "@/app/achievements-hidden";
 import { renderAchievementsLoading } from "@/app/achievements-loading";
 import { pageFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
-import { mountLoginView, mountRegisterView } from "@/auth";
+import {
+    mountForgotPasswordView,
+    mountLoginView,
+    mountRegisterView,
+    mountResetPasswordView,
+} from "@/auth";
 import { mountHandAnalysisView } from "@/hand-analysis";
 import { mountHistoryView } from "@/history";
 import { mountLobbyView } from "@/lobby";
@@ -239,6 +244,14 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
         {
             mount: (host, _params, url) => mountRegisterView(host, url, deps.sessionSeed()),
             pattern: /^\/register\/?$/,
+        },
+        {
+            mount: (host, _params, url) => mountForgotPasswordView(host, url, deps.sessionSeed()),
+            pattern: /^\/forgot-password\/?$/,
+        },
+        {
+            mount: (host, _params, url) => mountResetPasswordView(host, url, deps.sessionSeed()),
+            pattern: /^\/reset-password\/?$/,
         },
         {
             mount: (host, _params, url) =>

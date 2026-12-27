@@ -2,7 +2,7 @@ import { clearAllGameSessions } from "@ronin/shared/session-storage";
 
 import { type ApiResult, apiGet, apiPost } from "@/api";
 import { fetchSession } from "@/app/session";
-import { describeAuthFailure } from "@/auth/errors";
+import { RESET_LINK_EXPIRED, describeAuthFailure } from "@/auth/errors";
 import {
     type AuthFields,
     type AuthState,
@@ -17,9 +17,11 @@ export interface AuthViewContext {
 }
 
 const AUTH_API = {
+    forgot: "/api/lobby/auth/forgot-password",
     guest: "/api/lobby/auth/guest",
     login: "/api/lobby/auth/login",
     register: "/api/lobby/auth/register",
+    reset: "/api/lobby/auth/reset-password",
 } as const;
 
 export async function loadLimits(state: AuthState, context: AuthViewContext): Promise<void> {
@@ -56,6 +58,7 @@ function finishSignIn(state: AuthState, context: AuthViewContext, result: ApiRes
     state.submitting = false;
     state.startingGuest = false;
     state.error = describeAuthFailure(result);
+    state.linkExpired = state.error === RESET_LINK_EXPIRED;
     context.showError();
 }
 
@@ -74,6 +77,33 @@ async function signIn(
     finishSignIn(state, context, result);
 }
 
+function resetToken(): string {
+    return window.location.hash.slice(1);
+}
+
+export function refuseMissingResetToken(state: AuthState): void {
+    if (state.page === "reset" && resetToken() === "") {
+        state.linkExpired = true;
+        state.error = RESET_LINK_EXPIRED;
+    }
+}
+
+async function requestResetLink(state: AuthState, context: AuthViewContext): Promise<void> {
+    if (state.submitting) {
+        return;
+    }
+    state.submitting = true;
+    context.render();
+    const result = await apiPost(AUTH_API.forgot, { email: state.email });
+    if (context.isDisposed()) {
+        return;
+    }
+    state.submitting = false;
+    state.linkSent = result.ok;
+    state.error = result.ok ? null : describeAuthFailure(result);
+    context.showError();
+}
+
 export function submitCredentials(
     state: AuthState,
     context: AuthViewContext,
@@ -81,14 +111,27 @@ export function submitCredentials(
 ): Promise<void> {
     state.username = fields.username;
     state.email = fields.email;
-    const credentials = { password: fields.password, username: fields.username };
-    if (state.page === "login") {
-        return signIn(state, context, { body: credentials, path: AUTH_API.login });
+    const { confirmPassword, email, password, username } = fields;
+    switch (state.page) {
+        case "forgot": {
+            return requestResetLink(state, context);
+        }
+        case "login": {
+            return signIn(state, context, { body: { password, username }, path: AUTH_API.login });
+        }
+        case "register": {
+            return signIn(state, context, {
+                body: { confirm_password: confirmPassword, email, password, username },
+                path: AUTH_API.register,
+            });
+        }
+        case "reset": {
+            return signIn(state, context, {
+                body: { confirm_password: confirmPassword, password, token: resetToken() },
+                path: AUTH_API.reset,
+            });
+        }
     }
-    return signIn(state, context, {
-        body: { ...credentials, confirm_password: fields.confirmPassword, email: fields.email },
-        path: AUTH_API.register,
-    });
 }
 
 export async function startGuestSession(state: AuthState, context: AuthViewContext): Promise<void> {

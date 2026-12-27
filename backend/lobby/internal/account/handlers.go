@@ -170,6 +170,10 @@ type mismatchAnswer struct {
 	Field string `json:"field"`
 }
 
+func answerPasswordsMismatch(w http.ResponseWriter) {
+	web.NoStoreJSON(w, http.StatusBadRequest, mismatchAnswer{Error: "passwords_mismatch", Field: "confirm_password"})
+}
+
 func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 	body, credentials, ok := a.readCredentials(w, r, "username", "password", "confirm_password")
 	if !ok {
@@ -178,7 +182,7 @@ func (a *Accounts) register(w http.ResponseWriter, r *http.Request) {
 
 	username, password := credentials[0], credentials[1]
 	if password != credentials[2] {
-		web.NoStoreJSON(w, http.StatusBadRequest, mismatchAnswer{Error: "passwords_mismatch", Field: "confirm_password"})
+		answerPasswordsMismatch(w)
 		return
 	}
 

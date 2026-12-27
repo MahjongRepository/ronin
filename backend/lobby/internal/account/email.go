@@ -28,7 +28,7 @@ const (
 	emailsPerAddressBurst     = 5
 	emailsPerAddressPerSecond = 1.0 / 3600
 
-	registrationCodesQueued = 32
+	emailsQueued = 32
 )
 
 var emailPattern = regexp.MustCompile(
@@ -140,31 +140,40 @@ func (a *Accounts) mayEmail(r *http.Request, address string) bool {
 	return a.emailsByClient.consume(clientIP(r)) && a.emailsByAddress.consume(strings.ToLower(address))
 }
 
-func (a *Accounts) queueRegistrationCode(r *http.Request, request codeRequest) {
-	if !a.mayEmail(r, request.Address) {
-		return
-	}
+type queuedEmail struct {
+	purpose string
+	send    func(ctx context.Context) error
+}
 
+func (a *Accounts) queueEmail(purpose string, send func(ctx context.Context) error) bool {
 	select {
-	case a.registrationCodes <- request:
+	case a.queuedEmails <- queuedEmail{purpose: purpose, send: send}:
+		return true
 	default:
-		a.logger.Error("registration email dropped: the queue is full", "user_id", request.UserID)
+		a.logger.Error("email dropped: the queue is full", "purpose", purpose)
+		return false
+	}
+}
+
+func (a *Accounts) queueRegistrationCode(r *http.Request, request codeRequest) {
+	if a.mayEmail(r, request.Address) {
+		a.queueEmail("registration", func(ctx context.Context) error { return a.sendRegistrationCode(ctx, request) })
 	}
 }
 
 func (a *Accounts) Loops() []func(context.Context) {
-	return []func(context.Context){a.sendRegistrationCodes}
+	return []func(context.Context){a.sendQueuedEmails}
 }
 
-func (a *Accounts) sendRegistrationCodes(ctx context.Context) {
+func (a *Accounts) sendQueuedEmails(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case request := <-a.registrationCodes:
-			err := a.sendRegistrationCode(ctx, request)
+		case email := <-a.queuedEmails:
+			err := email.send(ctx)
 			if err != nil {
-				a.logger.Error("registration email not sent", "user_id", request.UserID, "error", err)
+				a.logger.Error("queued email not sent", "purpose", email.purpose, "error", err)
 			}
 		}
 	}

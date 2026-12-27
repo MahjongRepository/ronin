@@ -18,6 +18,7 @@ type Config struct {
 	SessionCookie   string
 	DevMode         bool
 	WSAllowedOrigin string
+	PublicOrigin    string
 	SendMail        func(ctx context.Context, m mail.Message) error
 	Now             func() time.Time
 }
@@ -30,9 +31,9 @@ type Accounts struct {
 	guests  *keyedRateLimiter
 	logger  *slog.Logger
 
-	emailsByClient    *keyedRateLimiter
-	emailsByAddress   *keyedRateLimiter
-	registrationCodes chan codeRequest
+	emailsByClient  *keyedRateLimiter
+	emailsByAddress *keyedRateLimiter
+	queuedEmails    chan queuedEmail
 
 	readSession      *sql.Stmt
 	readAccountState *sql.Stmt
@@ -61,9 +62,9 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
 		logger:  logger,
 
-		emailsByClient:    newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
-		emailsByAddress:   newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
-		registrationCodes: make(chan codeRequest, registrationCodesQueued),
+		emailsByClient:  newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
+		emailsByAddress: newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		queuedEmails:    make(chan queuedEmail, emailsQueued),
 
 		readSession:      readSession,
 		readAccountState: readAccountState,
@@ -83,6 +84,8 @@ func (a *Accounts) Register(router *Router) {
 	router.PublicMaybeSignedIn("GET /tools/analysis", a.shell)
 	router.PublicMaybeSignedIn("GET /login", a.shell)
 	router.PublicMaybeSignedIn("GET /register", a.shell)
+	router.PublicMaybeSignedIn("GET /forgot-password", a.shell)
+	router.PublicMaybeSignedIn("GET /reset-password", a.shell)
 	if a.cfg.DevMode {
 		router.PublicMaybeSignedIn("GET /storybook", a.shell)
 	}
@@ -90,6 +93,8 @@ func (a *Accounts) Register(router *Router) {
 	router.Public("POST /logout", http.HandlerFunc(a.logout))
 	router.Public("POST /api/lobby/auth/login", http.HandlerFunc(a.login))
 	router.Public("POST /api/lobby/auth/register", http.HandlerFunc(a.register))
+	router.Public("POST /api/lobby/auth/forgot-password", http.HandlerFunc(a.forgotPassword))
+	router.Public("POST /api/lobby/auth/reset-password", http.HandlerFunc(a.resetPassword))
 	router.PublicMaybeSignedIn("POST /api/lobby/auth/guest", a.guestLogin)
 	router.PublicMaybeSignedIn("GET /api/lobby/session", a.session)
 	router.ProtectedJSON("GET /api/lobby/api-token", a.apiTokenState)

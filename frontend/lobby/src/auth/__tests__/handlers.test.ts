@@ -114,6 +114,32 @@ describe("submitCredentials", () => {
     });
 });
 
+describe("password recovery", () => {
+    afterEach(() => {
+        window.history.replaceState(null, "", "/");
+    });
+
+    it("sends the link's token with the new password, and offers only a new link once it is refused", async () => {
+        setMetaToken("token");
+        window.history.replaceState(null, "", "/reset-password#link-token");
+        const fetchMock = mockFetch({ body: { error: "reset_link_expired" }, status: 400 });
+        const { context, host, state } = setUpForm("reset");
+
+        await submitCredentials(state, context, {
+            confirmPassword: "new-password",
+            email: "",
+            password: "new-password",
+            username: "",
+        });
+
+        const init: unknown = fetchMock.mock.lastCall?.[1];
+        expect(init).toMatchObject({ body: expect.stringContaining('"token":"link-token"') });
+        expect(alertText(host)).toBe(t("auth.reset.expired"));
+        expect(host.querySelector("form")).toBeNull();
+        expect(host.querySelector('a[href="/forgot-password"]')).not.toBeNull();
+    });
+});
+
 describe("startGuestSession", () => {
     it("shows the guest button busy until the answer, then its own label again beside the refusal", async () => {
         setMetaToken("token");

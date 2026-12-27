@@ -3,7 +3,7 @@ import { type Params } from "@ronin/shared/i18n";
 import { isRecord } from "@/api";
 import { type MessageKey } from "@/i18n";
 
-export type AuthPage = "login" | "register";
+export type AuthPage = "forgot" | "login" | "register" | "reset";
 
 export const AUTH_FIELD = {
     CONFIRM_PASSWORD: "confirm_password",
@@ -31,6 +31,8 @@ export interface AuthState {
     email: string;
     error: AuthFormError | null;
     limits: AccountLimits | null;
+    linkExpired: boolean;
+    linkSent: boolean;
     readonly next: string | null;
     readonly page: AuthPage;
     startingGuest: boolean;
@@ -46,8 +48,10 @@ export interface AuthFields {
 }
 
 const DEFAULT_ERROR_FIELD: Readonly<Record<AuthPage, AuthField>> = {
+    forgot: AUTH_FIELD.EMAIL,
     login: AUTH_FIELD.PASSWORD,
     register: AUTH_FIELD.USERNAME,
+    reset: AUTH_FIELD.PASSWORD,
 };
 
 export function createAuthState(page: AuthPage, url: URL, sessionSeed: unknown): AuthState {
@@ -55,6 +59,8 @@ export function createAuthState(page: AuthPage, url: URL, sessionSeed: unknown):
         email: "",
         error: null,
         limits: parseAccountLimits(sessionSeed),
+        linkExpired: false,
+        linkSent: false,
         next: url.searchParams.get("next"),
         page,
         startingGuest: false,
