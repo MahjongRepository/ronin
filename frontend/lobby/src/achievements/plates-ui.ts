@@ -139,36 +139,10 @@ export function earnedPlate(achievements: Achievements, grade: Grade): TemplateR
     });
 }
 
-function holdCardHeights({ currentTarget }: Event): void {
-    const list =
-        currentTarget instanceof Element
-            ? currentTarget.closest<HTMLElement>(".achievement-plates")
-            : null;
-    if (list === null || "held" in list.dataset || list.querySelector("details[open]") !== null) {
-        return;
-    }
-    const cards = [...list.querySelectorAll<HTMLElement>(".achievement-item")];
-    const heights = cards.map((card) => card.getBoundingClientRect().height);
-    for (const [index, card] of cards.entries()) {
-        card.style.minHeight = `${String(heights[index])}px`;
-    }
-    list.dataset.held = "";
-    window.addEventListener(
-        "resize",
-        () => {
-            delete list.dataset.held;
-            for (const card of cards) {
-                card.style.minHeight = "";
-            }
-        },
-        { once: true },
-    );
-}
-
 function openablePlate(plate: Plate, rows: readonly TemplateResult[]): TemplateResult {
     return html`<li class="achievement-item" data-tier=${plate.tier ?? "none"}>
         <details>
-            <summary class="achievement-plate" @click=${holdCardHeights}>
+            <summary class="achievement-plate">
                 ${plateContent(plate, nameWithChevron(plate.name))}
             </summary>
             <ol class="achievement-grades">

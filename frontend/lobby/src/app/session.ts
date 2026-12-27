@@ -61,6 +61,13 @@ export function watchLoadedSessions(watcher: (session: Session) => void): () => 
     return () => sessionWatchers.delete(watcher);
 }
 
+function shareSession(session: Session): void {
+    rememberSession(session);
+    for (const watcher of sessionWatchers) {
+        watcher(session);
+    }
+}
+
 async function requestSession(): Promise<Session | null> {
     const result = await apiGet("/api/lobby/session");
     const session = result.ok ? parseSession(result.data) : null;
@@ -68,10 +75,7 @@ async function requestSession(): Promise<Session | null> {
         console.error("lobby session not loaded", result.ok ? "invalid answer" : result.error);
         return null;
     }
-    rememberSession(session);
-    for (const watcher of sessionWatchers) {
-        watcher(session);
-    }
+    shareSession(session);
     return session;
 }
 
@@ -84,6 +88,14 @@ export function fetchSession(): Promise<Session | null> {
         });
     }
     return sessionInFlight;
+}
+
+export async function shareNewAchievements(hasNewAchievements: boolean): Promise<void> {
+    await sessionInFlight;
+    const user = lastKnownUser();
+    if (user !== null) {
+        shareSession({ user: { ...user, hasNewAchievements } });
+    }
 }
 
 const SESSION_SEED_META = "ronin-session";

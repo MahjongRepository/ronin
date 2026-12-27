@@ -147,7 +147,8 @@
 
 .achievements-medals {
     display: flex;
-    gap: 1.125rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.125rem;
     min-height: 1.25rem;
     color: var(--pico-muted-color);
     font-size: 0.8125rem;

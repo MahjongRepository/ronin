@@ -29,8 +29,9 @@ navigation.
   the request or reconnects the feed. An unknown list never reads as empty.
 * The first view of a page load and the chrome draw from the session the shell carries (`app/session.ts`,
   `readSessionSeed`); any later view asks the server, since the user may have changed it meanwhile, and the chrome
-  follows every session the app loads. Concurrent session requests share one. Until the answer, the player and
-  achievements pages take the last known user (`lastKnownUser`) only to mark the viewer's own tab and name.
+  follows every session the app loads and the answer to marking achievements as seen. Concurrent session requests
+  share one. Until the answer, the player and achievements pages take the last known user (`lastKnownUser`) only to
+  mark the viewer's own tab and name, and to load another player's achievements without waiting.
 * **Data** goes through `api.ts`, which carries the CSRF rotation and the login redirect, and is
   validated before use. The log export copied in `games-history.ts` is the one direct `fetch`.
 * **Settings** (`settings/`) open from the account menu in a dialog over the page, which stays mounted with its socket

@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet } from "@/api";
@@ -19,6 +20,8 @@ export { mountYakumanView } from "@/stats/yakuman";
 
 const OWN_STATS_API = "/api/lobby/stats";
 
+const achievementSetting = achievementSettingStore();
+
 function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
     const card = result.ok ? parsePlayerStatsCard(result.data) : null;
     if (card?.username !== viewer) {
@@ -36,7 +39,7 @@ export function mountStatsView(host: HTMLElement, url: URL): MountedView {
     let disposed = false;
     function render(): void {
         if (renderOwn === null) {
-            renderStatsLanding(host, landing);
+            renderStatsLanding(host, landing, achievementSetting.load().shown);
             return;
         }
         renderOwn();

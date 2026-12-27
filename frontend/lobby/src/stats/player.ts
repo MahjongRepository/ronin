@@ -1,3 +1,4 @@
+import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
@@ -15,6 +16,8 @@ import {
 import { renderPlayerStats } from "@/stats/ui";
 
 const PLAYER_NOT_FOUND = "player_not_found";
+
+const achievementSetting = achievementSettingStore();
 
 function keepLoadError(state: PlayerStatsState, error: string): void {
     state.notFound = error === PLAYER_NOT_FOUND;
@@ -57,7 +60,8 @@ export function playerStatsRenderer(
         render();
     }
     function render(): void {
-        renderPlayerStats(host, state, username, selectMode);
+        const showsAchievements = achievementSetting.load().shown;
+        renderPlayerStats(host, state, { selectMode, showsAchievements, username });
     }
     return render;
 }

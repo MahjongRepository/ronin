@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mountAchievementsView } from "@/achievements";
+import {
+    type Session,
+    fetchSession,
+    parseSession,
+    rememberSession,
+    watchLoadedSessions,
+} from "@/app/session";
 
 const HALF_DONE = {
     grades: [
@@ -149,13 +156,14 @@ function newHost(): HTMLElement {
 }
 
 afterEach(() => {
+    rememberSession(null);
     document.body.replaceChildren();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
 });
 
 describe("mountAchievementsView", () => {
-    it("waits for the session, marks exactly the new ids, asks for the session again and changes category in place", async () => {
+    it("waits for the session, marks exactly the new ids and changes category in place", async () => {
         const requests = stubApi(Response.json({ has_new_achievements: false }));
         const reported = vi.spyOn(console, "error");
         const host = newHost();
@@ -181,8 +189,60 @@ describe("mountAchievementsView", () => {
             SLOW_SESSION,
             { body: null, path: DEV_API },
             { body: { ids: [2001, 2017, 2055] }, path: SEEN },
-            { body: null, path: "/api/lobby/session" },
         ]);
+    });
+
+    it("clears the new mark in the header even when an older session answer arrives after the ids were marked", async () => {
+        const userWithNew = { ...DEV_SESSION.user, has_new_achievements: true };
+        const olderAnswer = settled()
+            .then(settled)
+            .then(() => Response.json({ user: userWithNew }));
+        stubApi(Response.json({ has_new_achievements: false }));
+        const answerApi = fetch;
+        vi.stubGlobal("fetch", (path: string, init: RequestInit) =>
+            path === "/api/lobby/session" ? olderAnswer : answerApi(path, init),
+        );
+        const shared: Session[] = [];
+        const stopWatching = watchLoadedSessions((session) => shared.push(session));
+
+        mountAchievementsView(newHost(), Promise.resolve(), SUMMARY, "dev");
+        await fetchSession();
+        await settled();
+        stopWatching();
+
+        expect(shared.map(({ user }) => user?.hasNewAchievements)).toEqual([true, false]);
+    });
+
+    it("asks again when its link is followed after a failed load", async () => {
+        const requests = stubApi(Response.json({ has_new_achievements: false }));
+        const answerApi = fetch;
+        vi.stubGlobal("fetch", () => Promise.resolve(Response.json({}, { status: 500 })));
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const host = newHost();
+        const view = mountAchievementsView(host, Promise.resolve(), SUMMARY, "dev");
+        await settled();
+        expect(host.querySelector(".achievement-item")).toBeNull();
+
+        vi.stubGlobal("fetch", answerApi);
+        view.update?.(SUMMARY);
+        await settled();
+
+        expect(host.querySelector(".achievement-item")).not.toBeNull();
+        expect(requests[0]?.path).toBe(DEV_API);
+    });
+
+    it("holds the cards' heights when one opens and lets them go when the language changes", async () => {
+        stubApi(Response.json({ has_new_achievements: false }));
+        const host = newHost();
+        const view = mountAchievementsView(host, Promise.resolve(), ARTS, "dev");
+        await settled();
+        const card = host.querySelector<HTMLElement>(".achievement-item:has(details)");
+
+        card?.querySelector("summary")?.click();
+        expect(card?.style.minHeight).not.toBe("");
+
+        view.rerender();
+        expect(card?.style.minHeight).toBe("");
     });
 
     it("shows a guest the achievements of every category and where to register", async () => {
@@ -201,12 +261,13 @@ describe("mountAchievementsView", () => {
         expect(host.querySelector("a[href^='/register']")).not.toBeNull();
     });
 
-    it("shows another player's best achievements, gold first, and marks nothing as seen", async () => {
+    it("shows another player's best achievements, gold first, and marks nothing as seen, without waiting for the session", async () => {
         const requests = stubApi(Response.json({}), OTHER_PLAYER_ANSWER);
         const host = newHost();
         const bobsPage = new URL("http://localhost/stats/players/bob/achievements");
+        rememberSession(parseSession(DEV_SESSION));
 
-        const view = mountAchievementsView(host, Promise.resolve(), bobsPage, "bob");
+        const view = mountAchievementsView(host, new Promise(() => {}), bobsPage, "bob");
         await settled();
 
         const tiers = [...host.querySelectorAll<HTMLElement>(".achievement-item")].map(

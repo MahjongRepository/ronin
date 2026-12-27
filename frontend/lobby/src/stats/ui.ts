@@ -1,4 +1,3 @@
-import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -45,6 +44,19 @@ export interface PlayersListActions extends ListFilterActions {
 export interface StatsLandingState {
     guest: boolean;
     loadFailed: boolean;
+}
+
+export interface PlayerStatsView {
+    readonly selectMode: (mode: GameMode) => void;
+    readonly showsAchievements: boolean;
+    readonly username: string;
+}
+
+interface PlayerHeader {
+    readonly isBot: boolean;
+    readonly medals: Medals | null;
+    readonly showsAchievements: boolean;
+    readonly username: string;
 }
 
 type StatsSection = "all" | "mine" | "yakuman";
@@ -551,18 +563,22 @@ export function renderStatsPage(host: HTMLElement, title: string, content: Templ
     render(html`<div class="stats-page">${content}</div>`, host);
 }
 
-function landingTemplate(state: StatsLandingState): TemplateResult {
+function landingTemplate(state: StatsLandingState, showsAchievements: boolean): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
     if (state.guest) {
         return html`${sectionsNav("mine", null)} ${guestTemplate()}`;
     }
-    return html`${sectionsNav("mine", null)} ${statsLoadingTemplate(null)}`;
+    return html`${sectionsNav("mine", null)} ${statsLoadingTemplate(null, showsAchievements)}`;
 }
 
-export function renderStatsLanding(host: HTMLElement, state: StatsLandingState): void {
-    renderStatsPage(host, t("nav.stats"), landingTemplate(state));
+export function renderStatsLanding(
+    host: HTMLElement,
+    state: StatsLandingState,
+    showsAchievements: boolean,
+): void {
+    renderStatsPage(host, t("nav.stats"), landingTemplate(state, showsAchievements));
 }
 
 function playersListTemplate(state: PlayersListState, actions: PlayersListActions): TemplateResult {
@@ -607,14 +623,17 @@ function playerGamesUrl(username: string, gameType: HistoryGameType): string {
     });
 }
 
-const achievementSetting = achievementSettingStore();
-
-function playerHeader(username: string, isBot: boolean, medals: Medals | null): TemplateResult {
+function playerHeader({
+    isBot,
+    medals,
+    showsAchievements,
+    username,
+}: PlayerHeader): TemplateResult {
     return html`<div class="lobby-section-header stats-player-header">
         <h2>${username}</h2>
         ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
         ${
-            achievementSetting.load().shown
+            showsAchievements
                 ? html`<a class="stats-player-achievements" href=${playerAchievementsPath(username)}
                       >${medalsTemplate(medals)}<span>${t("stats.player.achievements")}</span></a
                   >`
@@ -630,8 +649,8 @@ function loadingPanel(className: string): TemplateResult {
     </div>`;
 }
 
-function statsLoadingTemplate(username: string | null): TemplateResult {
-    return html`${username === null ? nothing : playerHeader(username, false, null)}
+function statsLoadingTemplate(username: string | null, showsAchievements: boolean): TemplateResult {
+    return html`${username === null ? nothing : playerHeader({ isBot: false, medals: null, showsAchievements, username })}
         <div class="list-loading list-loading--stats" role="status">
             <span class="lobby-visually-hidden">${t("common.loading")}</span>
             <div class="list-loading-items" aria-hidden="true">
@@ -639,7 +658,7 @@ function statsLoadingTemplate(username: string | null): TemplateResult {
                     username === null
                         ? html`<div class="lobby-section-header stats-player-header stats-loading-heading">
                               <span class="list-loading-bar list-loading-bar--lead"></span>
-                              ${achievementSetting.load().shown ? html`<span class="stats-player-achievements">${medalsTemplate(null)}</span>` : nothing}
+                              ${showsAchievements ? html`<span class="stats-player-achievements">${medalsTemplate(null)}</span>` : nothing}
                           </div>`
                         : nothing
                 }
@@ -662,39 +681,33 @@ export function playerNotFoundTemplate(): TemplateResult {
 
 function playerStatsTemplate(
     state: PlayerStatsState,
-    username: string,
-    select: (mode: GameMode) => void,
+    { selectMode, showsAchievements, username }: PlayerStatsView,
 ): TemplateResult {
     if (state.notFound) {
         return playerNotFoundTemplate();
     }
     const { card } = state;
     if (card === null) {
-        return statsLoadingTemplate(username);
+        return statsLoadingTemplate(username, showsAchievements);
     }
     const shown = shownMode(card, state.chosenMode);
-    return html`${playerHeader(card.username, card.isBot, card.medals)}
-    ${cardTemplate(card, { select, shown }, isOwnPage(state, username))}`;
+    return html`${playerHeader({ ...card, showsAchievements })}
+    ${cardTemplate(card, { select: selectMode, shown }, isOwnPage(state, username))}`;
 }
 
-function playerPageTemplate(
-    state: PlayerStatsState,
-    username: string,
-    select: (mode: GameMode) => void,
-): TemplateResult {
+function playerPageTemplate(state: PlayerStatsState, view: PlayerStatsView): TemplateResult {
     if (state.loadFailed) {
         return pageFailedView();
     }
     const shown = state.card === null ? state.chosenMode : shownMode(state.card, state.chosenMode);
-    return html`${sectionsNav(isOwnPage(state, username) ? "mine" : null, shown)} ${playerStatsTemplate(state, username, select)}`;
+    return html`${sectionsNav(isOwnPage(state, view.username) ? "mine" : null, shown)} ${playerStatsTemplate(state, view)}`;
 }
 
 export function renderPlayerStats(
     host: HTMLElement,
     state: PlayerStatsState,
-    username: string,
-    selectMode: (mode: GameMode) => void,
+    view: PlayerStatsView,
 ): void {
-    const title = isOwnPage(state, username) ? t("nav.stats") : username;
-    renderStatsPage(host, title, playerPageTemplate(state, username, selectMode));
+    const title = isOwnPage(state, view.username) ? t("nav.stats") : view.username;
+    renderStatsPage(host, title, playerPageTemplate(state, view));
 }

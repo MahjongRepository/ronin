@@ -61,8 +61,9 @@ describe("lobbyRoutes", () => {
         expect(fetchMock).toHaveBeenCalledWith("/api/lobby/stats/players/50%25", expect.anything());
     });
 
-    it("opens a player's own achievements, category kept, at the bare achievements address", async () => {
-        vi.stubGlobal("fetch", vi.fn(playerStatsFetch));
+    it("opens a player's own achievements, category kept, at the bare achievements address with one session request", async () => {
+        const fetchMock = vi.fn(playerStatsFetch);
+        vi.stubGlobal("fetch", fetchMock);
         vi.spyOn(console, "error").mockImplementation(() => {});
         history.replaceState(null, "", "/achievements?category=2");
 
@@ -72,6 +73,12 @@ describe("lobbyRoutes", () => {
             expect(window.location.pathname + window.location.search).toBe(
                 "/stats/players/dev/achievements?category=2",
             );
+        });
+        await vi.waitFor(() => {
+            expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+                "/api/lobby/session",
+                "/api/lobby/stats/players/dev/achievements",
+            ]);
         });
     });
 

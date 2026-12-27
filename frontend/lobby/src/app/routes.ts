@@ -39,10 +39,10 @@ function mountSignedInOnly(
     url: URL,
     deps: RouteDeps,
     mountView: (sessionLoaded: Promise<Session | null>) => MountedView,
+    knownSession: Session | null = parseSession(deps.sessionSeed()),
 ): MountedView {
     let disposed = false;
-    const seededSession = parseSession(deps.sessionSeed());
-    const sessionLoaded = seededSession === null ? fetchSession() : Promise.resolve(seededSession);
+    const sessionLoaded = knownSession === null ? fetchSession() : Promise.resolve(knownSession);
     async function sendSignedOutToLogin(): Promise<void> {
         const session = await sessionLoaded;
         if (disposed || session === null || session.user !== null) {
@@ -63,10 +63,15 @@ function mountSignedInOnly(
     };
 }
 
+interface AchievementsRouteOptions {
+    readonly knownSession?: () => Session | null;
+    readonly onSession?: (session: Session | null) => void;
+}
+
 function lazyAchievementsRoute(
     pattern: RegExp,
     deps: RouteDeps,
-    onSession: (session: Session | null) => void = () => {},
+    { knownSession, onSession }: AchievementsRouteOptions,
 ): ViewRoute {
     return {
         mount: (host, params, url) => {
@@ -74,10 +79,10 @@ function lazyAchievementsRoute(
             let latestUrl = url;
             let view: MountedView | null = null;
             let disposed = false;
-            const mounted = mountSignedInOnly(url, deps, (sessionLoaded) => {
+            function mountLoading(sessionLoaded: Promise<Session | null>): MountedView {
                 const sessionHandled = sessionLoaded.then((session) => {
                     if (!disposed) {
-                        onSession(session);
+                        onSession?.(session);
                     }
                 });
                 renderAchievementsLoading(host, username, url.searchParams.has("category"));
@@ -97,7 +102,13 @@ function lazyAchievementsRoute(
                     },
                     pageFailedView,
                 ).mount(host, params, url);
-            });
+            }
+            const mounted = mountSignedInOnly(
+                url,
+                deps,
+                mountLoading,
+                knownSession?.() ?? undefined,
+            );
             return {
                 ...mounted,
                 unmount: () => {
@@ -149,17 +160,25 @@ function hiddenByChoice(route: ViewRoute, deps: RouteDeps): Route {
 }
 
 function achievementsRoutes(deps: RouteDeps): Route[] {
+    let redirectedSession: Session | null = null;
     function openOwnPage(session: Session | null): void {
         const user = session?.user ?? null;
         if (user !== null && !user.isGuest) {
             const address = playerAchievementsPath(user.username) + window.location.search;
+            redirectedSession = session;
             deps.navigate(address, { replace: true });
+            redirectedSession = null;
         }
     }
     return [
-        hiddenByChoice(lazyAchievementsRoute(/^\/achievements\/?$/, deps, openOwnPage), deps),
         hiddenByChoice(
-            lazyAchievementsRoute(/^\/stats\/players\/(?<username>[^/]+)\/achievements\/?$/, deps),
+            lazyAchievementsRoute(/^\/achievements\/?$/, deps, { onSession: openOwnPage }),
+            deps,
+        ),
+        hiddenByChoice(
+            lazyAchievementsRoute(/^\/stats\/players\/(?<username>[^/]+)\/achievements\/?$/, deps, {
+                knownSession: () => redirectedSession,
+            }),
             deps,
         ),
     ];

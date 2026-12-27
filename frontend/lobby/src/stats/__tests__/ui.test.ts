@@ -88,7 +88,11 @@ function renderedCategories(categories: readonly object[]): Element[] {
     state.viewer = "dev";
     const host = document.createElement("main");
     document.body.append(host);
-    renderPlayerStats(host, state, "dev", () => {});
+    renderPlayerStats(host, state, {
+        selectMode: () => {},
+        showsAchievements: true,
+        username: "dev",
+    });
     return [...host.querySelectorAll(".stats-category")];
 }
 
