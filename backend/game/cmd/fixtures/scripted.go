@@ -58,7 +58,7 @@ func newScriptedGame(
 	g.collect(events)
 	for _, seat := range absent {
 		g.ai[seat.Index()] = true
-		g.log.AddSeatControl(seat, play.Some(wire.SeatControlAbsent))
+		g.recordSeatControl(seat, play.Some(wire.SeatControlAbsent))
 	}
 
 	g.endCall()
@@ -129,6 +129,13 @@ func (g *scriptedGame) collect(events []play.Emitted) {
 	}
 }
 
+func (g *scriptedGame) recordSeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) {
+	err := g.log.AddSeatControl(seat, reason)
+	if err != nil {
+		g.fail(fmt.Errorf("record seat %d's control: %w", seat.Index(), err))
+	}
+}
+
 func (g *scriptedGame) checkDraw(drew play.Drew) {
 	if g.game.View(drew.Seat).Record.Header.RoundNumber != g.firstDeal {
 		return
@@ -149,7 +156,7 @@ func (g *scriptedGame) checkDraw(drew play.Drew) {
 }
 
 func (g *scriptedGame) endCall() {
-	g.callEnds = append(g.callEnds, len(g.log.Records()))
+	g.callEnds = append(g.callEnds, g.log.Len())
 }
 
 func (g *scriptedGame) step(seat tile.Seat, action play.Action) {
@@ -227,8 +234,13 @@ func (g *scriptedGame) advanceRound() {
 	g.endCall()
 }
 
-func (g *scriptedGame) recording() recording {
-	return recording{records: g.log.Records(), callEnds: slices.Clone(g.callEnds), setup: g.setup}
+func (g *scriptedGame) recording() (recording, error) {
+	records, err := g.log.Records()
+	if err != nil {
+		return recording{}, fmt.Errorf("%s: read the recorded game: %w", g.id, err)
+	}
+
+	return recording{records: records, callEnds: slices.Clone(g.callEnds), setup: g.setup}, nil
 }
 
 type stagedGame struct {
@@ -358,7 +370,7 @@ func (g *stagedGame) leave(seat int) {
 	}
 
 	g.ai[s.Index()] = true
-	g.log.AddSeatControl(s, play.Some(wire.SeatControlLeft))
+	g.recordSeatControl(s, play.Some(wire.SeatControlLeft))
 	g.playAIPlayers()
 	g.endCall()
 }
@@ -375,7 +387,7 @@ func (g *stagedGame) restoreHuman(seat int) {
 	}
 
 	g.ai[s.Index()] = false
-	g.log.AddSeatControl(s, play.Option[wire.SeatControlReason]{})
+	g.recordSeatControl(s, play.Option[wire.SeatControlReason]{})
 	g.endCall()
 }
 
@@ -477,8 +489,12 @@ func (g *stagedGame) replay(want outcome) (recording, error) {
 		return recording{}, g.err
 	}
 
-	played := g.recording()
-	err := requireOutcome(g.id, played, want)
+	played, err := g.recording()
+	if err != nil {
+		return recording{}, err
+	}
+
+	err = requireOutcome(g.id, played, want)
 	if err != nil {
 		return recording{}, err
 	}
@@ -502,7 +518,11 @@ func playPolicyGame(
 	for g.err == nil {
 		switch awaiting := g.game.Awaiting().(type) {
 		case play.AwaitingGameOver:
-			played := g.recording()
+			played, err := g.recording()
+			if err != nil {
+				return recording{}, err
+			}
+
 			return played, errors.Join(requireOutcome(id, played, want), requireReproduces(id, played, g.game))
 		case play.AwaitingRoundOver:
 			g.advanceRound()

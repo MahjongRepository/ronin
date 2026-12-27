@@ -364,7 +364,12 @@ func recordSteps(t *testing.T, seed engine.Seed, steps []replay.Step) []wire.Map
 		}
 	}
 
-	return log.Records()
+	records, err := log.Records()
+	if err != nil {
+		t.Fatalf("Records error = %v", err)
+	}
+
+	return records
 }
 
 func loadRecords(t *testing.T, records []wire.Map) replay.Replay {

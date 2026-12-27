@@ -171,12 +171,7 @@ func recordedReplay(t *testing.T, seed engine.Seed, steps []replay.Step) []byte 
 		}
 	}
 
-	content, err := messaging.EncodeReplayRecords(log.Records())
-	if err != nil {
-		t.Fatalf("EncodeReplayRecords error = %v", err)
-	}
-
-	return content
+	return log.Content()
 }
 
 func converted(t *testing.T, content []byte) string {

@@ -102,7 +102,9 @@ a contract.
   concealment). A decision's opening follows every event of its call, a seat's furiten change included.
 * `ReplayLog` is the one collector of a game's replay records, kept by the session and used alike by
   the fixture generator and the replay and Tenhou tests, so what they record is what the server
-  saves.
+  saves. It validates and encodes each record as it is collected and keeps only bytes, in two copies: the
+  replay's content, saved as it is, and the records without the seed, walls and salts, which the observer
+  timeline reads. A record that fails validation fails the game at that moment.
 
 ## Session
 

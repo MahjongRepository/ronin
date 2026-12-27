@@ -220,7 +220,10 @@ func (g *game) handOver(p *participant, standIn play.Option[wire.SeatControlReas
 	}
 
 	if g.replay != nil {
-		g.replay.AddSeatControl(p.seat, standIn)
+		err := g.replay.AddSeatControl(p.seat, standIn)
+		if err != nil {
+			return err
+		}
 	}
 
 	err := g.broadcastTo(g.othersThan(p), messaging.SeatControl(p.seat, standIn))

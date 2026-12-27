@@ -3,6 +3,7 @@ package wire
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -189,29 +190,25 @@ func EncodeReplay(records []Map) ([]byte, error) {
 	return content, nil
 }
 
-type ObserverVersion bool
+func EncodedVersionRecord() []byte {
+	return appendValue(nil, VersionRecord())
+}
 
-const (
-	WithoutVersionRecord ObserverVersion = false
-	WithVersionRecord    ObserverVersion = true
-)
-
-func EncodeObserverRecords(records []Map, version ObserverVersion) ([]byte, error) {
-	var content []byte
-	if version == WithVersionRecord {
-		content = appendValue(content, VersionRecord())
+// AppendReplayRecord appends a record that follows the version record to a replay's content, and to
+// observed as an observer may read it.
+func AppendReplayRecord(content, observed []byte, record Map) (newContent, newObserved []byte, err error) {
+	err = validateRecordAfterVersion(record)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	for i, record := range records {
-		err := validateObserverRecord(record)
-		if err != nil {
-			return nil, ReplayError{Record: i + 1, Offset: len(content), Err: err}
-		}
-
-		content = appendValue(content, record)
+	start := len(content)
+	content = appendValue(content, record)
+	if !slices.ContainsFunc(record, isSecretFromObservers) {
+		return content, append(observed, content[start:]...), nil
 	}
 
-	return content, nil
+	return content, appendValue(observed, slices.DeleteFunc(slices.Clone(record), isSecretFromObservers)), nil
 }
 
 func EncodeStrMap(m StrMap) []byte {
@@ -291,12 +288,16 @@ func validateRecord(record Map, position int) error {
 		return validateVersionRecord(record)
 	}
 
+	return validateRecordAfterVersion(record)
+}
+
+func validateRecordAfterVersion(record Map) error {
 	err := replayProfile.validate(record, 0)
 	if err != nil {
 		return err
 	}
 
-	err = validateReplayEvent(record, eventFields)
+	err = validateReplayEvent(record)
 	if err != nil {
 		return err
 	}
@@ -315,23 +316,8 @@ func validateStoredWall(record Map) error {
 	return nil
 }
 
-func validateObserverRecord(record Map) error {
-	for _, f := range record {
-		if IsSecretFromObservers(f.Key) {
-			return fmt.Errorf("an observer record holds no %s", f.Key)
-		}
-	}
-
-	err := replayProfile.validate(record, 0)
-	if err != nil {
-		return err
-	}
-
-	return validateReplayEvent(record, observerEventFields)
-}
-
-func IsSecretFromObservers(k Key) bool {
-	return k == KeySeed || k == KeyWall || k == KeyWallSalt
+func isSecretFromObservers(f Field) bool {
+	return f.Key == KeySeed || f.Key == KeyWall || f.Key == KeyWallSalt
 }
 
 func validateVersionRecord(record Map) error {

@@ -9,7 +9,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
-	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
@@ -22,7 +21,7 @@ const observedHeartbeat = 15 * time.Second
 type Observation struct {
 	Game        StartedGame
 	AvailableIn time.Duration
-	Records     []wire.Map
+	Records     []byte
 	Stickers    []ObservedSticker
 	Next        int
 	Ended       bool
@@ -39,16 +38,17 @@ type observerTimeline struct {
 	started StartedGame
 
 	mu       sync.Mutex
-	entries  []stampedRecord
+	content  []byte
+	entries  []observedEntry
+	stickers map[int]ObservedSticker
 	followed int
 	endedAt  play.Option[time.Time]
 	changed  chan struct{}
 }
 
-type stampedRecord struct {
-	stamp   time.Time
-	record  wire.Map
-	sticker *ObservedSticker
+type observedEntry struct {
+	sinceStart time.Duration
+	contentEnd int
 }
 
 type observerEntry struct {
@@ -57,7 +57,7 @@ type observerEntry struct {
 }
 
 func newObserverTimeline(started StartedGame) *observerTimeline {
-	return &observerTimeline{started: started, changed: make(chan struct{})}
+	return &observerTimeline{started: started, stickers: map[int]ObservedSticker{}, changed: make(chan struct{})}
 }
 
 func (t *observerTimeline) announceLocked() {
@@ -73,10 +73,13 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, upTo int, stamp time
 		return
 	}
 
-	for record := range log.RecordsBetween(t.followed, upTo) {
-		t.entries = append(t.entries, stampedRecord{stamp: stamp, record: withoutSecrets(record)})
+	content, ends := log.Observed(upTo)
+	sinceStart := stamp.Sub(t.started.StartedAt)
+	for _, end := range ends[t.followed:] {
+		t.entries = append(t.entries, observedEntry{sinceStart: sinceStart, contentEnd: end})
 	}
 
+	t.content = content
 	t.followed = upTo
 	t.announceLocked()
 }
@@ -85,17 +88,19 @@ func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.entries = append(t.entries, stampedRecord{stamp: stamp, sticker: &sticker})
+	t.stickers[len(t.entries)] = sticker
+	t.entries = append(t.entries, observedEntry{
+		sinceStart: stamp.Sub(t.started.StartedAt), contentEnd: len(t.content),
+	})
 	t.announceLocked()
 }
 
-func withoutSecrets(record wire.Map) wire.Map {
-	isSecret := func(f wire.Field) bool { return wire.IsSecretFromObservers(f.Key) }
-	if !slices.ContainsFunc(record, isSecret) {
-		return record
+func (t *observerTimeline) contentEndLocked(entries int) int {
+	if entries == 0 {
+		return 0
 	}
 
-	return slices.DeleteFunc(slices.Clone(record), isSecret)
+	return t.entries[entries-1].contentEnd
 }
 
 func (t *observerTimeline) seal(endedAt time.Time) {
@@ -116,33 +121,34 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 	defer t.mu.Unlock()
 
 	cutoff := now.Add(-t.started.ObserveDelay)
+	shownSinceStart := cutoff.Sub(t.started.StartedAt)
 	first := min(from, len(t.entries))
 	last := first
-	for last < len(t.entries) && !t.entries[last].stamp.After(cutoff) {
+	for last < len(t.entries) && t.entries[last].sinceStart <= shownSinceStart {
 		last++
 	}
 
 	seen := Observation{
 		Game:        t.started.copied(),
-		AvailableIn: max(0, t.started.StartedAt.Sub(cutoff)),
+		AvailableIn: max(0, -shownSinceStart),
+		Records:     slices.Clip(t.content[t.contentEndLocked(first):t.contentEndLocked(last)]),
 		Next:        last,
 		Ended:       last == len(t.entries) && t.endedAt.OK && !t.endedAt.Value.After(cutoff),
 	}
-	for _, entry := range t.entries[first:last] {
-		if entry.sticker == nil {
-			seen.Records = append(seen.Records, entry.record)
+	for i, entry := range t.entries[first:last] {
+		sticker, isSticker := t.stickers[first+i]
+		if !isSticker {
 			continue
 		}
 
-		sticker := *entry.sticker
-		sticker.Age = cutoff.Sub(entry.stamp)
+		sticker.Age = shownSinceStart - entry.sinceStart
 		seen.Stickers = append(seen.Stickers, sticker)
 	}
 
 	var wait observedWait
 	switch {
 	case last < len(t.entries):
-		wait.due = play.Some(t.entries[last].stamp.Add(t.started.ObserveDelay))
+		wait.due = play.Some(t.started.StartedAt.Add(t.entries[last].sinceStart + t.started.ObserveDelay))
 	case t.endedAt.OK:
 		wait.due = play.Some(t.endedAt.Value.Add(t.started.ObserveDelay))
 	default:

@@ -1,7 +1,7 @@
 package messaging
 
 import (
-	"iter"
+	"fmt"
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
@@ -11,33 +11,30 @@ import (
 )
 
 type ReplayLog struct {
-	seed      engine.Seed
-	roster    Roster
-	aka       tile.AkaDora
-	records   []wire.Map
-	liveTiles int
-	wallHash  play.Option[string]
+	seed         engine.Seed
+	roster       Roster
+	aka          tile.AkaDora
+	content      []byte
+	observed     []byte
+	observedEnds []int
+	liveTiles    int
+	wallHash     play.Option[string]
 }
 
 func NewReplayLog(seed engine.Seed, roster Roster) *ReplayLog {
-	return &ReplayLog{seed: seed, roster: roster}
+	return &ReplayLog{seed: seed, roster: roster, content: wire.EncodedVersionRecord()}
 }
 
 func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 	var dealt []play.RoundStarted
-	flush := func() {
-		if len(dealt) > 0 {
-			wall := dealt[0].SecretWall
-			salt := engine.WallSalt(r.seed, dealt[0].Header.RoundNumber)
-			hash := engine.WallHash(wall, r.aka, salt)
-			r.records = append(r.records, append(ReplayRoundStartedPayload(dealt),
-				wire.Field{Key: wire.KeyWall, Value: tilesValue(wall)},
-				wire.Field{Key: wire.KeyWallSalt, Value: wire.Str(salt)},
-				wire.Field{Key: wire.KeyWallHash, Value: wire.Str(hash)}))
-			r.liveTiles = dealt[0].LiveTiles
-			r.wallHash = play.Some(hash)
-			dealt = nil
+	flush := func() error {
+		if len(dealt) == 0 {
+			return nil
 		}
+
+		deal := dealt
+		dealt = nil
+		return r.addDeal(deal)
 	}
 
 	for _, emitted := range events {
@@ -46,19 +43,49 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 			continue
 		}
 
-		flush()
+		err := flush()
+		if err != nil {
+			return err
+		}
 
 		record, kept, err := r.record(emitted.Event, table)
 		if err != nil {
 			return err
 		}
 
-		if kept {
-			r.records = append(r.records, record)
+		if !kept {
+			continue
+		}
+
+		err = r.add(record)
+		if err != nil {
+			return err
 		}
 	}
 
-	flush()
+	return flush()
+}
+
+func (r *ReplayLog) addDeal(dealt []play.RoundStarted) error {
+	wall := dealt[0].SecretWall
+	salt := engine.WallSalt(r.seed, dealt[0].Header.RoundNumber)
+	hash := engine.WallHash(wall, r.aka, salt)
+	r.liveTiles = dealt[0].LiveTiles
+	r.wallHash = play.Some(hash)
+	return r.add(append(ReplayRoundStartedPayload(dealt),
+		wire.Field{Key: wire.KeyWall, Value: tilesValue(wall)},
+		wire.Field{Key: wire.KeyWallSalt, Value: wire.Str(salt)},
+		wire.Field{Key: wire.KeyWallHash, Value: wire.Str(hash)}))
+}
+
+func (r *ReplayLog) add(record wire.Map) error {
+	content, observed, err := wire.AppendReplayRecord(r.content, r.observed, record)
+	if err != nil {
+		return fmt.Errorf("replay record %d after the version: %w", r.Len()+1, err)
+	}
+
+	r.content, r.observed = content, observed
+	r.observedEnds = append(r.observedEnds, len(observed))
 	return nil
 }
 
@@ -66,26 +93,35 @@ func (r *ReplayLog) CurrentWallHash() play.Option[string] {
 	return r.wallHash
 }
 
-func (r *ReplayLog) AddSeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) {
-	r.records = append(r.records, ReplaySeatControlPayload(seat, reason))
+func (r *ReplayLog) AddSeatControl(seat tile.Seat, reason play.Option[wire.SeatControlReason]) error {
+	return r.add(ReplaySeatControlPayload(seat, reason))
 }
 
-func (r *ReplayLog) Records() []wire.Map {
-	return slices.Clone(r.records)
+// Records decodes the records after the version record.
+func (r *ReplayLog) Records() ([]wire.Map, error) {
+	records, err := wire.DecodeReplay(r.content)
+	if err != nil {
+		return nil, err
+	}
+
+	return records[1:], nil
 }
 
-func (r *ReplayLog) TakeRecords() []wire.Map {
-	records := r.records
-	r.records = nil
-	return records
+// Content returns the encoded replay, its version record first, for reading only.
+func (r *ReplayLog) Content() []byte {
+	return slices.Clip(r.content)
 }
 
+// Len counts the records after the version record.
 func (r *ReplayLog) Len() int {
-	return len(r.records)
+	return len(r.observedEnds)
 }
 
-func (r *ReplayLog) RecordsBetween(from, to int) iter.Seq[wire.Map] {
-	return slices.Values(r.records[from:to])
+// Observed returns the first count records, at least one, as an observer may read them, encoded without
+// the version record, and where each ends. Both are for reading only.
+func (r *ReplayLog) Observed(count int) (content []byte, ends []int) {
+	ends = slices.Clip(r.observedEnds[:count])
+	return slices.Clip(r.observed[:ends[count-1]]), ends
 }
 
 func EncodeReplayRecords(records []wire.Map) ([]byte, error) {

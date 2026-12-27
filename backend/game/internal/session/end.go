@@ -32,7 +32,7 @@ type ending struct {
 	reason     endReason
 	seats      []endedSeat
 	keepReplay bool
-	records    []wire.Map
+	content    []byte
 	result     play.Option[store.Result]
 	endedAt    time.Time
 }
@@ -68,7 +68,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	g.showObserversAll()
 	g.end = ending{reason: reason, seats: seats, result: result, endedAt: g.clock.Now()}
 	if g.replay != nil && reason != endAbandoned && !g.solo() {
-		g.end.keepReplay, g.end.records = true, g.replay.TakeRecords()
+		g.end.keepReplay, g.end.content = true, g.replay.Content()
 	}
 
 	g.replay = nil
@@ -112,7 +112,7 @@ func (g *game) finish() {
 	e := g.end
 	reason := e.reason
 	if e.keepReplay {
-		err := protect(func() error { return g.saveReplay(e.records) })
+		err := protect(func() error { return g.m.cfg.Replays.Save(g.id, e.content) })
 		if err != nil {
 			g.log.Error("save the replay of a finished game", "error", err)
 			reason = endFailed
@@ -122,8 +122,7 @@ func (g *game) finish() {
 	}
 
 	if e.keepReplay && reason == endCompleted && e.result.OK {
-		e.result.Value.SeatStats = g.foldStats(e.records)
-		e.result.Value.Achievements = g.readAchievements(e.records)
+		g.addStats(&e.result.Value, e.content)
 	}
 
 	var unlocked store.SeatUnlocks
@@ -179,6 +178,23 @@ func (g *game) closeEnded(conn Connection, reason endReason) {
 	}
 }
 
+func (g *game) addStats(result *store.Result, content []byte) {
+	var records []wire.Map
+	err := protect(func() error {
+		var decodeErr error
+		records, decodeErr = wire.DecodeReplay(content)
+		return decodeErr
+	})
+	if err != nil {
+		g.log.Error("decode the replay of a completed game, recording it without stats; run stats-rebuild", "error", err)
+		return
+	}
+
+	played := records[1:]
+	result.SeatStats = g.foldStats(played)
+	result.Achievements = g.readAchievements(played)
+}
+
 func (g *game) foldStats(records []wire.Map) []playerstats.Stats {
 	var folded stats.Game
 	err := protect(func() error {
@@ -207,15 +223,6 @@ func (g *game) readAchievements(records []wire.Map) []achievements.Game {
 	}
 
 	return seats
-}
-
-func (g *game) saveReplay(records []wire.Map) error {
-	content, err := messaging.EncodeReplayRecords(records)
-	if err != nil {
-		return err
-	}
-
-	return g.m.cfg.Replays.Save(g.id, content)
 }
 
 var errNoResult = errors.New("a completed game has no result")

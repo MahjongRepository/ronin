@@ -82,6 +82,20 @@ func playOut(t *testing.T, conn *fakeConn) {
 	t.Fatalf("the game did not end within 3 hours")
 }
 
+func recordsOf(t *testing.T, seen session.Observation) []wire.Map {
+	t.Helper()
+	if len(seen.Records) == 0 {
+		return nil
+	}
+
+	records, err := wire.DecodeRecords(seen.Records)
+	if err != nil {
+		t.Fatalf("DecodeRecords error = %v", err)
+	}
+
+	return records
+}
+
 func eventTypes(records []wire.Map) []wire.EventType {
 	kinds := make([]wire.EventType, 0, len(records))
 	for _, record := range records {
@@ -104,24 +118,25 @@ func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *t
 		discardDrawn(t, h, alice)
 		sleep(testObserveDelay - 5*time.Second - time.Millisecond)
 		if early := watching.take(); len(early.Records) != 0 {
-			t.Fatalf("records shown before the delay passed = %v, want none", eventTypes(early.Records))
+			t.Fatalf("records shown before the delay passed = %v, want none", eventTypes(recordsOf(t, early)))
 		}
 
 		sleep(time.Millisecond)
 		started := watching.take()
+		startRecords := recordsOf(t, started)
 		wantStart := []wire.EventType{wire.EventGameStarted, wire.EventRoundStarted, wire.EventDraw}
-		if diff := cmp.Diff(wantStart, eventTypes(started.Records)); diff != "" {
+		if diff := cmp.Diff(wantStart, eventTypes(startRecords)); diff != "" {
 			t.Fatalf("records once the start is old enough differ (-want +got):\n%s", diff)
 		}
-		for _, record := range started.Records {
+		for _, record := range startRecords {
 			for _, secret := range []wire.Key{wire.KeySeed, wire.KeyWall, wire.KeyWallSalt} {
 				if _, shown := record.Get(secret); shown {
 					t.Errorf("an observed record holds %v: %v", secret, record)
 				}
 			}
 		}
-		if _, hashed := started.Records[1].Get(wire.KeyWallHash); !hashed {
-			t.Errorf("the observed deal %v holds no wall hash", started.Records[1])
+		if _, hashed := startRecords[1].Get(wire.KeyWallHash); !hashed {
+			t.Errorf("the observed deal %v holds no wall hash", startRecords[1])
 		}
 
 		sleep(5 * time.Second)
@@ -130,12 +145,13 @@ func TestObserve_WhenTheGameIsDelayed_ShouldShowEachRecordOnceItIsOldEnough(t *t
 			wantTurn = append(wantTurn, wire.EventDraw, wire.EventDiscard)
 		}
 		turn := watching.take()
-		if diff := cmp.Diff(wantTurn, eventTypes(turn.Records)); diff != "" {
+		turnRecords := recordsOf(t, turn)
+		if diff := cmp.Diff(wantTurn, eventTypes(turnRecords)); diff != "" {
 			t.Errorf("records of alice's discard up to the one she may chi differ (-want +got):\n%s", diff)
 		}
 
 		back := h.spectate(t, started.Next).take()
-		if diff := cmp.Diff(turn.Records, back.Records); diff != "" || back.Next != turn.Next {
+		if diff := cmp.Diff(turnRecords, recordsOf(t, back)); diff != "" || back.Next != turn.Next {
 			t.Errorf("a spectator back at %d was shown next %d, records differ (-want +got):\n%s", started.Next, back.Next, diff)
 		}
 	})
@@ -157,7 +173,7 @@ func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t 
 		watching.take()
 
 		discardDrawn(t, h, alice)
-		if diff := cmp.Diff([]wire.EventType{wire.EventDiscard}, eventTypes(watching.take().Records)); diff != "" {
+		if diff := cmp.Diff([]wire.EventType{wire.EventDiscard}, eventTypes(recordsOf(t, watching.take()))); diff != "" {
 			t.Errorf("records shown with alice's discard differ (-want +got):\n%s", diff)
 		}
 
@@ -165,11 +181,11 @@ func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t 
 		h.m.Disconnect(bob, session.DropClientClosed)
 		sleep(hold/2 - time.Millisecond)
 		if early := watching.take(); len(early.Records) != 0 {
-			t.Errorf("records shown while the players wait for the next draw = %v, want none", eventTypes(early.Records))
+			t.Errorf("records shown while the players wait for the next draw = %v, want none", eventTypes(recordsOf(t, early)))
 		}
 
 		sleep(time.Millisecond)
-		if diff := cmp.Diff(wire.EventDraw, eventTypes(watching.take().Records)[0]); diff != "" {
+		if diff := cmp.Diff(wire.EventDraw, eventTypes(recordsOf(t, watching.take()))[0]); diff != "" {
 			t.Errorf("first record shown with the next draw differs (-want +got):\n%s", diff)
 		}
 	})
@@ -198,15 +214,16 @@ func TestObserve_WhenTheGameEnds_ShouldShowItToTheEndThenExpire(t *testing.T) {
 		playOut(t, alice)
 		if ending := watching.take(); ending.Ended || len(ending.Records) == 0 {
 			t.Errorf("shown right after the end = %d records, ended %v, want the older records, not ended",
-				len(ending.Records), ending.Ended)
+				len(recordsOf(t, ending)), ending.Ended)
 		}
 
 		late := h.spectate(t, 0)
 		sleep(testObserveDelay)
 		ended := late.take()
-		if saved := h.replay(t)[1:]; !ended.Ended || len(ended.Records) != len(saved) {
+		endedRecords := recordsOf(t, ended)
+		if saved := h.replay(t)[1:]; !ended.Ended || len(endedRecords) != len(saved) {
 			t.Errorf("shown once the end is old enough = %d records, ended %v, want all %d and ended",
-				len(ended.Records), ended.Ended, len(saved))
+				len(endedRecords), ended.Ended, len(saved))
 		}
 		if found := <-watching.found; !found {
 			t.Errorf("Observe returned false for a game shown to its end")
@@ -254,7 +271,7 @@ func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepIt
 		moves := watching.take()
 		if len(moves.Records) == 0 || len(moves.Stickers) != 0 {
 			t.Fatalf("shown before the sticker is old enough = %d records, %d stickers, want the moves alone",
-				len(moves.Records), len(moves.Stickers))
+				len(recordsOf(t, moves)), len(moves.Stickers))
 		}
 
 		sleep(time.Millisecond)
@@ -262,7 +279,7 @@ func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepIt
 		want := session.ObservedSticker{Seat: tile.Seat{}, Character: character.Yuki, Sticker: 3}
 		if len(stuck.Records) != 0 || len(stuck.Stickers) != 1 || stuck.Stickers[0] != want || stuck.Next != moves.Next+1 {
 			t.Errorf("shown with the sticker = %d records, stickers %v, next %d, want only %v, next %d",
-				len(stuck.Records), stuck.Stickers, stuck.Next, want, moves.Next+1)
+				len(recordsOf(t, stuck)), stuck.Stickers, stuck.Next, want, moves.Next+1)
 		}
 
 		sleep(time.Second)

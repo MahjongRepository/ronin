@@ -90,27 +90,13 @@ func observeCursor(r *http.Request) (int, bool) {
 }
 
 func (s *Server) showGame(ctx context.Context, conn *connection, from int) {
-	ctx, stop := context.WithCancel(ctx)
-	defer stop()
-
 	first := from == 0
-	failed := false
 	found := s.cfg.Session.Observe(ctx, conn.gameID, from, func(seen session.Observation) {
-		body, err := encodeObservation(seen, first)
-		if err != nil {
-			conn.log.Error(logObserverFailed, "error", err)
-			failed = true
-			stop()
-			return
-		}
-
+		conn.Send(encodeObservation(seen, first))
 		first = first && len(seen.Records) == 0
-		conn.Send(body)
 	})
 
 	switch {
-	case failed:
-		conn.closeUncounted(websocket.StatusInternalError, internalErrorReason)
 	case !found:
 		conn.closeUncounted(closeNotObserved, notObservedReason)
 	case ctx.Err() == nil:
@@ -118,15 +104,10 @@ func (s *Server) showGame(ctx context.Context, conn *connection, from int) {
 	}
 }
 
-func encodeObservation(seen session.Observation, first bool) ([]byte, error) {
-	version := wire.WithoutVersionRecord
+func encodeObservation(seen session.Observation, first bool) []byte {
+	records := seen.Records
 	if first && len(seen.Records) > 0 {
-		version = wire.WithVersionRecord
-	}
-
-	records, err := wire.EncodeObserverRecords(seen.Records, version)
-	if err != nil {
-		return nil, err
+		records = append(wire.EncodedVersionRecord(), seen.Records...)
 	}
 
 	players := make(wire.Array, 0, len(seen.Game.NamesFromEast))
@@ -153,5 +134,5 @@ func encodeObservation(seen session.Observation, first bool) ([]byte, error) {
 		{Key: "ended", Value: wire.Bool(seen.Ended)},
 		{Key: "records", Value: wire.Bin(records)},
 		{Key: "stickers", Value: stickers},
-	}), nil
+	})
 }

@@ -84,7 +84,7 @@ func replayedRecords(seed engine.Seed, roster messaging.Roster, steps []replay.S
 		}
 	}
 
-	return log.Records(), nil
+	return log.Records()
 }
 
 func recordMismatch(recorded []storedRecord, replayed []wire.Map) error {
