@@ -101,8 +101,8 @@ Performance → Load profile; the `.json.gz` loads as it is, and each deal is a 
   more than in production, the rest is the same code.
 - **Headless Chromium renders in software here**: script, style, layout, memory and node counts are safe to judge; raster, GPU and
   frame rate are not.
-- **Read the summary by its trend.** Heap, nodes or listeners that climb from round to round are a leak; its seconds count from the
-  trace's start, as DevTools' do.
+- **Read the summary by its trend.** Heap, nodes or listeners that climb through the whole game are a reason to look for a leak,
+  not proof of one: a round can end with more on the board. Its seconds count from the trace's start, as DevTools' do.
 - **The trace holds the main threads only**, no compositor or raster threads and no frames track: DevTools silently refuses a file
   over about 500 MB unpacked, which a whole game with them exceeds. The summary says when a very long game still does.
 - A trace Chrome dropped events from fails the run (`TRACE_BUFFER_KB`).

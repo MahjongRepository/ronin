@@ -3,6 +3,7 @@ import argparse
 import bisect
 import collections
 import gzip
+import itertools
 import json
 import re
 import sys
@@ -14,7 +15,8 @@ from typing import Any
 STYLE_AND_LAYOUT = {"UpdateLayoutTree", "Layout", "PrePaint", "HitTest"}
 PAINT = {"Paint", "Layerize", "Commit"}
 COLLECTIONS = {"MinorGC", "MajorGC"}
-TIMED = {"RunTask", *STYLE_AND_LAYOUT, *PAINT, *COLLECTIONS}
+SPAN_GROUPS = ({"RunTask"}, STYLE_AND_LAYOUT, PAINT, COLLECTIONS)
+TIMED = set().union(*SPAN_GROUPS)
 FRAME_EVENTS = {"TracingStartedInBrowser", "FrameCommittedInBrowser"}
 WANTED = {"thread_name", "Profile", "ProfileChunk", "UpdateCounters", *TIMED, *FRAME_EVENTS}
 EVENT_START = '{"args"'
@@ -30,6 +32,8 @@ LISTED_FUNCTIONS = 25
 PSEUDO_FUNCTIONS = {"(root)", "(program)", "(idle)"}
 
 Thread = tuple[int, int]
+Span = tuple[str, float, float]
+FunctionTimes = collections.Counter[str]
 
 
 class TraceError(Exception):
@@ -42,7 +46,7 @@ class Trace:
     page_pids: set[int] = field(default_factory=set)
     start: float = float("inf")
     end: float = 0
-    spans: dict[Thread, list[tuple[str, float, float]]] = field(default_factory=lambda: collections.defaultdict(list))
+    spans: dict[Thread, list[Span]] = field(default_factory=lambda: collections.defaultdict(list))
     counters: dict[int, list[tuple[float, dict[str, int]]]] = field(
         default_factory=lambda: collections.defaultdict(list)
     )
@@ -57,6 +61,7 @@ class Trace:
         if name == "thread_name":
             if event["args"]["name"] == MAIN_THREAD:
                 self.main_threads.add(thread)
+
             return
 
         at = event["ts"]
@@ -141,6 +146,16 @@ def read_trace(path: Path) -> Trace:
     return trace
 
 
+def list_outer_spans(spans: list[Span]) -> Iterator[Span]:
+    """list_outer_spans leaves out a span inside another of its group, whose time the outer one already holds."""
+    for group in SPAN_GROUPS:
+        outer_end = 0.0
+        for name, at, duration in sorted(spans, key=lambda span: (span[1], -span[2])):
+            if name in group and at >= outer_end:
+                outer_end = at + duration
+                yield name, at, duration
+
+
 def split_rounds(trace: Trace) -> list[Section]:
     bounds = [(trace.start, "before the first deal" if trace.deals else "all"), *sorted(trace.deals)]
     ends = [at for at, _ in bounds[1:]] + [trace.end]
@@ -148,7 +163,7 @@ def split_rounds(trace: Trace) -> list[Section]:
     starts = [section.start for section in sections]
     for thread, spans in trace.spans.items():
         if trace.is_page(thread):
-            for name, at, duration in spans:
+            for name, at, duration in list_outer_spans(spans):
                 sections[bisect.bisect_right(starts, at) - 1].add_span(name, duration)
 
     counters = [counter for pid in trace.page_pids for counter in trace.counters[pid]]
@@ -164,14 +179,15 @@ def name_function(frame: dict[str, Any]) -> str:
         return name
 
     file = frame["url"].rsplit("/", 1)[-1] or frame["url"]
-    return f"{name} {file}:{frame.get('lineNumber', 0) + 1}"
+    return f"{name} {file}:{frame.get('lineNumber', 0) + 1}:{frame.get('columnNumber', 0) + 1}"
 
 
-def add_profile(
-    chunks: Iterable[dict[str, Any]], own: collections.Counter[str], total: collections.Counter[str]
-) -> None:
+def count_profile_time(chunks: Iterable[dict[str, Any]]) -> tuple[FunctionTimes, FunctionTimes]:
+    """count_profile_time credits each stretch between two samples to the earlier one; Chrome writes them unordered."""
     functions: dict[int, str] = {}
     stacks: dict[int, frozenset[str]] = {}
+    samples: list[tuple[float, int]] = []
+    at = 0.0
     for chunk in chunks:
         profile = chunk.get("cpuProfile", {})
         for node in profile.get("nodes", ()):
@@ -180,17 +196,27 @@ def add_profile(
             stacks[node["id"]] = stacks.get(node.get("parent"), frozenset()) | {function}
 
         for node_id, delta in zip(profile.get("samples", ()), chunk.get("timeDeltas", ()), strict=True):
-            own[functions[node_id]] += delta
-            total.update(dict.fromkeys(stacks[node_id], delta))
+            at += delta
+            samples.append((at, node_id))
+
+    own: FunctionTimes = collections.Counter()
+    total: FunctionTimes = collections.Counter()
+    for (start, node_id), (end, _) in itertools.pairwise(sorted(samples)):
+        own[functions[node_id]] += end - start
+        total.update(dict.fromkeys(stacks[node_id], end - start))
+
+    return own, total
 
 
-def count_function_time(trace: Trace) -> tuple[collections.Counter[str], collections.Counter[str]]:
-    own: collections.Counter[str] = collections.Counter()
-    total: collections.Counter[str] = collections.Counter()
+def count_function_time(trace: Trace) -> tuple[FunctionTimes, FunctionTimes]:
+    own: FunctionTimes = collections.Counter()
+    total: FunctionTimes = collections.Counter()
     for key, thread in trace.profiles.items():
         if trace.is_page(thread):
             chunks = sorted(trace.chunks[key], key=lambda chunk: chunk[0])
-            add_profile((data for _, data in chunks), own, total)
+            profile_own, profile_total = count_profile_time(data for _, data in chunks)
+            own.update(profile_own)
+            total.update(profile_total)
 
     for name in PSEUDO_FUNCTIONS:
         own.pop(name, None)

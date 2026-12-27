@@ -97,6 +97,7 @@ PROBE_BOARD = """function probeBoard() {
     }
     return { options, ended: document.querySelector("a.seating__action") !== null };
 }"""
+MARK_AT = "([label, epochMs]) => { performance.mark(label, { startTime: epochMs - performance.timeOrigin }); }"
 STORE_HANDOFF = """([gameId, wsUrl, gameTicket]) => sessionStorage.setItem(
     `game_session:${gameId}`,
     JSON.stringify({ claimId: crypto.randomUUID(), gameTicket, seatVersion: 0, wsUrl }),
@@ -255,7 +256,7 @@ def mark_new_deals(page: Page, observer: Observer, marked: int) -> int:
     seen = len(events)
     for event in events[marked:seen]:
         if event.kind == "deal":
-            page.evaluate("label => { performance.mark(label); }", event.detail)
+            page.evaluate(MARK_AT, [event.detail, event.at * 1000])
             print(f"deal: {event.detail}", flush=True)
 
     return seen
