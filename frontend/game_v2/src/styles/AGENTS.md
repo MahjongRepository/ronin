@@ -115,8 +115,12 @@ below).
   face inside the one group that clips all three to the body's outline; clipped apart from the body, it leaves a light
   fringe on the tile's antialiased edge. The dora shine (`.tile__shine`) is in the same group, clipped to the face's surface and
   faded by masks toward its sides, so it never crosses the edge or ends in a line: over the ink, under the tint, and
-  only while motion is on. `_tile-match.scss` scopes its `:has()` to the own row: one on the whole
-  board re-evaluates on every tile move, at twice the style cost.
+  only while motion is on. The match tint
+  follows the kinds `ui/match-tint-directive.ts` keeps in the board's `data-match`, as the deal-in tint follows
+  `data-ronpai`.
+- **No `:has()` looks for a tile.** Firefox re-checks such a rule at every tile a render adds or removes, before the
+  render goes on: the match tint's, one per kind, took half a second of each change of viewpoint. A tile's state that
+  changes another part of the board goes on the board's element as an attribute.
 - **Paint order replaces masks; nothing masks a seam** (the order is the spec's, Principles). Where DOM order runs
   up the screen the components set the slots' `z-index` from the seat's turn; the orders of the rivers,
   the right strip and the top strip's melds are `_tile.scss`'s. A lying tile painted over the edge of the tile above it takes a `-joined` body (square top corners,

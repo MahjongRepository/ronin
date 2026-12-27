@@ -51,6 +51,7 @@ import { DORA_FOCUS_KEY } from "./board-parts";
 import { WallTileIcon } from "./center-count-icons";
 import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
+import { markPointedKinds } from "./match-tint-directive";
 import { Nameplates, type SeatView } from "./nameplate";
 import { NorthRack, Norths } from "./norths";
 import { fadeLeavingPanel, holdPanel } from "./panel-motion-directive";
@@ -664,6 +665,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             )}
             ${animateBoard(state, { cue: props.motion, preview: props.motionPreview }, animationsOn)}
             ${fadeLeavingPanel(props.panelFade ?? null, animationsOn)}
+            ${markPointedKinds()}
         >
             <div class="board-layout" ?inert=${props.inert ?? false}>
                 ${Zones(positions)}
