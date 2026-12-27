@@ -46,6 +46,20 @@ describe("mountGameView leaving", () => {
         expect(sink.leaveToLobby).not.toHaveBeenCalled();
     });
 
+    it("asks from the board's own button before leaving, and Stay gives the focus back to the board", async () => {
+        const { connections, host } = mountInDocumentAtCallPrompt();
+        const focused = document.activeElement;
+
+        press(host, ".leave-button");
+        await Promise.resolve();
+        expect(document.activeElement?.className).toBe("leave-confirm__stay");
+        press(host, ".leave-confirm__stay");
+
+        expect(host.querySelector(".game__play .leave-confirm")).toBeNull();
+        expect(document.activeElement).toBe(focused);
+        expect(connections[0].disconnected).toBe(false);
+    });
+
     it("closes the socket and leaves for the lobby once the player confirms leaving", () => {
         const { connections, host, sink } = mountWithFakes();
         openCallPrompt(connections[0]);

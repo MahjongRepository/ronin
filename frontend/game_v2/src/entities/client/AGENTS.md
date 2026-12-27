@@ -120,7 +120,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - Each meld kind has one call button; several offers open a tile picker scoped to the wait
   (`docs/game-client-look.md`, Decisions).
 - Leaving while the seat is held hands it to an AI, so the page asks first (`LeaveConfirm`); Stay is the primary
-  action and takes the focus.
+  action and takes the focus. A replay asks through the same `LeaveQuestion`, its state the replay page's own.
 - Submission closes the controls and starts no callout: only the server's resolving event does (`eventCalls`,
   `entities/table/lib/callouts.ts`). A reconnect restores the board silently.
 - `playDisplay` maps the whole client state for the live board. `PlayBoard` only renders it; its view state is `PlayUi`, whose

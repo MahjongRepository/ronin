@@ -41,6 +41,14 @@ function stickersLengths(
         : [];
 }
 
+/** The leave button's place: the cog's square at its top left corner; like the cog, it reserves no room (px). */
+function leaveLengths({ left, top }: Readonly<Record<"left" | "top", number>>): [string, number][] {
+    return [
+        ["leave-left", left],
+        ["leave-top", top],
+    ];
+}
+
 /**
  * Where a desktop's counters stand: in the left bar; over the left strip's lane with the side strips' lines starting
  * below them; shrunk below their least where neither holds their one row; or, on a barless board, in the table's top-left corner
@@ -585,6 +593,7 @@ export {
     switchBlockColumns,
     switchRows,
     switchesForm,
+    leaveLengths,
     noticeText,
     ownPlatePillTop,
     plateBoxHeight,

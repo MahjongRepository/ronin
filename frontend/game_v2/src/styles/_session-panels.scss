@@ -57,7 +57,10 @@
     gap: 0.5rem;
     margin-top: 0.25rem;
 
-    button {
+    :is(button, a) {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
         width: auto;
         min-width: 6rem;
         min-height: 2.75rem;
@@ -67,7 +70,7 @@
     }
 }
 
-.leave-confirm__actions button.leave-confirm__leave {
+.leave-confirm__actions .secondary.leave-confirm__leave {
     &,
     &:hover,
     &:focus,

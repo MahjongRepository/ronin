@@ -15,6 +15,7 @@ import {
     fieldRight,
     furitenHeight,
     laneSwitchesRoom,
+    leaveLengths,
     ownPlatePillTop,
     pocketRect,
     pocketSwitches,
@@ -212,7 +213,7 @@ function replayToggle(room: ShellRoom, cogLeft: number): BoardRect {
 
 /**
  * A barless desktop's controls, standing over the table: the cog at the right lane's
- * top, its right edge the strip's; in the stack (`barlessStack`, the left lane's foot or the pocket) the play switches (`barlessSwitches`) at its
+ * top, its right edge the strip's, the leave button on its left; in the stack (`barlessStack`, the left lane's foot or the pocket) the play switches (`barlessSwitches`) at its
  * foot and the furiten mark over them, a replay's status in the field above, the side lines ending above the lane's
  * stack (`laneFootTop`) or at the own row; a replay's controls in the band's row (the layout keeps a board barless only
  * where a replay's band holds one), else in the right lane's foot under its line, and the button that hides them the
@@ -257,6 +258,8 @@ function desktopLaneControls(
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
     const cogLeft = colRight - at("menu-size");
+    const leaveLeft = cogLeft - BAR_GAP - at("menu-size");
+    const cogRise = barlessCogRise(room);
     const toggle =
         arrangement === "pocket"
             ? {
@@ -280,13 +283,14 @@ function desktopLaneControls(
             furiten,
             switches: replaying ? toggle : switches,
         },
-        cogLeft,
+        cornerLeft: leaveLeft,
         felt: { left: -PAGE_GUTTER, right: width + PAGE_GUTTER },
         lengths: [
             ["actions-bottom", actions.bottom],
             ["actions-left", actions.left],
             ["actions-right", width - actions.right],
-            ["menu-rise", barlessCogRise(room)],
+            ["menu-rise", cogRise],
+            ...leaveLengths({ left: leaveLeft, top: BAR_GAP - cogRise }),
             ["notice-text", Math.max(TOAST_TEXT_MIN, NOTICE_TEXT_SHARE * tier.text)],
             ["replay-b", replaying ? replay.side : wantedReplaySide(at)],
             ["replay-gap", tier.replayGap],
@@ -317,11 +321,31 @@ function barCogLeft({ at, frame }: ShellRoom, feltRight: number): number {
 }
 
 /**
+ * A desktop's right bar's top: the cog (`barCogLeft`) with the leave button under it, or, over a replay's controls in a
+ * bar as wide as both, on its left, the two centred where the cog alone would stand; and the pair's foot (px).
+ */
+function barCorner(
+    room: ShellRoom,
+    { bar, controlsUnder }: Readonly<{ bar: BoardRect; controlsUnder: boolean }>,
+): Readonly<Record<"cogLeft" | "foot" | "leaveLeft" | "leaveTop", number>> {
+    const cog = room.at("menu-size");
+    const alone = barCogLeft(room, bar.left);
+    const gapBeside = Math.min(BAR_GAP, bar.right - bar.left - 2 * cog);
+    if (controlsUnder && gapBeside >= room.tier.replayGap) {
+        const step = cog + gapBeside;
+        const cogLeft = Math.min(bar.right - cog, alone + step / 2);
+        return { cogLeft, foot: bar.top + cog, leaveLeft: cogLeft - step, leaveTop: bar.top };
+    }
+    const leaveTop = bar.top + cog + BAR_GAP;
+    return { cogLeft: alone, foot: leaveTop + cog, leaveLeft: alone, leaveTop };
+}
+
+/**
  * A desktop's controls: in the left bar the field under the counters (`fieldTop`) a clear gap off the left strip, where
  * a replay's status stands, reserving nothing (the notices stand as toasts, `desktopToasts`), the
  * furiten mark, and the play switches' column ending at `switchesFoot`
  * (a pill's height over the own tiles' foot), each switch named where the bar holds a named one at its label's floor; in the right bar the
- * cog at its top (`barCogLeft`), and where it stands (its left); over the own row live
+ * cog and the leave button at its top (`barCorner`), and where the cog stands (its left); over the own row live
  * play's decisions' cluster (`desktopActions`) or a replay's controls along that band's foot (`replayRow`), a replay's
  * panel standing above them, where the band holds them at the control floor, else at the right bar's foot
  * (`replayColumn`), and the button that hides them the cog's mirror (`replayToggle`);
@@ -336,7 +360,7 @@ function desktopBars(
         switchesFoot,
     }: Readonly<Record<"fieldTop" | "linesEnd" | "switchesFoot", number>>,
 ): ControlSlots & {
-    readonly cogLeft: number;
+    readonly cornerLeft: number;
     readonly felt: Readonly<Record<"left" | "right", number>>;
 } {
     const { at, frame, tier } = room;
@@ -377,12 +401,14 @@ function desktopBars(
     const replaying = frame.slots.band === "replay";
     const row = replayRow(room, decisions.rect, linesEnd);
     const inRow = row !== null;
+    const corner = barCorner(room, { bar: rightBar, controlsUnder: replaying && !inRow });
+    const { cogLeft } = corner;
     const replay =
         row === null
             ? replayColumn(room, {
                   ...rightBar,
                   right: nearRight,
-                  top: BAR_GAP + at("menu-size") + BAR_GAP,
+                  top: corner.foot + BAR_GAP,
               })
             : { ...row, form: "row" as const };
     const actions = replaying ? replay.rect : decisions.rect;
@@ -390,7 +416,6 @@ function desktopBars(
         replaying && inRow
             ? [["overlay-bottom", height - replay.rect.top + PANEL_GAP + at("table-below")]]
             : [];
-    const cogLeft = barCogLeft(room, rightBar.left);
     const toggle = replayToggle(room, cogLeft);
     return {
         areas: {
@@ -412,7 +437,7 @@ function desktopBars(
                       top: leftBar.bottom - switchesH,
                   },
         },
-        cogLeft,
+        cornerLeft: cogLeft,
         felt: { left: leftBar.right, right: rightBar.left },
         lengths: [
             ["actions-bottom", actions.bottom],
@@ -425,6 +450,7 @@ function desktopBars(
             ["replay-w", replay.width],
             ["replay-toggle", toggle.right - toggle.left],
             ...replayPanel,
+            ...leaveLengths({ left: corner.leaveLeft, top: corner.leaveTop }),
             ...stickersLengths(room, { left: cogLeft, top: ownRowStickersTop(room) }),
         ],
         replay: replay.form,
@@ -432,7 +458,7 @@ function desktopBars(
             bottom: Math.min(furiten.top, inRow ? height : replay.rect.top),
             left: 0,
             right: Math.min(leftBar.right, width - rightBar.left),
-            top: Math.max(fieldTop, BAR_GAP + at("menu-size")),
+            top: Math.max(fieldTop, corner.foot),
         },
         switches: "letters",
     };
@@ -501,7 +527,7 @@ function desktopShell(room: ShellRoom, arrangement: DesktopArrangement): BoardSh
         ownStart,
         rightEnd: lines.end,
         rightStart: lines.start,
-        topEnd: Math.min(topHandEnd(at), controls.cogLeft - PLATE_GAP),
+        topEnd: Math.min(topHandEnd(at), controls.cornerLeft - PLATE_GAP),
         topStart: place === "corner" ? counters.right + FIELD_STRIP_GAP : undefined,
     });
     const own = ownRowSlot(at, {

@@ -1,4 +1,4 @@
-import { type TemplateResult, html } from "lit-html";
+import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type PlayCommand } from "@/entities/client/model/play-ui";
 import { type FailureDisplay } from "@/entities/client/model/session-end";
@@ -10,12 +10,33 @@ const LEAVE: PlayCommand = { intent: { type: "leave" }, kind: "intent" };
 const STAY: PlayCommand = { kind: "cancel_leave" };
 const RELOAD: PlayCommand = { kind: "reload" };
 
+interface LeaveQuestionProps {
+    readonly title: string;
+    /** What leaving costs, where it costs anything. */
+    readonly detail?: string;
+    readonly onStay: () => void;
+    readonly leave:
+        | { readonly kind: "button"; readonly onLeave: () => void }
+        | { readonly kind: "link"; readonly href: string };
+}
+
+function LeaveAnswer(leave: LeaveQuestionProps["leave"]): TemplateResult {
+    return leave.kind === "link"
+        ? html`<a href=${leave.href} role="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave">${t("game.leave.leave")}</a>`
+        : html`<button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave" @click=${leave.onLeave}>${t("game.leave.leave")}</button>`;
+}
+
 /**
- * The question leaving mid-game asks, modal while the page makes the rest inert: Stay, the safe default, is the
+ * The question leaving asks, modal while the page makes the rest inert: Stay, the safe default, is the
  * primary action and takes the focus, Tab stays among its buttons, Escape stays too, and Leave is the secondary,
  * destructive one.
  */
-export function LeaveConfirm(onCommand: (command: PlayCommand) => void): TemplateResult {
+export function LeaveQuestion({
+    detail,
+    leave,
+    onStay,
+    title,
+}: LeaveQuestionProps): TemplateResult {
     function onKeydown(event: KeyboardEvent): void {
         if (event.key === "Tab") {
             keepTabInside(event);
@@ -23,25 +44,35 @@ export function LeaveConfirm(onCommand: (command: PlayCommand) => void): Templat
         }
         if (event.key === "Escape") {
             event.preventDefault();
-            onCommand(STAY);
+            onStay();
         }
     }
     return html`<div
         class="leave-confirm"
         role="alertdialog"
         aria-modal="true"
-        aria-label=${t("game.leave.title")}
+        aria-label=${title}
         @keydown=${onKeydown}
     >
-        <p class="leave-confirm__title">${t("game.leave.title")}</p>
-        <p class="leave-confirm__detail">${t("game.leave.detail")}</p>
+        <p class="leave-confirm__title">${title}</p>
+        ${detail === undefined ? nothing : html`<p class="leave-confirm__detail">${detail}</p>`}
         <div class="leave-confirm__actions">
-            <button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="leave-confirm__stay" ${focusOnFirstRender()} @click=${() => onCommand(STAY)}>
+            <button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="leave-confirm__stay" ${focusOnFirstRender()} @click=${onStay}>
                 ${t("game.leave.stay")}
             </button>
-            <button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave" @click=${() => onCommand(LEAVE)}>${t("game.leave.leave")}</button>
+            ${LeaveAnswer(leave)}
         </div>
     </div>`;
+}
+
+/** The question leaving mid-game asks. */
+export function LeaveConfirm(onCommand: (command: PlayCommand) => void): TemplateResult {
+    return LeaveQuestion({
+        detail: t("game.leave.detail"),
+        leave: { kind: "button", onLeave: () => onCommand(LEAVE) },
+        onStay: () => onCommand(STAY),
+        title: t("game.leave.title"),
+    });
 }
 
 /** An end that stopped the session on the page: why, the way back to the lobby and, when it may help, a reload. */

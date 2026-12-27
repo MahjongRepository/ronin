@@ -43,6 +43,7 @@ import { focusOnFirstRender } from "@/shared/ui";
 import { ControlsHelp } from "./controls-help";
 import { GameInfo } from "./game-info";
 import { GameMenu } from "./game-menu";
+import { LeaveButton, type LeaveControlProps } from "./leave-button";
 import { playInput } from "./play-input";
 import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
@@ -529,6 +530,11 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onCommand({ intent, kind: "intent" });
         }
     }
+    const leave: LeaveControlProps = {
+        asks: display.leave.command.kind === "ask_leave",
+        label: t("game.settings.leave"),
+        onLeave: () => onCommand(display.leave.command),
+    };
     const onShowGameInfo = display.offersGameInfo ? () => onCommand(SHOW_GAME_INFO) : undefined;
     return GameBoard({
         actions: DecisionControls(display, onCommand),
@@ -544,6 +550,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         hints: display.hints,
         inert,
         input: playInput(display, onCommand, clock),
+        leave: LeaveButton(leave),
         localHand: { onTile, tileAction: display.tileAction },
         menu: GameMenu({
             alert: display.cogAlert,
@@ -558,11 +565,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
                 on: display.keepAutoWin,
                 onToggle: () => onCommand(intentCommand({ type: "toggle_keep_auto_win" })),
             },
-            leave: {
-                asks: display.leave.command.kind === "ask_leave",
-                kind: "leave",
-                onLeave: () => onCommand(display.leave.command),
-            },
+            leave,
             onBoardAppearance,
             onClose: () => onCommand(CLOSE_SETTINGS),
             onLanguage,

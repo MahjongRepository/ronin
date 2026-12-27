@@ -19,16 +19,16 @@ const PLATE_WAITS_GAP = 6;
 /** Each badge's fixed coordinates by seat, where a page measured a board in landscape (`checkBadgePlaces`). */
 export const BADGE_ANCHORS = new PageRecord<Readonly<Record<string, number>>>();
 
-/** The settings cog sits on the board and the screen, large enough to tap. */
-export function checkSettingsCog(board: BoardMeasure, screen: Box, report: PageReport): void {
-    for (const cog of board.menu) {
+/** The settings cog and the leave button sit on the board and the screen, large enough to tap. */
+export function checkMenuButtons(board: BoardMeasure, screen: Box, report: PageReport): void {
+    for (const button of board.menu) {
         report.expect(
-            contains(board.board, cog) && contains(screen, cog),
-            `the settings cog ${describeBox(cog)} is off the board or screen`,
+            contains(board.board, button) && contains(screen, button),
+            `the page's button ${describeBox(button)} is off the board or screen`,
         );
         report.expect(
-            cog.width >= MIN_ACTION_SIZE - EPSILON && cog.height >= MIN_ACTION_SIZE - EPSILON,
-            `the settings cog is under ${MIN_ACTION_SIZE}x${MIN_ACTION_SIZE}: ${describeBox(cog)}`,
+            button.width >= MIN_ACTION_SIZE - EPSILON && button.height >= MIN_ACTION_SIZE - EPSILON,
+            `the page's button is under ${MIN_ACTION_SIZE}x${MIN_ACTION_SIZE}: ${describeBox(button)}`,
         );
     }
 }

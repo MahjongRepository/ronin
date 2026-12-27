@@ -146,6 +146,8 @@ export interface LoadedReplayScreen {
     /** Whether the settings menu in the board's corner is open. */
     readonly settingsOpen: boolean;
     readonly settingsTab: SettingsTab;
+    /** Whether the page asks if the reader means to leave, ignoring their every other input meanwhile. */
+    readonly confirmingLeave: boolean;
     readonly hold: ReplayHold | null;
     /**
      * Whether the seating shows over the board, until the reader starts or moves (never by the wheel): a replay opened
@@ -376,7 +378,8 @@ export type WallInput =
 
 /**
  * The seating's start, the options, a seat chosen to view from (its plate by board position, its row of the seating by
- * the table's seat), the page hiding, and the settings menu opened or closed and its sound switch.
+ * the table's seat), the page hiding, the leave question asked or taken back, and the settings
+ * menu opened or closed and its sound switch.
  */
 export type OptionInput =
     | { readonly kind: "start" }
@@ -393,6 +396,8 @@ export type OptionInput =
     | { readonly kind: "toggle_hands" }
     | { readonly kind: "toggle_controls" }
     | { readonly kind: "page_hide" }
+    | { readonly kind: "ask_leave" }
+    | { readonly kind: "cancel_leave" }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
     | { readonly kind: "select_settings_tab"; readonly tab: SettingsTab }

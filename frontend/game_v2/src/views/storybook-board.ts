@@ -5,6 +5,7 @@ import {
     DEFAULT_INPUT_SETTING,
     DecisionControls,
     GameMenu,
+    LeaveButton,
     PLAY_SWITCHES,
     PlaySwitchBar,
     SWITCHES_OFF,
@@ -13,6 +14,7 @@ import {
 } from "@/entities/client";
 import { type BoardDisplayState, GameBoard, HELD_PANEL_DELAY_MS } from "@/entities/table";
 import { type Clock, browserClock } from "@/shared/clock";
+import { t } from "@/shared/i18n";
 
 import {
     STICKS_CLEARED,
@@ -247,6 +249,11 @@ function storybookBoardTemplate(
                     decisionCapacity: offers?.actions.length ?? 0,
                     hints: true,
                     inert: sheet !== undefined,
+                    leave: LeaveButton({
+                        asks: true,
+                        label: t("game.settings.leave"),
+                        onLeave: () => {},
+                    }),
                     localHand:
                         offers !== null || playsOwnRow(story.story) ? PLAYED_HAND : undefined,
                     menu: storyMenu(),

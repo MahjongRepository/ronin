@@ -29,8 +29,8 @@ import {
     badgeAnchors,
     checkBadgePlaces,
     checkBadgeTaps,
+    checkMenuButtons,
     checkPlatesClear,
-    checkSettingsCog,
     checkTopBadgeAlignment,
     checkTurnCue,
     checkWaitsClear,
@@ -332,7 +332,7 @@ async function checkBoard({
     }
     checkTopBadgeAlignment(board, report);
     BADGE_ANCHORS.keep(report, badgeAnchors(board));
-    checkSettingsCog(board, screen, report);
+    checkMenuButtons(board, screen, report);
     checkFaces(board, viewport, report);
     checkNorthsFaces(board, report);
     checkNorthsCounts(board, report);

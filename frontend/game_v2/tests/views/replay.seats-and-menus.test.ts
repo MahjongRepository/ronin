@@ -128,6 +128,25 @@ describe("mountReplayView - view", () => {
         expect(sound.setting).toEqual({ sound_on: false });
     });
 
+    it("asks before leaving for the lobby, taking no key, wheel or click of the reader's until Stay or Escape goes back", async () => {
+        const { host } = await mountLoadedReplay("riichi", "?round=0&step=3");
+        const shown = position(host);
+
+        button(host, ".leave-button").click();
+        await settle();
+        expect(document.activeElement).toBe(button(host, ".leave-confirm__stay"));
+        expect(element(host, ".leave-confirm__leave").getAttribute("href")).toBe(LINKS.lobby);
+        expect(element(host, ".leave-button").closest("[inert]")).not.toBeNull();
+        pressOnFocus(host, "ArrowRight");
+        wheel(element(host, ".game-board"), 100);
+        expect(position(host)).toBe(shown);
+
+        expect(pressOnFocus(host, "Escape")).toBe(rootOf(host));
+        expect(host.querySelector(".leave-confirm")).toBeNull();
+        pressOnFocus(host, "ArrowRight");
+        expect(position(host)).not.toBe(shown);
+    });
+
     it("offers a game's own settings too, and keeps a change for the next game", async () => {
         onTestFinished(() => localStorage.clear());
         const { host } = await mountLoadedReplay("riichi", "?round=0&step=0");

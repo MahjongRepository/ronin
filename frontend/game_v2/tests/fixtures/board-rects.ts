@@ -74,6 +74,15 @@ export function riverReserves({
     };
 }
 
+export function leaveSquare({ lengths }: BoardGeometry): BoardRect {
+    const [left = Number.NaN, top = Number.NaN, side = Number.NaN] = [
+        "leave-left",
+        "leave-top",
+        "menu-size",
+    ].map((name) => lengths[name]);
+    return { bottom: top + side, left, right: left + side, top };
+}
+
 export function cogSquare({ areas, lengths }: BoardGeometry): BoardRect | undefined {
     const slot = areas["corner"];
     if (slot === undefined) {

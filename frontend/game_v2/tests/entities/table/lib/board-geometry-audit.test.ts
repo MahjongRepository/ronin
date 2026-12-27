@@ -13,7 +13,7 @@ import {
     stickersSquare,
     tenths,
 } from "#tests/fixtures/board-geometry";
-import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
+import { cogSquare, leaveSquare, riverReserves } from "#tests/fixtures/board-rects";
 import {
     LARGE_CHROME_HEIGHT,
     LARGE_CHROME_WIDTH,
@@ -267,6 +267,37 @@ function controlAreaFaults(geometry: BoardGeometry): string[] {
     });
 }
 
+const PHONE_BOXES: readonly BoardBox[] = [236, 275, 331, 375, 414, 500].flatMap((height) =>
+    [667, 736, 808, 891, 932].map((width) => ({ height, width })),
+);
+
+function leaveButtonFaults(geometry: BoardGeometry, slots: BoardSlots): string[] {
+    const { areas, box, family } = geometry;
+    const leave = leaveSquare(geometry);
+    const tiles =
+        family === "phone"
+            ? (["strip-top", "strip-left", "strip-right"] as const).map(
+                  (strip) => [strip, areas[strip]] as const,
+              )
+            : tileReserves(geometry);
+    const controls: readonly (readonly [string, BoardRect | undefined])[] = [
+        ["cog", cogSquare(geometry)],
+        ["stickers", stickersSquare(geometry)],
+        ["hand", areas["hand"]],
+        slots.band === "replay"
+            ? ["replay controls", areas["actions"]]
+            : ["switches", areas["switches"]],
+    ];
+    return [
+        ...(inWindow(leave, geometry) || (centredOverFelt(leave, geometry) && leave.left >= 0)
+            ? []
+            : [`off the ${box.width}px window`]),
+        ...[...tiles, ...controls].flatMap(([name, rect]) =>
+            rect !== undefined && overlaps(leave, rect) ? [`on ${name}`] : [],
+        ),
+    ];
+}
+
 describe("boardGeometry over desktop windows 32px apart and 1px across the chrome tiers' edges", () => {
     it("never shrinks the river tile from a window to its wider or taller neighbour, live and replay", () => {
         const shrinks = AUDIT_SLOTS.flatMap((slots) =>
@@ -324,6 +355,24 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
             new Set(["corner", "pocket"]),
         );
         expect(covered).toStrictEqual([]);
+    });
+
+    it("stands the leave button in the window, off every tile's reserve and every other control, on desktops and phones, live, watched and in a replay", () => {
+        const boards = AUDIT_SLOTS.flatMap((slots) =>
+            [...PHONE_BOXES, ...AUDIT_LINES.flat()].map(
+                (window) => [slots, window, audited(window, slots)] as const,
+            ),
+        );
+        const faults = boards.flatMap(([slots, { height, width }, geometry]) =>
+            leaveButtonFaults(geometry, slots).map(
+                (fault) => `${fault} at ${width}x${height} (${slotsName(slots)})`,
+            ),
+        );
+
+        expect(new Set(boards.map((board) => board[2].family))).toStrictEqual(
+            new Set(["desktop", "phone"]),
+        );
+        expect([...new Set(faults)]).toStrictEqual([]);
     });
 
     it("keeps a watched game's options, which stand in live play's band, whole tap targets", () => {

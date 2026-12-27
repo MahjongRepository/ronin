@@ -99,7 +99,7 @@ function ConnectionStoryView(story: ConnectionStory): TemplateResult {
             backdrop: false,
             input: { onChange: ignore, setting: DEFAULT_INPUT_SETTING },
             keepAutoWin: { on: false, onToggle: ignore },
-            leave: { asks: true, kind: "leave", onLeave: ignore },
+            leave: { asks: true, label: t("game.settings.leave"), onLeave: ignore },
             onBoardAppearance: ignore,
             onClose: ignore,
             onLanguage: ignore,

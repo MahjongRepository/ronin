@@ -137,7 +137,7 @@ export interface BoardMeasure {
     readonly opponentFaces: readonly Box[];
     /** The share of a lying tile's width its edge reaches below its face, as the board's geometry writes it. */
     readonly edgeShare: number;
-    /** The page's corner on the board: the settings cog, which a panel over the board may cover. */
+    /** The page's own buttons on the board: the settings cog and the way out, which a panel over the board may cover. */
     readonly menu: readonly Box[];
 }
 
@@ -391,7 +391,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
         const localTileElements = [
             ...board.querySelectorAll(".board-local .board-area--bottom-hand .tile"),
         ];
-        const menu = [...board.querySelectorAll(".game-menu__toggle")].map(box);
+        const menu = [...board.querySelectorAll(".game-menu__toggle, .leave-button")].map(box);
         const centerTexts = [...board.querySelectorAll(centerTextSelectors)].map(
             (element, index) => ({
                 box: box(element),

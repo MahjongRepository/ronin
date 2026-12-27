@@ -11,6 +11,7 @@ import {
     countersAt,
     countersLengths,
     doraFitting,
+    leaveLengths,
     noticeText,
     stickersLengths,
     switchBlockColumns,
@@ -128,8 +129,9 @@ function phoneCounters({
  * A phone's controls in the rails beside its felt and the bars beside the table column. The left side: the counters at
  * the felt's top-left corner (`phoneCounters`), the play switches at the rail's foot (`phoneSwitches`), and the furiten
  * mark and the notices' field between them, reaching over the felt's edge to short of the left strip. The right rail:
- * the cog at its top and a replay's controls (`phoneReplayColumn`) at its foot, or at the right bar's foot above the own
- * row (`phoneReplayPlace`), a replay's panel clear of them; over a panel the notices keep their field, over it. Live
+ * the cog at its top, live play's leave button under it, and a replay's controls (`phoneReplayColumn`) at its foot, or at
+ * the right bar's foot above the own row (`phoneReplayPlace`), a replay's panel clear of them; a replay, whose controls
+ * fill that rail, keeps its leave button at the left one's foot, in the play switches' place; over a panel the notices keep their field, over it. Live
  * play's decisions stand in the band the layout holds them in (`phoneActions`), but ending at the own hand's
  * thirteenth tile, as a desktop's, over the right strip's foot where its lane stands above the own row, their controls
  * wrapping up from its bottom right over the own river and the plates, and their timer over the drawn tile
@@ -191,6 +193,9 @@ function phoneControls(room: ShellRoom): ControlSlots {
         : at("overlay-right");
     const stickersLeft = rightRail.right - at("menu-size");
     const stickersTop = phoneStickersTop(room, stickersLeft);
+    const leave = replaying
+        ? { left: m, top: switches.bottom - at("menu-size") }
+        : { left: stickersLeft, top: m + at("menu-size") + RAIL_GAP };
     const timer = phoneTimer(at);
     const timerLengths: [string, number][] = replaying
         ? []
@@ -230,6 +235,7 @@ function phoneControls(room: ShellRoom): ControlSlots {
             ["replay-group-gap", REPLAY_GROUP_GAPS * tier.replayGap],
             ["overlay-right", panelRight],
             ["replay-w", replay.width],
+            ...leaveLengths(leave),
             ...stickersLengths(room, { left: stickersLeft, top: stickersTop }),
             ...timerLengths,
         ],

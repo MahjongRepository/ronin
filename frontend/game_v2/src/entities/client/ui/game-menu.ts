@@ -10,6 +10,9 @@ import { type SessionStatusDisplay } from "@/entities/session";
 import { type Locale, type WindScript, t } from "@/shared/i18n";
 import { type SetBoardAppearance, focusByKey, isField, isInputMethodKey } from "@/shared/lib";
 
+import { type LeaveControlProps } from "./leave-button";
+import { LeaveIcon } from "./leave-icon";
+
 interface GameMenuProps {
     /** The session's status, which a live game shows; null on a page without one (a replay). */
     readonly status: SessionStatusDisplay | null;
@@ -37,10 +40,8 @@ interface GameMenuProps {
     readonly stickers: SwitchRowProps;
     readonly onShowControls?: () => void;
     readonly onShowGameInfo?: () => void;
-    /** The way back to the lobby: a live game's leave, asking first when `asks`, or a replay's link. */
-    readonly leave?:
-        | { readonly kind: "leave"; readonly asks: boolean; readonly onLeave: () => void }
-        | { readonly kind: "link"; readonly href: string };
+    /** The way back to the lobby. */
+    readonly leave?: LeaveControlProps;
     /** What the page adds before the settings (the debug log). */
     readonly extra?: TemplateResult;
 }
@@ -82,23 +83,6 @@ function CogMark(alert: CogAlert): TemplateResult {
     return alert.tone === "slow"
         ? SlowBadge()
         : html`<span class="game-menu__alert status-${alert.tone}"></span>`;
-}
-
-/** A door with an arrow out of it: leaving. */
-function LeaveIcon(): TemplateResult {
-    return html`<svg
-        class="settings__icon"
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-    >
-        <path d="M6.5 2.5h-3.5v11h3.5" />
-        <path d="M7 8h6.5M11 5.5l2.5 2.5-2.5 2.5" />
-    </svg>`;
 }
 
 function ConnectionStatus(
@@ -196,20 +180,13 @@ function MoreIcon(): TemplateResult {
     </svg>`;
 }
 
-function LeaveControl(leave: NonNullable<GameMenuProps["leave"]>): TemplateResult {
-    if (leave.kind === "link") {
-        return html`<a
-            href=${leave.href}
-            role="button"
-            class="secondary game-menu__leave"
-        >${LeaveIcon()}<span>${t("common.back_to_lobby")}</span></a>`;
-    }
+function LeaveControl({ asks, label, onLeave }: LeaveControlProps): TemplateResult {
     return html`<button
         type="button"
         class="secondary game-menu__leave"
-        aria-haspopup=${leave.asks ? "dialog" : nothing}
-        @click=${leave.onLeave}
-    >${LeaveIcon()}<span>${t("game.settings.leave")}</span></button>`;
+        aria-haspopup=${asks ? "dialog" : nothing}
+        @click=${onLeave}
+    >${LeaveIcon("settings__icon")}<span>${label}</span></button>`;
 }
 
 /** The row that opens the controls' help panel. */

@@ -46,8 +46,8 @@ function tableFoot(board: BoardGeometry): number {
     return board.lengths["table-h"] ?? board.box.height;
 }
 
-/** The cog where it stands on a desktop's felt, not in a bar or over the table. */
-function cogOnFelt({
+/** The cog and the leave button on its left where they stand on a desktop's felt, not in a bar or over the table. */
+function cornerOnFelt({
     areas: { corner },
     arrangement,
     family,
@@ -58,7 +58,11 @@ function cogOnFelt({
         family !== "phone" && arrangement !== "bars" && (lengths["menu-rise"] ?? 0) === 0;
     return corner === undefined || !inTheWay
         ? null
-        : { ...corner, bottom: corner.top + cog, left: corner.right - cog };
+        : {
+              ...corner,
+              bottom: corner.top + cog,
+              left: Math.min(corner.right - cog, lengths["leave-left"] ?? Infinity),
+          };
 }
 
 /** The own row's end past its hand or melds that its Norths take: a gap and their tile. */
@@ -155,17 +159,25 @@ function steadyTile(seat: StripSeat, rooms: StripRooms, keepsNorth: boolean): nu
     return Math.min(...tiles);
 }
 
-/** A desktop's cog on the felt moved out of the right strip's lane, whose corner is its seat's Norths', where the top strip's line leaves it the room beside the lane. */
-function moveCog(board: BoardGeometry, rooms: StripRooms): BoardGeometry {
+/** A desktop's cog and leave button on the felt moved out of the right strip's lane, whose corner is its seat's Norths', where the top strip's line leaves it the room beside the lane. */
+function moveCorner(board: BoardGeometry, rooms: StripRooms): BoardGeometry {
     const at = lengthsOf(board);
-    const cog = cogOnFelt(board);
+    const corner = cornerOnFelt(board);
     const right = at("col-right") - sideLane(rooms.rw);
-    const left = right - at("menu-size");
+    const cogLeft = right - at("menu-size");
     const { anchor, start } = rooms.top;
     const topEnd = Math.max(anchor, start + topLineNeed(rooms, steadyTile("top", rooms, false)));
-    return cog === null || topEnd > left - AIR
+    if (corner === null) {
+        return board;
+    }
+    const left = right - (corner.right - corner.left);
+    return topEnd > left - AIR
         ? board
-        : { ...board, areas: { ...board.areas, corner: { ...cog, left, right } } };
+        : {
+              ...board,
+              areas: { ...board.areas, corner: { ...corner, left: cogLeft, right } },
+              lengths: { ...board.lengths, "leave-left": left },
+          };
 }
 
 /** The opponents' strips as they are being placed: their areas and the rooms their melds are laid out in. */
@@ -182,10 +194,10 @@ function slideTopStrip(board: BoardGeometry, { areas, rooms }: Strips): Strips {
         return { areas, rooms };
     }
     const { anchor, start } = rooms.top;
-    const cog = cogOnFelt(board);
+    const corner = cornerOnFelt(board);
     const last = Math.min(
         at("col-right") - sideLane(rooms.rw),
-        cog === null ? Infinity : cog.left - AIR,
+        corner === null ? Infinity : corner.left - AIR,
     );
     const need = topLineNeed(rooms, steadyTile("top", rooms, false));
     const end = Math.max(anchor, Math.min(last, start + need));
@@ -207,10 +219,10 @@ function sideSpan(board: BoardGeometry, seat: SideSeat): Readonly<Record<"from" 
     }
     if (seat === "right") {
         const tile = at("own-meld-tile");
-        const cog = cogOnFelt(board);
-        const inLane = cog !== null && rightLane !== undefined && cog.right > rightLane.left;
+        const corner = cornerOnFelt(board);
+        const inLane = corner !== null && rightLane !== undefined && corner.right > rightLane.left;
         return {
-            from: inLane ? cog.bottom + AIR : at("m"),
+            from: inLane ? corner.bottom + AIR : at("m"),
             to:
                 (hand?.bottom ?? foot) -
                 LYING_DEPTH * tile -
@@ -331,7 +343,7 @@ export function norths(board: BoardGeometry, slots: BoardSlots): BoardGeometry {
         return board;
     }
     const row = moveDecisions(extendOwnRow(widenFelt(board), hand), slots);
-    const own = moveCog(row, board.strips);
+    const own = moveCorner(row, board.strips);
     const { areas, rooms } = placeStrips(own, board.strips);
     const tile = fitTile(rooms);
     const strips = { ...rooms, rw: tile };

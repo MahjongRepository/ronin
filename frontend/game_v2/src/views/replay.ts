@@ -197,6 +197,8 @@ class ReplayViewController {
 
     private readonly handlers: ReplayHandlers = {
         analyzeHand: () => this.dispatch({ kind: "analyze_hand" }),
+        askLeave: () => this.dispatch({ kind: "ask_leave" }),
+        cancelLeave: () => this.dispatch({ kind: "cancel_leave" }),
         click: (event) => this.onClick(event),
         closeRoundList: () => this.dispatch({ kind: "close_round_list" }),
         closeSettings: () => this.dispatch({ kind: "close_settings" }),
@@ -578,8 +580,8 @@ class ReplayViewController {
 
     /**
      * A key the page takes, prevented while a replay shows: Enter and Space on a step button are prevented, so the
-     * button's own click never repeats the step the key took. Escape closes the settings menu, or else the wall's
-     * panel, wherever the focus is.
+     * button's own click never repeats the step the key took. Escape takes back the leave question, or
+     * else closes the settings menu, or else the wall's panel, wherever the focus is.
      */
     private onKeydown(event: KeyboardEvent): void {
         this.pagePress = null;
@@ -598,7 +600,10 @@ class ReplayViewController {
     }
 
     private closeOnEscape(event: KeyboardEvent): void {
-        if (this.screen.kind === "loaded" && this.screen.settingsOpen) {
+        if (this.screen.kind === "loaded" && this.screen.confirmingLeave) {
+            event.preventDefault();
+            this.dispatch({ kind: "cancel_leave" });
+        } else if (this.screen.kind === "loaded" && this.screen.settingsOpen) {
             event.preventDefault();
             this.dispatch({ kind: "close_settings" });
         } else if (this.host.querySelector(WALL_PANEL_SELECTOR) !== null) {

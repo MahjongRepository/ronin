@@ -94,6 +94,8 @@ interface GameBoardProps {
     readonly onViewSeat?: SeatView;
     /** The page's own controls (the settings: sound and the connection), in the board's top-right corner. */
     readonly menu?: TemplateResult;
+    /** The page's way out, in its own place by the menu. */
+    readonly leave?: TemplateResult;
     /**
      * The calls shown by their seats for a moment, over the table and never over the local hand; they take no input.
      * Each new announced showing is read out once, by its seats' names.
@@ -656,6 +658,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         ${state && !compassDora ? DoraDisplay(state.center, false, doraPress) : ""}
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
+                    ${props.leave ? html`<div class="board-leave">${props.leave}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
                     ${state && props.stickerMutes ? StickerMenus(props.stickerMutes, state.nameplates) : ""}
                     ${props.tileCounts ? TileCountsPanel(props.tileCounts) : ""}

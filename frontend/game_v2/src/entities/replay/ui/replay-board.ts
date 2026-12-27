@@ -1,6 +1,13 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { GameMenu, type InputSetting, type SettingsTab } from "@/entities/client";
+import {
+    GameMenu,
+    type InputSetting,
+    LeaveButton,
+    type LeaveControlProps,
+    LeaveQuestion,
+    type SettingsTab,
+} from "@/entities/client";
 import { type ReplayDisplay } from "@/entities/replay/lib/replay-display";
 import { type ReplayCursor, lastCursor } from "@/entities/replay/model/replay-cursor";
 import { showsHand } from "@/entities/replay/model/replay-page-loaded";
@@ -77,6 +84,8 @@ export interface ReplayBoardHandlers {
     readonly toggleTsumogiri: () => void;
     readonly toggleHints: () => void;
     readonly toggleRonpai: () => void;
+    readonly askLeave: () => void;
+    readonly cancelLeave: () => void;
     readonly start: () => void;
     readonly stepPress: (direction: StepDirection, event: PointerEvent) => void;
     readonly stepClick: (direction: StepDirection) => void;
@@ -267,6 +276,11 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             },
         ],
     };
+    const leave: LeaveControlProps = {
+        asks: true,
+        label: t("common.back_to_lobby"),
+        onLeave: handlers.askLeave,
+    };
     return GameBoard({
         animationsOn: screen.animationsOn,
         callouts: display.callouts,
@@ -280,12 +294,14 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
                       opens: t("replay.wall.title"),
                   },
         hints: screen.showHints,
+        inert: screen.confirmingLeave,
+        leave: LeaveButton(leave),
         menu: GameMenu({
             animationsOn: screen.animationsOn,
             backdrop: true,
             input: { onChange: handlers.setInput, setting: screen.input },
             keepAutoWin: { on: screen.keepAutoWin, onToggle: handlers.toggleKeepAutoWin },
-            leave: { href: lobby, kind: "link" },
+            leave,
             onBoardAppearance: handlers.setBoardAppearance,
             onClose: handlers.closeSettings,
             onLanguage: handlers.setLanguage,
@@ -303,9 +319,9 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         }),
         motion: display.motion,
         onViewSeat: handlers.viewPosition,
-        overlay: overlay === null ? undefined : TablePanelDisplay(overlay, controls),
-        overlayHoldMs: panelHoldMs(overlay),
-        overlayKey: overlay?.kind === "seating" ? "seating" : "table",
+        overlay: overlayPanel(props, controls),
+        overlayHoldMs: screen.confirmingLeave ? null : panelHoldMs(overlay),
+        overlayKey: overlayKey(props),
         panelFade: display.panelFade,
         replay: {
             controls: html`${controlsTemplate(props)}${wallTemplate(props)}`,
@@ -332,6 +348,28 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         tileCounts: display.tileCounts,
         waits: display.waits,
     });
+}
+
+function overlayKey({ display: { overlay }, screen }: ReplayBoardProps): string {
+    if (screen.confirmingLeave) {
+        return "leave";
+    }
+    return overlay?.kind === "seating" ? "seating" : "table";
+}
+
+/** The leave question over the board, or else its own panel. */
+function overlayPanel(
+    { display: { overlay }, handlers, links, screen }: ReplayBoardProps,
+    controls: TablePanelControls,
+): TemplateResult | undefined {
+    if (screen.confirmingLeave) {
+        return LeaveQuestion({
+            leave: { href: links.lobby, kind: "link" },
+            onStay: handlers.cancelLeave,
+            title: screen.observe === null ? t("replay.leave.title") : t("replay.observe.leave"),
+        });
+    }
+    return overlay === null ? undefined : TablePanelDisplay(overlay, controls);
 }
 
 function countdownTime(remainingMs: number): string {

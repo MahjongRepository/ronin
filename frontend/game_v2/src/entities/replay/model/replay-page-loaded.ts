@@ -422,7 +422,7 @@ const KEEPS_SETTINGS: ReadonlySet<LoadedInput["kind"]> = new Set([
 ]);
 
 /** Whether the input is the reader's own, a key the page takes included, which closes the settings menu. */
-function closesSettings(event: LoadedInput): boolean {
+function actsOnPage(event: LoadedInput): boolean {
     return event.kind === "key" ? event.command !== null : !KEEPS_SETTINGS.has(event.kind);
 }
 
@@ -473,6 +473,15 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         case "page_hide": {
             return quiet(screen.observe === null ? paused(unheld(screen)) : unheld(screen));
         }
+        case "ask_leave": {
+            return quiet({ ...unheld(screen), confirmingLeave: true });
+        }
+        case "cancel_leave": {
+            return {
+                effects: [focusOn(screen.seating ? "start" : "root")],
+                screen: { ...screen, confirmingLeave: false, steppedStop: null },
+            };
+        }
         case "set_input": {
             return withInput(screen, event.input);
         }
@@ -497,10 +506,17 @@ function stepPointedTile(screen: LoadedReplayScreen, { kind, tileId }: PointInpu
     );
 }
 
-/** One input of a loaded replay; the reader's own input closes the settings menu, as live's page controls do. */
+/**
+ * One input of a loaded replay; the reader's own input closes the settings menu, as live's page controls do, and does
+ * nothing while the leave question waits for its answer.
+ */
 export function stepLoaded(screen: LoadedReplayScreen, event: Timed<LoadedInput>): LoadedStep {
+    const acts = actsOnPage(event);
+    if (screen.confirmingLeave && acts && event.kind !== "cancel_leave") {
+        return quiet(screen);
+    }
     const stepped = stepLoadedInput(screen, event);
-    return closesSettings(event) ? settingsClosed(stepped) : stepped;
+    return acts ? settingsClosed(stepped) : stepped;
 }
 
 function stepLoadedInput(screen: LoadedReplayScreen, event: Timed<LoadedInput>): LoadedStep {

@@ -78,6 +78,7 @@ function loadedScreen(
         ...NO_POINTED_TILE,
         animationsOn: opening.animationsOn,
         autoplay: { dueAt: null, playing: false, resultHold: null },
+        confirmingLeave: false,
         hideHands: opening.prefs.hideHands,
         hold: null,
         input: opening.input,

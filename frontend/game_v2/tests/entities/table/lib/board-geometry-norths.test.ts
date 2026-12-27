@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { NO_INSETS, SEATED_SLOTS, overlaps, windowInput } from "#tests/fixtures/board-geometry";
-import { cogSquare, riverReserves } from "#tests/fixtures/board-rects";
+import { cogSquare, leaveSquare, riverReserves } from "#tests/fixtures/board-rects";
 import {
     LYING_Y_SHARE,
     MELD_GAP_EXTRA,
@@ -193,6 +193,7 @@ describe("norths", () => {
             const places: readonly Named[] = [
                 ...Object.entries(riverReserves(board)),
                 ["cog", cogSquare(board)!],
+                ["leave", leaveSquare(board)],
                 ["stickers", stickers],
                 ["switches", board.areas["switches"]!],
                 ["furiten", board.areas["furiten"]!],

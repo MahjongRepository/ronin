@@ -114,7 +114,7 @@ seat's place for its set-aside Norths is fixed too, empty or full, and no other 
 ```
 +------------+------------------------------------------------+------------+
 | dora       |   [top melds] [top hand] [top name]            | cog        |
-| round      | l               [top river]                 r  |            |
+| round      | l               [top river]                 r  | leave      |
 |            | e                                           i  | right name |
 | left name  | f       [left river] [centre] [right river] g  |            |
 |            | t                                           h  |            |
@@ -138,7 +138,7 @@ The diagram shows the rings, the corners and the bars, not exact placements.
   no room of their own: they stand in a band along the own row's top, over the bottom river (Decisions).
 - **Side bars**: extra width goes to the bars beside the table, never to felt inside it. A bar holds controls and
   notices, never a tile. Left: the dora card at the top, the furiten mark over the play switches at the foot. Right: the
-  cog at the top, the sticker button at the foot. The felt covers only the table.
+  cog at the top with the leave button under it, the sticker button at the foot. The felt covers only the table.
 - **Two scales.** The river tile sizes every river, the centre and the opponents' hands and melds. The own tile is
   larger, so the own hand is the table's largest thing. Off a phone it is capped (`OWN_BY_RIVER_OFF_PHONE`) because the
   own row stands between the side strips, and a wider row pushes the side hands away from their rivers; the own melds
@@ -172,8 +172,8 @@ East and West feed each other from across.
 - The place is held from the round's start, empty or full, so neither a North nor a call moves or resizes anything laid.
 - It stands in the corner at its owner's right, which the lines leave free, never a gap short of it. On a desktop the
   own one lies at the board's edge, its melds beside it, under the right strip, whose hand starts above it; the side
-  seats' lie at their lanes' ends. A cog on the felt makes way for the right seat's: it stands beside the lane where
-  the top strip leaves it the room, else over that North. On a phone the side seats' lie at their lines' ends with
+  seats' lie at their lanes' ends. A cog and a leave button on the felt make way for the right seat's: they stand beside the lane where
+  the top strip leaves them the room, else over that North. On a phone the side seats' lie at their lines' ends with
   their melds, the lines let down to just over the own row. A phone's felt widens a little into its rails for the own
   ones. The top hand slides toward the right strip as far as its line needs.
 - Every opponent's hand and melds take one tile, the largest that holds four melds and the Norths at every seat: the river
@@ -232,7 +232,7 @@ names its English text.
 - **A window taller than its table needs** never spreads the table over the spare height: the table keeps its aspect,
   centred, framed by the surround on all four sides.
 - **A barless desktop.** Where the width binds the river tile and standing the controls over the table reaches a larger
-  tile, the felt runs edge to edge: the counters at the table's top-left corner, the cog on the surround over the
+  tile, the felt runs edge to edge: the counters at the table's top-left corner, the cog, the leave button at its left, on the surround over the
   table's top right corner, as the sticker button is under its foot, or at the right lane's top where the surround cannot hold it, the
   switches and the furiten mark at the left lane's foot, or, where the lane's foot cannot hold them (a squarish
   window), the switches' letter column over the own row's start, under the left river's wrapped last row, with the own
@@ -529,8 +529,15 @@ usable beside it.
 - **Opening seating.** The game's length (a sanma game's name, with Tonpuu beside it when it is one) and round, every seat's wind, player and score, the dealer, AI players and the
   viewer. Live, it stands over the dealt table until play starts, its one OK the seat's start confirm. A page that joins
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
-- **Leave question.** Modal: it says that an AI takes the seat over and makes staying the clear default. The live board
-  has no way back of its own; the rotate panel and an end's panel offer one.
+- **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
+  staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
+  nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed
+  game's cost nothing, so they only ask, and what plays goes on behind them.
+- **Leave button.** Decision: the way out stands on the board of a live game, an observed one and a replay, a door in
+  the cog's look and size beside the cog: under it in a bar or a phone's rail; at its left on the felt, and in a
+  replay's bar whose controls need the height. A phone's replay fills the right rail, so there it stands at the left
+  rail's foot. It takes no room from the tiles of a table of four. The rotate panel and an end's panel offer a way out of
+  their own.
 
 ### Results
 
@@ -658,7 +665,7 @@ motion; its word is the cog's title. While the server stops answering, the notic
   other.
 - Every setting of the lobby's Game and Board tabs is in the menu on every page, a replay included, even one that acts
   only in a live game: a change there is for the next one.
-- A replay has the same cog, header and tabs, with a link back to the lobby for the way out and no status. Its menu closes on
+- A replay has the same cog, header and tabs, with the way back to the lobby and no status. Its menu closes on
   the reader's own keys and moves (`KEEPS_SETTINGS`), unlike live play's.
 
 ### Replay

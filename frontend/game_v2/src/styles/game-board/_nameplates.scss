@@ -162,3 +162,10 @@ $plate-seats: bottom, right, top, left;
         z-index: layer(open);
     }
 }
+
+.board-leave {
+    position: absolute;
+    top: var(--leave-top);
+    left: var(--leave-left);
+    z-index: layer(controls);
+}
