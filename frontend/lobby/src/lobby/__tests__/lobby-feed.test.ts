@@ -69,6 +69,7 @@ function startWatching(): Watching {
     const maintenance: boolean[] = [];
     const unavailable: string[] = [];
     const { retry, stop } = watchLobbyFeed("ws://test/ws/lobby", {
+        onReconnected: () => {},
         showGames: (
             games: CurrentGame[],
             botsAvailable: ModeBotCounts,

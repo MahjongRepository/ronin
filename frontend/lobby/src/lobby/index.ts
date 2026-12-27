@@ -14,6 +14,7 @@ import {
     startBotGame,
 } from "@/lobby/handlers";
 import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
+import { createReleaseReload } from "@/lobby/release-reload";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { lastTableStore } from "@/room/last-table";
@@ -33,9 +34,19 @@ function dropNoticeFromUrl(url: URL): void {
     window.history.replaceState(window.history.state, "", clean);
 }
 
-function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch {
+function loadLobby(
+    state: LobbyState,
+    context: LobbyViewContext,
+    pageMayBeOld: boolean,
+): LobbyFeedWatch {
     if (state.account.kind !== "loaded") {
         void loadAccount(state, context);
+    }
+    const release = createReleaseReload(
+        () => state.creating !== null || state.botGame !== null || state.liveGame.returning,
+    );
+    if (pageMayBeOld) {
+        release.checkSoon();
     }
     let feed: LobbyFeedWatch | null = null;
     let stopped = false;
@@ -45,6 +56,7 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
             return;
         }
         feed = watchLobbyFeed(lobbyWsUrl, {
+            onReconnected: release.checkSoon,
             showGames: (games, botsAvailable, playing, maintenance) => {
                 state.games = games;
                 state.gamesUnavailable = false;
@@ -82,6 +94,7 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
             state.loadFailed = false;
             context.render();
             if (feed === null) {
+                release.checkSoon();
                 void loadRoomsAndWatch();
             } else {
                 feed.retry();
@@ -89,6 +102,7 @@ function loadLobby(state: LobbyState, context: LobbyViewContext): LobbyFeedWatch
         },
         stop: () => {
             stopped = true;
+            release.stop();
             feed?.stop();
         },
     };
@@ -152,7 +166,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
 
     dropNoticeFromUrl(url);
     render();
-    gamesFeed = loadLobby(state, context);
+    gamesFeed = loadLobby(state, context, deps.seededSession === null);
     const stopFollowingSession = watchLoadedSessions((session) => {
         state.account = { kind: "loaded", user: session.user };
         render();

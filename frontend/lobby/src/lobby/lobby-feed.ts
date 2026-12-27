@@ -14,6 +14,8 @@ type FeedMessageType = "games" | "rooms";
 const FIRST_GAMES_DEADLINE_MS = 15_000;
 
 export interface LobbyFeedListeners {
+    /** The feed opened after an earlier attempt, failed or lost: the server may have restarted. */
+    readonly onReconnected: () => void;
     readonly showGames: (
         games: CurrentGame[],
         botsAvailable: ModeBotCounts,
@@ -51,6 +53,7 @@ function feedHandlers(listeners: LobbyFeedListeners): MessageHandlers<FeedMessag
 }
 
 export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): LobbyFeedWatch {
+    let attempts = 0;
     let gamesShown = false;
     let firstGamesDeadline: ReturnType<typeof setTimeout> | null = null;
     function clearFirstGamesDeadline(): void {
@@ -81,8 +84,14 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
         hasEnded: () => false,
         onMessage: (message) => handleMessage(handlers, message),
         onStatus: (status) => {
+            if (status === "connecting") {
+                attempts += 1;
+            }
             if (status === "connected") {
                 session.resetAttempts();
+                if (attempts > 1) {
+                    listeners.onReconnected();
+                }
             }
             if (status === "disconnected") {
                 gamesShown = false;

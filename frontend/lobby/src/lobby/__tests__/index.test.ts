@@ -1,14 +1,17 @@
 import { type CharacterId, DEFAULT_CHARACTER } from "@ronin/shared/characters";
 import { type MountedView } from "@ronin/shared/router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket, settled } from "@/__tests__/test-helpers";
+import { apiPost } from "@/api";
 import { mountLobbyView } from "@/lobby";
 import * as lobbyFeed from "@/lobby/lobby-feed";
 import { type LobbyFeedWatch } from "@/lobby/lobby-feed";
+import { BUSY_RETRY_MS, MAX_CHECK_DELAY_MS, UNANSWERED_RETRY_MS } from "@/lobby/release-reload";
 import { type ModeBotCounts } from "@/lobby/state";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { GAME_REOPEN_OFFER_MS } from "@/session";
+import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 import { TOURNAMENT_TABLE } from "@/table-settings";
 
 type ShowGames = (games: [], bots: ModeBotCounts) => void;
@@ -66,16 +69,62 @@ function listedRoom(roomId: string): Record<string, unknown> {
     };
 }
 
+function pageOf(script: string): string {
+    return `<script type="module" src="${script}"></script>`;
+}
+
 function sendLists(roomId: string): void {
     FakeWebSocket.latest?.receive({ my_room: null, rooms: [listedRoom(roomId)], type: "rooms" });
     FakeWebSocket.latest?.receive({ games: [], type: "games" });
 }
 
-function mountLobby(character: CharacterId | null = DEFAULT_CHARACTER): MountedView {
+function mountLobby(character: CharacterId | null = DEFAULT_CHARACTER, seeded = true): MountedView {
     return mountLobbyView(host, new URL("http://lobby/"), {
         navigate: vi.fn(),
-        seededSession: { user: { character, isGuest: false, username: "dev" } },
+        seededSession: seeded ? { user: { character, isGuest: false, username: "dev" } } : null,
     });
+}
+
+function newer(): Response {
+    return new Response(pageOf("/lobby-new.js"));
+}
+
+function newerLate(): Promise<Response> {
+    return new Promise((resolve) => {
+        setTimeout(() => resolve(newer()), MAX_CHECK_DELAY_MS);
+    });
+}
+
+function same(): Response {
+    return new Response(pageOf("/lobby-old.js"));
+}
+
+async function openOldLobby(
+    answers: (() => Response | Promise<Response>)[],
+    seeded = true,
+): Promise<Mock> {
+    const actual = await vi.importActual<typeof lobbyFeed>("@/lobby/lobby-feed");
+    vi.spyOn(lobbyFeed, "watchLobbyFeed").mockImplementation(actual.watchLobbyFeed);
+    const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+    const answerLobby = vi.mocked(fetch).getMockImplementation();
+    vi.mocked(fetch).mockImplementation(async (path, init) =>
+        path === location.href
+            ? (answers.shift()?.() ?? Response.error())
+            : (answerLobby?.(path, init) ?? Response.error()),
+    );
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    document.head.innerHTML = pageOf("/lobby-old.js");
+    mounted?.unmount();
+    vi.useFakeTimers();
+    mounted = mountLobby(DEFAULT_CHARACTER, seeded);
+    await vi.advanceTimersByTimeAsync(0);
+    return reload;
+}
+
+async function reconnect(): Promise<void> {
+    FakeWebSocket.latest?.dispatchEvent(new Event("close"));
+    await vi.advanceTimersByTimeAsync(RECONNECT_FIRST_DELAY_MS);
+    FakeWebSocket.latest?.dispatchEvent(new Event("open"));
 }
 
 beforeEach(async () => {
@@ -103,9 +152,12 @@ beforeEach(async () => {
     });
 });
 
-afterEach(() => {
+afterEach(async () => {
     mounted?.unmount();
     mounted = null;
+    answerStart(409, {});
+    vi.useRealTimers();
+    await settled();
     showGames = null;
     FakeWebSocket.latest = null;
     settleStart = null;
@@ -254,6 +306,74 @@ describe("the lobby feed", () => {
 
         expect(host.querySelector("[role='alert']")).toBeNull();
         expect(host.querySelector('a[href="/rooms/room-2"]')).not.toBeNull();
+    });
+});
+
+describe("a deploy under an open lobby", () => {
+    afterEach(() => {
+        document.head.replaceChildren();
+    });
+
+    it("does not reload on its first connect, nor when the same release comes back", async () => {
+        const reload = await openOldLobby([same]);
+        FakeWebSocket.latest?.dispatchEvent(new Event("open"));
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS);
+        expect(fetch).not.toHaveBeenCalledWith(location.href, expect.anything());
+
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS + UNANSWERED_RETRY_MS);
+
+        expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("reloads once for a newer release, also when its first connect failed and the first answer is an error", async () => {
+        const reload = await openOldLobby([() => new Response("", { status: 502 }), newer]);
+
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS);
+        expect(reload).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(UNANSWERED_RETRY_MS);
+
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("reloads when opened from a page that saw the deploy", async () => {
+        const reload = await openOldLobby([newer], false);
+
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS);
+
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("waits for an open dialog and for an unanswered POST, then reloads without any feed message", async () => {
+        const reload = await openOldLobby([newer]);
+        const dialog = document.createElement("dialog");
+        dialog.setAttribute("open", "");
+        document.body.append(dialog);
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS);
+        const saved = apiPost("/api/lobby/character", {});
+        dialog.remove();
+        await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS);
+        expect(reload).not.toHaveBeenCalled();
+
+        answerStart(200, {});
+        await saved;
+        await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS);
+
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
+    it("never reloads over a navigation that has begun", async () => {
+        const reload = await openOldLobby([newerLate, newer]);
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS);
+        expect(fetch).toHaveBeenLastCalledWith(location.href, expect.anything());
+
+        window.dispatchEvent(new Event("beforeunload"));
+        await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS + UNANSWERED_RETRY_MS);
+
+        expect(reload).not.toHaveBeenCalled();
     });
 });
 

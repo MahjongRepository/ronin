@@ -33,17 +33,25 @@ function clickRecordingIntercepts(root: HTMLElement, selectors: readonly string[
     return intercepted;
 }
 
-async function openFailing(served: string, status: number, page: string): Promise<string> {
+function beginNavigation(): void {
+    window.dispatchEvent(new Event("beforeunload"));
+}
+
+async function openFailing(
+    served: string,
+    status: number,
+    page: string,
+    whileAsking = (): void => {},
+): Promise<string> {
     document.body.innerHTML = page;
     vi.spyOn(console, "error").mockImplementation(() => {});
     const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
-    vi.spyOn(window, "fetch").mockImplementation((address) =>
-        Promise.resolve(
-            address === location.href
-                ? new Response(served, { status })
-                : new Response("", { status: 404 }),
-        ),
-    );
+    vi.spyOn(window, "fetch").mockImplementation(async (address) => {
+        whileAsking();
+        return address === location.href
+            ? new Response(served, { status })
+            : new Response("", { status: 404 });
+    });
     const host = document.createElement("div");
     const failed = Promise.reject(new Error("chunk 404"));
     lazyRoute(PATTERN, () => failed, failedView).mount(host, {}, new URL(location.href));
@@ -112,6 +120,10 @@ describe("lazyRoute", () => {
             },
         ])("$outcome for $when", async ({ page, served, status, outcome }) => {
             expect(await openFailing(served, status, page)).toBe(outcome);
+        });
+
+        it("does not reload over a navigation begun during the check", async () => {
+            expect(await openFailing(NEWER, 200, OWN, beginNavigation)).toBe("Failed.");
         });
     });
 });

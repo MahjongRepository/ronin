@@ -1,6 +1,6 @@
 import { type TemplateResult, render } from "lit-html";
 
-import { dialogIsOpen, runsReplacedRelease } from "./replaced-release";
+import { dialogIsOpen, servedRelease } from "./replaced-release";
 
 /** Undo a route's mount: cancel its timers, IO and listeners. */
 export type Unmount = () => void;
@@ -54,7 +54,7 @@ function asMountedView(mounted: Unmount | MountedView): MountedView {
  * A route whose mount loads with its module on first use, so its code and styles ship in a chunk of their own. An
  * unmount before the load settles drops it. A load that fails or a mount that throws says so on the console and, unless
  * the route was unmounted meanwhile, reloads a tab left open since an older release or says so on the page. An open
- * dialog may hold unsaved input, so it keeps the tab from reloading.
+ * dialog may hold unsaved input, so it keeps the tab from reloading, and so does a navigation that began meanwhile.
  */
 export function lazyRoute(
     pattern: RegExp,
@@ -72,11 +72,17 @@ export function lazyRoute(
                 }
             }
             async function reloadOrSayFailed(): Promise<void> {
-                const replaced = await runsReplacedRelease();
+                let leaving = false;
+                function markLeaving(): void {
+                    leaving = true;
+                }
+                window.addEventListener("beforeunload", markLeaving);
+                const release = await servedRelease();
+                window.removeEventListener("beforeunload", markLeaving);
                 if (disposed) {
                     return;
                 }
-                if (replaced && !dialogIsOpen()) {
+                if (release === "newer" && !leaving && !dialogIsOpen()) {
                     window.location.reload();
                     return;
                 }

@@ -257,7 +257,11 @@ user sees lobby, loader, board.
   `frontend/shared` (`achievement-coin.ts`), since the game's end draws it too.
 * A page in a lazy chunk (Learn, achievements, monitoring) opened in a tab left open during a deploy asks for a file the new
   release no longer has. `lazyRoute` then compares the server's page with this tab's entry script and reloads only when
-  they differ (`frontend/shared/src/replaced-release.ts`), so a lost connection or a broken page never loops.
+  they differ, no dialog is open and no navigation has begun (`frontend/shared/src/replaced-release.ts`), so a lost connection or a broken page never loops.
+* The lobby page makes the same check when its feed reconnects and when it is opened from another page
+  (`lobby/release-reload.ts`), and reloads for a newer release. It holds off while the page is busy (a dialog, an
+  unanswered POST, a game or table being entered) and keeps trying on its own timer, since a quiet feed sends nothing.
+  The room and tournament pages never reload on their own: they hold a seat or a chat draft.
 * The Learn pages have a translator and a catalog of their own too, in their lazy chunk: inside `learn/` use only
   `@/learn/i18n`, never `@/i18n`.
 * What differs between four players and sanma comes from the mode's descriptor in `game-modes.ts` (seat count, names,

@@ -22,6 +22,9 @@ export default defineConfig({
             provider: "v8",
         },
         environment: "happy-dom",
+        environmentOptions: {
+            happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } },
+        },
         include: ["src/**/*.test.ts"],
     },
 });

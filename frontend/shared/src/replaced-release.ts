@@ -9,11 +9,11 @@ export function dialogIsOpen(): boolean {
     return document.querySelector("dialog[open]") !== null;
 }
 
-/** Whether the server's page at this address starts from another script than this tab's, whose files are gone then. */
-export async function runsReplacedRelease(): Promise<boolean> {
+/** The release behind the server's page at this address, told by its entry script; "unknown" without a usable answer. */
+export async function servedRelease(): Promise<"newer" | "same" | "unknown"> {
     const own = entryScriptOf(document);
     if (own === null) {
-        return false;
+        return "unknown";
     }
     try {
         const response = await fetch(window.location.href, {
@@ -21,13 +21,16 @@ export async function runsReplacedRelease(): Promise<boolean> {
             signal: AbortSignal.timeout(PAGE_CHECK_TIMEOUT_MS),
         });
         if (!response.ok) {
-            return false;
+            return "unknown";
         }
         const page = new DOMParser().parseFromString(await response.text(), "text/html");
         const served = entryScriptOf(page);
-        return served !== null && served !== own;
+        if (served === null) {
+            return "unknown";
+        }
+        return served === own ? "same" : "newer";
     } catch (error: unknown) {
         console.warn("The page's release was not checked:", error);
-        return false;
+        return "unknown";
     }
 }

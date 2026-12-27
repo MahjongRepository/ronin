@@ -101,13 +101,25 @@ async function send(path: string, init: RequestInit): Promise<ApiResult> {
     return response.ok ? { data: body, ok: true } : failedResult(response, body);
 }
 
-function postOnce(path: string, body: unknown, signal?: AbortSignal): Promise<ApiResult> {
-    return send(path, {
-        body: JSON.stringify(body),
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": readCsrfToken() },
-        method: "POST",
-        signal,
-    });
+let pendingPosts = 0;
+
+/** Whether an answer to a POST, from any part of the page, is still awaited. */
+export function hasPendingPost(): boolean {
+    return pendingPosts > 0;
+}
+
+async function postOnce(path: string, body: unknown, signal?: AbortSignal): Promise<ApiResult> {
+    pendingPosts += 1;
+    try {
+        return await send(path, {
+            body: JSON.stringify(body),
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": readCsrfToken() },
+            method: "POST",
+            signal,
+        });
+    } finally {
+        pendingPosts -= 1;
+    }
 }
 
 export async function fetchPageHtml(path: string): Promise<string | null> {
