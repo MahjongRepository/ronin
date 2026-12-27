@@ -320,7 +320,7 @@ export function lessonTemplate(place: LessonPlace, actions: LessonActions): Temp
         </div>
         ${barTemplate(current, total)}
         ${visit === undefined ? outcomeTemplate(place, actions) : nothing}
-        <h1 aria-live="polite">${t(visit?.step.title ?? "learn.recap.title")}</h1>
+        <h1 tabindex="-1" aria-live="polite">${t(visit?.step.title ?? "learn.recap.title")}</h1>
         ${
             visit === undefined
                 ? recapTemplate(place, actions)

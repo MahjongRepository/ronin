@@ -2,7 +2,7 @@ import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, fetchSession } from "@/app/session";
-import { firstOpenQuestion, goToStep, tapItem } from "@/learn/lesson-state";
+import { firstOpenQuestion, goToStep, isRecap, tapItem } from "@/learn/lesson-state";
 import { type Progress, learnStore, saveFinishedLesson, syncProgress } from "@/learn/progress";
 import { type LearnState, type PlayedLesson, openCourse, openLesson } from "@/learn/state";
 import { renderLearn } from "@/learn/ui";
@@ -47,7 +47,7 @@ export function mountLearnView(
         state.save = "running";
         render();
         await syncing;
-        if (state.completed.includes(lesson.id)) {
+        if (state.sync === "settled" && state.completed.includes(lesson.id)) {
             state.save = null;
             render();
             return;
@@ -70,16 +70,27 @@ export function mountLearnView(
         render();
     }
 
+    function goTo({ state: lesson }: PlayedLesson, step: number): void {
+        const wasRecap = isRecap(lesson);
+        if (!goToStep(lesson, step)) {
+            return;
+        }
+        window.history.replaceState(window.history.state, "", `?step=${step}`);
+        render();
+        window.scrollTo(0, 0);
+        if (isRecap(lesson) !== wasRecap) {
+            host.querySelector("h1")?.focus({ preventScroll: true });
+        }
+    }
+
     function render(): void {
         if (disposed) {
             return;
         }
         renderLearn(host, state, {
             goTo: (step) => {
-                if (played !== null && goToStep(played.state, step)) {
-                    window.history.replaceState(window.history.state, "", `?step=${step}`);
-                    render();
-                    window.scrollTo(0, 0);
+                if (played !== null) {
+                    goTo(played, step);
                 }
             },
             saveAgain: () => {

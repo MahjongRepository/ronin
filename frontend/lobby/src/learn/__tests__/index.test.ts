@@ -59,20 +59,35 @@ function press(page: HTMLElement, selector: string, index: number): void {
     page.querySelectorAll<HTMLButtonElement>(selector)[index]?.click();
 }
 
-function message(page: HTMLElement): string {
-    return page.querySelector('[role="status"]')?.textContent.trim() ?? "";
+function tone(page: HTMLElement): string | undefined {
+    return page.querySelector<HTMLElement>('[role="status"]')?.dataset.tone;
+}
+
+function showsRecap(page: HTMLElement): boolean {
+    return page.querySelector(".lesson-recap") !== null;
+}
+
+function goToRecap(page: HTMLElement): void {
+    for (let left = HOW_TO_WIN.steps.length; left > 0 && !showsRecap(page); left -= 1) {
+        press(page, ".lesson-moves button", 1);
+    }
+    expect(showsRecap(page)).toBe(true);
 }
 
 function answerStep(page: HTMLElement, step: LessonStep): void {
     if (!isTask(step)) {
         return;
     }
-    for (const item of step.parts.flatMap(({ items }) => items)) {
+    const items = [...page.querySelectorAll(".lesson-tiles button").keys()];
+    const listed = [...step.answers, ...step.parts.flatMap((part) => part.items)];
+    expect(listed.toSorted((one, other) => one - other)).toEqual(items);
+    for (const item of items.filter((tile) => !step.answers.includes(tile))) {
         press(page, ".lesson-tiles button", item);
-        expect(message(page)).not.toBe("");
+        expect(tone(page)).toBe("wrong");
     }
     for (const item of step.answers) {
         press(page, ".lesson-tiles button", item);
+        expect(tone(page)).toBe("right");
     }
 }
 
@@ -131,9 +146,7 @@ describe("mountLearnView", () => {
             expect(requests).toEqual([]);
             press(page, ".lesson-moves button", 1);
             answerStep(page, step);
-            while (page.querySelector(".lesson-recap") === null) {
-                press(page, ".lesson-moves button", 1);
-            }
+            goToRecap(page);
         }
         await settle();
 
@@ -149,7 +162,7 @@ describe("mountLearnView", () => {
         await openPage(REGISTERED, "how-to-win");
         const page = await openPage(VISITOR, "how-to-win");
 
-        expect(page.querySelector(".lesson-recap")).not.toBeNull();
+        expect(showsRecap(page)).toBe(true);
         expect(requests).toEqual([{ body: { completed: [] }, path: PROGRESS_API }]);
         expect(localStorage.getItem(LEARN_KEY) ?? "[]").toBe("[]");
     });

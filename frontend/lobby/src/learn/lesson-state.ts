@@ -101,6 +101,10 @@ export function createLessonState({ steps }: LessonContent, search: string): Les
     };
 }
 
+export function isRecap({ step, visits }: LessonState): boolean {
+    return step > visits.length;
+}
+
 export function goToStep(state: LessonState, step: number): boolean {
     if (!inLesson(step, state.visits)) {
         return false;

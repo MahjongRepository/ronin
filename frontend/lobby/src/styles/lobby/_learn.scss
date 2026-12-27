@@ -265,6 +265,7 @@
 
         &[data-last-apart] {
             --lesson-tile-max: 2.5rem;
+            --lesson-label-room: 7rem;
         }
     }
 
@@ -276,8 +277,10 @@
 .lesson-row {
     --lesson-columns: var(--lesson-row-tiles);
     --lesson-apart-gap: 0px;
+    --lesson-label-room: 0px;
+    --lesson-apart-room: calc(var(--lesson-apart-gap) + var(--lesson-label-room));
     --lesson-gaps: calc(
-        (var(--lesson-columns) - 1) * var(--lesson-tile-gap) + var(--lesson-apart-gap)
+        (var(--lesson-columns) - 1) * var(--lesson-tile-gap) + var(--lesson-apart-room)
     );
     --lesson-tile-w: min(
         calc((100cqi - var(--lesson-gaps)) / var(--lesson-columns)),
@@ -557,5 +560,9 @@
 @container (width < 34rem) {
     .lesson-row[data-long] {
         --lesson-columns: var(--lesson-row-wrap);
+    }
+
+    .lesson-hand .lesson-row[data-last-apart] {
+        --lesson-label-room: 0px;
     }
 }

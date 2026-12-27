@@ -47,6 +47,11 @@ function browserProgress(): Progress {
     return { completed: learnStore().load(), hasNewAchievements: false };
 }
 
+function forgetSaved({ completed }: Progress): void {
+    const store = learnStore();
+    store.save(store.load().filter((id) => !completed.includes(id)));
+}
+
 export async function syncProgress(session: Session | null): Promise<Progress | null> {
     if (session === null) {
         return null;
@@ -54,12 +59,11 @@ export async function syncProgress(session: Session | null): Promise<Progress | 
     if (!isRegistered(session)) {
         return browserProgress();
     }
-    const store = learnStore();
-    const answer = await postProgress(store.load());
+    const answer = await postProgress(learnStore().load());
     if (answer === null) {
         return null;
     }
-    store.save(store.load().filter((id) => !answer.completed.includes(id)));
+    forgetSaved(answer);
     await shareNewAchievements(answer.hasNewAchievements);
     return answer;
 }
@@ -80,6 +84,7 @@ export async function saveFinishedLesson(
     if (answer === null || !answer.completed.includes(lesson)) {
         return null;
     }
+    forgetSaved(answer);
     await shareNewAchievements(answer.hasNewAchievements);
     return answer;
 }
