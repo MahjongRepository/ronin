@@ -1,0 +1,6 @@
+{{define "subject"}}Адрес почты в Ronin изменён{{end}}
+{{define "content"}}
+<p>По этому адресу больше нельзя восстановить пароль аккаунта <strong>{{.Username}}</strong> в Ronin: в настройках его изменили или удалили.</p>
+<p>Если это были не вы, кто-то знает ваш пароль. Войдите и снова укажите свой адрес, а если войти не получается, напишите нам: ссылка «Обратная связь» есть внизу сайта.</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 6px; background: #336a40; color: #f1f4f3; text-decoration: none">Открыть настройки</a></p>
+{{end}}

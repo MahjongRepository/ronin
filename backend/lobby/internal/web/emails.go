@@ -14,12 +14,20 @@ import (
 const (
 	confirmationEmail = "confirm"
 	recoveryEmail     = "reset"
+	emailChangedEmail = "changed"
 )
+
+// AccountLink is a link that works for one account.
+type AccountLink struct {
+	Username string
+	Link     string
+}
 
 type emailFields struct {
 	Locale   string
 	Username string
 	Link     string
+	Accounts []AccountLink
 }
 
 func emailFile(email, locale string) string {
@@ -28,7 +36,7 @@ func emailFile(email, locale string) string {
 
 func parseEmails() (map[string]*template.Template, error) {
 	emails := map[string]*template.Template{}
-	for _, email := range [...]string{confirmationEmail, recoveryEmail} {
+	for _, email := range [...]string{confirmationEmail, recoveryEmail, emailChangedEmail} {
 		for _, locale := range locales {
 			file := emailFile(email, locale)
 			parsed, err := template.ParseFS(templateFiles, "templates/email/layout.html", "templates/email/"+file)
@@ -36,7 +44,7 @@ func parseEmails() (map[string]*template.Template, error) {
 				return nil, fmt.Errorf("parse %s: %w", file, err)
 			}
 
-			_, err = wordEmail(parsed, emailFields{Locale: locale})
+			_, err = wordEmail(parsed, emailFields{Locale: locale, Accounts: []AccountLink{{}}})
 			if err != nil {
 				return nil, fmt.Errorf("check %s: %w", file, err)
 			}
@@ -89,7 +97,13 @@ func (s *Site) ConfirmationEmail(locale, username, link string) (mail.Message, e
 		emailFields{Locale: locale, Username: username, Link: link})
 }
 
-// RecoveryEmail words the email, still without a recipient, that carries the link to a new password.
-func (s *Site) RecoveryEmail(locale, username, link string) (mail.Message, error) {
-	return wordEmail(s.emails[emailFile(recoveryEmail, locale)], emailFields{Locale: locale, Username: username, Link: link})
+// RecoveryEmail words the email, still without a recipient, that carries a link to a new password for each account.
+func (s *Site) RecoveryEmail(locale string, accounts []AccountLink) (mail.Message, error) {
+	return wordEmail(s.emails[emailFile(recoveryEmail, locale)], emailFields{Locale: locale, Accounts: accounts})
+}
+
+// EmailChangedEmail words the email, still without a recipient, that tells an address it no longer recovers an
+// account.
+func (s *Site) EmailChangedEmail(locale, username, link string) (mail.Message, error) {
+	return wordEmail(s.emails[emailFile(emailChangedEmail, locale)], emailFields{Locale: locale, Username: username, Link: link})
 }

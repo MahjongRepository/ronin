@@ -108,8 +108,8 @@ API a JSON 401, while a public route (the replay and observe pages among them) s
   unauthenticated socket, then a cookie-authenticated one with a foreign `Origin`, is refused before the
   accept, which a client sees as HTTP 403 either way. A key-authenticated handshake skips the `Origin`
   check, which defends only the cookie a browser attaches on its own.
-* A logout, a session a login replaces and a rotated API key close the accepted lobby sockets that
-  credential admitted with 4001 `credential_revoked`.
+* A logout, a session a login replaces, a rotated API key and a password reset, for every session and the API key of
+  the account, close the accepted lobby sockets that credential admitted with 4001 `credential_revoked`.
 * **Game tickets** are opaque random tokens (256 bits, base64url), one per seat, which the lobby mints
   for each start and sends in `POST /games`; the game server binds each to its game and user, accepts it
   only for that game, and only for 24 h from the game's creation. They are the only credential the game

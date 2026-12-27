@@ -31,9 +31,11 @@ type Accounts struct {
 	guests  *keyedRateLimiter
 	logger  *slog.Logger
 
-	emailsByClient  *keyedRateLimiter
-	emailsByAddress *keyedRateLimiter
-	queuedEmails    chan queuedEmail
+	emailsByClient      *keyedRateLimiter
+	emailsByAddress     *keyedRateLimiter
+	recoveriesByAddress *keyedRateLimiter
+	passwordTries       *keyedRateLimiter
+	queuedEmails        chan queuedEmail
 
 	readSession      *sql.Stmt
 	readAccountState *sql.Stmt
@@ -62,9 +64,11 @@ func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cf
 		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
 		logger:  logger,
 
-		emailsByClient:  newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
-		emailsByAddress: newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
-		queuedEmails:    make(chan queuedEmail, emailsQueued),
+		emailsByClient:      newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
+		emailsByAddress:     newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		recoveriesByAddress: newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		passwordTries:       newKeyedRateLimiter(passwordTriesPerSecond, passwordTriesBurst),
+		queuedEmails:        make(chan queuedEmail, emailsQueued),
 
 		readSession:      readSession,
 		readAccountState: readAccountState,

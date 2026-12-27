@@ -1,7 +1,5 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
-import { forgotTemplate, resetTemplate } from "@/auth/recovery-ui";
-import { AUTH_FIELD, type AuthPage, type AuthState, nextQuery } from "@/auth/state";
 import {
     type AuthActions,
     autofocused,
@@ -15,7 +13,9 @@ import {
     onSubmit,
     otherPageLink,
     passwordHelp,
-} from "@/auth/ui-parts";
+} from "@/auth/form-ui";
+import { forgotTemplate, resetTemplate } from "@/auth/recovery-ui";
+import { AUTH_FIELD, type AuthPage, type AuthState, nextQuery } from "@/auth/state";
 import { type MessageKey, t, tParts } from "@/i18n";
 
 function onGuest(actions: AuthActions): (event: SubmitEvent) => void {

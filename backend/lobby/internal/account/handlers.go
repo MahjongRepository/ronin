@@ -3,9 +3,11 @@ package account
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -15,6 +17,7 @@ import (
 	"uuid"
 
 	"github.com/MahjongRepository/ronin/backend/internal/character"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -156,13 +159,35 @@ func (a *Accounts) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := a.startSession(r.Context(), p, a.sessionToken(r), nil)
+	token, err := a.startSession(r.Context(), p, a.sessionToken(r), func(tx *sql.Tx) error {
+		return requireUnchangedPassword(r.Context(), tx, p)
+	})
+	if invalid, isAuthError := errors.AsType[*authError](err); isAuthError {
+		answerAuthError(w, invalid)
+		return
+	}
+
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}
 
 	a.answerSignedIn(w, token, body["next"])
+}
+
+// requireUnchangedPassword refuses a login whose password a reset replaced while it was being checked.
+func requireUnchangedPassword(ctx context.Context, tx *sql.Tx, p *Player) error {
+	var unchanged bool
+	err := tx.QueryRowContext(ctx, "SELECT password_hash = ? FROM players WHERE id = ?", p.PasswordHash, p.UserID).Scan(&unchanged)
+	if err != nil {
+		return fmt.Errorf("read a password again: %w", err)
+	}
+
+	if !unchanged {
+		return newAuthError(codeWrongCredentials, nil)
+	}
+
+	return nil
 }
 
 type mismatchAnswer struct {
@@ -427,7 +452,19 @@ func (a *Accounts) issueAPIToken(w http.ResponseWriter, r *http.Request, p *Prin
 	}
 
 	token, tokenHash := newToken()
-	if err := setAPIKeyHash(r.Context(), a.db, account.UserID, tokenHash); err != nil {
+	err := db.Write(r.Context(), a.db, func(tx *sql.Tx) error {
+		if err := requireLiveCredential(r.Context(), tx, p); err != nil {
+			return err
+		}
+
+		return updateAPIKeyHash(r.Context(), tx, account.UserID, tokenHash)
+	})
+	if errors.Is(err, errCredentialRevoked) {
+		unauthenticatedJSON(w, r)
+		return
+	}
+
+	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}

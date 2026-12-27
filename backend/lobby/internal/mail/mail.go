@@ -16,6 +16,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -82,7 +83,7 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 
 	err = s.transmit(client, m.To, data)
 	if err != nil {
-		return errors.Join(err, client.Close())
+		return withoutRecipient(errors.Join(err, client.Close()), m.To)
 	}
 
 	quitErr := client.Quit()
@@ -91,6 +92,16 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 	}
 
 	return nil
+}
+
+type refusalError struct{ text string }
+
+func (e refusalError) Error() string { return e.text }
+
+// withoutRecipient hides the address a server often repeats in its refusal, since the error goes to the log.
+func withoutRecipient(err error, to string) error {
+	anyCase := regexp.MustCompile("(?i)" + regexp.QuoteMeta(to))
+	return refusalError{text: anyCase.ReplaceAllLiteralString(err.Error(), "[recipient]")}
 }
 
 func (s *Sender) greet(conn net.Conn) (*smtp.Client, error) {

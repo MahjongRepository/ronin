@@ -63,19 +63,36 @@ func (s *Sockets) closeAll(credentialHash string) {
 // again: a revocation that committed before the hold answers live false, one after it calls closeSocket.
 func (a *Accounts) HoldSocket(ctx context.Context, p *Principal, closeSocket func()) (remove func(), live bool, err error) {
 	remove = a.sockets.Add(p.CredentialHash, closeSocket)
+	err = requireLiveCredential(ctx, a.db, p)
+	if errors.Is(err, errCredentialRevoked) {
+		return remove, false, nil
+	}
+
+	return remove, err == nil, err
+}
+
+var errCredentialRevoked = errors.New("the request's credential was revoked")
+
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// requireLiveCredential reads p's credential again, for a request that did slow work since it was authenticated.
+func requireLiveCredential(ctx context.Context, from rowQuerier, p *Principal) error {
 	query := "SELECT 1 FROM sessions WHERE token_hash = ?"
 	if p.ByAPIKey {
 		query = "SELECT 1 FROM players WHERE api_key_hash = ?"
 	}
 
 	var found int
-	err = a.db.QueryRowContext(ctx, query, p.CredentialHash).Scan(&found)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return remove, false, nil
-	case err != nil:
-		return remove, false, fmt.Errorf("read the socket's credential: %w", err)
+	err := from.QueryRowContext(ctx, query, p.CredentialHash).Scan(&found)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errCredentialRevoked
 	}
 
-	return remove, true, nil
+	if err != nil {
+		return fmt.Errorf("read a credential again: %w", err)
+	}
+
+	return nil
 }

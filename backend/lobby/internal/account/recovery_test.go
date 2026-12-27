@@ -1,10 +1,14 @@
 package account_test
 
 import (
+	"database/sql"
 	"net/http"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
@@ -46,6 +50,13 @@ func TestResetPassword_WhenTheLinkIsUsed_ShouldChangeThePasswordOnceAndEndEveryO
 	askForResetLink(t, l, "player@example.com")
 	second := resetToken(t, mails.Next(t))
 
+	feed, status := old.Dial("/ws/lobby", http.Header{"Origin": {lobbytest.AllowedOrigin}})
+	if feed == nil {
+		t.Fatalf("lobby feed handshake = %d, want an upgrade", status)
+	}
+	lobbytest.ReadJSON(t, feed)
+	token, _ := old.PostJSON("/api/lobby/api-token", map[string]any{}).JSON(t)["token"].(string)
+
 	c := l.NewClient(t)
 	if got := resetPassword(t, c, first); got != "200 <nil>" {
 		t.Fatalf("reset by the link answered %s, want 200", got)
@@ -56,6 +67,12 @@ func TestResetPassword_WhenTheLinkIsUsed_ShouldChangeThePasswordOnceAndEndEveryO
 	}
 	if user := old.Get("/api/lobby/session", nil).JSON(t)["user"]; user != nil {
 		t.Errorf("the session from before the reset is still %v", user)
+	}
+	if code := lobbytest.ReadClose(t, feed); code != 4001 {
+		t.Errorf("the old session's socket closed with %d, want 4001", code)
+	}
+	if status := l.NewClient(t).Get("/api/lobby/api-token", http.Header{"X-Api-Key": {token}}).Status; status != http.StatusUnauthorized {
+		t.Errorf("the API token from before the reset answered %d, want 401", status)
 	}
 	if status := l.NewClient(t).Login("forgetful", "old-password").Status; status != http.StatusBadRequest {
 		t.Errorf("login with the old password = %d, want 400", status)
@@ -71,22 +88,88 @@ func TestResetPassword_WhenTheLinkIsUsed_ShouldChangeThePasswordOnceAndEndEveryO
 	}
 }
 
-func TestResetPassword_WhenTheLinkIsOldOrTheEmailWasRemoved_ShouldRefuse(t *testing.T) {
+func TestResetPassword_WhenTheLinkIsOldOrTheEmailWasReplaced_ShouldRefuse(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	start := time.Unix(1_800_000_000, 0)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config, Start: start})
 	c := registerWithConfirmedEmail(t, l, mails, "forgetful", "player@example.com")
+	expired := "400 reset_link_expired"
 	askForResetLink(t, l, "player@example.com")
 	late := resetToken(t, mails.Next(t))
 	l.Clock.Set(start.Add(time.Hour))
-	askForResetLink(t, l, "player@example.com")
-	removed := resetToken(t, mails.Next(t))
-	c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "forgetful"})
+	if got := resetPassword(t, l.NewClient(t), late); got != expired {
+		t.Errorf("a link an hour old answered %s, want %s", got, expired)
+	}
 
-	for name, token := range map[string]string{"an hour old": late, "to a removed email": removed} {
-		if got := resetPassword(t, l.NewClient(t), token); got != "400 reset_link_expired" {
-			t.Errorf("a link %s answered %s, want 400 reset_link_expired", name, got)
+	askForResetLink(t, l, "player@example.com")
+	replaced := resetToken(t, mails.Next(t))
+	for _, address := range [...]string{"other@example.com", "player@example.com"} {
+		c.PostJSON("/api/lobby/email", map[string]string{"username": "forgetful", "email": address, "password": "old-password"})
+		confirmEmail(t, c, mailTo(t, mails, address))
+		if got := resetPassword(t, l.NewClient(t), replaced); got != expired {
+			t.Errorf("a link from before the change to %s answered %s, want %s", address, got, expired)
 		}
+	}
+}
+
+func mailTo(t *testing.T, mails *lobbytest.MailServer, address string) lobbytest.ReceivedMail {
+	t.Helper()
+	for {
+		if received := mails.Next(t); received.To == "<"+address+">" && strings.Contains(received.Text, "/confirm-email#") {
+			return received
+		}
+	}
+}
+
+func TestForgotPassword_WhenAccountsShareAnAddress_ShouldMailOneEmailWithALinkForEach(t *testing.T) {
+	mails := lobbytest.NewMailServer(t)
+	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
+	usernames := []string{"first_name", "second_name"}
+	for _, username := range usernames {
+		registerWithConfirmedEmail(t, l, mails, username, "shared@example.com")
+	}
+
+	askForResetLink(t, l, "shared@example.com")
+
+	received := mails.Next(t)
+	tokens := regexp.MustCompile(`/reset-password#(\S+)`).FindAllStringSubmatch(received.Text, -1)
+	if len(tokens) != len(usernames) {
+		t.Fatalf("the recovery email holds %d links, want one for each account:\n%s", len(tokens), received.Text)
+	}
+	for _, token := range tokens {
+		if got := resetPassword(t, l.NewClient(t), token[1]); got != "200 <nil>" {
+			t.Errorf("a reset by one of the links answered %s, want 200", got)
+		}
+	}
+	for _, username := range usernames {
+		if status := l.NewClient(t).Login(username, "new-password").Status; status != http.StatusOK {
+			t.Errorf("login of %s with the new password = %d, want 200", username, status)
+		}
+	}
+}
+
+func TestLogin_WhenAResetReplacesThePasswordDuringTheCheck_ShouldRefuse(t *testing.T) {
+	l := lobbytest.New(t, lobbytest.Options{})
+	l.NewClient(t).Register("overlapped", "old-password")
+	c := l.NewClient(t)
+	csrf := c.CSRFToken()
+
+	answered := make(chan lobbytest.Response, 1)
+	err := db.Write(t.Context(), l.DB, func(tx *sql.Tx) error {
+		go func() {
+			answered <- c.Do(http.MethodPost, "/api/lobby/auth/login", http.Header{"X-Csrf-Token": {csrf}},
+				[]byte(`{"username": "overlapped", "password": "old-password"}`))
+		}()
+		time.Sleep(50 * time.Millisecond)
+		_, err := tx.ExecContext(t.Context(), "UPDATE players SET password_hash = 'replaced'")
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := outcomeOf(t, <-answered); got != "400 auth_error" {
+		t.Errorf("the overlapped login answered %s, want 400 auth_error", got)
 	}
 }
 

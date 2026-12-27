@@ -2,7 +2,16 @@ import { type MountedView } from "@ronin/shared/router";
 import { type TemplateResult, html, render as renderTemplate } from "lit-html";
 
 import { type ApiResult, apiPost, isRecord } from "@/api";
+import { lastKnownUser } from "@/app/session";
 import { t } from "@/i18n";
+
+const ACCOUNT_SETTINGS = "/settings?tab=account";
+
+function accountSettingsLink(): string {
+    return lastKnownUser()?.isGuest === true
+        ? `/login?next=${encodeURIComponent(ACCOUNT_SETTINGS)}`
+        : ACCOUNT_SETTINGS;
+}
 
 type Confirmation =
     | { readonly email: string; readonly step: "confirmed"; readonly username: string }
@@ -30,7 +39,7 @@ function confirmationTemplate(confirmation: Confirmation, retry: () => void): Te
         }
         case "expired": {
             return html`<div class="lobby-alert" role="alert"><p>${t("auth.confirm_email.expired")}</p></div>
-                <a href="/settings?tab=account" class="lobby-link-btn">${t("auth.confirm_email.open_settings")}</a>`;
+                <a href=${accountSettingsLink()} class="lobby-link-btn">${t("auth.confirm_email.open_settings")}</a>`;
         }
         case "failed": {
             return html`<div class="lobby-alert" role="alert"><p>${t("settings.email.error.failed")}</p></div>

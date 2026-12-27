@@ -1,6 +1,5 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { AUTH_FIELD, type AuthState } from "@/auth/state";
 import {
     type AuthActions,
     credentialsButton,
@@ -13,7 +12,8 @@ import {
     onSubmit,
     otherPageLink,
     passwordHelp,
-} from "@/auth/ui-parts";
+} from "@/auth/form-ui";
+import { AUTH_FIELD, type AuthState } from "@/auth/state";
 import { t } from "@/i18n";
 
 function forgotForm(state: AuthState, actions: AuthActions): TemplateResult {
@@ -59,7 +59,7 @@ export function resetTemplate(state: AuthState, actions: AuthActions): TemplateR
         ${headingTemplate(
             t("auth.reset.title"),
             otherPageLink("/forgot-password", t("auth.reset.new_link")),
-            t("auth.reset.subtitle"),
+            state.linkExpired ? null : t("auth.reset.subtitle"),
         )}
         ${errorAlert(state)}
         ${

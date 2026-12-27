@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
@@ -22,7 +23,11 @@ const (
 	emailsPerAddressBurst     = 5
 	emailsPerAddressPerSecond = 1.0 / 3600
 
+	passwordTriesBurst     = 5
+	passwordTriesPerSecond = 1.0 / 60
+
 	emailsQueued = 32
+	emailSenders = 8
 )
 
 var emailPattern = regexp.MustCompile(
@@ -53,6 +58,10 @@ func (e *savedEmail) address() string {
 	}
 
 	return e.Address
+}
+
+func (e *savedEmail) confirmed() bool {
+	return e != nil && e.Confirmed
 }
 
 func (e *savedEmail) awaitsConfirmationAt(now float64) bool {
@@ -125,7 +134,18 @@ func (a *Accounts) sendConfirmationLink(ctx context.Context, to linkRequest) (li
 }
 
 func (a *Accounts) mayEmail(r *http.Request, address string) bool {
-	return a.emailsByClient.consume(clientIP(r)) && a.emailsByAddress.consume(strings.ToLower(address))
+	return a.emailsByClient.consume(clientIP(r)) && a.emailsByAddress.consume(mailbox(address))
+}
+
+// mailbox names every spelling of an address that reaches one inbox the same, for rate limits only.
+func mailbox(address string) string {
+	local, domain, _ := strings.Cut(strings.ToLower(address), "@")
+	local, _, _ = strings.Cut(local, "+")
+	if domain == "gmail.com" || domain == "googlemail.com" {
+		return strings.ReplaceAll(local, ".", "") + "@gmail.com"
+	}
+
+	return local + "@" + domain
 }
 
 type queuedEmail struct {
@@ -149,8 +169,9 @@ func (a *Accounts) queueRegistrationLink(r *http.Request, request linkRequest) {
 	}
 }
 
+// Loops answers several senders of one queue, so no email waits for another and its delay tells nothing about it.
 func (a *Accounts) Loops() []func(context.Context) {
-	return []func(context.Context){a.sendQueuedEmails}
+	return slices.Repeat([]func(context.Context){a.sendQueuedEmails}, emailSenders)
 }
 
 func (a *Accounts) sendQueuedEmails(ctx context.Context) {
@@ -237,7 +258,7 @@ func (a *Accounts) email(w http.ResponseWriter, r *http.Request, p *Principal) {
 
 // accountForEmail refuses a request made for another account than the one signed in now: a page left open while
 // the browser logged in to a second account would otherwise change the second one's address.
-func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Principal, fields ...string) (*Player, []string, bool) {
+func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Principal) (*Player, jsonBody, bool) {
 	if refuseAPIKey(w, p) {
 		return nil, nil, false
 	}
@@ -247,29 +268,38 @@ func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Pr
 		return nil, nil, false
 	}
 
-	values, ok := body.strings(append(fields, "username")...)
-	if !ok {
-		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
-		return nil, nil, false
-	}
-
-	if values[len(fields)] != account.Username {
+	if body["username"] != account.Username {
 		web.NoStoreJSON(w, http.StatusConflict, web.ErrorAnswer{Error: "account_changed"})
 		return nil, nil, false
 	}
 
-	return account, values, true
+	return account, body, true
+}
+
+func (a *Accounts) refuseWithoutPassword(w http.ResponseWriter, account *Player, body jsonBody) bool {
+	if !a.passwordTries.consume(account.UserID) {
+		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "password_rate_limited"})
+		return true
+	}
+
+	password, _ := body["password"].(string)
+	if !passwordMatches(account, password) {
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "wrong_password"})
+		return true
+	}
+
+	return false
 }
 
 // setEmail sends a link to the address and only then saves it, so a failed send keeps the saved one; the
-// address already saved and unconfirmed gets a new link.
+// address already saved and unconfirmed gets a new link. Replacing a confirmed address takes the password.
 func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
-	account, values, ok := a.accountForEmail(w, r, p, "email")
+	account, body, ok := a.accountForEmail(w, r, p)
 	if !ok {
 		return
 	}
 
-	address := values[0]
+	address, _ := body["email"].(string)
 	if !isEmail(address) {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: codeEmailInvalid})
 		return
@@ -281,8 +311,12 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 		return
 	}
 
-	if saved != nil && saved.Confirmed && saved.Address == address {
+	if saved.confirmed() && saved.Address == address {
 		a.answerEmail(w, r, p)
+		return
+	}
+
+	if saved.confirmed() && a.refuseWithoutPassword(w, account, body) {
 		return
 	}
 
@@ -301,52 +335,107 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 		return
 	}
 
-	err = a.replaceEmail(ctx, account.UserID, saved, address, linkHash)
-	if err != nil {
-		a.site.Fail(w, r, err)
-		return
-	}
-
-	a.answerEmail(w, r, p)
-}
-
-// replaceEmail changes nothing when the saved address is no longer the one in before, or was confirmed meanwhile.
-func (a *Accounts) replaceEmail(ctx context.Context, userID string, before *savedEmail, address, linkHash string) error {
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
-		current, err := scanEmail(tx.QueryRowContext(ctx, selectEmailSQL, userID))
-		if err != nil {
-			return err
-		}
-
-		if current.address() != before.address() || current != nil && current.Confirmed && current.Address == address {
-			return nil
-		}
-
-		_, err = tx.ExecContext(ctx,
+	a.answerEmailChange(w, r, p, saved, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx,
 			"INSERT OR REPLACE INTO player_emails (user_id, email, link_hash, link_expires_at) VALUES (?, ?, ?, ?)",
-			userID, address, linkHash, a.now()+confirmationLinkLifetimeSeconds)
+			account.UserID, address, linkHash, a.now()+confirmationLinkLifetimeSeconds)
 		return err
 	})
-	if err != nil {
-		return fmt.Errorf("save an email: %w", err)
-	}
-
-	return nil
 }
 
+// removeEmail takes the password for a confirmed address, which recovers the account.
 func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
-	account, _, ok := a.accountForEmail(w, r, p)
+	account, body, ok := a.accountForEmail(w, r, p)
 	if !ok {
 		return
 	}
 
-	err := a.writeEmail(r.Context(), "remove an email", "DELETE FROM player_emails WHERE user_id = ?", account.UserID)
+	saved, err := a.emailOf(r.Context(), account.UserID)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}
 
+	if saved.confirmed() && a.refuseWithoutPassword(w, account, body) {
+		return
+	}
+
+	a.answerEmailChange(w, r, p, saved, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(r.Context(), "DELETE FROM player_emails WHERE user_id = ?", account.UserID)
+		return err
+	})
+}
+
+func (a *Accounts) answerEmailChange(
+	w http.ResponseWriter, r *http.Request, p *Principal, before *savedEmail, change func(tx *sql.Tx) error,
+) {
+	changed, err := a.changeEmail(context.WithoutCancel(r.Context()), p, before, change)
+	if errors.Is(err, errCredentialRevoked) {
+		unauthenticatedJSON(w, r)
+		return
+	}
+
+	if err != nil {
+		a.site.Fail(w, r, err)
+		return
+	}
+
+	if changed && before.confirmed() {
+		locale := web.RequestLocale(r)
+		a.queueEmail("change notice", func(ctx context.Context) error {
+			return a.sendChangeNotice(ctx, before.Address, p.Username, locale)
+		})
+	}
+
 	a.answerEmail(w, r, p)
+}
+
+// changeEmail changes nothing when the saved address is no longer the one in before or was confirmed meanwhile,
+// and fails when a password reset ended p's session since the request began.
+func (a *Accounts) changeEmail(ctx context.Context, p *Principal, before *savedEmail, change func(tx *sql.Tx) error) (changed bool, err error) {
+	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+		txErr := requireLiveCredential(ctx, tx, p)
+		if txErr != nil {
+			return txErr
+		}
+
+		current, txErr := scanEmail(tx.QueryRowContext(ctx, selectEmailSQL, p.UserID))
+		if txErr != nil {
+			return txErr
+		}
+
+		if current.address() != before.address() || current.confirmed() != before.confirmed() {
+			return nil
+		}
+
+		_, txErr = tx.ExecContext(ctx, "DELETE FROM password_resets WHERE user_id = ?", p.UserID)
+		if txErr != nil {
+			return txErr
+		}
+
+		changed = true
+		return change(tx)
+	})
+	if err != nil {
+		return false, fmt.Errorf("change an email: %w", err)
+	}
+
+	return changed, nil
+}
+
+func (a *Accounts) sendChangeNotice(ctx context.Context, address, username, locale string) error {
+	message, err := a.site.EmailChangedEmail(locale, username, a.cfg.PublicOrigin+"/settings?tab=account")
+	if err != nil {
+		return err
+	}
+
+	message.To = address
+	err = a.cfg.SendMail(ctx, message)
+	if err != nil {
+		return fmt.Errorf("send a notice of a changed email: %w", err)
+	}
+
+	return nil
 }
 
 type confirmedEmailAnswer struct {

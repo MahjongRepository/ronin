@@ -70,10 +70,10 @@ package only when one is needed.
   per-socket rate limits.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
-  registry, the email addresses and their codes, the visits and the achievements. Building the session answer for a registered player signed in by cookie
+  registry, the email addresses with their confirmation and password reset links, the visits and the achievements. Building the session answer for a registered player signed in by cookie
   records the day's visit; an API key never does.
 * `mail`: sends an email, as HTML with a plain-text copy made from it, through the configured SMTP server; a development build without one logs the email
-  instead, which is how to read a code locally.
+  instead, which is how to open a link locally.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
   count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.
 * `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
@@ -119,14 +119,21 @@ such a leaf.
 * An email address is optional, kept in `player_emails` apart from `players`, and only for password recovery; the
   privacy page promises no other use. It is confirmed by a link that works for a day without a
   session, because a mail app often opens it in another browser, and only the latest link sent works.
-  Registration saves the address and mails its link from the background loop, so a slow or failing mail server never
+  Registration saves the address and mails its link from the background loops, so a slow or failing mail server never
   holds up or fails it. The settings send first and save after, so a failed send keeps the saved address.
-* Password recovery mails a one-time link to every account that confirmed the address. The request answers the same for
-  any address and looks it up only in the background loop, so neither the answer nor its time tells who has an account.
+* Changing or removing a confirmed address takes the password, tried a few times a minute at most, and tells the old
+  address: a session alone could otherwise take the account over through recovery. A first or unconfirmed address takes none.
+* A write that follows slow work (an email sent, a password checked) reads the request's credential, or the password
+  hash, again in its transaction, so nothing a password reset ended still takes effect.
+* Password recovery mails one email with a one-time link for every account that confirmed the address. The request answers the same for
+  any address and looks it up only in the background loops, several of which send at once, so neither the answer nor
+  its time tells who has an account.
   The link works for an hour and only while the account keeps that confirmed address. A new password uses up the
-  account's links, ends all its sessions and signs the player in; its API token stays.
+  account's links, ends all its sessions, cancels its API token and signs the player in.
 * An address may belong to several accounts, and no answer says that another account has it.
-* Emails are rate-limited per client IP and per address, in process memory, because anyone may type anyone's address.
+* Emails are rate-limited per client IP and per mailbox (a `+tag` counts as the same one), in process memory, because
+  anyone may type anyone's address. Recovery has its own limit per mailbox, so confirmation emails a stranger asks for
+  cannot block it.
 * A change of the email names the account the page shows, and is refused as `account_changed` when another one is signed in
   by then.
 * The email routes refuse an API key, the one exception to a token's reach: the address will recover the password.
@@ -140,7 +147,7 @@ such a leaf.
   purges expired rows and deletes the session it replaces in the same transaction.
 * The admin flag and the character live on the player row and are read on every request, so a grant
   or a change applies at once.
-* Logout, a replaced session and a rotated key close the sockets that credential admitted
+* Logout, a replaced session, a rotated key and a password reset close the sockets that credential admitted
   (`account.Sockets`). A session that merely expires keeps its open sockets.
 * Guest login is rate-limited per client IP in process memory, because each guest holds one of the
   9000 names for up to 7 idle days and an exhausted pool fails every guest login. The client IP is the

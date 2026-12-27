@@ -78,6 +78,29 @@ const ACCOUNT_SESSION = {
 const GUEST_TOKEN_STATUS = { has_account: false, has_token: false, header: "X-API-Key" };
 const ACCOUNT_TOKEN_STATUS = { has_account: true, has_token: false, header: "X-API-Key" };
 
+const EMAIL = {
+    confirmed: false,
+    email: "dev@example.com",
+    has_account: true,
+    link_sent: true,
+    username: "dev",
+};
+
+async function openAccountTab(): Promise<HTMLElement> {
+    const host = settingsPage("/settings?tab=account");
+    await settled();
+    return host;
+}
+
+async function comeBack(): Promise<void> {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settled();
+}
+
+function emailStatus(host: HTMLElement): string | null | undefined {
+    return host.querySelector(".settings-email__status")?.textContent;
+}
+
 beforeEach(() => {
     answerByPath({ [API_TOKEN_PATH]: [GUEST_TOKEN_STATUS], [SESSION_PATH]: [GUEST_SESSION] });
 });
@@ -182,26 +205,77 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("shows the email confirmed once the player comes back from the link opened in another tab", async () => {
-        const email = {
-            confirmed: false,
-            email: "dev@example.com",
-            has_account: true,
-            link_sent: true,
-            username: "dev",
-        };
-        answerByPath({
-            [EMAIL_PATH]: [email, { ...email, confirmed: true, link_sent: false }],
+    it("keeps the email through a failed refresh, then shows it confirmed without the old error", async () => {
+        const fetchMock = answerByPath({
+            [EMAIL_PATH]: [EMAIL],
             [SESSION_PATH]: [ACCOUNT_SESSION],
         });
-        const host = settingsPage("/settings?tab=account");
+        const host = await openAccountTab();
+        fetchMock.mockResolvedValueOnce(
+            Response.json({ error: "email_rate_limited" }, { status: 429 }),
+        );
+        click(host, ".settings-email .lobby-button-row button");
         await settled();
-        expect(host.querySelector(".settings-email__status")?.textContent).toBe("Not confirmed");
 
-        document.dispatchEvent(new Event("visibilitychange"));
+        fetchMock.mockRejectedValueOnce(new TypeError("offline"));
+        await comeBack();
+        expect(emailStatus(host)).toBe("Not confirmed");
+        expect(host.querySelector(".settings-email [role=alert]")).not.toBeNull();
+
+        fetchMock.mockResolvedValueOnce(
+            Response.json({ ...EMAIL, confirmed: true, link_sent: false }),
+        );
+        await comeBack();
+        expect(emailStatus(host)).toBe("Confirmed");
+        expect(host.querySelector(".settings-email [role=alert]")).toBeNull();
+    });
+
+    it("says so when the player comes back with another account signed in", async () => {
+        answerByPath({
+            [EMAIL_PATH]: [EMAIL, { ...EMAIL, email: null, link_sent: false, username: "other" }],
+            [SESSION_PATH]: [ACCOUNT_SESSION],
+        });
+        const host = await openAccountTab();
+
+        await comeBack();
+
+        expect(host.querySelector(".settings-email [role=alert]")?.textContent).toContain(
+            "Another account is signed in now",
+        );
+    });
+
+    it("asks for the password before it removes a confirmed email", async () => {
+        const fetchMock = answerByPath({
+            [EMAIL_PATH]: [{ ...EMAIL, confirmed: true, link_sent: false }],
+            [SESSION_PATH]: [ACCOUNT_SESSION],
+        });
+        const host = await openAccountTab();
+        const requests = fetchMock.mock.calls.length;
+
+        click(host, ".settings-email__manage button:last-child");
+        expect(fetchMock.mock.calls.length).toBe(requests);
+        const password = host.querySelector<HTMLInputElement>("#account-email-password");
+        assert(password !== null);
+        password.value = "dev-password";
+        click(host, ".settings-email form button[type=submit]");
         await settled();
 
-        expect(host.querySelector(".settings-email__status")?.textContent).toBe("Confirmed");
+        expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({
+            password: "dev-password",
+            username: "dev",
+        });
+    });
+
+    it("opens the game settings for a guest who follows a link to the account tab", async () => {
+        answerByPath({
+            [EMAIL_PATH]: [{ ...EMAIL, email: null, has_account: false, username: "" }],
+            [SESSION_PATH]: [GUEST_SESSION],
+        });
+
+        const host = await openAccountTab();
+
+        expect(host.querySelector("#settings-tab-account")).toBeNull();
+        expect(host.querySelector('[data-setting="sound"]')).not.toBeNull();
     });
 
     it("keeps the account tab with a retry when the email does not load", async () => {

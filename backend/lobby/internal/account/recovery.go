@@ -11,10 +11,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
-const (
-	resetLinkLifetimeSeconds = 3600
-	accountsPerRecovery      = 5
-)
+const resetLinkLifetimeSeconds = 3600
 
 // forgotPassword answers the same whether or not an account confirmed the address, and looks it up only in the
 // background, so neither the answer nor its time tells.
@@ -30,7 +27,7 @@ func (a *Accounts) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !a.mayEmail(r, address) {
+	if !a.emailsByClient.consume(clientIP(r)) || !a.recoveriesByAddress.consume(mailbox(address)) {
 		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "email_rate_limited"})
 		return
 	}
@@ -56,7 +53,7 @@ func (a *Accounts) recoverableAccounts(ctx context.Context, address string) (fou
 		"SELECT players.id, players.username, player_emails.email FROM player_emails "+
 			"JOIN players ON players.id = player_emails.user_id "+
 			"WHERE player_emails.email = ? COLLATE NOCASE AND player_emails.confirmed_at IS NOT NULL "+
-			"ORDER BY player_emails.confirmed_at DESC LIMIT ?", address, accountsPerRecovery)
+			"ORDER BY player_emails.confirmed_at DESC", address)
 	if err != nil {
 		return nil, fmt.Errorf("find the accounts of an email: %w", err)
 	}
@@ -75,58 +72,78 @@ func (a *Accounts) recoverableAccounts(ctx context.Context, address string) (fou
 	return found, rows.Err()
 }
 
+// sendResetLinks sends one email with a link for each account, so a request costs the address one email.
 func (a *Accounts) sendResetLinks(ctx context.Context, address, locale string) error {
 	accounts, err := a.recoverableAccounts(ctx, address)
 	if err != nil {
 		return err
 	}
 
-	var failed error
+	bySpelling := map[string][]recoverableAccount{}
 	for _, account := range accounts {
-		failed = errors.Join(failed, a.sendResetLink(ctx, account, locale))
+		bySpelling[account.Address] = append(bySpelling[account.Address], account)
+	}
+
+	var failed error
+	for spelling, held := range bySpelling {
+		failed = errors.Join(failed, a.sendRecoveryEmail(ctx, spelling, held, locale))
 	}
 
 	return failed
 }
 
-func (a *Accounts) sendResetLink(ctx context.Context, account recoverableAccount, locale string) error {
-	token, tokenHash := newToken()
-	now := a.now()
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE expires_at <= ?", now)
-		if err != nil {
-			return err
-		}
-
-		_, err = tx.ExecContext(ctx,
-			"INSERT INTO password_resets (token_hash, user_id, email, expires_at) VALUES (?, ?, ?, ?)",
-			tokenHash, account.UserID, account.Address, now+resetLinkLifetimeSeconds)
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("save a reset link: %w", err)
-	}
-
-	link := a.cfg.PublicOrigin + "/reset-password#" + token
-	message, err := a.site.RecoveryEmail(locale, account.Username, link)
+func (a *Accounts) sendRecoveryEmail(ctx context.Context, address string, accounts []recoverableAccount, locale string) error {
+	links, err := a.saveResetLinks(ctx, accounts)
 	if err != nil {
 		return err
 	}
 
-	message.To = account.Address
+	message, err := a.site.RecoveryEmail(locale, links)
+	if err != nil {
+		return err
+	}
+
+	message.To = address
 	err = a.cfg.SendMail(ctx, message)
 	if err != nil {
-		return fmt.Errorf("send a reset link to %s: %w", account.UserID, err)
+		return fmt.Errorf("send reset links to %s: %w", accounts[0].UserID, err)
 	}
 
 	return nil
 }
 
-var errResetLinkExpired = errors.New("the reset link no longer works")
+func (a *Accounts) saveResetLinks(ctx context.Context, accounts []recoverableAccount) (links []web.AccountLink, err error) {
+	now := a.now()
+	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+		_, txErr := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE expires_at <= ?", now)
+		if txErr != nil {
+			return txErr
+		}
 
-type rowQuerier interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+		for _, account := range accounts {
+			token, tokenHash := newToken()
+			_, txErr = tx.ExecContext(ctx,
+				"INSERT INTO password_resets (token_hash, user_id, email, expires_at) VALUES (?, ?, ?, ?)",
+				tokenHash, account.UserID, account.Address, now+resetLinkLifetimeSeconds)
+			if txErr != nil {
+				return txErr
+			}
+
+			links = append(links, web.AccountLink{
+				Username: account.Username, Link: a.cfg.PublicOrigin + "/reset-password#" + token,
+			})
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("save reset links: %w", err)
+	}
+
+	return links, nil
 }
+
+var errResetLinkExpired = errors.New("the reset link no longer works")
 
 func (a *Accounts) accountOfResetLink(ctx context.Context, from rowQuerier, tokenHash string) (userID string, err error) {
 	err = from.QueryRowContext(ctx,
@@ -174,8 +191,8 @@ func (a *Accounts) resetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// savePasswordByLink uses the link up with every other one of the account, ends all its sessions and starts a new
-// one; an API token keeps working.
+// savePasswordByLink uses the link up with every other one of the account, ends all its sessions, cancels its API
+// token and starts a new session.
 func (a *Accounts) savePasswordByLink(r *http.Request, tokenHash, password string) (session string, err error) {
 	ctx := r.Context()
 	userID, err := a.accountOfResetLink(ctx, a.db, tokenHash)
@@ -193,6 +210,7 @@ func (a *Accounts) savePasswordByLink(r *http.Request, tokenHash, password strin
 		return "", err
 	}
 
+	var apiKeyHash sql.NullString
 	var ended []string
 	session, err = a.startSession(ctx, account, a.sessionToken(r), func(tx *sql.Tx) error {
 		_, txErr := a.accountOfResetLink(ctx, tx, tokenHash)
@@ -200,7 +218,12 @@ func (a *Accounts) savePasswordByLink(r *http.Request, tokenHash, password strin
 			return txErr
 		}
 
-		_, txErr = tx.ExecContext(ctx, "UPDATE players SET password_hash = ? WHERE id = ?", passwordHash, userID)
+		txErr = tx.QueryRowContext(ctx, "SELECT api_key_hash FROM players WHERE id = ?", userID).Scan(&apiKeyHash)
+		if txErr != nil {
+			return txErr
+		}
+
+		_, txErr = tx.ExecContext(ctx, "UPDATE players SET password_hash = ?, api_key_hash = NULL WHERE id = ?", passwordHash, userID)
 		if txErr != nil {
 			return txErr
 		}
@@ -217,8 +240,8 @@ func (a *Accounts) savePasswordByLink(r *http.Request, tokenHash, password strin
 		return "", err
 	}
 
-	for _, sessionHash := range ended {
-		a.revoke(sessionHash)
+	for _, credentialHash := range append(ended, apiKeyHash.String) {
+		a.revoke(credentialHash)
 	}
 
 	return session, nil

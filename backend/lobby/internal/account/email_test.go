@@ -1,6 +1,7 @@
 package account_test
 
 import (
+	"database/sql"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
@@ -110,34 +112,78 @@ func TestConfirmEmail_WhenTheLinkIsOldOrReplaced_ShouldRefuse(t *testing.T) {
 	checkEmailState(t, c, "after the refused links", emailState("mover", "new@example.com", false, false))
 }
 
-func TestSetEmail_WhenTheSendFails_ShouldKeepTheConfirmedAddressUntilAnotherIsSent(t *testing.T) {
+func TestEmail_WhenItIsConfirmed_ShouldChangeOnlyWithThePasswordAndTellTheOldAddress(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
-	c := l.NewClient(t)
-	c.Register("mover", "mover-password")
-	c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "old@example.com"})
-	confirmEmail(t, c, mails.Next(t))
-
-	failed := outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "typo@refused.example"}))
-	if failed != "502 email_not_sent" {
-		t.Errorf("a refused recipient answered %s, want 502 email_not_sent", failed)
+	c := registerWithConfirmedEmail(t, l, mails, "mover", "old@example.com")
+	set := func(address, password string) string {
+		t.Helper()
+		return outcomeOf(t, c.PostJSON("/api/lobby/email",
+			map[string]string{"username": "mover", "email": address, "password": password}))
 	}
-	checkEmailState(t, c, "after the failed send", emailState("mover", "old@example.com", true, false))
+	remove := func(password string) string {
+		t.Helper()
+		return outcomeOf(t, c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "mover", "password": password}))
+	}
 
-	c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "new@example.com"})
+	refused := []string{set("new@example.com", ""), remove("guess"), set("typo@refused.example", "old-password")}
+	if diff := cmp.Diff([]string{"400 wrong_password", "400 wrong_password", "502 email_not_sent"}, refused); diff != "" {
+		t.Errorf("changes without the password or a working address (-want +got):\n%s", diff)
+	}
+	checkEmailState(t, c, "after the refused changes", emailState("mover", "old@example.com", true, false))
+
+	if got := set("new@example.com", "old-password"); got != "200 <nil>" {
+		t.Fatalf("the change with the password answered %s, want 200", got)
+	}
 	checkEmailState(t, c, "after the change", emailState("mover", "new@example.com", false, true))
+	link, notice := mails.Next(t), mails.Next(t)
+	if link.To != "<new@example.com>" || notice.To != "<old@example.com>" {
+		t.Errorf("the change mailed %s, then %s, want the new address, then the old one", link.To, notice.To)
+	}
 
-	c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "mover"})
-	checkEmailState(t, c, "after the removal", emailState("mover", nil, false, false))
+	confirmEmail(t, c, link)
+	for range 2 {
+		remove("guess")
+	}
+	if got := remove("old-password"); got != "429 password_rate_limited" {
+		t.Errorf("a sixth password within a minute answered %s, want 429 password_rate_limited", got)
+	}
 }
 
-func TestEmail_WhenAnAddressOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSend(t *testing.T) {
+func TestSetEmail_WhenAResetEndsTheSessionDuringTheSend_ShouldKeepTheOldAddress(t *testing.T) {
+	mails := lobbytest.NewMailServer(t)
+	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
+	c := registerWithConfirmedEmail(t, l, mails, "mover", "old@example.com")
+	csrf := c.CSRFToken()
+
+	answered := make(chan lobbytest.Response, 1)
+	err := db.Write(t.Context(), l.DB, func(tx *sql.Tx) error {
+		go func() {
+			answered <- c.Do(http.MethodPost, "/api/lobby/email", http.Header{"X-Csrf-Token": {csrf}},
+				[]byte(`{"username": "mover", "email": "intruder@example.com", "password": "old-password"}`))
+		}()
+		mails.Next(t)
+		_, err := tx.ExecContext(t.Context(), "DELETE FROM sessions")
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if answer := <-answered; answer.Status != http.StatusUnauthorized {
+		t.Errorf("the change answered %d %s, want 401", answer.Status, answer.Body)
+	}
+	c.Login("mover", "old-password")
+	checkEmailState(t, c, "after the ended session's change", emailState("mover", "old@example.com", true, false))
+}
+
+func TestEmail_WhenAMailboxOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSendButNotARecovery(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
 	for i := range 5 {
 		fields := map[string]string{
 			"username": fmt.Sprintf("sender_%d", i), "password": "sender-password", "confirm_password": "sender-password",
-			"email": "victim@example.com",
+			"email": fmt.Sprintf("victim+%d@example.com", i),
 		}
 		if answer := l.NewClient(t).PostJSON("/api/lobby/auth/register", fields); answer.Status != http.StatusOK {
 			t.Fatalf("register %d = %d %s, want 200", i, answer.Status, answer.Body)
@@ -153,7 +199,7 @@ func TestEmail_WhenAnAddressOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSend(
 
 	limited := "429 email_rate_limited"
 	if got := send("Victim@Example.com"); got != limited {
-		t.Errorf("a sixth email to one address answered %s, want %s", got, limited)
+		t.Errorf("a sixth email to one mailbox answered %s, want %s", got, limited)
 	}
 
 	for i := range 4 {
@@ -163,6 +209,17 @@ func TestEmail_WhenAnAddressOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSend(
 	}
 	if got := send("one.more@example.com"); got != limited {
 		t.Errorf("an eleventh email from one client answered %s, want %s", got, limited)
+	}
+
+	victim := l.NewClient(t)
+	header := http.Header{"X-Csrf-Token": {victim.CSRFToken()}, "X-Forwarded-For": {"203.0.113.7"}}
+	var recoveries []int
+	for range 6 {
+		recoveries = append(recoveries,
+			victim.Do(http.MethodPost, "/api/lobby/auth/forgot-password", header, []byte(`{"email": "victim@example.com"}`)).Status)
+	}
+	if diff := cmp.Diff([]int{200, 200, 200, 200, 200, 429}, recoveries); diff != "" {
+		t.Errorf("recoveries of the mailed address (-want +got):\n%s", diff)
 	}
 }
 

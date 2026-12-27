@@ -138,6 +138,20 @@ describe("password recovery", () => {
         expect(host.querySelector("form")).toBeNull();
         expect(host.querySelector('a[href="/forgot-password"]')).not.toBeNull();
     });
+
+    it("names the address the link was asked for when the form is sent again meanwhile", async () => {
+        setMetaToken("token");
+        const fetchMock = mockFetch({ body: {}, status: 200 });
+        const { context, host, state } = setUpForm("forgot");
+        const fields = { confirmPassword: null, password: "", username: "" };
+
+        const first = submitCredentials(state, context, { ...fields, email: "tpyo@example.com" });
+        await submitCredentials(state, context, { ...fields, email: "typo@example.com" });
+        await first;
+
+        expect(fetchMock).toHaveBeenCalledOnce();
+        expect(host.querySelector("[role=status]")?.textContent).toContain("tpyo@example.com");
+    });
 });
 
 describe("startGuestSession", () => {

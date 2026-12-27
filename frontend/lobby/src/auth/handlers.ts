@@ -89,9 +89,6 @@ export function refuseMissingResetToken(state: AuthState): void {
 }
 
 async function requestResetLink(state: AuthState, context: AuthViewContext): Promise<void> {
-    if (state.submitting) {
-        return;
-    }
     state.submitting = true;
     context.render();
     const result = await apiPost(AUTH_API.forgot, { email: state.email });
@@ -109,6 +106,9 @@ export function submitCredentials(
     context: AuthViewContext,
     fields: AuthFields,
 ): Promise<void> {
+    if (state.submitting) {
+        return Promise.resolve();
+    }
     state.username = fields.username;
     state.email = fields.email;
     const { confirmPassword, email, password, username } = fields;

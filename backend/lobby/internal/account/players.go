@@ -74,10 +74,12 @@ func insertPlayer(ctx context.Context, tx *sql.Tx, p Player) error {
 }
 
 func setAPIKeyHash(ctx context.Context, conn *sql.DB, userID, keyHash string) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "UPDATE players SET api_key_hash = ? WHERE id = ?", keyHash, userID)
-		return err
-	})
+	return db.Write(ctx, conn, func(tx *sql.Tx) error { return updateAPIKeyHash(ctx, tx, userID, keyHash) })
+}
+
+func updateAPIKeyHash(ctx context.Context, tx *sql.Tx, userID, keyHash string) error {
+	_, err := tx.ExecContext(ctx, "UPDATE players SET api_key_hash = ? WHERE id = ?", keyHash, userID)
+	return err
 }
 
 const selectCharacterSQL = "SELECT character FROM players WHERE id = ?"

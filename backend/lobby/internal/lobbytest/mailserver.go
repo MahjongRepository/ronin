@@ -77,7 +77,7 @@ func (s *MailServer) serve(tb testing.TB, conn net.Conn) {
 
 		switch verb, _, _ := strings.Cut(line, " "); {
 		case verb == "RCPT" && strings.Contains(line, "@refused.example"):
-			reply("550 no such user")
+			reply("550 no such user " + line)
 		case verb == "DATA":
 			reply("354 go on")
 			s.receive(tb, text.DotReader())
@@ -138,8 +138,4 @@ func (s *MailServer) Next(tb testing.TB) ReceivedMail {
 		tb.Fatal("no email arrived")
 		return ReceivedMail{}
 	}
-}
-
-func (s *MailServer) Waiting() int {
-	return len(s.received)
 }

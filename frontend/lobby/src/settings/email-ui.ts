@@ -1,29 +1,32 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { t } from "@/i18n";
-import { type EmailState } from "@/settings/email";
+import { type EmailEdit, type EmailState } from "@/settings/email";
 
 export interface EmailActions {
     readonly reload: () => void;
-    readonly remove: () => void;
-    readonly send: (email: string) => void;
-    readonly setChanging: (changing: boolean) => void;
+    readonly edit: (editing: EmailEdit | null) => void;
+    readonly remove: (password: string) => void;
+    readonly send: (email: string, password: string) => void;
 }
 
 export const EMAIL_INPUT_ID = "account-email";
+export const PASSWORD_INPUT_ID = "account-email-password";
 
 const ERROR_ID = "account-email-error";
 
-function submitAddress(actions: EmailActions): (event: SubmitEvent) => void {
+function onSubmit(
+    act: (fields: { readonly email: string; readonly password: string }) => void,
+): (event: SubmitEvent) => void {
     return (event) => {
         event.preventDefault();
         const form = event.currentTarget;
-        const input =
-            form instanceof HTMLFormElement
-                ? form.querySelector<HTMLInputElement>(`#${EMAIL_INPUT_ID}`)
-                : null;
-        if (input !== null) {
-            actions.send(input.value);
+        if (form instanceof HTMLFormElement) {
+            const data = new FormData(form);
+            act({
+                email: String(data.get("email") ?? ""),
+                password: String(data.get("password") ?? ""),
+            });
         }
     };
 }
@@ -38,40 +41,71 @@ function sendLabel(state: EmailState, label: string): string {
     return state.busy === "send" ? t("settings.email.sending") : label;
 }
 
+function passwordField(state: EmailState): TemplateResult {
+    return html`<label for=${PASSWORD_INPUT_ID}
+        >${t("settings.email.password_label")}
+        <input
+            type="password"
+            id=${PASSWORD_INPUT_ID}
+            name="password"
+            required
+            autocomplete="current-password"
+            aria-describedby=${state.error === null ? nothing : ERROR_ID}
+        />
+    </label>`;
+}
+
+function cancelButton(state: EmailState, actions: EmailActions): TemplateResult {
+    return html`<button
+        type="button"
+        class="outline secondary"
+        ?disabled=${state.busy !== null}
+        @click=${() => actions.edit(null)}
+    >
+        ${t("settings.email.cancel")}
+    </button>`;
+}
+
 function addressForm(state: EmailState, actions: EmailActions): TemplateResult {
-    const busy = state.busy !== null;
-    return html`<form @submit=${submitAddress(actions)}>
+    const replacesConfirmed = state.status?.confirmed === true;
+    return html`<form @submit=${onSubmit(({ email, password }) => actions.send(email, password))}>
         <label for=${EMAIL_INPUT_ID}
-            >${t("settings.email.address_label")}
+            >${t(replacesConfirmed ? "settings.email.new_address_label" : "settings.email.address_label")}
             <input
                 type="email"
                 id=${EMAIL_INPUT_ID}
+                name="email"
                 required
                 autocomplete="email"
                 aria-describedby=${state.error === null ? nothing : ERROR_ID}
             />
         </label>
         ${
-            state.status?.confirmed === true
-                ? html`<p class="lobby-muted settings-email__note">${t("settings.email.change_note")}</p>`
+            replacesConfirmed
+                ? html`${passwordField(state)}
+                      <p class="lobby-muted settings-email__note">${t("settings.email.change_note")}</p>`
                 : nothing
         }
         <div class="lobby-button-row">
-            <button type="submit" ?disabled=${busy}>
+            <button type="submit" ?disabled=${state.busy !== null}>
                 ${sendLabel(state, t("settings.email.send_link"))}
             </button>
-            ${
-                state.changing
-                    ? html`<button
-                          type="button"
-                          class="outline secondary"
-                          ?disabled=${busy}
-                          @click=${() => actions.setChanging(false)}
-                      >
-                          ${t("settings.email.cancel")}
-                      </button>`
-                    : nothing
-            }
+            ${state.editing === null ? nothing : cancelButton(state, actions)}
+        </div>
+    </form>`;
+}
+
+function removalForm(state: EmailState, actions: EmailActions, address: string): TemplateResult {
+    return html`<form @submit=${onSubmit(({ password }) => actions.remove(password))}>
+        <p class="lobby-muted settings-email__note">
+            ${t("settings.email.remove_note", { email: address })}
+        </p>
+        ${passwordField(state)}
+        <div class="lobby-button-row">
+            <button type="submit" ?disabled=${state.busy !== null}>
+                ${t("settings.email.remove_email")}
+            </button>
+            ${cancelButton(state, actions)}
         </div>
     </form>`;
 }
@@ -95,7 +129,7 @@ function savedAddress(
                 type="button"
                 class="outline secondary lobby-small-btn"
                 ?disabled=${busy}
-                @click=${() => actions.setChanging(true)}
+                @click=${() => actions.edit("change")}
             >
                 ${t("settings.email.change")}
             </button>
@@ -103,7 +137,7 @@ function savedAddress(
                 type="button"
                 class="outline secondary lobby-small-btn"
                 ?disabled=${busy}
-                @click=${actions.remove}
+                @click=${() => (confirmed ? actions.edit("remove") : actions.remove(""))}
             >
                 ${t("settings.email.remove")}
             </button>
@@ -123,7 +157,7 @@ function linkTemplate(
                 type="button"
                 class=${linkSent ? "outline secondary" : ""}
                 ?disabled=${state.busy !== null}
-                @click=${() => actions.send(address)}
+                @click=${() => actions.send(address, "")}
             >
                 ${sendLabel(state, t(linkSent ? "settings.email.send_again" : "settings.email.send_link"))}
             </button>
@@ -141,8 +175,11 @@ function emailBody(state: EmailState, actions: EmailActions): TemplateResult | t
     if (status === null) {
         return nothing;
     }
-    if (status.email === null || state.changing) {
+    if (status.email === null || state.editing === "change") {
         return addressForm(state, actions);
+    }
+    if (state.editing === "remove") {
+        return removalForm(state, actions, status.email);
     }
     const saved = savedAddress(state, actions, status.email, status.confirmed);
     return status.confirmed

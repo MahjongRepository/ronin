@@ -1,0 +1,6 @@
+{{define "subject"}}Your Ronin email has changed{{end}}
+{{define "content"}}
+<p>This address no longer recovers the password of the Ronin account <strong>{{.Username}}</strong>. It was changed or removed in the settings.</p>
+<p>If this was not you, someone knows your password. Log in and set your address again; if you cannot log in, write to us through Feedback on the site.</p>
+<p style="margin: 24px 0"><a href="{{.Link}}" style="display: inline-block; padding: 10px 20px; border-radius: 6px; background: #336a40; color: #f1f4f3; text-decoration: none">Open settings</a></p>
+{{end}}
