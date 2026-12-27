@@ -371,7 +371,7 @@ control; a replay's views the table from that seat.
   a live game from what the player sees. The latest discard from a hidden hand counts once it settles, with the wall
   count: at the next draw shown, a call or the end of the round, never while it is still open to ron. Hovering a wait
   tile tints the tiles of its kind as Match tint above says. A live game that gives hints shows the player's own waits
-  the same way, without the label: the furiten mark says it. The rows take no input but a hovering pointer, reserve no
+  the same way, the label included. The rows take no input but a hovering pointer, reserve no
   room and may cover the edge of a river or a hand.
 - **Pointed tile's waits.** In a live game that gives hints, pointing at a discardable tile that leaves the hand tenpai
   shows the waits it leaves and the copies left of each (counted from what the player sees before the discard; a wait
@@ -476,8 +476,10 @@ switches never stand at the board's top.
 - The switches show letters on every board, with a cell that opens their names. A visible live board never hides them;
   a replay has none. A switch that is on colours its letter and lights a dot in its key's corner; the names are a plain legend, the keys
   under them showing which are on.
-- **Furiten.** A small neutral label (a dot and the word) over the switches, taking no room so the hand never moves. It
-  is not button-shaped, gives no reason the state did not supply and never implies that tsumo is unavailable.
+- **Furiten.** The player's own furiten shows once: on its waits by the plate, or, with none shown (a game without
+  hints, a hand not waiting), as the furiten mark, a small neutral label (a dot and the word) over the switches, taking
+  no room so the hand never moves. It is not button-shaped, gives no reason the state did not supply and never implies
+  that tsumo is unavailable.
 
 ### Callouts and stickers
 

@@ -550,7 +550,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onShowGameInfo === undefined
                 ? undefined
                 : { onPress: onShowGameInfo, opens: t("game.info.title") },
-        furiten: display.furiten,
+        furiten: display.showsFuritenMark,
         hints: display.hints,
         inert,
         input: playInput(display, onCommand, clock),

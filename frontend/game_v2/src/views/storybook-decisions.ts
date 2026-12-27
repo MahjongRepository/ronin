@@ -94,10 +94,14 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
         stalled,
         tileSprite,
         transcript,
+        withoutHints,
     } = DECISION_STORIES[key];
-    const reached = freshPage
+    const checkpoint = freshPage
         ? freshPageState(transcript, label)
         : checkpointState(transcript, label);
+    const reached = withoutHints
+        ? { ...checkpoint, table: { ...checkpoint.table, options: { hints: false } } }
+        : checkpoint;
     const state = (followUp?.(reached) ?? []).reduce(
         (current, event) => stepGameClient(current, event).state,
         reached,

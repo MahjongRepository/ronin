@@ -83,7 +83,7 @@ describe("playDisplay", () => {
         expect(expired.countdown?.kind).toBe("expired");
     });
 
-    it("in riichi keeps the locked hand unmarked, lets only the drawn tile discard, offers tsumo and shows furiten", () => {
+    it("in riichi keeps the locked hand unmarked, lets only the drawn tile discard and offers tsumo", () => {
         const state = checkpointState("own_turn_seat_1", "tsumo draw");
         const drawn = state.table.players.find((player) => player.seat === 1)?.drawnTileId;
         const display = playDisplay(state, NO_PLAY_UI);
@@ -98,7 +98,6 @@ describe("playDisplay", () => {
                 .map((tileId) => [tileId, "waiting"]),
         );
         expect(display.actions.map((action) => action.label)).toEqual(["Tsumo"]);
-        expect(display.furiten).toBe(true);
     });
 
     it("while riichi's discard is picked lets only riichi's tiles play, as riichi, until toggled off or a newer wait", () => {

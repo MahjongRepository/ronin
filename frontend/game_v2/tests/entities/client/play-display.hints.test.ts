@@ -10,6 +10,7 @@ import {
     stepPlayUi,
     stepPreviewedClient,
 } from "@/entities/client";
+import { applyEvent } from "@/entities/table";
 import { tile136toString } from "@/entities/tile";
 
 const NORTH = 120;
@@ -68,6 +69,61 @@ describe("playDisplay - own waits", () => {
 
         expect(waitCounts(playDisplay(turn, NO_PLAY_UI))).toEqual(["9s 2"]);
         expect(waitCounts(sent)).toEqual(["3p 4", "6p 3", "9p 3"]);
+    });
+});
+
+function withoutHints(state: LiveClient): LiveClient {
+    return { ...state, table: { ...state.table, options: { hints: false } } };
+}
+
+function furitenShown({ showsFuritenMark, waits }: PlayDisplay): string[] {
+    return [
+        ...(waits.some(({ isFuriten }) => isFuriten) ? ["waits"] : []),
+        ...(showsFuritenMark ? ["mark"] : []),
+    ];
+}
+
+describe("playDisplay - own furiten", () => {
+    it("says furiten once, on the waits, or by the mark in a game without hints", () => {
+        const furiten = checkpointState("own_turn_seat_1", "tsumo draw");
+        const hinted = playDisplay(furiten, NO_PLAY_UI);
+        const unhinted = playDisplay(withoutHints(furiten), NO_PLAY_UI);
+
+        expect([hinted, unhinted].map(furitenShown)).toEqual([["waits"], ["mark"]]);
+    });
+
+    it("judges the viewer's own discard before the server reports its furiten, with hints or without", () => {
+        const intoFuriten = checkpointState("full_turn_seat_1", "win offer");
+        const outOfFuriten = checkpointState("ron_call_seat_1", "turn");
+        const sent = [
+            sentDiscardOf(intoFuriten, "9p"),
+            sentDiscardOf(withoutHints(intoFuriten), "9p"),
+            sentDiscardOf(outOfFuriten, "3m"),
+        ];
+
+        expect(outOfFuriten.furiten).toBe(true);
+        expect(sent.map(furitenShown)).toEqual([["waits"], ["mark"], []]);
+    });
+
+    it("keeps the furiten a riichi's discard ended off once the riichi is accepted, whatever the flag before it said", () => {
+        const turn = checkpointState("ron_call_seat_1", "turn");
+        const seat = turn.viewerSeat;
+        const tileId = viewerTiles(turn).find((held) => tile136toString(held) === "3m");
+        assert(seat !== null && tileId !== undefined);
+        const discard = {
+            isRiichi: true,
+            isTsumogiri: false,
+            seat,
+            tileId,
+            type: "discard",
+        } as const;
+        const declared = { riichiSticks: 1, score: 24_000, seat, type: "riichi_declared" } as const;
+        const table = applyEvent(applyEvent(turn.table, discard), declared);
+        const accepted = playDisplay({ ...turn, table }, NO_PLAY_UI);
+
+        expect(turn.furiten).toBe(true);
+        expect(accepted.waits).toHaveLength(1);
+        expect(furitenShown(accepted)).toEqual([]);
     });
 });
 

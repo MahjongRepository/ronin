@@ -203,8 +203,7 @@ export interface PlayDisplay {
     readonly countdown: DecisionCountdown | null;
     /** The countdown of whatever the seat owes, a decision or a round confirm; null while it owes nothing. */
     readonly owedCountdown: DecisionCountdown | null;
-    /** The seat is furiten, shown only while a round plays, never under its result or the game's end. */
-    readonly furiten: boolean;
+    readonly showsFuritenMark: boolean;
     /** The game gives its players hints. */
     readonly hints: boolean;
     /** The play switches, while the player may turn them (a live seat in a round); else none. */
@@ -568,7 +567,26 @@ function waitsAfterDiscard(
     };
 }
 
-function viewerWaits({ viewerSeat }: LiveClient, table: TableState): BoardWaits[] {
+function isViewerShownFuriten({ furiten, viewerSeat }: LiveClient, table: TableState): boolean {
+    const viewer = table.players.find((player) => player.seat === viewerSeat);
+    if (viewer === undefined || table.phase !== "in_round") {
+        return false;
+    }
+    if (table.lastDiscardSeat !== viewer.seat) {
+        return furiten;
+    }
+    const wasInRiichiBeforeDiscard = viewer.isRiichi && viewer.discards.at(-1)?.isRiichi !== true;
+    return isViewerFuriten(settledWaits(viewer), viewer, {
+        isFuriten: furiten,
+        isRiichi: wasInRiichiBeforeDiscard,
+    });
+}
+
+function viewerWaits(
+    { viewerSeat }: LiveClient,
+    table: TableState,
+    isFuriten: boolean,
+): BoardWaits[] {
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     if (viewer === undefined || table.phase !== "in_round" || table.options?.hints !== true) {
         return [];
@@ -580,7 +598,7 @@ function viewerWaits({ viewerSeat }: LiveClient, table: TableState): BoardWaits[
     const seen = seenTiles(table, [viewer.seat]);
     return [
         {
-            isFuriten: false,
+            isFuriten,
             position: "bottom",
             tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
         },
@@ -595,11 +613,17 @@ function shownBoard(
     state: LiveClient,
     plays: ReadonlyMap<number, TilePlay>,
     { discardPreview, handOrder }: Pick<PlayUi, "discardPreview" | "handOrder">,
-): Pick<PlayDisplay, "board" | "waits"> {
+): Pick<PlayDisplay, "board" | "showsFuritenMark" | "waits"> {
     const table =
         discardPreview === null ? state.table : projectedTable(state.table, discardPreview);
     const order = currentHandOrder(state, handOrder);
-    return { board: viewerBoard(state, table, { order, plays }), waits: viewerWaits(state, table) };
+    const isFuriten = isViewerShownFuriten(state, table);
+    const waits = viewerWaits(state, table, isFuriten);
+    return {
+        board: viewerBoard(state, table, { order, plays }),
+        showsFuritenMark: isFuriten && waits.length === 0,
+        waits,
+    };
 }
 
 function sameCommand(first: PlayCommand, second: PlayCommand): boolean {
@@ -731,7 +755,7 @@ function keepsReplay(table: LiveClient["table"]): boolean {
 }
 
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
-    const { furiten, table, viewerSeat } = state;
+    const { table, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     const picking = pickingRiichi(state, ui);
     const armedTile = armedTileId(state, ui);
@@ -763,7 +787,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         decisionCapacity,
         decisionStanding: decisionStanding(state),
         failure,
-        furiten: furiten && viewer !== undefined && table.phase === "in_round",
         hints: table.options?.hints === true,
         input: ui.input,
         keepAutoWin: state.keepAutoWin,
@@ -782,6 +805,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         settingsTab: ui.settingsTab,
         shortcuts,
+        showsFuritenMark: shown.showsFuritenMark,
         soundOn: ui.soundOn,
         stickerMutes: stickerMutes(state, ui),
         stickerPicker: stickerPicker(state, ui, overlay),

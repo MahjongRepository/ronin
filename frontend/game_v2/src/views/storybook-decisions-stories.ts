@@ -81,6 +81,7 @@ interface DecisionStory {
     readonly noticeSheet?: NoticeKind;
     /** The page opens fresh on the snapshot `label` names, as after a reload, never having seen the game start. */
     readonly freshPage?: boolean;
+    readonly withoutHints?: boolean;
 }
 
 /**
@@ -428,8 +429,9 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     sanma_round_end: checkpoint("nuki_robbed_seat_2", "round end", "Sanma: round end"),
     seat_back: checkpoint("seat_left_seat_3", "reconnected", "Own seat back"),
     switches_furiten: {
-        ...checkpoint("own_turn_seat_1", "furiten", "Switches on, furiten"),
+        ...checkpoint("own_turn_seat_1", "furiten", "Switches on, furiten, no hints"),
         followUp: allSwitchesOn,
+        withoutHints: true,
     },
     tenhou_offer: checkpoint("first_turn_win_seat_1", "tenhou draw", "Tenhou offered"),
     tenhou_result: checkpoint("first_turn_win_seat_1", "round end", "Tenhou"),

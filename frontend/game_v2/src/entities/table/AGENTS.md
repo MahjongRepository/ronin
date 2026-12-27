@@ -39,8 +39,9 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   nuki, read from the loser's melds and Norths (a table out of step that missed either shows that ron as dealt in); a shown hand's
   furiten, `isFuriten` over the seat's discards and passed tiles (the live viewer's by `isViewerFuriten`), which a
   table out of step leaves unnamed; and the waits a draw or a win shows, from the round end's own hands.
-- The live furiten mark is the server's. A reconnect's snapshot carries the viewer's flag but none of the passes, so
-  the live viewer's own shown hand and pointed discard take `isViewerFuriten`: `isFuriten`, or the server's flag while
+- The live viewer's furiten is the server's flag, except while its own discard is the latest: then `isViewerFuriten`
+  judges it, since the flag comes after that discard and never while a prompt on a round's last discard is open.
+  A reconnect's snapshot carries the viewer's flag but none of the passes, so the live viewer's own shown hand and pointed discard take `isViewerFuriten`: `isFuriten`, or the server's flag while
   the seat is in riichi. The server sends the flag only while the round goes on, so after the seat's own discard ends
   the round it can predate that discard; only a riichi hand's waits and furiten hold to the round's end, and the
   declarer whose fourth riichi ended the round takes no flag in its result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with the engine: a

@@ -198,7 +198,7 @@ export const PAGES: readonly PageCase[] = [
     decisionCase("chankan_prompt", [ACTION]),
     decisionCase("riichi_turn", [
         ACTION,
-        ".board-furiten__word",
+        ".board-waits--bottom .board-furiten-label",
         ".hand-tile--selectable",
         ".decision-controls__bank",
     ]),
