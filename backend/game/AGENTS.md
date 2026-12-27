@@ -212,6 +212,9 @@ run writes or checks every set: `make generate-fixtures` and the `make fixtures-
   They play one table at a time, so contention between games shows only in `make profile-games`.
 * Regenerate `cmd/gameserver/default.pgo` (`make update-pgo`) after a large change to the hot path. Test
   binaries ignore it unless built with `-pgo`, which is why the profile scripts pass it.
+* The engine's counting helpers take their own slice type, never a type parameter or a func: with the
+  profile, such a helper made a hand escape and every action copied the whole game to the heap. Only
+  `make profile-compare` shows it, as bytes per game.
 
 ## Migration
 
