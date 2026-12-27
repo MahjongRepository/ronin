@@ -21,6 +21,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
+	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
@@ -376,7 +377,7 @@ func TestRun_WhenASanmaGameIsStoredToo_ShouldFillItsOwnRowAndLeaveTheFourPlayerO
 		t.Fatalf("run with a sanma game = %d, want 0; output:\n%s", code, out)
 	}
 
-	sanmaRow, err := json.Marshal(sanma.folded.Seats[0])
+	sanmaRow, err := json.Marshal(playerstats.Stored(sanma.folded.Seats[0]))
 	if err != nil {
 		t.Fatalf("encode the sanma game's stats: %v", err)
 	}

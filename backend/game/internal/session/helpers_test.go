@@ -374,7 +374,12 @@ func (h *harness) createHumanPlayers(t *testing.T, userIDs ...string) {
 
 func (h *harness) playerStats(t *testing.T) map[string]playerstats.Stats {
 	t.Helper()
-	return storedByUser[playerstats.Stats](t, h, "SELECT user_id, data FROM player_stats")
+	byUser := map[string]playerstats.Stats{}
+	for userID, stored := range storedByUser[playerstats.Stored](t, h, "SELECT user_id, data FROM player_stats") {
+		byUser[userID] = playerstats.Stats(stored)
+	}
+
+	return byUser
 }
 
 func (h *harness) playerAchievements(t *testing.T) map[string]achievements.Progress {

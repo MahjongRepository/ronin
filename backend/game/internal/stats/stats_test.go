@@ -179,22 +179,22 @@ func TestFold_WhenTwoWinnersRonOneDiscard_ShouldCountOneDealInAndEachWin(t *test
 
 	want := []playerstats.Stats{
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -510, Negative: 1, Rounds: 1, DealIns: 1,
+			Places: [4]int{0, 0, 0, 1}, Negative: 1, Rounds: 1, DealIns: 1,
 			DealInPoints: 19700, DealerRounds: 1, ScoreDelta: -26000,
 		},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 12000, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1, 27: 1},
-			WinLimits: map[string]int{"haneman": 1}, WinHan: 7, RiichiTurns: 1, RiichiChased: 1, ScoreDelta: 9000,
+			WinHan: 7, RiichiTurns: 1, RiichiChased: 1, ScoreDelta: 9000,
 			RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 290, Rounds: 1, WinsRiichi: 1, Riichi: 1,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 1, WinsRiichi: 1, Riichi: 1,
 			WinPoints: 7700, WinTurns: 2, Yaku: map[int]int{3: 1, 8: 1, 12: 1},
-			WinLimits: map[string]int{"none": 1}, WinHan: 4, RiichiTurns: 1, RiichiChasing: 1, ScoreDelta: 9000,
+			WinsBelowMangan: 1, WinHan: 4, RiichiTurns: 1, RiichiChasing: 1, ScoreDelta: 9000,
 			RiichiMultiWait: 1,
 		},
-		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -70, Rounds: 1, ScoreDelta: 8000},
+		{Places: [4]int{0, 0, 1, 0}, Rounds: 1, ScoreDelta: 8000},
 	}
 	if game.GameID != "double-ron" {
 		t.Errorf("GameID = %q, want %q", game.GameID, "double-ron")
@@ -217,25 +217,25 @@ func TestFold_WhenWinsFollowRiichiCallsAndAClosedKan_ShouldClassifyRiichiOpenAnd
 
 	want := []playerstats.Stats{
 		{
-			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -250, Rounds: 5, DealIns: 2, Riichi: 1, MaxDealerRepeats: 4,
+			Places: [4]int{0, 0, 1, 0}, Rounds: 5, DealIns: 2, Riichi: 1, MaxDealerRepeats: 4,
 			DealInPoints: 14000, RiichiDealIns: 1, ScoreDelta: -10000, DealerRounds: 5, RiichiTurns: 1,
 			RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 90, Rounds: 5, WinsRiichi: 1, WinsDama: 1, DealIns: 1,
+			Places: [4]int{0, 1, 0, 0}, Rounds: 5, WinsRiichi: 1, WinsDama: 1, DealIns: 1,
 			Riichi: 1, Called: 3, WinPoints: 24000, WinTurns: 4,
 			Yaku: map[int]int{3: 1, 8: 1, 12: 1, 15: 1, 27: 2, 36: 1}, DealInPoints: 12000, CalledDealIns: 1,
-			ScoreDelta: 4000, WinLimits: map[string]int{"haneman": 2}, WinHan: 13, RiichiTurns: 1, RiichiMultiWait: 1,
+			ScoreDelta: 4000, WinHan: 13, RiichiTurns: 1, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -506, Rounds: 5, WinsDama: 1, DealIns: 1, Called: 1,
+			Places: [4]int{0, 0, 0, 1}, Rounds: 5, WinsDama: 1, DealIns: 1, Called: 1,
 			WinPoints: 12000, WinTurns: 2, Yaku: map[int]int{4: 1, 12: 1, 27: 1}, DealInPoints: 12000,
-			ScoreDelta: -15600, WinLimits: map[string]int{"haneman": 1}, WinHan: 6,
+			ScoreDelta: -15600, WinHan: 6,
 		},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 666, Rounds: 5, WinsOpen: 1, WinsDama: 1, Tsumo: 1,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 5, WinsOpen: 1, WinsDama: 1, Tsumo: 1,
 			Called: 1, WinPoints: 26000, WinTurns: 5, Yaku: map[int]int{0: 1, 5: 1, 13: 1}, ScoreDelta: 21600,
-			WinLimits: map[string]int{"none": 1, "sanbaiman": 1}, WinHan: 13,
+			WinsBelowMangan: 1, WinHan: 13,
 		},
 	}
 	if diff := cmp.Diff(want, game.Seats); diff != "" {
@@ -257,15 +257,15 @@ func TestFold_WhenTheDealerRepeats_ShouldKeepEachSeatsLongestRun(t *testing.T) {
 
 	want := []playerstats.Stats{
 		{
-			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 140, Rounds: 5, MaxDealerRepeats: 2, DealerRounds: 3,
+			Places: [4]int{0, 1, 0, 0}, Rounds: 5, MaxDealerRepeats: 2, DealerRounds: 3,
 			ScoreDelta: 9000,
 		},
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -620, Negative: 1, Tobi: 1, Rounds: 5, MaxDealerRepeats: 1,
+			Places: [4]int{0, 0, 0, 1}, Negative: 1, Rounds: 5, MaxDealerRepeats: 1,
 			DealerRounds: 2, ScoreDelta: -27000,
 		},
-		{Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 650, Rounds: 5, ScoreDelta: 20000},
-		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -170, Rounds: 5, ScoreDelta: -2000},
+		{Places: [4]int{1, 0, 0, 0}, Rounds: 5, ScoreDelta: 20000},
+		{Places: [4]int{0, 0, 1, 0}, Rounds: 5, ScoreDelta: -2000},
 	}
 	if diff := cmp.Diff(want, game.Seats); diff != "" {
 		t.Errorf("Seats mismatch (-want +got):\n%s", diff)
@@ -280,19 +280,19 @@ func TestFold_WhenFourSeatsDepositInOneRound_ShouldCountEachLaterDepositChasingA
 
 	want := []playerstats.Stats{
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 580, Rounds: 1, Riichi: 1, DealerRounds: 1, RiichiTurns: 1,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 1, Riichi: 1, DealerRounds: 1, RiichiTurns: 1,
 			RiichiChased: 1, ScoreDelta: 3000, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: 40, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
+			Places: [4]int{0, 1, 0, 0}, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
 			RiichiChased: 1, ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -160, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
+			Places: [4]int{0, 0, 1, 0}, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
 			RiichiChased: 1, ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -460, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
+			Places: [4]int{0, 0, 0, 1}, Rounds: 1, Riichi: 1, RiichiTurns: 1, RiichiChasing: 1,
 			ScoreDelta: -1000, RiichiMultiWait: 1,
 		},
 	}
@@ -311,10 +311,10 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 
 	want := []playerstats.Stats{
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 1310, Rounds: 4, WinsRiichi: 1, WinsDama: 1, Tsumo: 2,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 4, WinsRiichi: 1, WinsDama: 1, Tsumo: 2,
 			Riichi: 1, WinPoints: 144000, WinTurns: 4, MaxDealerRepeats: 3,
 			Yaku: map[int]int{0: 1, 3: 1, 8: 1, 12: 1, 13: 1, 38: 1, 39: 1, 112: 1}, ExhaustiveDraws: 1, ScoreDelta: 96000,
-			WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1}, DealerRounds: 4, DealerWins: 2, RiichiTurns: 1,
+			WinsYakuman: 2, DealerRounds: 4, DealerWins: 2, RiichiTurns: 1,
 			RiichiMultiWait: 1,
 			Yakuman: []playerstats.YakumanWin{
 				{GameID: game.GameID, Seat: 0, Round: 2},
@@ -322,17 +322,17 @@ func TestFold_WhenRoundsEndInLimitsAndANagashi_ShouldCountEachLimitOnceAndTheNag
 			},
 		},
 		{
-			Places: [4]int{0, 1, 0, 0}, FinalScoreTenths: -270, Negative: 1, Tobi: 1, Rounds: 4, WinsRiichi: 1,
+			Places: [4]int{0, 1, 0, 0}, Negative: 1, Rounds: 4, WinsRiichi: 1,
 			Tsumo: 1, Riichi: 1, WinPoints: 8000, WinTurns: 4, Yaku: map[int]int{0: 1, 1: 1, 12: 1}, ExhaustiveDraws: 1,
-			ScoreDelta: -32000, WinLimits: map[string]int{"mangan": 1}, WinHan: 5, RiichiTurns: 2, RiichiChased: 1,
+			ScoreDelta: -32000, WinHan: 5, RiichiTurns: 2, RiichiChased: 1,
 			WinsUradora: 1, RiichiMultiWait: 1,
 		},
 		{
-			Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -470, Negative: 1, Tobi: 1, Rounds: 4, Called: 1,
+			Places: [4]int{0, 0, 1, 0}, Negative: 1, Rounds: 4, Called: 1,
 			ExhaustiveDraws: 1, ScoreDelta: -32000,
 		},
 		{
-			Places: [4]int{0, 0, 0, 1}, FinalScoreTenths: -570, Negative: 1, Tobi: 1, Rounds: 4, Riichi: 1,
+			Places: [4]int{0, 0, 0, 1}, Negative: 1, Rounds: 4, Riichi: 1,
 			ExhaustiveDraws: 1, TenpaiAtDraw: 1, ScoreDelta: -32000, RiichiTurns: 2, RiichiChasing: 1,
 		},
 	}
@@ -409,14 +409,14 @@ func TestFold_WhenThreePlayersPlay_ShouldCountPlacesRoundsAndDrawsOfThreeSeats(t
 		{
 			Places: [4]int{0, 1, 0, 0}, Rounds: 3, WinsRiichi: 1, Tsumo: 1, Riichi: 1, WinPoints: 12000, WinTurns: 2,
 			MaxDealerRepeats: 1, Yaku: map[int]int{0: 1, 1: 1, 5: 1}, ExhaustiveDraws: 1,
-			WinLimits: map[string]int{"haneman": 1}, WinHan: 6, DealerRounds: 2, DealerWins: 1, RiichiTurns: 1,
+			WinHan: 6, DealerRounds: 2, DealerWins: 1, RiichiTurns: 1,
 			WinsUradora: 1,
 		},
 		{
-			Places: [4]int{1, 0, 0, 0}, FinalScoreTenths: 500, Rounds: 3, Riichi: 1, ExhaustiveDraws: 1,
+			Places: [4]int{1, 0, 0, 0}, Rounds: 3, Riichi: 1, ExhaustiveDraws: 1,
 			TenpaiAtDraw: 1, ScoreDelta: 5000, DealerRounds: 1, RiichiTurns: 1,
 		},
-		{Places: [4]int{0, 0, 1, 0}, FinalScoreTenths: -500, Rounds: 3, ExhaustiveDraws: 1, ScoreDelta: -5000},
+		{Places: [4]int{0, 0, 1, 0}, Rounds: 3, ExhaustiveDraws: 1, ScoreDelta: -5000},
 	}
 	if diff := cmp.Diff(want, game.Seats); diff != "" {
 		t.Errorf("Seats mismatch (-want +got):\n%s", diff)

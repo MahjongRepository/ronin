@@ -12,10 +12,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
-const (
-	endCauseTobi = "tobi"
-	noDealer     = -1
-)
+const noDealer = -1
 
 var (
 	ErrNoGameStart = errors.New("replay has no game start")
@@ -332,13 +329,14 @@ func (f *folder) won(s int, win wire.Map) int {
 	points := f.int(hand, wire.KeyPoints) * wire.ScoreDivisor
 	seat.WinPoints += points
 	limit := f.str(hand, wire.KeyHandLimit)
-	if seat.WinLimits == nil {
-		seat.WinLimits = make(map[string]int)
+	if limit == wire.HandLimitNone {
+		seat.WinsBelowMangan++
 	}
 
-	seat.WinLimits[limit]++
 	isYakuman := limit == play.LimitYakuman.String() || limit == wire.HandLimitKazoeYakuman
-	if !isYakuman {
+	if isYakuman {
+		seat.WinsYakuman++
+	} else {
 		seat.WinHan += f.int(hand, wire.KeyHan)
 	}
 
@@ -388,7 +386,6 @@ func (f *folder) gameEnded(record wire.Map) {
 		return
 	}
 
-	cause, _ := record.Str(wire.KeyEndCause)
 	var listed [tile.MaxSeats]bool
 	for i, standing := range standings {
 		s := f.seat(standing, wire.KeySeat)
@@ -401,14 +398,10 @@ func (f *folder) gameEnded(record wire.Map) {
 		place := f.place(standing, i)
 		seat := &f.game.Seats[s]
 		seat.Places[place-1]++
-		seat.FinalScoreTenths += f.int(standing, wire.KeyFinalScore)
 		score := f.int(standing, wire.KeyScore)
 		seat.ScoreDelta += (score - f.startScores[s]) * wire.ScoreDivisor
 		if score < 0 {
 			seat.Negative++
-			if cause == endCauseTobi {
-				seat.Tobi++
-			}
 		}
 	}
 

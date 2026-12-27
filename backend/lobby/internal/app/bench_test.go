@@ -53,7 +53,7 @@ func seedLobby(tb testing.TB, conn *sql.DB, viewerID, viewerName string) {
 				}
 			}
 
-			stats, err := json.Marshal(benchStats(i))
+			stats, err := json.Marshal(playerstats.Stored(benchStats(i)))
 			if err != nil {
 				return err
 			}
@@ -118,10 +118,10 @@ func benchStats(player int) playerstats.Stats {
 	}
 
 	return playerstats.Stats{
-		Places: [4]int{9, 19, 15, 7}, FinalScoreTenths: 700, Negative: 3, Tobi: 3, Rounds: 508, WinsRiichi: 56,
+		Places: [4]int{9, 19, 15, 7}, Negative: 3, Rounds: 508, WinsRiichi: 56,
 		WinsOpen: 43, WinsDama: 9, Tsumo: 40, DealIns: 57, Riichi: 106, Called: 142, WinPoints: 633900, WinTurns: 1376,
 		MaxDealerRepeats: 3, Yaku: yaku, ExhaustiveDraws: 92, TenpaiAtDraw: 41, DealInPoints: 287300, ScoreDelta: 60500,
-		WinLimits: map[string]int{"none": 72, "mangan": 28, "haneman": 6, "baiman": 2}, WinHan: 363, DealerRounds: 121,
+		WinsBelowMangan: 72, WinHan: 363, DealerRounds: 121,
 	}
 }
 

@@ -19,6 +19,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/stats"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
@@ -242,7 +243,7 @@ func TestRun_WhenSoloGamesAreStored_ShouldListThemAndDeleteThemWithTheirReplaysA
 		t.Errorf("Read(%s) error = %v, want the shared game's replay kept", shared.GameID, err)
 	}
 
-	wantStats, err := json.Marshal(shared.Seats[0])
+	wantStats, err := json.Marshal(playerstats.Stored(shared.Seats[0]))
 	if err != nil {
 		t.Fatalf("encode the shared game's stats: %v", err)
 	}

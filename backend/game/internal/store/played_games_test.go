@@ -195,7 +195,7 @@ func TestDB_WhenPlayingThePythonFixtureGames_ShouldWriteThePythonRowsMarkedInTen
 			start := fixtureStart("game-completed", fixtureStartedAt)
 			result := fixtureResult
 			result.SeatStats = []playerstats.Stats{
-				{Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1}},
+				{Places: [4]int{0, 1, 0, 0}, Rounds: 9, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1}},
 				{Places: [4]int{0, 0, 0, 1}, Rounds: 9},
 				{Places: [4]int{1, 0, 0, 0}, Rounds: 9},
 				{Places: [4]int{0, 0, 1, 0}, Rounds: 9},
@@ -258,9 +258,9 @@ func recordSanmaGame(t *testing.T, db *store.DB) {
 		},
 		SeatStats: []playerstats.Stats{
 			{
-				Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
-				WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1},
-				Yakuman:   []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
+				Places: [4]int{1, 0, 0, 0}, Rounds: 7, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
+				WinsYakuman: 2,
+				Yakuman:     []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
 			},
 			{Places: [4]int{0, 0, 1, 0}, Rounds: 7},
 			{Places: [4]int{0, 1, 0, 0}, Rounds: 7},
@@ -390,7 +390,9 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsT
 		t.Fatalf("record: %v", err)
 	}
 
-	want := map[string]string{fixtureSeats[0].UserID + " hanchan with bots": `{"places":[0,1,0,0],"rounds":9}`}
+	want := map[string]string{
+		fixtureSeats[0].UserID + " hanchan with bots": storedStats(t, playerstats.Stats{Places: [4]int{0, 1, 0, 0}, Rounds: 9}),
+	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
@@ -425,7 +427,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{
 			Places: [4]int{0, 0, 0, 1}, Negative: 1, WinsRiichi: 1, WinPoints: 3900, MaxDealerRepeats: 3,
 			Yaku: map[int]int{1: 1, 22: 1}, ExhaustiveDraws: 4, TenpaiAtDraw: 2, DealInPoints: 8000, RiichiDealIns: 1,
-			CalledDealIns: 2, ScoreDelta: -12300, WinLimits: map[string]int{"none": 2, "mangan": 1}, WinHan: 9,
+			CalledDealIns: 2, ScoreDelta: -12300, WinsBelowMangan: 2, WinHan: 9,
 			DealerRounds: 5, DealerWins: 4, RiichiChasing: 3, RiichiChased: 5, RiichiTurns: 7, WinsUradora: 6,
 			RiichiMultiWait: 1, RiichiFuriten: 7,
 			Yakuman: []playerstats.YakumanWin{{GameID: "game-mixed", Seat: 1, Round: 4, Yaku: []int{102, 107}}},
@@ -443,7 +445,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{
 			Places: [4]int{1, 0, 0, 0}, MaxDealerRepeats: 2, Yaku: map[int]int{1: 1, 7: 2}, ExhaustiveDraws: 3,
 			TenpaiAtDraw: 3, DealInPoints: 3900, RiichiDealIns: 1, CalledDealIns: 2, ScoreDelta: 4500,
-			WinLimits: map[string]int{"mangan": 2, "haneman": 1}, WinHan: 12, DealerRounds: 6, DealerWins: 2,
+			WinHan: 12, DealerRounds: 6, DealerWins: 2,
 			RiichiChasing: 5, RiichiChased: 4, RiichiTurns: 6, WinsUradora: 4, RiichiMultiWait: 2, RiichiFuriten: 5,
 			Yakuman: []playerstats.YakumanWin{{GameID: "game-mixed-next", Seat: 1, Round: 0}},
 		},
@@ -484,14 +486,10 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 
 	want := map[string]string{
-		"bot-id hanchan with bots": `{"places":[1,0,0,0]}`,
-		"human-id hanchan with bots": `{"places":[1,0,0,1],"negative":1,"wins_riichi":1,"win_points":3900,` +
-			`"max_dealer_repeats":3,"yaku":{"1":2,"22":1,"7":2},"exhaustive_draws":7,"tenpai_at_draw":5,` +
-			`"deal_in_points":11900,"riichi_deal_ins":2,"called_deal_ins":4,"score_delta":-7800,` +
-			`"win_limits":{"haneman":1,"mangan":3,"none":2},"win_han":21,"dealer_rounds":11,"dealer_wins":6,` +
-			`"riichi_chasing":8,"riichi_chased":9,"riichi_turns":13,"wins_uradora":10,"riichi_multi_wait":3,` +
-			`"riichi_furiten":12,"yakuman":[{"game_id":"game-mixed","seat":1,"round":4,"yaku":[102,107]},` +
-			`{"game_id":"game-mixed-next","seat":1,"round":0}]}`,
+		"bot-id hanchan with bots": storedStats(t, playerstats.Stats{Places: [4]int{1, 0, 0, 0}}),
+		"human-id hanchan with bots": `[[1,0,0,1,0,1,0,0,0,0,0,-7800,1,0,3900,0,3,7,5,11900,2,4,2,0,21,11,6,8,9,13,10,3,12],` +
+			`{"1":2,"22":1,"7":2},` +
+			`[{"game_id":"game-mixed","seat":1,"round":4,"yaku":[102,107]},{"game_id":"game-mixed-next","seat":1,"round":0}]]`,
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
@@ -538,22 +536,22 @@ func TestRecordCompleted_WhenGamesDifferInBotsAndTournament_ShouldCountEachInOne
 	}
 
 	want := map[string]string{
-		"alice hanchan":           `{"rounds":52}`,
-		"alice hanchan with bots": `{"rounds":11}`,
-		"bob hanchan":             `{"tsumo":4,"riichi":48}`,
-		"bob hanchan with bots":   `{"tsumo":11}`,
-		"bot hanchan with bots":   `{}`,
+		"alice hanchan":           storedStats(t, playerstats.Stats{Rounds: 52}),
+		"alice hanchan with bots": storedStats(t, playerstats.Stats{Rounds: 11}),
+		"bob hanchan":             storedStats(t, playerstats.Stats{Tsumo: 4, Riichi: 48}),
+		"bob hanchan with bots":   storedStats(t, playerstats.Stats{Tsumo: 11}),
+		"bot hanchan with bots":   storedStats(t, playerstats.Stats{}),
 	}
 	if diff := cmp.Diff(want, playerStatsRows(t, path)); diff != "" {
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
 
 	wantTournaments := map[string]string{
-		"cup alice":    `{"rounds":24}`,
-		"cup bob":      `{"tsumo":8,"riichi":16}`,
-		"cup bot":      `{}`,
-		"league alice": `{"rounds":32}`,
-		"league bob":   `{"riichi":32}`,
+		"cup alice":    storedStats(t, playerstats.Stats{Rounds: 24}),
+		"cup bob":      storedStats(t, playerstats.Stats{Tsumo: 8, Riichi: 16}),
+		"cup bot":      storedStats(t, playerstats.Stats{}),
+		"league alice": storedStats(t, playerstats.Stats{Rounds: 32}),
+		"league bob":   storedStats(t, playerstats.Stats{Riichi: 32}),
 	}
 	got := dataByKey(t, path, "SELECT tournament_id || ' ' || user_id, data FROM tournament_player_stats")
 	if diff := cmp.Diff(wantTournaments, got); diff != "" {
@@ -716,4 +714,14 @@ func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWouldAnd
 	if diff := cmp.Diff(completedBefore, rowOf(t, path, "game-completed")); diff != "" {
 		t.Errorf("completed row changed (-before +after):\n%s", diff)
 	}
+}
+
+func storedStats(t *testing.T, stats playerstats.Stats) string {
+	t.Helper()
+	data, err := json.Marshal(playerstats.Stored(stats))
+	if err != nil {
+		t.Fatalf("encode stats: %v", err)
+	}
+
+	return string(data)
 }

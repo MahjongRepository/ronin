@@ -8,15 +8,6 @@ const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
 const YAKU_DOUBLE_RIICHI = 8;
 
-type WinLimit =
-    | "baiman"
-    | "haneman"
-    | "kazoe_yakuman"
-    | "mangan"
-    | "none"
-    | "sanbaiman"
-    | "yakuman";
-
 export interface YakuCount {
     readonly count: number;
     readonly id: number;
@@ -46,15 +37,16 @@ export interface StatsCounters {
     readonly winHan: number;
     readonly winPoints: number;
     readonly winTurns: number;
+    readonly winsBelowMangan: number;
     readonly winsDama: number;
     readonly winsOpen: number;
     readonly winsRiichi: number;
     readonly winsUradora: number;
+    readonly winsYakuman: number;
 }
 
 export interface StatsTotals extends StatsCounters {
     readonly places: readonly number[];
-    readonly winLimits: Readonly<Record<WinLimit, number>>;
     readonly yaku: readonly YakuCount[];
 }
 
@@ -390,11 +382,10 @@ export function statsFigures(category: StatsTotals): StatsFigures {
     const placeSum = category.places.reduce((sum, count, index) => sum + (index + 1) * count, 0);
     const topTwo = category.places.slice(0, 2).reduce((sum, count) => sum + count, 0);
     const wins = category.winsRiichi + category.winsOpen + category.winsDama;
-    const yakumanWins = category.winLimits.yakuman + category.winLimits.kazoe_yakuman;
-    const { rounds } = category;
+    const { rounds, winsYakuman } = category;
     return {
         avgDealInPoints: ratio(category.dealInPoints, category.dealIns),
-        avgHan: ratio(category.winHan, wins - yakumanWins),
+        avgHan: ratio(category.winHan, wins - winsYakuman),
         avgPlace: ratio(placeSum, games),
         avgRiichiTurn: ratio(category.riichiTurns, category.riichi),
         avgWinPoints: ratio(category.winPoints, wins),
@@ -412,7 +403,7 @@ export function statsFigures(category: StatsTotals): StatsFigures {
         games,
         handBalancePerRound: ratio(category.winPoints - category.dealInPoints, rounds),
         ippatsuRate: ratio(yakuCount(category, YAKU_IPPATSU), category.winsRiichi),
-        manganOrMoreRate: ratio(wins - category.winLimits.none, wins),
+        manganOrMoreRate: ratio(wins - category.winsBelowMangan, wins),
         maxDealerRepeats: category.maxDealerRepeats,
         negativeRate: ratio(category.negative, games),
         openShare: ratio(category.winsOpen, wins),
@@ -433,7 +424,7 @@ export function statsFigures(category: StatsTotals): StatsFigures {
         winIncomePerRound: ratio(category.winPoints, rounds),
         winRate: ratio(wins, rounds),
         wins,
-        yakumanWins,
+        yakumanWins: winsYakuman,
     };
 }
 
@@ -476,29 +467,6 @@ function parseYaku(value: unknown): readonly YakuCount[] | null {
         : entries.filter((entry) => entry !== null).toSorted(byCountThenId);
 }
 
-function parseWinLimits(value: unknown): Readonly<Record<WinLimit, number>> | null {
-    if (value !== undefined && !isRecord(value)) {
-        return null;
-    }
-    const codes: Readonly<Record<string, unknown>> = value ?? {};
-    let valid = true;
-    function read(code: WinLimit): number {
-        const count = parseCount(codes[code]);
-        valid &&= count !== null && count >= 0;
-        return count ?? 0;
-    }
-    const limits = {
-        baiman: read("baiman"),
-        haneman: read("haneman"),
-        kazoe_yakuman: read("kazoe_yakuman"),
-        mangan: read("mangan"),
-        none: read("none"),
-        sanbaiman: read("sanbaiman"),
-        yakuman: read("yakuman"),
-    };
-    return valid ? limits : null;
-}
-
 function parseCounters(value: Record<string, unknown>): StatsCounters | null {
     let valid = true;
     function read(field: string): number {
@@ -530,10 +498,12 @@ function parseCounters(value: Record<string, unknown>): StatsCounters | null {
         winHan: read("win_han"),
         winPoints: read("win_points"),
         winTurns: read("win_turns"),
+        winsBelowMangan: read("wins_below_mangan"),
         winsDama: read("wins_dama"),
         winsOpen: read("wins_open"),
         winsRiichi: read("wins_riichi"),
         winsUradora: read("wins_uradora"),
+        winsYakuman: read("wins_yakuman"),
     };
     return valid ? counters : null;
 }
@@ -544,12 +514,11 @@ export function parseTotals(value: unknown): StatsTotals | null {
     }
     const counters = parseCounters(value);
     const places = parsePlaces(value.places);
-    const winLimits = parseWinLimits(value.win_limits);
     const yaku = parseYaku(value.yaku);
-    if (counters === null || places === null || winLimits === null || yaku === null) {
+    if (counters === null || places === null || yaku === null) {
         return null;
     }
-    return { ...counters, places, winLimits, yaku };
+    return { ...counters, places, yaku };
 }
 
 function parseCategory(value: unknown): StatsCategory | null {

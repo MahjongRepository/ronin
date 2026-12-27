@@ -158,13 +158,13 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, key StatsKey, tournamentID st
 }
 
 func mergeStats(ctx context.Context, tx *sql.Tx, selectSQL, upsertSQL string, game playerstats.Stats, key ...any) error {
-	var stored playerstats.Stats
+	var stored playerstats.Stored
 	err := decodeStored(tx.QueryRowContext(ctx, selectSQL, key...), &stored)
 	if err != nil {
 		return err
 	}
 
-	merged, err := json.Marshal(stored.Merge(game))
+	merged, err := json.Marshal(playerstats.Stored(playerstats.Stats(stored).Merge(game)))
 	if err != nil {
 		return err
 	}
@@ -450,13 +450,13 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 	var statsRows, tournamentRows, achievementRows []totalsRow
 	for key, stats := range totals.Stats {
 		if _, registered := accounts[key.UserID]; registered {
-			statsRows = append(statsRows, totalsRow{key: []any{key.UserID, key.GameType, key.WithBots}, total: stats})
+			statsRows = append(statsRows, totalsRow{key: []any{key.UserID, key.GameType, key.WithBots}, total: playerstats.Stored(stats)})
 		}
 	}
 
 	for key, stats := range totals.TournamentStats {
 		if _, registered := accounts[key.UserID]; registered {
-			tournamentRows = append(tournamentRows, totalsRow{key: []any{key.TournamentID, key.UserID}, total: stats})
+			tournamentRows = append(tournamentRows, totalsRow{key: []any{key.TournamentID, key.UserID}, total: playerstats.Stored(stats)})
 		}
 	}
 

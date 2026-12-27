@@ -35,13 +35,14 @@ const HANCHAN = {
     tenpai_at_draw: 4,
     tsumo: 1,
     win_han: 7,
-    win_limits: { kazoe_yakuman: 1, mangan: 1, none: 1, yakuman: 1 },
     win_points: 26_000,
     win_turns: 45,
+    wins_below_mangan: 1,
     wins_dama: 1,
     wins_open: 1,
     wins_riichi: 2,
     wins_uradora: 1,
+    wins_yakuman: 2,
     yaku: { "0": 1, "1": 1, "12": 2, "3": 1, "8": 1 },
 };
 

@@ -29,13 +29,13 @@ func findPlayerStats(ctx context.Context, conn *sql.DB, tournamentID, userID str
 		return nil, fmt.Errorf("read the stats of %s in tournament %s: %w", userID, tournamentID, err)
 	}
 
-	var stats playerstats.Stats
+	var stats playerstats.Stored
 	err = json.Unmarshal([]byte(data), &stats)
 	if err != nil {
 		return nil, fmt.Errorf("decode the stats of %s in tournament %s: %w", userID, tournamentID, err)
 	}
 
-	return &stats, nil
+	return new(playerstats.Stats(stats)), nil
 }
 
 func (t *Tournaments) ownStats(w http.ResponseWriter, r *http.Request, p *account.Principal) {

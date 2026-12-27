@@ -756,7 +756,7 @@ func TestTournamentStats_WhenAsked_ShouldAnswerTheViewersOwnOfThatTournamentAndE
 	tournamentID := newTournament(t, lobby)
 	path := "/api/lobby/tournaments/" + tournamentID
 	_, err := lobby.DB.ExecContext(t.Context(), "INSERT INTO tournament_player_stats (tournament_id, user_id, data) "+
-		`VALUES (?1, ?2, '{"places":[1,0,0,0],"rounds":9}'), ('another', ?2, '{"rounds":4}'), (?1, 'stranger', '{"rounds":5}')`,
+		`VALUES (?1, ?2, '[[1,0,0,0,9],null]'), ('another', ?2, '[[0,0,0,0,4],null]'), (?1, 'stranger', '[[0,0,0,0,5],null]')`,
 		tournamentID, lobby.UserID(t, "alice"))
 	if err != nil {
 		t.Fatal(err)

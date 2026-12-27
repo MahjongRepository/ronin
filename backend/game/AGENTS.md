@@ -298,6 +298,9 @@ formats the lobby reads.
   built-in AI seat, `with_bots`) or those without. A game counts in exactly one, so the player's total is the merge of both
   and is never stored. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
   game type.
+  Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`), a third of
+  the size of named keys. Its counter slots are append-only: a new counter goes last and needs no migration, only `stats-rebuild` to
+  count the past games, and a row with more slots than the reader knows is an error, not a silent loss.
   A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart and says how many
   standings the row holds, so a new mode takes its own type there; a type it does not name is a four-player one.
   `Places` is four long for every type, its last slot 0 where three play.

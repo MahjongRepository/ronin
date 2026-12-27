@@ -27,13 +27,13 @@ func compareCategories(a, b statsCategory) int {
 }
 
 func decodeStats(gameType, data string) (statsCategory, error) {
-	category := statsCategory{GameType: gameType}
-	err := json.Unmarshal([]byte(data), &category.Stats)
+	var stats playerstats.Stored
+	err := json.Unmarshal([]byte(data), &stats)
 	if err != nil {
 		return statsCategory{}, fmt.Errorf("decode %s stats: %w", gameType, err)
 	}
 
-	return category, nil
+	return statsCategory{GameType: gameType, Stats: playerstats.Stats(stats)}, nil
 }
 
 type statsCard struct {
@@ -135,6 +135,14 @@ type playersTableCounters struct {
 	ScoreDelta int    `json:"score_delta"`
 }
 
+func playersTableCountersOf(stats playerstats.Stats) playersTableCounters {
+	return playersTableCounters{
+		Places: stats.Places, Rounds: stats.Rounds, WinsRiichi: stats.WinsRiichi, WinsOpen: stats.WinsOpen,
+		WinsDama: stats.WinsDama, DealIns: stats.DealIns, Riichi: stats.Riichi, Called: stats.Called,
+		ScoreDelta: stats.ScoreDelta,
+	}
+}
+
 func (c playersTableCounters) merge(o playersTableCounters) playersTableCounters {
 	for i, n := range o.Places {
 		c.Places[i] += n
@@ -172,10 +180,12 @@ func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRo
 			return nil, fmt.Errorf("read the players table: %w", err)
 		}
 
-		err = json.Unmarshal(data, &row.playersTableCounters)
-		if err != nil {
-			return nil, fmt.Errorf("decode %s stats: %w", row.GameType, err)
+		stats, decodeErr := playerstats.DecodeCounters(data)
+		if decodeErr != nil {
+			return nil, fmt.Errorf("decode %s stats of %s: %w", row.GameType, row.Username, decodeErr)
 		}
+
+		row.playersTableCounters = playersTableCountersOf(stats)
 
 		last := len(table) - 1
 		if last >= 0 && table[last].Username == row.Username && table[last].GameType == row.GameType {
@@ -214,7 +224,7 @@ type yakumanAnswer struct {
 
 const selectYakumanSQL = "SELECT p.username, p.account_type = 'bot', s.game_type, g.started_at, win.value " +
 	"FROM player_stats s JOIN players p ON p.id = s.user_id " +
-	"JOIN json_each(s.data, '$.yakuman') win JOIN played_games g ON g.id = win.value ->> 'game_id' " +
+	"JOIN json_each(s.data, '$[2]') win JOIN played_games g ON g.id = win.value ->> 'game_id' " +
 	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, p.username"
 
 func yakumanEntries(ctx context.Context, conn *sql.DB) (entries []yakumanEntry, err error) {

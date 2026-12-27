@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -25,6 +26,8 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatalf("Open(%s): %v", path, err)
 	}
 	t.Cleanup(func() { closeChecked(t, conn) })
+
+	restoreStatsRows(t, conn)
 
 	aliceID := "5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f"
 	_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, 'alice', 'human')", aliceID)
@@ -132,12 +135,12 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	}
 
 	stats := playerstats.Stats{
-		Places: [4]int{0, 1, 0, 0}, Rounds: 9, FinalScoreTenths: 81, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1},
+		Places: [4]int{0, 1, 0, 0}, Rounds: 9, Riichi: 2, WinsRiichi: 1, Yaku: map[int]int{1: 1},
 	}
 	sanmaStats := playerstats.Stats{
-		Places: [4]int{1, 0, 0, 0}, Rounds: 7, FinalScoreTenths: 473, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
-		WinLimits: map[string]int{"kazoe_yakuman": 1, "yakuman": 1},
-		Yakuman:   []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
+		Places: [4]int{1, 0, 0, 0}, Rounds: 7, WinsDama: 1, Yaku: map[int]int{100: 1, 123: 2},
+		WinsYakuman: 2,
+		Yakuman:     []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
 	}
 	wantCard := &statsCard{userID: aliceID, Username: "alice", Categories: []statsCategory{
 		{GameType: "hanchan", Stats: stats}, {GameType: "sanma_hanchan", Stats: sanmaStats},
@@ -168,7 +171,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	counters := playersTableCounters{
 		Places: [4]int{2, 4, 6, 8}, Rounds: 10, WinsRiichi: 12, WinsOpen: 14, WinsDama: 16, DealIns: 18, Riichi: 20, Called: 22, ScoreDelta: 24,
 	}
-	written, err := json.Marshal(playerstats.Stats{
+	written, err := json.Marshal(playerstats.Stored{
 		Places: [4]int{1, 2, 3, 4}, Rounds: 5, WinsRiichi: 6, WinsOpen: 7, WinsDama: 8, DealIns: 9, Riichi: 10, Called: 11, ScoreDelta: 12,
 	})
 	if err != nil {
@@ -233,5 +236,27 @@ func closeChecked(t *testing.T, conn *sql.DB) {
 	err := conn.Close()
 	if err != nil {
 		t.Errorf("close: %v", err)
+	}
+}
+
+func restoreStatsRows(t *testing.T, conn *sql.DB) {
+	t.Helper()
+	rows, err := os.ReadFile(gameServerRowsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	statements := []string{"DELETE FROM player_stats"}
+	for line := range strings.Lines(string(rows)) {
+		if strings.HasPrefix(line, "INSERT INTO player_stats ") {
+			statements = append(statements, line)
+		}
+	}
+
+	for _, statement := range statements {
+		_, err = conn.ExecContext(t.Context(), statement)
+		if err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
 	}
 }
