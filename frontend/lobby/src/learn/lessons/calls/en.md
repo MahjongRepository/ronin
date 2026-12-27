@@ -5,7 +5,7 @@ Call chii to take a discard and finish a sequence, but only from the player on y
 `hand 22m145p23s4z / 55777z + 4s` From your left
 
 - [x] Chii | 4'23s: Right. The group now lies open beside your hand. The tile you took is turned sideways, on the left, because it came from the left.
-- [ ] Pass: You may always pass, but here the call only helps. It finishes a group, and the three red dragons already give you a yaku.
+- [ ] Pass: You may always pass, but this call is worth it. It finishes a group, and the three red dragons already give you a yaku.
 
 ## Pon
 
@@ -42,7 +42,9 @@ A hand with a called group is open. Yours waits for 3p and 6p, and the player on
 
 ## What a call costs
 
-A call is faster than waiting for a draw, but an open hand has no riichi and no Menzen Tsumo. This hand has no other yaku in sight. The player on your left discards 3s. Do you take it?
+A call is faster than waiting for a draw, but an open hand has no riichi and no Menzen Tsumo. If you open this hand, it has no other yaku in sight. The player on your left discards 3s. Do you take it?
+
+> An open hand loses some other yaku too, and some of those it keeps score less.
 
 `hand 55789m234p / 67p12s4z + 3s` From your left
 
