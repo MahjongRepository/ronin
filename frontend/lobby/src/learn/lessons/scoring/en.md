@@ -1,6 +1,6 @@
 ## Points
 
-Everyone starts with 25,000 points. Only the discarder pays for a ron, all three other players pay for a tsumo. You won the first round. How?
+Everyone starts with 25,000 points. Only the discarder pays for a ron, but all three other players pay for a tsumo. You won the first round. How?
 
 | You | Right | Across | Left |
 |---|---|---|---|
@@ -13,13 +13,13 @@ Everyone starts with 25,000 points. Only the discarder pays for a ron, all three
 
 Every yaku is worth some han, and they add up. More han means more points. You declared riichi and won with this hand. How many han is it?
 
-> 1 han each: riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, tsumo with a closed hand.
+> 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand).
 
 `hand 222567m67p34588s + 8p` Discarded by another player
 
 - [ ] 1 han: Riichi is 1 han, but look at the tiles too. They all run from 2 to 8, so Tanyao adds another.
 - [x] 2 han: Right. Riichi is 1 han. Tanyao is 1 more, since every tile is from 2 to 8.
-- [ ] 3 han: Riichi and Tanyao make 2 han. Tsumo would add a third, but this tile is another player's discard.
+- [ ] 3 han: Riichi and Tanyao make 2 han. Menzen Tsumo would add a third, but this tile is another player's discard.
 
 ## Dora
 
@@ -72,7 +72,7 @@ A red five is always a dora. If you win after riichi, the tile under the indicat
 
 1 han is about 1,000 points, and each new han about doubles that, up to Mangan: 5 han, 8,000 points. About how much is 3 han?
 
-> Above Mangan the steps are wider. 6 han is Haneman, 12,000. The top is Yakuman, 32,000.
+> Above Mangan the points grow more slowly. 6 han is Haneman, 12,000. The top is Yakuman, 32,000.
 
 | 1 han | 2 han | 3 han | 5 han |
 |---|---|---|---|
@@ -84,7 +84,7 @@ A red five is always a dora. If you win after riichi, the tile under the indicat
 
 ## The dealer
 
-The player in the East seat is the dealer. The dealer wins 1.5 times as many points, but pays about double for another player's tsumo. Who is the dealer here?
+The player in the East seat is the dealer. The dealer wins about 1.5 times as many points, but pays about double for another player's tsumo. Who is the dealer here?
 
 | You | Right | Across | Left |
 |---|---|---|---|
@@ -96,7 +96,7 @@ The player in the East seat is the dealer. The dealer wins 1.5 times as many poi
 
 ## Nobody wins
 
-If the wall runs out, the round is a draw. Players not in tenpai pay those who are, 3,000 points in all. Nobody but you is in tenpai. What do you get?
+If the tiles run out before anyone wins, the round is a draw. Players not in tenpai pay those who are, 3,000 points in all. Nobody but you is in tenpai. What do you get?
 
 `hand 234678m11789p46s`
 
@@ -106,7 +106,7 @@ If the wall runs out, the round is a draw. Players not in tenpai pay those who a
 
 ## The next dealer
 
-The dealer stays after a win, or after a draw in tenpai. If not, the player on the dealer's right is next. You were the dealer in this draw. Who is next?
+The dealer stays the dealer if they win, or if they are in tenpai at a draw. If not, the player on their right is next. You were the dealer in this draw. Who is next?
 
 | You | Right | Across | Left |
 |---|---|---|---|
@@ -125,11 +125,11 @@ A draw or a dealer's win adds 1 honba. The next winner gets 300 points for each 
 
 - [ ] 2,600: That is the hand alone. Add 300 for each honba and 1,000 for the riichi stick.
 - [ ] 3,200: The hand and 2 honba make 3,200. The riichi stick on the table is yours too.
-- [x] 4,200: Right. 2,600 for the hand, 600 for 2 honba and 1,000 for the riichi stick.
+- [x] 4,200: Right. 2,600 for the hand, 600 for 2 honba and 1,000 for the riichi stick. When anyone but the dealer wins, honba go back to 0.
 
 ## The end of the game
 
-The game runs from East 1 to East 4, then from South 1 to South 4. If someone has 30,000 points by then, the most points win. South 4 is over. What now?
+The game runs from East 1 to East 4, then from South 1 to South 4. If someone then has at least 30,000, the player with the most points wins. South 4 is over, and the dealer did not stay. What now?
 
 > This is a hanchan. A short game, a tonpuu, has only the East rounds. Either ends at once if a player drops below 0.
 
@@ -137,7 +137,7 @@ The game runs from East 1 to East 4, then from South 1 to South 4. If someone ha
 |---|---|---|---|
 | 28,000 | 24,000 | 29,000 | 19,000 |
 
-- [ ] The player across wins: They have the most points, but 29,000 is not enough. Someone must have 30,000.
+- [ ] The player across wins: They have the most points, but 29,000 is not enough. Someone must have at least 30,000.
 - [x] The game goes on: Right. Nobody has 30,000 yet, so West 1 comes next.
 
 ## Question 1 of 3
@@ -149,7 +149,7 @@ You have not declared riichi. Another player discards 2m, and it completes your 
 `hand 34678m999p12355s + 2m` Discarded by another player
 
 - [ ] Yes, with 3 dora: The three 9p are dora, but dora are not yaku. Without a yaku you cannot win.
-- [x] No, without a yaku: Right. The three 9p are dora, but dora are not yaku. If you drew 2m yourself, tsumo with a closed hand would be the yaku.
+- [x] No, without a yaku: Right. The three 9p are dora, but dora are not yaku. If you drew 2m yourself, Menzen Tsumo would be the yaku.
 
 ## Question 2 of 3
 
@@ -165,7 +165,7 @@ You drew North. Two different discards keep you in tenpai. Which one leaves the 
 
 ## Question 3 of 3
 
-This is South 4, and you are not the dealer. The leader discards your winning tile, and your hand is worth 3,900 points. Does ron put you in first place?
+This is South 4. You are in second place and not the dealer. The leader discards your winning tile, and your hand is worth 3,900 points. Does ron put you in first place?
 
 | You | The leader |
 |---|---|
@@ -181,4 +181,4 @@ This is South 4, and you are not the dealer. The leader discards your winning ti
 - 5 han is Mangan: 8,000 points, or 12,000 for the dealer.
 - The discarder pays for a ron, all three other players for a tsumo.
 - After a draw, players who are not in tenpai pay those who are.
-- The dealer stays after winning, or after a draw in tenpai.
+- The dealer stays the dealer after winning, or if in tenpai at a draw.
