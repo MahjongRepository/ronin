@@ -770,6 +770,13 @@ func TestTournamentStats_WhenAsked_ShouldAnswerTheViewersOwnOfThatTournamentAndE
 		t.Errorf("stats of a player without games (-want +got):\n%s", diff)
 	}
 
+	guest := lobby.NewClient(t)
+	guest.LoginAsGuest()
+	refused := guest.Get(path+"/stats", nil)
+	if refused.Status != http.StatusForbidden || refused.JSON(t)["error"] != "guest_account" {
+		t.Errorf("a guest's stats = %d %s, want 403 guest_account", refused.Status, refused.Body)
+	}
+
 	if deleted := owner.PostJSON(path+"/delete", map[string]any{}); deleted.Status != http.StatusOK {
 		t.Fatalf("delete the tournament = %d %s", deleted.Status, deleted.Body)
 	}

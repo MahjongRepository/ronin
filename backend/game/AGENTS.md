@@ -234,7 +234,7 @@ genuine data.
 * Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
   snapshot on top of the snapshot's progress. Two progress sums never merge.
 * `cmd/prune-solo-games` (`make prune-solo-games PRUNE_ARGS=-apply` locally, `deploy/AGENTS.md` on production)
-  removes the finished solo games and rebuilds both tables (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
+  removes the finished solo games and rebuilds the three tables (its `-apply` help). Each step leaves a state a rerun of `-apply` finishes.
 * `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their
   busy timeout.
 

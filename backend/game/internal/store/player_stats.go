@@ -292,6 +292,11 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 		return nil, err
 	}
 
+	rows, err := storedRows(ctx, q, selectCompletedGamesSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read completed games: %w", err)
+	}
+
 	bots, err := readPairs[bool](ctx, q, selectBotsSQL)
 	if err != nil {
 		return nil, fmt.Errorf("read the bot accounts: %w", err)
@@ -300,11 +305,6 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 	tournaments, err := readPairs[string](ctx, q, selectTournamentsSQL)
 	if err != nil {
 		return nil, fmt.Errorf("read the tournament games: %w", err)
-	}
-
-	rows, err := storedRows(ctx, q, selectCompletedGamesSQL)
-	if err != nil {
-		return nil, fmt.Errorf("read completed games: %w", err)
 	}
 
 	games := make([]CompletedGame, 0, len(rows))
@@ -466,13 +466,18 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 		}
 	}
 
-	err = errors.Join(
-		replaceRows(ctx, conn, deletePlayerStatsSQL, insertPlayerStatsSQL, statsRows),
-		replaceRows(ctx, conn, deleteTournamentStatsSQL, insertTournamentStatsSQL, tournamentRows),
-		replaceRows(ctx, conn, deleteAchievementsSQL, insertAchievementsSQL, achievementRows),
-	)
-	if err != nil {
-		return 0, err
+	for _, table := range []struct {
+		deleteSQL, insertSQL string
+		rows                 []totalsRow
+	}{
+		{deletePlayerStatsSQL, insertPlayerStatsSQL, statsRows},
+		{deleteTournamentStatsSQL, insertTournamentStatsSQL, tournamentRows},
+		{deleteAchievementsSQL, insertAchievementsSQL, achievementRows},
+	} {
+		err = replaceRows(ctx, conn, table.deleteSQL, table.insertSQL, table.rows)
+		if err != nil {
+			return 0, err
+		}
 	}
 
 	return len(statsRows), nil

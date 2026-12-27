@@ -787,7 +787,7 @@
     "tournament.stats.load_failed": "Не удалось загрузить вашу статистику",
     "tournament.tab.results": "Результаты",
     "tournament.tab.settings": "Настройки",
-    "tournament.tab.stats": "Статистика",
+    "tournament.tab.stats": "Моя статистика",
     "tournament.tab.tournament": "Турнир",
     "tournaments.create": "Создать",
     "tournaments.create_failed": "Не удалось создать турнир. Попробуйте ещё раз.",

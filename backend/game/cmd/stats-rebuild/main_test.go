@@ -186,6 +186,13 @@ func (f fixture) recordLiveAs(t *testing.T, gameType string, r playedReplay, hum
 		{Name: "guest", UserID: "guest-id"},
 		{Name: "Tsumogiri 2"},
 	}, humanSeat, store.Player{Name: "human", UserID: humanID})
+	f.recordLiveWith(t, gameType, r, players, startedAt)
+}
+
+func (f fixture) recordLiveWith(
+	t *testing.T, gameType string, r playedReplay, players []store.Player, startedAt time.Time,
+) {
+	t.Helper()
 	seats := len(r.folded.Seats)
 	start := store.GameStart{
 		GameID:    r.folded.GameID,
@@ -307,9 +314,27 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	f.saveReplay(t, played)
 	f.addToTournament(t, played.folded.GameID, "cup")
 	f.recordLive(t, played)
+
+	_, err := openConn(t, f.path).ExecContext(t.Context(),
+		"INSERT INTO players (id, username, account_type) VALUES ('bot-id', 'bot', 'bot')")
+	if err != nil {
+		t.Fatalf("insert the bot account: %v", err)
+	}
+
+	for id, fourth := range map[string]string{"without-bots": "third-guest", "with-a-bot-account": "bot-id"} {
+		replay := played.withGameID(t, id)
+		f.saveReplay(t, replay)
+		f.recordLiveWith(t, store.GameTypeHanchan, replay, []store.Player{
+			{Name: "human", UserID: humanID},
+			{Name: "guest", UserID: "guest-id"},
+			{Name: "other guest", UserID: "other-guest"},
+			{Name: "fourth", UserID: fourth},
+		}, firstStart)
+	}
+
 	live, liveTournament := f.playerStatsRows(t), f.tournamentStatsRows(t)
-	if len(live) != 1 || len(live[humanKey]) <= len("{}") {
-		t.Fatalf("live player_stats = %v, want one non-empty row of %s", live, humanKey)
+	if len(live) != 3 || len(live[humanKey]) <= len("{}") || len(live[humanID+" hanchan"]) <= len("{}") {
+		t.Fatalf("live player_stats = %v, want both slices of the human's games and the bot's row", live)
 	}
 	if len(liveTournament) != 1 {
 		t.Fatalf("live tournament_player_stats = %v, want one row", liveTournament)
@@ -362,15 +387,15 @@ func TestRun_WhenASanmaGameIsStoredToo_ShouldFillItsOwnRowAndLeaveTheFourPlayerO
 	}
 }
 
-func TestRun_WhenTheLobbyHasNotMigratedTheAccountsView_ShouldFailAndKeepTheStoredRows(t *testing.T) {
+func TestRun_WhenTheLobbyHasNotMigratedTheTournamentView_ShouldFailAndKeepTheStoredRows(t *testing.T) {
 	f := newFixture(t)
 	played := readFixture(t, "full_game")
 	f.saveReplay(t, played)
 	f.recordLive(t, played)
 	stored := f.playerStatsRows(t)
-	_, err := openConn(t, f.path).ExecContext(t.Context(), "DROP VIEW registered_accounts")
+	_, err := openConn(t, f.path).ExecContext(t.Context(), "DROP VIEW tournament_of_game")
 	if err != nil {
-		t.Fatalf("drop the accounts view: %v", err)
+		t.Fatalf("drop the tournament view: %v", err)
 	}
 
 	code, out := f.run(t)
@@ -378,7 +403,7 @@ func TestRun_WhenTheLobbyHasNotMigratedTheAccountsView_ShouldFailAndKeepTheStore
 		t.Errorf("run = %d, want %d naming the missing view; output:\n%s", code, exitFailed, out)
 	}
 	if diff := cmp.Diff(stored, f.playerStatsRows(t)); diff != "" {
-		t.Errorf("player_stats changed without the accounts view (-before +after):\n%s", diff)
+		t.Errorf("player_stats changed without the tournament view (-before +after):\n%s", diff)
 	}
 }
 
