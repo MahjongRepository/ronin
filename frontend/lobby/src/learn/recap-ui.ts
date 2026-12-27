@@ -121,7 +121,7 @@ function unfinishedMoves(
         ? nothing
         : html`<button
                   type="button"
-                  class="secondary"
+                  class="lesson-back"
                   @click=${() => {
                       goTo(state.visits.length);
                   }}

@@ -171,7 +171,6 @@
 
 .lesson {
     --lobby-page-background: var(--pico-background-color);
-    --lesson-tile-max: 3.5rem;
     --lesson-tile-gap: 4px;
 
     h1 {
@@ -241,8 +240,13 @@
     container-type: inline-size;
 }
 
-.lesson-suit {
-    --lesson-tile-max: 2.5rem;
+@media (width > breakpoints.$tablet) {
+    .lesson-suit {
+        display: grid;
+        grid-template-columns: 9rem auto;
+        align-items: center;
+        justify-content: start;
+    }
 }
 
 .lesson-suit + .lesson-suit {
@@ -258,15 +262,8 @@
 }
 
 .lesson-hand {
-    --lesson-tile-max: 3rem;
-
     .lesson-row {
         row-gap: var(--lesson-tile-gap);
-
-        &[data-last-apart] {
-            --lesson-tile-max: 2.5rem;
-            --lesson-label-room: 7rem;
-        }
     }
 
     + .lesson-row {
@@ -276,15 +273,10 @@
 
 .lesson-row {
     --lesson-columns: var(--lesson-row-tiles);
-    --lesson-apart-gap: 0px;
-    --lesson-label-room: 0px;
-    --lesson-apart-room: calc(var(--lesson-apart-gap) + var(--lesson-label-room));
-    --lesson-gaps: calc(
-        (var(--lesson-columns) - 1) * var(--lesson-tile-gap) + var(--lesson-apart-room)
-    );
+    --lesson-apart-gap: 0.75rem;
     --lesson-tile-w: min(
-        calc((100cqi - var(--lesson-gaps)) / var(--lesson-columns)),
-        var(--lesson-tile-max)
+        calc((100cqi - var(--lesson-apart-gap) - 13 * var(--lesson-tile-gap)) / 14),
+        3.125rem
     );
 
     display: grid;
@@ -295,12 +287,8 @@
         --tile-w: var(--lesson-tile-w);
     }
 
-    &[data-last-apart] {
-        --lesson-apart-gap: 0.75rem;
-
-        > :last-child {
-            translate: var(--lesson-apart-gap);
-        }
+    &[data-last-apart] > :last-child {
+        translate: var(--lesson-apart-gap);
     }
 
     .lobby-tile-button {
@@ -346,35 +334,27 @@
 
 .lesson-last-tile-label {
     position: absolute;
-    top: 50%;
-    left: calc(100% + 0.5rem);
-    width: 6.5rem;
+    top: calc(100% + 0.25rem);
+    right: 0;
     font-size: 0.875rem;
     line-height: 1.25;
-    word-break: keep-all;
-    transform: translateY(-50%);
-
-    @media (width <= breakpoints.$phone) {
-        width: 4.5rem;
-        font-size: 0.8125rem;
-    }
+    white-space: nowrap;
 }
 
 .lesson-options {
     display: flex;
     gap: 0.75rem;
-    margin-top: 1.25rem;
+    margin-top: 2.25rem;
 }
 
 .lesson-option[aria-pressed] {
     --lesson-option-tone: var(--ronin-control-border);
-    --pico-background-color: transparent;
+    --pico-background-color: var(--ronin-surface-elevated);
     --pico-border-color: var(--lesson-option-tone);
     --pico-color: var(--ronin-text);
 
     position: relative;
     flex: 1;
-    max-width: 12rem;
     min-height: var(--ronin-touch-target);
     margin: 0;
     padding-block: 0.375rem;
@@ -393,6 +373,8 @@
     }
 
     &[aria-disabled="true"]:not([data-mark]) {
+        --pico-background-color: transparent;
+        --pico-border-color: var(--ronin-border);
         --pico-color: var(--pico-muted-color);
     }
 
@@ -407,12 +389,9 @@
 
     @media (hover: hover) {
         &:not([data-mark], [aria-disabled="true"]):hover {
-            --pico-background-color: var(--ronin-surface-elevated);
+            --lesson-option-tone: var(--ronin-text-secondary);
+            --pico-background-color: var(--ronin-surface-overlay);
         }
-    }
-
-    @media (width <= breakpoints.$phone) {
-        max-width: none;
     }
 }
 
@@ -442,7 +421,7 @@
     margin-block: 1.25rem 1rem;
     pointer-events: none;
 
-    &[data-in-place] {
+    [data-in-place] > & {
         position: static;
         scroll-margin-bottom: 0.5rem;
     }
@@ -516,8 +495,59 @@
     }
 }
 
-.lesson-tiles:has(.lesson-special) + .lesson-moves {
-    margin-top: 1.5rem;
+.lesson-moves :is(.lesson-back, .lesson-skip) {
+    --pico-background-color: transparent;
+    --pico-border-color: transparent;
+    --pico-color: var(--ronin-text-secondary);
+
+    @media (hover: hover) {
+        &:not([aria-disabled="true"]):hover {
+            --pico-background-color: var(--ronin-surface-elevated);
+            --pico-color: var(--ronin-text);
+        }
+    }
+}
+
+.lesson-moves .lesson-skip {
+    --pico-border-color: var(--ronin-control-border);
+}
+
+.lesson-bar {
+    display: contents;
+
+    @media (width > breakpoints.$tablet) {
+        position: sticky;
+        z-index: 2;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 1rem;
+        margin-top: 0.75rem;
+        padding-block: 0.5rem;
+        background: var(--lobby-page-background);
+
+        &[data-in-place] {
+            position: static;
+        }
+
+        .lesson-feedback {
+            position: static;
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+        }
+
+        .lesson-back {
+            min-width: 0;
+        }
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        .lesson-moves:first-child {
+            margin-top: 1.5rem;
+        }
+    }
 }
 
 .lesson-outcome {
@@ -563,11 +593,26 @@
 }
 
 @container (width < 34rem) {
-    .lesson-row[data-long] {
-        --lesson-columns: var(--lesson-row-wrap);
+    .lesson-row {
+        --lesson-tile-w: min(calc((100cqi - 8 * var(--lesson-tile-gap)) / 9), 3.125rem);
+
+        &[data-long] {
+            --lesson-columns: var(--lesson-row-wrap);
+        }
     }
 
-    .lesson-hand .lesson-row[data-last-apart] {
-        --lesson-label-room: 0px;
+    .lesson-last-tile-label {
+        top: 50%;
+        right: auto;
+        left: calc(100% + 0.5rem);
+        width: 4.5rem;
+        font-size: 0.8125rem;
+        white-space: normal;
+        word-break: keep-all;
+        transform: translateY(-50%);
+    }
+
+    .lesson-options {
+        margin-top: 1.25rem;
     }
 }

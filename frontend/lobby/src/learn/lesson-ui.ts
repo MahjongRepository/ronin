@@ -97,7 +97,7 @@ function feedbackBody({ text, tone }: Feedback): TemplateResult {
 
 function feedbackTemplate(visit: StepVisit): TemplateResult {
     const shown = shownFeedback(visit);
-    return html`<div class="lesson-feedback" ?data-in-place=${visit.step.kind === "choose"}>
+    return html`<div class="lesson-feedback">
         ${possibleFeedback(visit).map(
             (feedback) =>
                 html`<div class="lesson-feedback-room" aria-hidden="true">
@@ -128,7 +128,7 @@ function rowTemplate(
 ): TemplateResult {
     return html`<div
         class="lesson-row"
-        ?data-long=${columns > 10}
+        ?data-long=${columns > 9}
         ?data-last-apart=${isLastApart}
         style=${styleMap({ "--lesson-row-tiles": String(columns), "--lesson-row-wrap": String(wrap) })}
     >
@@ -194,10 +194,10 @@ function itemState(step: ChooseStep | PickStep, visit: StepVisit, item: number):
 }
 
 function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions): TemplateResult {
-    const { faces, hand, handWrap, isLastDrawn } = step;
+    const { faces, facesWrap, hand, handWrap, isLastDrawn } = step;
     return html`${hand === undefined ? nothing : handTemplate(hand, handWrap)}
     ${rowTemplate(
-        { columns: faces.length, isLastApart: isLastDrawn },
+        { columns: faces.length, isLastApart: isLastDrawn, wrap: facesWrap },
         faces.map((face, tile) =>
             lessonTileButton(
                 face,
@@ -284,18 +284,20 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
     return html`<p class="lesson-text">${t(step.text)}</p>
         ${step.note === undefined ? nothing : html`<p class="lesson-note">${t(step.note)}</p>`}
         <div class="lesson-tiles">${tilesTemplate(visit, actions)}</div>
-        ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
-        <div class="lesson-moves">
-            ${moveButton(
-                t("learn.previous_step"),
-                "secondary",
-                current === 1 ? null : moveTo(current - 1),
-            )}
-            ${moveButton(
-                t("learn.next_step"),
-                awaitsAnswer(visit) ? "secondary" : "",
-                moveTo(current + 1),
-            )}
+        <div class="lesson-bar" ?data-in-place=${step.kind === "choose"}>
+            ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
+            <div class="lesson-moves">
+                ${moveButton(
+                    t("learn.previous_step"),
+                    "lesson-back",
+                    current === 1 ? null : moveTo(current - 1),
+                )}
+                ${
+                    awaitsAnswer(visit)
+                        ? moveButton(t("learn.skip_step"), "lesson-skip", moveTo(current + 1))
+                        : moveButton(t("learn.next_step"), "", moveTo(current + 1))
+                }
+            </div>
         </div>`;
 }
 

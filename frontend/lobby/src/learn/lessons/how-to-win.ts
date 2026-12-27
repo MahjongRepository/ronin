@@ -71,6 +71,7 @@ const STEPS: readonly LessonStep[] = [
         answers: [3, 4, 5],
         done: "how_to_win.sequence.done",
         faces: ["1m", "8m", "9m", "4p", "5p", "6p", "6s", "1z", "2z", "3z"],
+        facesWrap: 6,
         kind: "pick",
         parts: [
             { items: [0, 1, 2], reason: "how_to_win.sequence.wraps_around" },

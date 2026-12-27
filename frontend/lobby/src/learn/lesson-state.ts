@@ -34,6 +34,7 @@ interface TaskTexts extends StepTexts {
 export interface PickStep extends TaskTexts {
     readonly faces: readonly TileFace[];
     readonly hand?: readonly TileFace[];
+    readonly facesWrap?: number;
     readonly handWrap?: number;
     readonly isLastDrawn?: boolean;
     readonly kind: "pick";

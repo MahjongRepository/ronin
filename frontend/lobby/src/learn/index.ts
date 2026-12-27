@@ -70,7 +70,9 @@ export function mountLearnView(
             void save(lesson);
         }
         render();
-        host.querySelector(".lesson-feedback[data-in-place]")?.scrollIntoView({ block: "nearest" });
+        host.querySelector("[data-in-place] > .lesson-feedback")?.scrollIntoView({
+            block: "nearest",
+        });
     }
 
     function goTo({ state: lesson }: PlayedLesson, step: number): void {
