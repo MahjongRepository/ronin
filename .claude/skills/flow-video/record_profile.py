@@ -73,6 +73,8 @@ TRACE_SAVE_DEADLINE_S = 600
 KEPT_THREADS = {MAIN_THREAD, "CrBrowserMain", "v8:ProfEvntProc"}
 THREAD_NAME = re.compile(r'"args":\{"name":"([^"]*)"\}.*"name":"thread_name"')
 EVENT_THREAD = re.compile(r'"pid":(\d+),.*?"tid":(\d+)')
+NOISE = re.compile(r'"dur":\d,"name":"RunTask"|"name":"(?:UpdateLayer|Layer:created|V8\.GC_MC_INCREMENTAL)"')
+THREAD_CLOCK = re.compile(r',"tts":\d+')
 DEVTOOLS_LIMIT_BYTES = 500_000_000
 STREAM_CHUNK_BYTES = 4 * 1024 * 1024
 
@@ -190,8 +192,8 @@ def trim_trace(raw: Path, target: Path) -> int:
             if name is not None and name[1] in KEPT_THREADS:
                 kept.add(thread.groups())
 
-            if name is not None or thread.groups() in kept:
-                size += out.write(separator + event.rstrip().removesuffix(","))
+            if name is not None or (thread.groups() in kept and NOISE.search(event) is None):
+                size += out.write(separator + THREAD_CLOCK.sub("", event.rstrip().removesuffix(",")))
                 separator = ",\n"
 
             if metadata_start:

@@ -33,6 +33,7 @@ PSEUDO_FUNCTIONS = {"(root)", "(program)", "(idle)"}
 
 Thread = tuple[int, int]
 Span = tuple[str, float, float]
+LongTask = tuple[float, float, float]
 FunctionTimes = collections.Counter[str]
 
 
@@ -47,6 +48,7 @@ class Trace:
     start: float = float("inf")
     end: float = 0
     spans: dict[Thread, list[Span]] = field(default_factory=lambda: collections.defaultdict(list))
+    long_tasks: dict[Thread, list[LongTask]] = field(default_factory=lambda: collections.defaultdict(list))
     counters: dict[int, list[tuple[float, dict[str, int]]]] = field(
         default_factory=lambda: collections.defaultdict(list)
     )
@@ -70,6 +72,8 @@ class Trace:
         if name in TIMED:
             if "dur" in event:
                 self.spans[thread].append((name, at, event["dur"]))
+                if name == "RunTask" and event["dur"] >= LONG_TASK_US:
+                    self.long_tasks[thread].append((event["dur"], at, event.get("tdur", 0)))
         elif name == "UpdateCounters":
             self.counters[event["pid"]].append((at, event["args"]["data"]))
         elif name == "Profile":
@@ -247,13 +251,7 @@ def format_sections(sections: list[Section]) -> list[str]:
 
 
 def format_long_tasks(trace: Trace) -> list[str]:
-    tasks = [
-        (duration, at)
-        for thread, spans in trace.spans.items()
-        if trace.is_page(thread)
-        for name, at, duration in spans
-        if name == "RunTask" and duration >= LONG_TASK_US
-    ]
+    tasks = [task for thread, long_tasks in trace.long_tasks.items() if trace.is_page(thread) for task in long_tasks]
     if not tasks:
         return ["No task ran 50 ms or longer."]
 
@@ -261,9 +259,12 @@ def format_long_tasks(trace: Trace) -> list[str]:
     return [
         f"The longest {len(longest)} of {len(tasks)}:",
         "",
-        "| starts s | lasts ms |",
-        "|---:|---:|",
-        *(f"| {(at - trace.start) / 1e6:.3f} | {duration / 1000:.0f} |" for duration, at in longest),
+        "| starts s | lasts ms | on the CPU ms |",
+        "|---:|---:|---:|",
+        *(
+            f"| {(at - trace.start) / 1e6:.3f} | {duration / 1000:.0f} | {cpu / 1000:.0f} |"
+            for duration, at, cpu in longest
+        ),
     ]
 
 

@@ -105,7 +105,10 @@ Performance → Load profile; the `.json.gz` loads as it is, and each deal is a 
 - **Read the summary by its trend.** Heap, nodes or listeners that climb through the whole game are a reason to look for a leak,
   not proof of one: a round can end with more on the board. Its seconds count from the trace's start, as DevTools' do.
 - **The trace holds the main threads only**, no compositor or raster threads and no frames track: DevTools silently refuses a file
-  over about 500 MB unpacked, which a whole game with them exceeds. The summary says when a very long game still does.
+  over about 500 MB unpacked, which a whole game with them exceeds. Tasks under 10 µs and layer updates are left out for the same reason.
+  The summary says when a very long game still exceeds it.
+- **A long task with little time on the CPU waited for the machine**, not for the page: other work was running here. Judge the page by the
+  CPU column of the long tasks.
 - A trace Chrome dropped events from fails the run (`TRACE_BUFFER_KB`).
 
 ### Measuring a fix
