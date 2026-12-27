@@ -59,7 +59,7 @@ func TestChiOptions_WhenEveryRemainingTileWouldBeKuikaeRestricted_ShouldOfferNon
 	}
 	for _, c := range tests {
 		t.Run(c.hand+" on "+c.called, func(t *testing.T) {
-			if got := offer.ChiOptions(copies(t, 0, c.hand), false, copyOf(t, 3, c.called)); len(got) != 0 {
+			if got := offer.ChiOptions(copies(t, 0, c.hand), copyOf(t, 3, c.called)); len(got) != 0 {
 				t.Errorf("ChiOptions(%s on %s) = %v, want none", c.hand, c.called, got)
 			}
 		})
@@ -69,7 +69,7 @@ func TestChiOptions_WhenEveryRemainingTileWouldBeKuikaeRestricted_ShouldOfferNon
 func TestChiOptions_WhenARemainingTileStaysDiscardable_ShouldOffer(t *testing.T) {
 	hand := copies(t, 0, "1235m")
 
-	got := offer.ChiOptions(hand, false, copyOf(t, 3, "1m"))
+	got := offer.ChiOptions(hand, copyOf(t, 3, "1m"))
 	if want := [][2]tile.TileID{{hand[1], hand[2]}}; !slices.Equal(got, want) {
 		t.Errorf("ChiOptions = %v, want %v", got, want)
 	}
@@ -82,20 +82,16 @@ func TestChiOptions_WhenHandHoldsRedAndPlainFives_ShouldOfferOneOptionPerLook(t 
 		t.Fatalf("%v is not a red five", red)
 	}
 
-	got := offer.ChiOptions(hand, false, copyOf(t, 3, "4m"))
+	got := offer.ChiOptions(hand, copyOf(t, 3, "4m"))
 	if want := [][2]tile.TileID{{red, six}, {plain, six}}; !slices.Equal(got, want) {
 		t.Errorf("ChiOptions = %v, want %v", got, want)
 	}
 }
 
-func TestChiOptions_WhenInRiichiOrOnAnHonor_ShouldOfferNone(t *testing.T) {
+func TestChiOptions_WhenTheDiscardIsAnHonor_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "23m5566z")
 
-	if got := offer.ChiOptions(hand, true, copyOf(t, 3, "4m")); len(got) != 0 {
-		t.Errorf("ChiOptions in riichi = %v, want none", got)
-	}
-
-	if got := offer.ChiOptions(hand, false, copyOf(t, 3, "5z")); len(got) != 0 {
+	if got := offer.ChiOptions(hand, copyOf(t, 3, "5z")); len(got) != 0 {
 		t.Errorf("ChiOptions on an honor = %v, want none", got)
 	}
 }
@@ -104,8 +100,8 @@ func TestPonOptions_WhenHandHoldsRedAndPlainFives_ShouldOfferOnePairPerLook(t *t
 	hand := concat(copies(t, 1, "55m"), copies(t, 0, "5m"), copies(t, 0, "1z"))
 	plain, otherPlain, red := hand[0], hand[1], hand[2]
 
-	got := offer.PonOptions(hand, false, copyOf(t, 3, "5m"))
-	withoutFirstPlain := offer.PonOptions(hand[1:], false, copyOf(t, 3, "5m"))
+	got := offer.PonOptions(hand, copyOf(t, 3, "5m"))
+	withoutFirstPlain := offer.PonOptions(hand[1:], copyOf(t, 3, "5m"))
 
 	if want := [][2]tile.TileID{{red, plain}, {plain, otherPlain}}; !slices.Equal(got, want) {
 		t.Errorf("PonOptions = %v, want %v", got, want)
@@ -119,20 +115,16 @@ func TestPonOptions_WhenHandHoldsRedAndPlainFives_ShouldOfferOnePairPerLook(t *t
 func TestPonOptions_WhenTheDiscardIsTheRedFive_ShouldOfferThePlainPairOnce(t *testing.T) {
 	hand := copies(t, 1, "55m1z")
 
-	got := offer.PonOptions(hand, false, copyOf(t, 0, "5m"))
+	got := offer.PonOptions(hand, copyOf(t, 0, "5m"))
 	if want := [][2]tile.TileID{{hand[0], hand[1]}}; !slices.Equal(got, want) {
 		t.Errorf("PonOptions = %v, want %v", got, want)
 	}
 }
 
-func TestPonOptions_WhenInRiichiOrHoldingOneCopy_ShouldOfferNone(t *testing.T) {
+func TestPonOptions_WhenHoldingOneCopy_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "556m")
 
-	if got := offer.PonOptions(hand, true, copyOf(t, 3, "5m")); len(got) != 0 {
-		t.Errorf("PonOptions in riichi = %v, want none", got)
-	}
-
-	if got := offer.PonOptions(hand, false, copyOf(t, 3, "6m")); len(got) != 0 {
+	if got := offer.PonOptions(hand, copyOf(t, 3, "6m")); len(got) != 0 {
 		t.Errorf("PonOptions with one copy = %v, want none", got)
 	}
 }
@@ -233,10 +225,14 @@ func TestMeldOffers_WhenFourKansAbortOrTheWallIsEmpty_ShouldStop(t *testing.T) {
 	}
 }
 
-func TestMeldOffers_WhenTheCallerIsTheDiscarder_ShouldOfferNone(t *testing.T) {
+func TestMeldOffers_WhenTheCallerIsTheDiscarderOrInRiichi_ShouldOfferNone(t *testing.T) {
 	hand := copies(t, 0, "444m56m19p")
 
 	if got := offer.MeldOffers(hand, false, seat(t, 1), seat(t, 1), copyOf(t, 3, "4m"), [4]int{}, 10, play.RulesetTenhou4P); len(got) != 0 {
-		t.Errorf("MeldOffers = %v, want none", got)
+		t.Errorf("MeldOffers on the own discard = %v, want none", got)
+	}
+
+	if got := offer.MeldOffers(hand, true, seat(t, 1), seat(t, 0), copyOf(t, 3, "4m"), [4]int{}, 10, play.RulesetTenhou4P); len(got) != 0 {
+		t.Errorf("MeldOffers in riichi = %v, want none", got)
 	}
 }

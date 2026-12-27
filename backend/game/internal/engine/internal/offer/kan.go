@@ -65,7 +65,7 @@ func IsFourKans(kans [tile.MaxSeats]int, ruleset play.Ruleset) bool {
 		}
 	}
 
-	return rules.Of(ruleset).AbortFourKans && totalKans(kans) >= maxKans && declaring >= minPlayersForKanAbort
+	return totalKans(kans) >= maxKans && declaring >= minPlayersForKanAbort && rules.Of(ruleset).AbortFourKans
 }
 
 func checkedKanOffers(

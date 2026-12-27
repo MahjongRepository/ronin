@@ -17,6 +17,7 @@ type handTiles struct {
 	tiles               [maxHandTiles]tile.TileID
 	count               int
 	waitsUntilHandMoves play.Option[tile.Kinds]
+	waitsBeforeDraw     play.Option[tile.Kinds]
 }
 
 func newHand(dealt [wall.StartingHandSize]tile.TileID) handTiles {
@@ -36,7 +37,7 @@ func (h *handTiles) ids() []tile.TileID {
 func (h *handTiles) push(id tile.TileID) {
 	h.tiles[h.count] = id
 	h.count++
-	h.waitsUntilHandMoves = play.Option[tile.Kinds]{}
+	h.waitsBeforeDraw, h.waitsUntilHandMoves = h.waitsUntilHandMoves, play.Option[tile.Kinds]{}
 }
 
 func (h *handTiles) removeAt(position int) {
@@ -44,6 +45,11 @@ func (h *handTiles) removeAt(position int) {
 	h.count--
 	h.tiles[h.count] = tile.TileID{}
 	h.waitsUntilHandMoves = play.Option[tile.Kinds]{}
+	if position == h.count {
+		h.waitsUntilHandMoves = h.waitsBeforeDraw
+	}
+
+	h.waitsBeforeDraw = play.Option[tile.Kinds]{}
 }
 
 func (h *handTiles) keep(kept func(tile.TileID) bool) {
@@ -58,6 +64,7 @@ func (h *handTiles) keep(kept func(tile.TileID) bool) {
 	clear(h.tiles[count:h.count])
 	h.count = count
 	h.waitsUntilHandMoves = play.Option[tile.Kinds]{}
+	h.waitsBeforeDraw = play.Option[tile.Kinds]{}
 }
 
 type seatMelds struct {

@@ -163,12 +163,8 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 	}
 
 	seat := answer.seat
-	decision, ok := g.engine.Decision(seat)
-	if !ok {
-		return errNoDecision
-	}
-
 	failure := answer.err
+	var refused play.Option[play.Refusal]
 	if failure == nil {
 		next, events, refusal := g.engine.Act(seat, answer.action)
 		if !refusal.OK {
@@ -176,12 +172,18 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 			return g.followAIPlayer(seat, answer.action, events)
 		}
 
-		if slices.Contains(decision.Legal, answer.action) {
-			return fmt.Errorf("the engine refused an offered AI answer %s: %s: %s",
-				actionName(answer.action), refusal.Value.Kind, refusal.Value.Code)
-		}
-
+		refused = refusal
 		failure = fmt.Errorf("%w: %s", errAgentIllegal, actionName(answer.action))
+	}
+
+	decision, ok := g.engine.Decision(seat)
+	if !ok {
+		return errNoDecision
+	}
+
+	if refused.OK && slices.Contains(decision.Legal, answer.action) {
+		return fmt.Errorf("the engine refused an offered AI answer %s: %s: %s",
+			actionName(answer.action), refused.Value.Kind, refused.Value.Code)
 	}
 
 	g.log.Warn(logAgentFallback, "ai_seat", seat.Index(), "error", failure)

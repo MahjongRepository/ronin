@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/hand"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/offer"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/wall"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -72,6 +73,30 @@ func TestIsFourWinds_WhenAPlayerHasAnOpenPon_ShouldNotAbort(t *testing.T) {
 
 	if r.isFourWinds() {
 		t.Error("four East discards abort beside an open pon")
+	}
+}
+
+func TestWaits_WhenAClosedKanTookTheLastCopyOfAWait_ShouldBeCountedAfresh(t *testing.T) {
+	dealer := seat(t, 0)
+	r := orderedRound(t, dealer)
+	r.hands[0] = newHand([wall.StartingHandSize]tile.TileID(copies(t, 0, "11123m456p789s22z")))
+	fourthOneMan := copies(t, 3, "1m")[0]
+	if waits := r.waits(dealer); !waits.Contains(fourthOneMan.Kind()) {
+		t.Fatalf("waits before the draw = %v, want 1m among them", waits)
+	}
+
+	r.hands[0].push(fourthOneMan)
+	r.drawn = play.Some(fourthOneMan)
+	if _, refusal := r.DeclareKan(dealer, play.KanClosed, fourthOneMan); refusal.OK {
+		t.Fatalf("DeclareKan refused: %v", refusal.Value)
+	}
+	if _, refusal := r.Discard(dealer, r.drawn.Value, &Points{}); refusal.OK {
+		t.Fatalf("Discard refused: %v", refusal.Value)
+	}
+
+	want := hand.Waits(countsOf(r.hand(dealer)), countsOf(r.meldedTiles(dealer)))
+	if got := r.waits(dealer); got != want {
+		t.Errorf("waits after the kan = %v, want %v", got, want)
 	}
 }
 

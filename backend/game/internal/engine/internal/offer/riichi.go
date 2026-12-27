@@ -23,10 +23,14 @@ func checkedRiichiDiscards(
 func RiichiDiscards(
 	held []tile.TileID, melds []play.MeldView, inRiichi bool, score, liveTiles int, ruleset play.Ruleset,
 ) []tile.TileID {
-	closed := !slices.ContainsFunc(melds, func(view play.MeldView) bool { return view.Kind != play.MeldClosedKan })
+	open := slices.ContainsFunc(melds, func(view play.MeldView) bool { return view.Kind != play.MeldClosedKan })
+	if inRiichi || open {
+		return nil
+	}
+
 	settings := rules.Of(ruleset)
 	cannotAffordStick := !settings.ShakkinRiichi && score < settings.RiichiStickValue
-	if inRiichi || !closed || cannotAffordStick || liveTiles < settings.RiichiMinWall {
+	if cannotAffordStick || liveTiles < settings.RiichiMinWall {
 		return nil
 	}
 

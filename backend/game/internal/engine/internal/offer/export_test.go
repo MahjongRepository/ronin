@@ -29,10 +29,10 @@ func MayAddKan(kans [tile.MaxSeats]int, liveTiles int) bool {
 	return mayAddKan(kans, liveTiles)
 }
 
-func PonOptions(hand []tile.TileID, inRiichi bool, discard tile.TileID) [][2]tile.TileID {
-	return ponOptions(hand, inRiichi, discard, tile.AkaDoraEnabled)
+func PonOptions(hand []tile.TileID, discard tile.TileID) [][2]tile.TileID {
+	return ponOptions(hand, discard, tile.AkaDoraEnabled)
 }
 
-func ChiOptions(hand []tile.TileID, inRiichi bool, discard tile.TileID) [][2]tile.TileID {
-	return chiOptions(hand, inRiichi, discard, tile.AkaDoraEnabled)
+func ChiOptions(hand []tile.TileID, discard tile.TileID) [][2]tile.TileID {
+	return appendChiOptions(nil, hand, discard, tile.AkaDoraEnabled)
 }

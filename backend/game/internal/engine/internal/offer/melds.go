@@ -37,19 +37,24 @@ func MeldOffers(
 	hand []tile.TileID, inRiichi bool, seat, from tile.Seat, discard tile.TileID,
 	kans [tile.MaxSeats]int, liveTiles int, ruleset play.Ruleset,
 ) []play.Action {
-	if seat == from || liveTiles == 0 || IsFourKans(kans, ruleset) {
+	if seat == from || liveTiles == 0 || inRiichi || IsFourKans(kans, ruleset) {
 		return nil
 	}
 
-	openKan := holdsOpenKan(hand, inRiichi, discard) && mayAddKan(kans, liveTiles)
+	fromKamicha := ruleset.Table().Kamicha(seat) == from
+	if !fromKamicha && heldCount(hand, discard.Kind()) < ponHandTiles {
+		return nil
+	}
+
+	openKan := holdsOpenKan(hand, discard) && mayAddKan(kans, liveTiles)
 	settings := rules.Of(ruleset)
 	aka := settings.AkaDora
-	pons := ponOptions(hand, inRiichi, discard, aka)
+	pons := ponOptions(hand, discard, aka)
 
 	var chiBuffer [maxChiOptions][2]tile.TileID
 	chis := chiBuffer[:0]
-	if settings.Chi && ruleset.Table().Kamicha(seat) == from {
-		chis = appendChiOptions(chis, hand, inRiichi, discard, aka)
+	if settings.Chi && fromKamicha {
+		chis = appendChiOptions(chis, hand, discard, aka)
 	}
 
 	count := len(pons) + len(chis)
@@ -77,11 +82,7 @@ func MeldOffers(
 	return offers
 }
 
-func ponOptions(hand []tile.TileID, inRiichi bool, discard tile.TileID, aka tile.AkaDora) [][2]tile.TileID {
-	if inRiichi {
-		return nil
-	}
-
+func ponOptions(hand []tile.TileID, discard tile.TileID, aka tile.AkaDora) [][2]tile.TileID {
 	var red, plain []tile.TileID
 	for held := range tile.HeldCopies(hand, discard.Kind()) {
 		if isRed(held, aka) {
@@ -103,8 +104,8 @@ func ponOptions(hand []tile.TileID, inRiichi bool, discard tile.TileID, aka tile
 	return options
 }
 
-func holdsOpenKan(hand []tile.TileID, inRiichi bool, discard tile.TileID) bool {
-	return !inRiichi && heldCount(hand, discard.Kind()) >= OpenKanHandTiles
+func holdsOpenKan(hand []tile.TileID, discard tile.TileID) bool {
+	return heldCount(hand, discard.Kind()) >= OpenKanHandTiles
 }
 
 func heldCount(hand []tile.TileID, kind tile.Kind) int {
@@ -116,15 +117,11 @@ func heldCount(hand []tile.TileID, kind tile.Kind) int {
 	return count
 }
 
-func chiOptions(hand []tile.TileID, inRiichi bool, discard tile.TileID, aka tile.AkaDora) [][2]tile.TileID {
-	return appendChiOptions(nil, hand, inRiichi, discard, aka)
-}
-
 func appendChiOptions(
-	options [][2]tile.TileID, hand []tile.TileID, inRiichi bool, discard tile.TileID, aka tile.AkaDora,
+	options [][2]tile.TileID, hand []tile.TileID, discard tile.TileID, aka tile.AkaDora,
 ) [][2]tile.TileID {
 	kind := discard.Kind()
-	if inRiichi || kind.IsHonor() {
+	if kind.IsHonor() {
 		return options
 	}
 
