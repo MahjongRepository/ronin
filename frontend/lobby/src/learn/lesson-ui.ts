@@ -11,6 +11,7 @@ import { checkIcon, crossIcon } from "@/learn/icons-ui";
 import {
     type ChooseStep,
     type ExploreStep,
+    type HeldTiles,
     type LessonActions,
     type LessonStep,
     type PickStep,
@@ -23,6 +24,7 @@ import {
 } from "@/learn/lesson-state";
 import { type LessonPlace, outcomeTemplate, recapTemplate } from "@/learn/recap-ui";
 import { coursePath } from "@/learn/state";
+import { type CalledGroup } from "@/learn/tile-notation";
 import { barTemplate } from "@/progress-bar";
 import { type TileButtonState, tileButton } from "@/tiles";
 
@@ -43,6 +45,13 @@ interface Row {
     readonly groupSizes?: readonly number[];
     readonly isLastApart?: boolean;
     readonly isSplit?: boolean;
+    readonly wrap?: number;
+}
+
+interface OpenRow {
+    readonly called: readonly CalledGroup[];
+    readonly isLastApart?: boolean;
+    readonly mostCalled?: number;
     readonly wrap?: number;
 }
 
@@ -141,6 +150,40 @@ function groupedTiles(
     });
 }
 
+function calledGroupTemplate({ faces, taken }: CalledGroup): TemplateResult {
+    return html`<div class="lesson-called-group" role="group" aria-label=${t("learn.called_group")}>
+        ${faces.map((face, index) =>
+            index === taken
+                ? html`<span class="lesson-taken-tile">${lessonTile(face)}</span>`
+                : lessonTile(face),
+        )}
+    </div>`;
+}
+
+function openRowTemplate(
+    { called, isLastApart = false, mostCalled = called.length, wrap = 8 }: OpenRow,
+    tiles: readonly TemplateResult[],
+): TemplateResult {
+    const lines = [tiles.slice(0, wrap), tiles.slice(wrap)].filter(({ length }) => length > 0);
+    const calledTiles = called.reduce((count, { faces }) => count + faces.length, 0);
+    const size = {
+        "--lesson-called-groups": String(mostCalled),
+        "--lesson-row-tiles": String(tiles.length + calledTiles),
+    };
+    return html`<div class="lesson-row" data-called style=${styleMap(size)}>
+        ${lines.map(
+            (line, index) =>
+                html`<div
+                    class="lesson-line"
+                    ?data-last-apart=${isLastApart && index === lines.length - 1}
+                >
+                    ${line}
+                </div>`,
+        )}
+        ${called.map(calledGroupTemplate)}
+    </div>`;
+}
+
 function rowTemplate(
     { columns, groupSizes, isLastApart = false, isSplit = false, wrap = 8 }: Row,
     tiles: readonly TemplateResult[],
@@ -163,15 +206,44 @@ function handTemplate(faces: readonly TileFace[], row: Omit<Row, "columns"> = {}
     </div>`;
 }
 
-function handWithLastTile({ hand, lastTile }: ChooseStep): TemplateResult {
-    const last = html`<span class="lesson-last-tile">
-        ${lessonTile(lastTile.face)}<span class="lesson-last-tile-label">${lastTile.label}</span>
-    </span>`;
+function heldTemplate({ called, tiles, wrap }: HeldTiles, mostCalled?: number): TemplateResult {
+    return called.length === 0
+        ? handTemplate(tiles)
+        : html`<div class="lesson-hand">
+              ${openRowTemplate({ called, mostCalled, wrap }, tiles.map(lessonTile))}
+          </div>`;
+}
+
+function handWithLastTile({ hand, lastTile }: ChooseStep, mostCalled: number): TemplateResult {
+    const { called, tiles, wrap } = hand;
+    const shown = [
+        ...tiles.map(lessonTile),
+        html`<span class="lesson-last-tile">
+            ${lessonTile(lastTile.face)}<span class="lesson-last-tile-label">${lastTile.label}</span>
+        </span>`,
+    ];
     return html`<div class="lesson-hand">
-        ${rowTemplate({ columns: hand.length + 1, isLastApart: true }, [
-            ...hand.map(lessonTile),
-            last,
-        ])}
+        ${
+            mostCalled === 0
+                ? rowTemplate({ columns: shown.length, isLastApart: true, wrap }, shown)
+                : openRowTemplate({ called, isLastApart: true, mostCalled, wrap }, shown)
+        }
+    </div>`;
+}
+
+function offerTemplate(step: ChooseStep, tapped: number | null): TemplateResult {
+    const outcomes = step.options.map(({ leadsTo }) => leadsTo);
+    const mostCalled = Math.max(
+        ...[step.hand, ...outcomes].map((held) => held?.called.length ?? 0),
+    );
+    const chosen = tapped === null ? undefined : outcomes[tapped];
+    return html`<div class="lesson-offer">
+        <div ?data-hidden=${chosen !== undefined}>${handWithLastTile(step, mostCalled)}</div>
+        ${outcomes.map((held) =>
+            held === undefined
+                ? nothing
+                : html`<div ?data-hidden=${held !== chosen}>${heldTemplate(held, mostCalled)}</div>`,
+        )}
     </div>`;
 }
 
@@ -214,26 +286,29 @@ function itemState(step: ChooseStep | PickStep, visit: StepVisit, item: number):
 }
 
 function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions): TemplateResult {
-    const { faces, facesWrap, groupSizes, hand, handWrap, isLastDrawn } = step;
+    const { called, faces, facesWrap, groupSizes, hand, handWrap, isLastDrawn } = step;
     const split = { groupSizes, isSplit: isAnswered(visit) };
-    return html`${hand === undefined ? nothing : handTemplate(hand, { ...split, wrap: handWrap })}
-    ${rowTemplate(
-        {
-            columns: faces.length,
-            isLastApart: isLastDrawn,
-            wrap: facesWrap,
-            ...(hand === undefined && split),
-        },
-        faces.map((face, tile) =>
-            lessonTileButton(
-                face,
-                () => {
-                    tap(tile);
-                },
-                itemState(step, visit, tile),
-            ),
+    const buttons = faces.map((face, tile) =>
+        lessonTileButton(
+            face,
+            () => {
+                tap(tile);
+            },
+            itemState(step, visit, tile),
         ),
-    )}`;
+    );
+    if (hand === undefined && called.length > 0) {
+        return openRowTemplate({ called, isLastApart: isLastDrawn, wrap: facesWrap }, buttons);
+    }
+    const row = { columns: faces.length, isLastApart: isLastDrawn, wrap: facesWrap };
+    if (hand === undefined) {
+        return rowTemplate({ ...row, ...split }, buttons);
+    }
+    const shown =
+        called.length > 0
+            ? heldTemplate({ called, tiles: hand, wrap: handWrap })
+            : handTemplate(hand, { ...split, wrap: handWrap });
+    return html`${shown}${rowTemplate(row, buttons)}`;
 }
 
 function chooseTemplate(
@@ -241,7 +316,10 @@ function chooseTemplate(
     visit: StepVisit,
     { tap }: LessonActions,
 ): TemplateResult {
-    function optionButton(label: ChooseStep["options"][number], option: number): TemplateResult {
+    function optionButton(
+        { label }: ChooseStep["options"][number],
+        option: number,
+    ): TemplateResult {
         const { mark, pressed } = itemState(step, visit, option);
         return html`<button
             type="button"
@@ -255,17 +333,17 @@ function chooseTemplate(
             ${mark === null ? nothing : MARK_ICONS[mark]()}${label}
         </button>`;
     }
-    return html`${handWithLastTile(step)}
+    return html`${offerTemplate(step, visit.tapped)}
         <div class="lesson-options">${step.options.map(optionButton)}</div>`;
 }
 
 function showTemplate({ hands }: ShowStep): TemplateResult {
     return html`${hands.map(
-        ({ about, faces, name }) =>
+        ({ about, hand, name }) =>
             html`<div class="lesson-special">
                 <h2>${name}</h2>
                 <p>${about}</p>
-                ${handTemplate(faces)}
+                ${heldTemplate(hand)}
             </div>`,
     )}`;
 }

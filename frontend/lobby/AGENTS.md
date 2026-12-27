@@ -82,7 +82,10 @@ navigation.
   that lie apart but belong together are one answer (`5m5p5s`). `` `tap …` `` is the row to tap when it differs from the
   answers in a row, `` `hand …` `` a hand shown above them; in both, `/` breaks the row on a phone and `+` sets the last
   tile apart, with its label after the code. In a question, spaces in a row without `+` mark the groups of the hand,
-  which move apart once it is answered. A plain list is rows of tiles to explore, `###` headings are hands to look at.
+  which move apart once it is answered. After ` | ` come the called groups, the newest first as on the board, `'` behind the
+  tile that was taken, which lies sideways and shows by its place whose discard it was: `` `hand 45p… + 6s | 7'77z` ``. Each counts as three
+  tiles of the hand, a kan too, so a hand has 13 with them and a row to tap right after a call 14. An answer in words may
+  name the call it makes, `- [x] Pon | 66'6z: …`: a tap then shows the hand after that call. A plain list is rows of tiles to explore, `###` headings are hands to look at.
   The last three steps must be questions, since finishing and saving hang on them and the recap text every lesson shares
   says "all three questions". `# Recap` ends the file. The tiles, the answers and their order are repeated in every
   language, and a test holds the languages to each other. The parser keeps a number and its suit on one line, so write

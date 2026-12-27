@@ -1,5 +1,7 @@
 import { type TileFace } from "@ronin/shared/tile-faces";
 
+import { type CalledGroup } from "@/learn/tile-notation";
+
 export interface StepTexts {
     readonly note?: string;
     readonly text: string;
@@ -29,7 +31,19 @@ interface TaskTexts extends StepTexts {
     readonly parts: readonly WrongPart[];
 }
 
+export interface HeldTiles {
+    readonly called: readonly CalledGroup[];
+    readonly tiles: readonly TileFace[];
+    readonly wrap?: number;
+}
+
+export interface ChooseOption {
+    readonly label: string;
+    readonly leadsTo?: HeldTiles;
+}
+
 export interface PickStep extends TaskTexts {
+    readonly called: readonly CalledGroup[];
     readonly faces: readonly TileFace[];
     readonly hand?: readonly TileFace[];
     readonly facesWrap?: number;
@@ -40,15 +54,15 @@ export interface PickStep extends TaskTexts {
 }
 
 export interface ChooseStep extends TaskTexts {
-    readonly hand: readonly TileFace[];
+    readonly hand: HeldTiles;
     readonly kind: "choose";
     readonly lastTile: { readonly face: TileFace; readonly label: string };
-    readonly options: readonly string[];
+    readonly options: readonly ChooseOption[];
 }
 
 export interface ShownHand {
     readonly about: string;
-    readonly faces: readonly TileFace[];
+    readonly hand: HeldTiles;
     readonly name: string;
 }
 

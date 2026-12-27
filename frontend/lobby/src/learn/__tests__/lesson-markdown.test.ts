@@ -62,6 +62,30 @@ describe("parseLesson", () => {
         });
     });
 
+    it("shows a call as the hand it leaves, the new group beside the earlier one", () => {
+        const step =
+            "## Pon\n\nChoose.\n\n`hand 22m45p / 66777z4z + 6z | 6'78s` From the right\n\n" +
+            "- [ ] Pass: No.\n- [x] Pon | 66'6z: Yes.\n";
+
+        expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
+            hand: { called: [{ taken: 0 }], wrap: 4 },
+            options: [
+                { label: "Pass" },
+                {
+                    label: "Pon",
+                    leadsTo: {
+                        called: [
+                            { faces: ["6z", "6z", "6z"], taken: 1 },
+                            { faces: ["6s", "7s", "8s"], taken: 0 },
+                        ],
+                        tiles: ["2m", "2m", "4p", "5p", "7z", "7z", "7z", "4z"],
+                        wrap: 4,
+                    },
+                },
+            ],
+        });
+    });
+
     it.each([
         ["a tile no answer explains", "`tap 123m`\n\n- [x] 12m: Yes."],
         ["no right answer", "- [ ] 12m: No."],
@@ -70,6 +94,18 @@ describe("parseLesson", () => {
         [
             "groups too wide for a phone",
             "`tap 123m 456p 789s / 11z`\n\n- [x] 123m456p789s11z: Yes.",
+        ],
+        [
+            "a sequence taken from anyone but the left player",
+            "`tap 11234567899m | 67'8s`\n\n- [x] 11234567899m: Yes.",
+        ],
+        [
+            "a call with tiles the hand lacks",
+            "`hand 1234567891234m + 5p` Left\n\n- [x] Pon | 5'55p: Yes.",
+        ],
+        [
+            "a tile kept after a call without its discard",
+            "`tap 1122334455m | 6'78s`\n\n- [x] 1122334455m: Yes.",
         ],
         ["a line in no known form", "- [] 1m: No.\n- [x] 2m: Yes."],
     ])("refuses %s", (_mistake, answers) => {
