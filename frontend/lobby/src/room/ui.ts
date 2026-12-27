@@ -35,6 +35,7 @@ import {
     isConnectionLost,
     isMe,
     isSeated,
+    isTsumogiriPractice,
     isWaitingForSeat,
     mayRejoinWithinASecond,
     offersBots,
@@ -148,6 +149,13 @@ function noticeTemplate(state: RoomState): TemplateResult | typeof nothing {
             reloadLink(),
             backToLobbyLink(),
         ]);
+    }
+    if (isTsumogiriPractice(state)) {
+        return html`
+            <div class="lobby-alert warning" role="status">
+                <p>${t("room.tsumogiri_practice")}</p>
+            </div>
+        `;
     }
     return nothing;
 }
