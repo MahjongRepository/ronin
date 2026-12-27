@@ -54,7 +54,7 @@ After 9 comes 1 of the same suit. Dragons go white, green, red, white. Winds go 
 
 ## More dora
 
-A red five is always a dora. If you win after riichi, the tile under the indicator turns over and shows the ura dora, also 1 han each. How many han now?
+A red five is always a dora. If you win after riichi, the tile under the indicator is turned over too. It points to the ura dora, which also add 1 han each. How many han now?
 
 > Dora are not yaku. A hand that has dora but no yaku cannot win.
 
@@ -129,9 +129,9 @@ A draw or a dealer's win adds 1 honba. The next winner gets 300 points for each 
 
 ## The end of the game
 
-The game runs from East 1 to East 4, then from South 1 to South 4. If someone then has at least 30,000, the player with the most points wins. South 4 is over, and the dealer did not stay. What now?
+The game runs from East 1 to East 4, then from South 1 to South 4. If someone then has at least 30,000, the player with the most points wins. South 4 is over, and the dealer has changed. What now?
 
-> This is a hanchan. A short game, a tonpuu, has only the East rounds. Either ends at once if a player drops below 0.
+> This is a hanchan. In a tonpuu, a short game, the same happens after East 4. Either ends at once if a player drops below 0.
 
 | You | Right | Across | Left |
 |---|---|---|---|
