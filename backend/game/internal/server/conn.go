@@ -215,7 +215,11 @@ func (c *connection) write(ctx context.Context) {
 			return
 		case data := <-c.queue:
 			if data == nil {
-				_ = c.ws.Close(c.closeFrame.code, c.closeFrame.reason)
+				c.mu.Lock()
+				last := c.closeFrame
+				c.mu.Unlock()
+
+				_ = c.ws.Close(last.code, last.reason)
 				return
 			}
 
