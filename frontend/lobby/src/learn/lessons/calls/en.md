@@ -97,7 +97,7 @@ Now you draw the fourth 7m yourself. Four tiles of your own can make a closed ka
 
 `tap 777m23467p / 99p888s + 7m`
 
-- [x] 7777m: Right. A kan counts as one group, so you draw one more tile to replace the fourth. Sometimes you can do this even in riichi, if your winning tiles stay the same.
+- [x] 7777m: Right. A kan has four tiles but counts as one group, so you draw one more tile after it. Sometimes you can do this even in riichi, if your winning tiles stay the same.
 - [ ] 234p: This is a sequence. A kan is four identical tiles.
 - [ ] 67p: These are two different tiles. A kan is four identical tiles.
 - [ ] 99p: This is a pair. A kan needs all four.
