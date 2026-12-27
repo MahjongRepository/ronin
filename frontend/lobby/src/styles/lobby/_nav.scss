@@ -449,8 +449,19 @@
 }
 
 .lobby-account-folded,
+.lobby-account-folded-learn,
 .lobby-account-folded-tools {
     display: none;
+}
+
+@media (width < breakpoints.$desktop) {
+    .lobby-learn-folding {
+        display: none;
+    }
+
+    .lobby-account-folded-learn {
+        display: block;
+    }
 }
 
 @media (width < breakpoints.$laptop) {

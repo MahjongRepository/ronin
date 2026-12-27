@@ -85,6 +85,14 @@ function guestForm(state: AuthState, actions: AuthActions): TemplateResult {
     </form>`;
 }
 
+function learnNotice(): TemplateResult {
+    return html`<p class="auth-learn">
+        ${tParts("auth.login.learn", {
+            learn: html`<a href="/learn">${t("auth.login.learn_link")}</a>`,
+        })}
+    </p>`;
+}
+
 function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
     return html`<article class="auth-card">
         ${headingTemplate(
@@ -93,7 +101,7 @@ function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
             null,
         )}
         ${errorAlert(state)}
-        ${loginForm(state, actions)} ${guestForm(state, actions)} ${legalNotice()}
+        ${loginForm(state, actions)} ${guestForm(state, actions)} ${learnNotice()} ${legalNotice()}
     </article>`;
 }
 

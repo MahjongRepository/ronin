@@ -11,6 +11,7 @@ import {
 
 import { mountAchievementsHidden } from "@/app/achievements-hidden";
 import { renderAchievementsLoading } from "@/app/achievements-loading";
+import { renderLearnLoading } from "@/app/learn-loading";
 import { pageFailedView } from "@/app/page-failed";
 import { type Session, fetchSession, parseSession } from "@/app/session";
 import {
@@ -201,7 +202,16 @@ function learnRoutes(deps: RouteDeps): Route[] {
         /^\/learn\/?$/,
         /^\/learn\/(?<course>[^/]+)\/?$/,
         /^\/learn\/(?<course>[^/]+)\/(?<lesson>[^/]+)\/?$/,
-    ].map((pattern) => lazyRoute(pattern, load, pageFailedView));
+    ].map((pattern) => {
+        const route = lazyRoute(pattern, load, pageFailedView);
+        return {
+            mount: (host, params, url) => {
+                renderLearnLoading(host, params.course === undefined);
+                return route.mount(host, params, url);
+            },
+            pattern,
+        };
+    });
 }
 
 function developmentRoutes(): Route[] {
