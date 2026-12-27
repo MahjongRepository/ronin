@@ -418,7 +418,7 @@
     },
     "room.starting": "開始しています…",
     "room.taking_seat": "着席しています…",
-    "room.tsumogiri_practice": "ツモ切りボットだけを相手に最後まで対局できますが、成績と実績には反映されません。",
+    "room.tsumogiri_practice": "ツモ切りボットだけを相手に最後まで対局できますが、牌譜は保存されず、成績と実績にも反映されません。",
     "room.waiting_for": "{names}の準備完了を待っています。",
     "seat.free": "空席",
     "settings.api_token.failed": "トークンを発行できませんでした。もう一度お試しください。",

@@ -434,7 +434,7 @@
     },
     "room.starting": "Starting…",
     "room.taking_seat": "Taking a seat…",
-    "room.tsumogiri_practice": "You can play a full game with only Tsumogiri bots, but it won't count toward your stats or achievements.",
+    "room.tsumogiri_practice": "You can play a full game with only Tsumogiri bots, but it won't count toward your stats or achievements, and its replay won't be saved.",
     "room.waiting_for": "Waiting for {names} to get ready.",
     "seat.free": "Free seat",
     "settings.api_token.failed": "The token could not be issued. Try again.",
