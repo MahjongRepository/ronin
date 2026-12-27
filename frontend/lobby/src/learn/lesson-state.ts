@@ -3,6 +3,7 @@ import { type TileFace } from "@ronin/shared/tile-faces";
 import { type MessageKey } from "@/learn/i18n";
 
 interface StepTexts {
+    readonly note?: MessageKey;
     readonly text: MessageKey;
     readonly title: MessageKey;
 }
@@ -18,20 +19,52 @@ export interface ExploreStep extends StepTexts {
     readonly rows: readonly ExploreRow[];
 }
 
-export interface PickPart {
+export interface WrongPart {
+    readonly items: readonly number[];
     readonly reason: MessageKey;
-    readonly tiles: readonly number[];
 }
 
-export interface PickStep extends StepTexts {
+interface TaskTexts extends StepTexts {
     readonly answers: readonly number[];
     readonly done: MessageKey;
-    readonly faces: readonly TileFace[];
-    readonly kind: "pick";
-    readonly parts: readonly PickPart[];
+    readonly isClosing?: boolean;
+    readonly parts: readonly WrongPart[];
 }
 
-export type LessonStep = ExploreStep | PickStep;
+export interface PickStep extends TaskTexts {
+    readonly faces: readonly TileFace[];
+    readonly hand?: readonly TileFace[];
+    readonly handWrap?: number;
+    readonly isLastDrawn?: boolean;
+    readonly kind: "pick";
+}
+
+export interface ChooseStep extends TaskTexts {
+    readonly hand: readonly TileFace[];
+    readonly kind: "choose";
+    readonly lastTile: { readonly face: TileFace; readonly label: MessageKey };
+    readonly options: readonly MessageKey[];
+}
+
+export interface ShownHand {
+    readonly about: MessageKey;
+    readonly faces: readonly TileFace[];
+    readonly name: MessageKey;
+}
+
+export interface ShowStep extends StepTexts {
+    readonly hands: readonly ShownHand[];
+    readonly kind: "show";
+}
+
+type TaskStep = ChooseStep | PickStep;
+
+export type LessonStep = ExploreStep | ShowStep | TaskStep;
+
+export interface LessonContent {
+    readonly recap: readonly MessageKey[];
+    readonly steps: readonly LessonStep[];
+}
 
 export interface StepVisit {
     readonly picked: readonly number[];
@@ -44,47 +77,71 @@ export interface LessonState {
     visits: readonly StepVisit[];
 }
 
-function inRange(step: number, { length }: readonly unknown[]): boolean {
-    return Number.isInteger(step) && step >= 1 && step <= length;
+export interface LessonActions {
+    readonly goTo: (step: number) => void;
+    readonly saveAgain: () => void;
+    readonly tap: (item: number) => void;
 }
 
-export function createLessonState(steps: readonly LessonStep[], search: string): LessonState {
+export interface OpenQuestion {
+    readonly number: number;
+    readonly step: number;
+}
+
+function inLesson(step: number, { length }: readonly unknown[]): boolean {
+    const recap = length + 1;
+    return Number.isInteger(step) && step >= 1 && step <= recap;
+}
+
+export function createLessonState({ steps }: LessonContent, search: string): LessonState {
     const asked = Number(new URLSearchParams(search).get("step"));
     return {
-        step: inRange(asked, steps) ? asked : 1,
+        step: inLesson(asked, steps) ? asked : 1,
         visits: steps.map((step) => ({ picked: [], step, tapped: null })),
     };
 }
 
 export function goToStep(state: LessonState, step: number): boolean {
-    if (!inRange(step, state.visits)) {
+    if (!inLesson(step, state.visits)) {
         return false;
     }
     state.step = step;
     return true;
 }
 
+export function isTask(step: LessonStep): step is TaskStep {
+    return step.kind === "pick" || step.kind === "choose";
+}
+
 export function isAnswered({ picked, step }: StepVisit): boolean {
-    return step.kind === "pick" && step.answers.every((tile) => picked.includes(tile));
+    return isTask(step) && step.answers.every((item) => picked.includes(item));
 }
 
 export function awaitsAnswer(visit: StepVisit): boolean {
-    return visit.step.kind === "pick" && !isAnswered(visit);
+    return isTask(visit.step) && !isAnswered(visit);
 }
 
-export function tappedPart(step: PickStep, tapped: number | null): PickPart | null {
-    return step.parts.find(({ tiles }) => tapped !== null && tiles.includes(tapped)) ?? null;
+export function tappedPart({ parts }: TaskStep, tapped: number | null): WrongPart | null {
+    return parts.find(({ items }) => tapped !== null && items.includes(tapped)) ?? null;
 }
 
-function afterTap(visit: StepVisit, tile: number): StepVisit {
+export function firstOpenQuestion({ visits }: LessonState): OpenQuestion | null {
+    const questions = visits
+        .map((visit, index) => ({ step: index + 1, visit }))
+        .filter(({ visit: { step } }) => isTask(step) && step.isClosing === true);
+    const open = questions.findIndex(({ visit }) => !isAnswered(visit));
+    const question = questions[open];
+    return question === undefined ? null : { number: open + 1, step: question.step };
+}
+
+function afterTap(visit: StepVisit, item: number): StepVisit {
     const { picked, step } = visit;
-    const isNewAnswer =
-        step.kind === "pick" && step.answers.includes(tile) && !picked.includes(tile);
-    return { picked: isNewAnswer ? [...picked, tile] : picked, step, tapped: tile };
+    const isNewAnswer = isTask(step) && step.answers.includes(item) && !picked.includes(item);
+    return { picked: isNewAnswer ? [...picked, item] : picked, step, tapped: item };
 }
 
-export function tapTile(state: LessonState, tile: number): void {
+export function tapItem(state: LessonState, item: number): void {
     state.visits = state.visits.map((visit, index) =>
-        index === state.step - 1 && !isAnswered(visit) ? afterTap(visit, tile) : visit,
+        index === state.step - 1 && !isAnswered(visit) ? afterTap(visit, item) : visit,
     );
 }

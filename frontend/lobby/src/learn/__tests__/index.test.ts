@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { isRecord } from "@/api";
 import { type Session, rememberSession } from "@/app/session";
 import { mountLearnView } from "@/learn";
+import { type LessonStep, isTask } from "@/learn/lesson-state";
+import { HOW_TO_WIN } from "@/learn/lessons/how-to-win";
 
 const LEARN_KEY = "ronin.v2.learn";
 const PROGRESS_API = "/api/lobby/learn/progress";
@@ -14,33 +17,69 @@ interface Request {
     readonly path: string;
 }
 
+function postedLessons(body: unknown): readonly string[] {
+    return isRecord(body) && Array.isArray(body.completed) ? body.completed : [];
+}
+
 function stubApi(): Request[] {
     const requests: Request[] = [];
+    const completed = new Set<string>();
     vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
-        requests.push({
-            body: typeof init.body === "string" ? JSON.parse(init.body) : null,
-            path,
-        });
+        const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : null;
+        requests.push({ body, path });
+        for (const lesson of postedLessons(body)) {
+            completed.add(lesson);
+        }
         return Promise.resolve(
-            Response.json({ completed: ["how-to-win"], has_new_achievements: true }),
+            Response.json({ completed: [...completed], has_new_achievements: true }),
         );
     });
     return requests;
 }
 
-async function openCoursePage(session: Session): Promise<HTMLElement> {
-    const host = document.createElement("main");
-    document.body.append(host);
-    mountLearnView(host, { course: "basics" }, session);
+async function settle(): Promise<void> {
     await new Promise((resolve) => {
         setTimeout(resolve, 0);
     });
+}
+
+async function openPage(session: Session, lesson?: string): Promise<HTMLElement> {
+    const host = document.createElement("main");
+    document.body.append(host);
+    mountLearnView(
+        host,
+        lesson === undefined ? { course: "basics" } : { course: "basics", lesson },
+        session,
+    );
+    await settle();
     return host;
+}
+
+function press(page: HTMLElement, selector: string, index: number): void {
+    page.querySelectorAll<HTMLButtonElement>(selector)[index]?.click();
+}
+
+function message(page: HTMLElement): string {
+    return page.querySelector('[role="status"]')?.textContent.trim() ?? "";
+}
+
+function answerStep(page: HTMLElement, step: LessonStep): void {
+    if (!isTask(step)) {
+        return;
+    }
+    for (const item of step.parts.flatMap(({ items }) => items)) {
+        press(page, ".lesson-tiles button", item);
+        expect(message(page)).not.toBe("");
+    }
+    for (const item of step.answers) {
+        press(page, ".lesson-tiles button", item);
+    }
 }
 
 afterEach(() => {
     rememberSession(null);
     localStorage.clear();
+    window.history.replaceState(null, "", "/");
     document.body.replaceChildren();
     vi.unstubAllGlobals();
 });
@@ -50,8 +89,8 @@ describe("mountLearnView", () => {
         const requests = stubApi();
         localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
 
-        await openCoursePage(REGISTERED);
-        const page = await openCoursePage(REGISTERED);
+        await openPage(REGISTERED);
+        const page = await openPage(REGISTERED);
 
         expect(requests).toEqual([
             { body: { completed: ["how-to-win"] }, path: PROGRESS_API },
@@ -67,9 +106,51 @@ describe("mountLearnView", () => {
         const requests = stubApi();
         localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
 
-        const page = await openCoursePage(session);
+        const page = await openPage(session);
 
         expect(page.querySelectorAll('[data-status="done"]')).toHaveLength(1);
         expect(requests).toEqual([]);
+    });
+
+    it("saves the lesson once, after the last of the three closing questions", async () => {
+        const requests = stubApi();
+        const page = await openPage(REGISTERED, "how-to-win");
+        const { steps } = HOW_TO_WIN;
+        const closing = steps.filter((step) => isTask(step) && step.isClosing);
+        const answeredLater = closing.slice(0, 2);
+        requests.length = 0;
+
+        for (const step of steps) {
+            if (!answeredLater.includes(step)) {
+                answerStep(page, step);
+            }
+            press(page, ".lesson-moves button", 1);
+        }
+        for (const step of answeredLater) {
+            await settle();
+            expect(requests).toEqual([]);
+            press(page, ".lesson-moves button", 1);
+            answerStep(page, step);
+            while (page.querySelector(".lesson-recap") === null) {
+                press(page, ".lesson-moves button", 1);
+            }
+        }
+        await settle();
+
+        expect(closing).toHaveLength(3);
+        expect(requests).toEqual([{ body: { completed: ["how-to-win"] }, path: PROGRESS_API }]);
+        expect(page.querySelector('[data-tone="right"]')).not.toBeNull();
+    });
+
+    it("saves nothing when the recap is opened by its address", async () => {
+        const requests = stubApi();
+        window.history.replaceState(null, "", "/?step=12");
+
+        await openPage(REGISTERED, "how-to-win");
+        const page = await openPage(VISITOR, "how-to-win");
+
+        expect(page.querySelector(".lesson-recap")).not.toBeNull();
+        expect(requests).toEqual([{ body: { completed: [] }, path: PROGRESS_API }]);
+        expect(localStorage.getItem(LEARN_KEY) ?? "[]").toBe("[]");
     });
 });

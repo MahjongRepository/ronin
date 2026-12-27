@@ -6,7 +6,7 @@ import ru from "@/learn/locales/ru.json";
 
 type MessageKey = keyof typeof en;
 
-const { t } = createTranslator({ en, ja, ru });
+const { t, tParts } = createTranslator({ en, ja, ru });
 
-export { t };
+export { t, tParts };
 export type { MessageKey };

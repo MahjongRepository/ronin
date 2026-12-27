@@ -130,6 +130,10 @@
     color: var(--pico-muted-color);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
+
+    &[data-unknown] {
+        visibility: hidden;
+    }
 }
 
 .learn-entry-status {
@@ -218,6 +222,20 @@
     }
 }
 
+.lesson-note {
+    max-width: 38rem;
+    margin-block: -0.75rem 1.25rem;
+    color: var(--ronin-text-secondary);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    line-break: strict;
+    text-wrap: pretty;
+
+    @media (width <= breakpoints.$phone) {
+        margin-block: -0.25rem 0.625rem;
+    }
+}
+
 .lesson-tiles {
     container-type: inline-size;
 }
@@ -238,12 +256,30 @@
     line-height: 1.3;
 }
 
+.lesson-hand {
+    --lesson-tile-max: 3rem;
+
+    .lesson-row {
+        row-gap: var(--lesson-tile-gap);
+
+        &[data-last-apart] {
+            --lesson-tile-max: 2.5rem;
+        }
+    }
+
+    + .lesson-row {
+        margin-top: 1.25rem;
+    }
+}
+
 .lesson-row {
     --lesson-columns: var(--lesson-row-tiles);
+    --lesson-apart-gap: 0px;
+    --lesson-gaps: calc(
+        (var(--lesson-columns) - 1) * var(--lesson-tile-gap) + var(--lesson-apart-gap)
+    );
     --lesson-tile-w: min(
-        calc(
-            (100cqi - (var(--lesson-columns) - 1) * var(--lesson-tile-gap)) / var(--lesson-columns)
-        ),
+        calc((100cqi - var(--lesson-gaps)) / var(--lesson-columns)),
         var(--lesson-tile-max)
     );
 
@@ -253,6 +289,14 @@
 
     .tile {
         --tile-w: var(--lesson-tile-w);
+    }
+
+    &[data-last-apart] {
+        --lesson-apart-gap: 0.75rem;
+
+        > :last-child {
+            translate: var(--lesson-apart-gap);
+        }
     }
 
     .lobby-tile-button {
@@ -291,6 +335,101 @@
     }
 }
 
+.lesson-last-tile {
+    position: relative;
+    display: flex;
+}
+
+.lesson-last-tile-label {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.5rem);
+    width: 6.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25;
+    word-break: keep-all;
+    transform: translateY(-50%);
+
+    @media (width <= breakpoints.$phone) {
+        width: 4.5rem;
+        font-size: 0.8125rem;
+    }
+}
+
+.lesson-options {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.lesson-option[aria-pressed] {
+    --lesson-option-tone: var(--ronin-control-border);
+    --pico-background-color: transparent;
+    --pico-border-color: var(--lesson-option-tone);
+    --pico-color: var(--ronin-text);
+
+    position: relative;
+    flex: 1;
+    max-width: 12rem;
+    min-height: var(--ronin-touch-target);
+    margin: 0;
+    padding-block: 0.375rem;
+
+    &[data-mark] {
+        --lesson-option-tone: var(--ronin-success);
+        --pico-background-color: color-mix(in srgb, var(--lesson-option-tone) 20%, transparent);
+    }
+
+    &[data-mark="wrong"] {
+        --lesson-option-tone: var(--ronin-danger-text);
+    }
+
+    &[aria-disabled="true"] {
+        cursor: default;
+    }
+
+    &[aria-disabled="true"]:not([data-mark]) {
+        --pico-color: var(--pico-muted-color);
+    }
+
+    svg {
+        position: absolute;
+        top: calc(50% - 0.625rem);
+        left: 0.75rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        color: var(--lesson-option-tone);
+    }
+
+    @media (hover: hover) {
+        &:not([data-mark], [aria-disabled="true"]):hover {
+            --pico-background-color: var(--ronin-surface-elevated);
+        }
+    }
+
+    @media (width <= breakpoints.$phone) {
+        max-width: none;
+    }
+}
+
+.lesson-special + .lesson-special {
+    margin-top: 1.5rem;
+}
+
+.lesson-special {
+    h2 {
+        margin-bottom: 0.125rem;
+        font-size: 1.0625rem;
+    }
+
+    p {
+        margin-bottom: 0.5rem;
+        color: var(--ronin-text-secondary);
+        font-size: 0.9375rem;
+        line-height: 1.4;
+    }
+}
+
 .lesson-feedback {
     position: sticky;
     z-index: 2;
@@ -303,7 +442,7 @@
         margin-block: 0.75rem 0.625rem;
     }
 
-    > p {
+    > div {
         display: flex;
         grid-area: 1 / 1;
         align-items: center;
@@ -348,9 +487,11 @@
 
 .lesson-moves {
     display: flex;
+    justify-content: flex-end;
     gap: 0.75rem;
+    min-height: var(--ronin-touch-target);
 
-    button {
+    :is(button, .lobby-link-btn) {
         min-width: 9rem;
         min-height: var(--ronin-touch-target);
         margin: 0;
@@ -358,15 +499,62 @@
     }
 
     @media (width <= breakpoints.$phone) {
-        button {
+        :is(button, .lobby-link-btn) {
             flex: 1;
             min-width: 0;
+            padding-inline: 0.5rem;
         }
     }
 }
 
+.lesson-tiles:has(.lesson-special) + .lesson-moves {
+    margin-top: 1.5rem;
+}
+
+.lesson-outcome {
+    position: static;
+    margin-block: 1rem 0;
+    pointer-events: auto;
+
+    > div {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 0.25rem;
+    }
+
+    strong {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.25rem;
+    }
+}
+
+.lesson-outcome-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.lesson-outcome-failure {
+    color: var(--ronin-danger-text);
+}
+
+.lesson-recap {
+    margin-bottom: 1.5rem;
+    padding-left: 1.25rem;
+
+    li {
+        margin-bottom: 0.375rem;
+        line-break: strict;
+        text-wrap: pretty;
+    }
+}
+
 @container (width < 34rem) {
-    .lesson-row--long {
-        --lesson-columns: 8;
+    .lesson-row[data-long] {
+        --lesson-columns: var(--lesson-row-wrap);
     }
 }

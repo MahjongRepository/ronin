@@ -1,7 +1,9 @@
+import { type Session } from "@/app/session";
 import { COURSES, type Course, type Lesson } from "@/learn/courses";
-import { type LessonState, createLessonState } from "@/learn/lesson-state";
+import { type LessonState, createLessonState, firstOpenQuestion } from "@/learn/lesson-state";
 
 export type EntryStatus = "done" | "open" | "upcoming";
+export type LessonOutcome = "finished" | "unfinished" | "unknown";
 
 export interface PlayedLesson {
     readonly lesson: Lesson;
@@ -11,7 +13,11 @@ export interface PlayedLesson {
 export interface LearnState {
     completed: readonly string[];
     readonly course: Course | null;
+    hasNewAchievement: boolean;
     readonly played: PlayedLesson | null;
+    save: "failed" | "running" | null;
+    session: Session | null;
+    sync: "failed" | "running" | "settled";
 }
 
 export interface CourseTally {
@@ -39,13 +45,13 @@ export function openLesson(
     search: string,
 ): PlayedLesson | null {
     const lesson = course?.lessons?.find((candidate) => candidate.id === id);
-    return lesson?.steps === undefined
+    return lesson?.content === undefined
         ? null
-        : { lesson, state: createLessonState(lesson.steps, search) };
+        : { lesson, state: createLessonState(lesson.content, search) };
 }
 
-export function isOpen({ isDraft = false, steps }: Lesson): boolean {
-    return steps !== undefined && !isDraft;
+export function isOpen({ content }: Lesson): boolean {
+    return content !== undefined;
 }
 
 export function lessonStatus(lesson: Lesson, completed: readonly string[]): EntryStatus {
@@ -58,4 +64,16 @@ export function lessonStatus(lesson: Lesson, completed: readonly string[]): Entr
 export function courseTally({ lessons = [] }: Course, completed: readonly string[]): CourseTally {
     const open = lessons.filter(isOpen);
     return { done: open.filter(({ id }) => completed.includes(id)).length, open: open.length };
+}
+
+export function lessonOutcome(
+    { completed, sync }: LearnState,
+    { lesson, state }: PlayedLesson,
+): LessonOutcome {
+    if (sync === "running") {
+        return "unknown";
+    }
+    return firstOpenQuestion(state) === null || completed.includes(lesson.id)
+        ? "finished"
+        : "unfinished";
 }

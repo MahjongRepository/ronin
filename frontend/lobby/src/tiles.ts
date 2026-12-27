@@ -3,12 +3,13 @@ import { type TileFace } from "@ronin/shared/tile-faces";
 import { restoreTileLabels } from "@ronin/shared/tile-labels";
 import { restoreTileSet } from "@ronin/shared/tile-set";
 import { followTileSprite } from "@ronin/shared/tile-sprite";
-import { restoreWindScript } from "@ronin/shared/winds";
+import { type WindScript, restoreWindScript } from "@ronin/shared/winds";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 export interface TileButtonState {
     readonly answered?: boolean;
     readonly hint?: string;
+    readonly labels?: WindScript;
     readonly mark?: "right" | "wrong" | null;
     readonly pressed?: boolean;
 }
@@ -31,7 +32,7 @@ export function followTiles(redraw: () => void): () => void {
 export function tileButton(
     face: TileFace,
     press: () => void,
-    { answered = false, hint, mark, pressed }: TileButtonState = {},
+    { answered = false, hint, labels, mark, pressed }: TileButtonState = {},
 ): TemplateResult {
     return html`<button
         type="button"
@@ -42,6 +43,6 @@ export function tileButton(
         aria-disabled=${answered ? "true" : nothing}
         @click=${press}
     >
-        ${FlatTile(face)}
+        ${FlatTile(face, labels)}
     </button>`;
 }

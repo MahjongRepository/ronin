@@ -5,7 +5,8 @@ import { chevronIcon } from "@/chevron";
 import { COURSES, type Course, type Lesson } from "@/learn/courses";
 import { t } from "@/learn/i18n";
 import { checkIcon } from "@/learn/icons-ui";
-import { type LessonActions, lessonTemplate } from "@/learn/lesson-ui";
+import { type LessonActions } from "@/learn/lesson-state";
+import { lessonTemplate } from "@/learn/lesson-ui";
 import {
     type EntryStatus,
     LEARN_PATH,
@@ -17,9 +18,14 @@ import {
     lessonStatus,
 } from "@/learn/state";
 
+interface EntryNote {
+    readonly isKnown: boolean;
+    readonly text: string;
+}
+
 interface Entry {
     readonly about: string;
-    readonly note?: string;
+    readonly note?: EntryNote;
     readonly path: string | null;
     readonly status: EntryStatus | null;
     readonly title: string;
@@ -37,12 +43,16 @@ function statusTemplate(status: EntryStatus): TemplateResult {
         : html`<span class="learn-entry-status">${checkIcon()}${t("learn.done")}</span>`;
 }
 
+function noteTemplate({ isKnown, text }: EntryNote): TemplateResult {
+    return html`<span class="learn-entry-note" ?data-unknown=${!isKnown}>${text}</span>`;
+}
+
 function entryBody({ about, note, path, status, title }: Entry): TemplateResult {
     return html`<span class="learn-entry-text">
             <span class="learn-entry-title">${title}</span>
             ${status === null ? nothing : statusTemplate(status)}
             <span class="learn-entry-about">${about}</span>
-            ${note === undefined ? nothing : html`<span class="learn-entry-note">${note}</span>`}
+            ${note === undefined ? nothing : noteTemplate(note)}
         </span>
         ${path === null ? nothing : chevronIcon()}`;
 }
@@ -57,7 +67,7 @@ function entryTemplate(entry: Entry): TemplateResult {
     </li>`;
 }
 
-function courseEntry(course: Course, completed: readonly string[]): Entry {
+function courseEntry(course: Course, { completed, sync }: LearnState): Entry {
     const { done, open } = courseTally(course, completed);
     const hasLessons = course.lessons !== undefined;
     return {
@@ -65,7 +75,13 @@ function courseEntry(course: Course, completed: readonly string[]): Entry {
         note:
             open === 0
                 ? undefined
-                : t("learn.lessons_done", { done: formatNumber(done), open: formatNumber(open) }),
+                : {
+                      isKnown: sync === "settled",
+                      text: t("learn.lessons_done", {
+                          done: formatNumber(done),
+                          open: formatNumber(open),
+                      }),
+                  },
         path: hasLessons ? coursePath(course) : null,
         status: hasLessons ? null : "upcoming",
         title: t(course.title),
@@ -81,12 +97,12 @@ function lessonEntry(course: Course, lesson: Lesson, completed: readonly string[
     };
 }
 
-function hubTemplate(completed: readonly string[]): TemplateResult {
+function hubTemplate(state: LearnState): TemplateResult {
     return html`<section class="lobby-section learn-page">
         <h1>${t("learn.title")}</h1>
         <p class="learn-intro">${t("learn.intro")}</p>
         <ul class="learn-entries">
-            ${COURSES.map((course) => entryTemplate(courseEntry(course, completed)))}
+            ${COURSES.map((course) => entryTemplate(courseEntry(course, state)))}
         </ul>
     </section>`;
 }
@@ -102,22 +118,14 @@ function courseTemplate(course: Course, completed: readonly string[]): TemplateR
     </section>`;
 }
 
-function pageTemplate(
-    { completed, course, played }: LearnState,
-    actions: LessonActions,
-): TemplateResult | typeof nothing {
+function pageTemplate(state: LearnState, actions: LessonActions): TemplateResult {
+    const { completed, course, played } = state;
     if (course === null) {
-        return hubTemplate(completed);
+        return hubTemplate(state);
     }
-    if (played === null) {
-        return courseTemplate(course, completed);
-    }
-    const place = {
-        coursePath: coursePath(course),
-        courseTitle: t(course.title),
-        lessonTitle: t(played.lesson.title),
-    };
-    return lessonTemplate(place, played.state, actions);
+    return played === null
+        ? courseTemplate(course, completed)
+        : lessonTemplate({ course, learn: state, played }, actions);
 }
 
 export function renderLearn(host: HTMLElement, state: LearnState, actions: LessonActions): void {
