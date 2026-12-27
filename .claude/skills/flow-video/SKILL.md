@@ -107,6 +107,40 @@ Performance → Load profile; the `.json.gz` loads as it is, and each deal is a 
   over about 500 MB unpacked, which a whole game with them exceeds. The summary says when a very long game still does.
 - A trace Chrome dropped events from fails the run (`TRACE_BUFFER_KB`).
 
+### Finding problems in a trace
+
+Start from the summary, then take the tool that fits; all three read the `.json.gz` as recorded, with no upload.
+
+- **DevTools' Insights**, the Performance panel's left sidebar: ready findings on the loaded trace. *Forced reflow* names the functions
+  that make the browser lay out in the middle of a script; *INP breakdown* takes apart the slowest click.
+- **Perfetto's trace processor**: SQL over every event, best to ask what the slow tasks have in common. This lists what ran inside each
+  task of 45 ms or more (its Python package downloads the processor on first use):
+
+  ```bash
+  uv run --no-project --with perfetto python - TRACE.json.gz <<'PY'
+  import sys
+  from perfetto.trace_processor import TraceProcessor
+
+  QUERY = """
+  with slow as (select * from slice where name = 'RunTask' and dur > 45e6)
+  select round((slow.ts - (select min(ts) from slice)) / 1e9, 2) as at_s, round(slow.dur / 1e6) as task_ms,
+    part.name, count(*) as times, round(sum(part.dur) / 1e6, 1) as ms
+  from slow join slice part on part.track_id = slow.track_id and part.id != slow.id
+    and part.ts >= slow.ts and part.ts + part.dur <= slow.ts + slow.dur
+  where part.name in ('FunctionCall', 'Layout', 'UpdateLayoutTree', 'Paint', 'MinorGC', 'MajorGC', 'ParseHTML')
+  group by slow.id, part.name having ms > 3 order by at_s, ms desc
+  """
+  for row in TraceProcessor(trace=sys.argv[1]).query(QUERY):
+      print(row.at_s, row.task_ms, row.name, row.times, row.ms)
+  PY
+  ```
+
+  Many `Layout` and `UpdateLayoutTree` in one task are a layout forced again and again.
+- **`devtools-tracing`** on npm, a third-party build of DevTools' trace engine for Node: the same insights without a browser, for a
+  script or an agent. Its `stats` command works on a game's trace; the insights need its library API.
+
+`chrome-devtools-mcp` records and explains a page of its own, but opens no saved trace.
+
 ## Before/after
 
 1. `git worktree add <base-dir> <base-commit>`; copy this skill directory into `<base-dir>/.claude/skills/` (the base
