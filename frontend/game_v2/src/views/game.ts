@@ -29,6 +29,7 @@ import {
     intentCommand,
     nextCountdownChange,
     nextDeadline,
+    roundTripShowsAnew,
     serverSilenceLimitMs,
     soundCues,
     staleSounds,
@@ -983,8 +984,11 @@ class GameViewController {
     }
 
     private showRoundTrip(roundTripMs: number): void {
-        this.ui = stepPlayUi(this.state, this.ui, { kind: "round_trip", roundTripMs });
-        this.draw();
+        const before = this.ui;
+        this.ui = stepPlayUi(this.state, before, { kind: "round_trip", roundTripMs });
+        if (roundTripShowsAnew(this.state, before, this.ui)) {
+            this.draw();
+        }
     }
 
     /**

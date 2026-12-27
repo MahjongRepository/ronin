@@ -3,6 +3,7 @@ import { LYING_BODY, RIVER_ROW_SIZE } from "@/entities/tile";
 
 import { FACE_FLOOR, LYING_Y_SHARE, TILE_ASPECT, TOP_HAND_EDGE_SHARE } from "./board-constants";
 import { type BoardGeometry } from "./board-geometry";
+import { isDecisionLength } from "./board-geometry-decisions";
 import { type BoardRect } from "./board-geometry-frame";
 import { compassRiverRise } from "./board-geometry-table";
 import {
@@ -567,7 +568,7 @@ function surfaceViewValues(view: TableView): [string, string][] {
     const { plane } = view;
     return [
         ...Object.entries(plane.lengths)
-            .filter(([name]) => !SCREEN_ONLY_LENGTHS.has(name))
+            .filter(([name]) => !SCREEN_ONLY_LENGTHS.has(name) && !isDecisionLength(name))
             .map(([name, length]): [string, string] => [`--geo-${name}`, px(length)]),
         ["--geo-shell-columns", plane.tracks.columns],
         ["--geo-shell-rows", plane.tracks.rows],

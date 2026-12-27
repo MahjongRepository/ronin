@@ -2,6 +2,10 @@ import { type SessionStatusDisplay } from "@/entities/session";
 import { t } from "@/shared/i18n";
 import { CONNECTION_STATUS, type ConnectionStatus } from "@/shared/protocol";
 
+import { describePlayerClientStatus } from "./client-status";
+import { type PlayUi } from "./play-ui";
+import { type LiveClient } from "./types";
+
 /** The socket's round trip and whether it is slow enough for the settings cog to warn of it. */
 export interface RoundTripDisplay {
     readonly ms: number;
@@ -49,4 +53,13 @@ function cogAlert(
         return { tone: status.tone, word: status.word };
     }
     return roundTrip?.slow === true ? { tone: "slow", word: t("game.status.word.slow") } : null;
+}
+
+export function roundTripShowsAnew(state: LiveClient, before: PlayUi, after: PlayUi): boolean {
+    const status = describePlayerClientStatus(state);
+    const [shown, next] = [before, after].map(
+        ({ roundTripMs, serverStalled }) =>
+            connectionDisplay(status, roundTripMs, serverStalled).cogAlert?.tone,
+    );
+    return after.settingsOpen || shown !== next;
 }

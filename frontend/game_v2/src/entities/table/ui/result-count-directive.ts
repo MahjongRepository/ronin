@@ -69,7 +69,7 @@ class CountSeatFigure extends AsyncDirective {
         if (previous === null) {
             this.write(figures.delta);
             if (stagesAtFirst(figures.gate)) {
-                queueMicrotask(() => this.startCount());
+                queueMicrotask(() => this.readStartBeforeAnyFigureWrites());
             }
         } else if (this.endsCount(previous, figures)) {
             this.settle();
@@ -88,9 +88,15 @@ class CountSeatFigure extends AsyncDirective {
         );
     }
 
-    private startCount(): void {
+    private readStartBeforeAnyFigureWrites(): void {
         const startsAt = this.countStart();
-        if (startsAt === null) {
+        if (startsAt !== null) {
+            queueMicrotask(() => this.startCount(startsAt));
+        }
+    }
+
+    private startCount(startsAt: number): void {
+        if (this.settled) {
             return;
         }
         this.write(null);
@@ -156,10 +162,13 @@ class CountSeatFigure extends AsyncDirective {
         if (element === null || shown === null) {
             return;
         }
-        element.textContent =
+        const text =
             shown.figure === "after"
                 ? formatPoints(shown.after - shown.delta + (share ?? 0))
                 : deltaText(share);
+        if (element.textContent !== text) {
+            element.textContent = text;
+        }
     }
 
     protected override disconnected(): void {

@@ -213,9 +213,12 @@ function readPlace(place: HTMLElement): {
 } | null {
     const list = place.querySelector(".board-notices__list");
     const notices = [...(list?.children ?? [])].filter((child) => child instanceof HTMLElement);
+    if (!(list instanceof HTMLElement) || notices.length === 0) {
+        return null;
+    }
     const apart = getComputedStyle(place).display === "contents";
-    const room = list instanceof HTMLElement ? placeRoom(place, list, apart) : null;
-    if (room === null || notices.length === 0) {
+    const room = placeRoom(place, list, apart);
+    if (room === null) {
         return null;
     }
     for (const notice of notices) {

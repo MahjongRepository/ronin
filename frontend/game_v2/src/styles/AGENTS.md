@@ -10,6 +10,10 @@ below).
   fact both sides need is TS's, emitted as a length, and a new chrome length comes from the geometry, never a
   per-tier literal. Only what a container query needs stays Sass, along with the page's 10px gutter, which the page
   holds before the board is measured.
+- **An open decision's lengths (`--geo-call-*`) stand on `.board-actions`, not on the board.** They change each time a
+  decision opens or closes, and a custom property written on the board or its surface restyles every tile under it.
+- **No `:has()` rule ends in a bare `svg`.** A change its `:has()` watches makes Chrome recheck every svg on the board,
+  each tile's included, so such a rule names a class or does without `:has()`.
 - **Branches read the emitted attributes** (family, chrome, switch form, a desktop's arrangement, a replay's
   controls' form) through `game-board/_queries.scss`'s mixins, never a CSS query of the board's box, nor
   `@container style()`, which Safari 16.4 lacks; container queries serve only content-responsive rules.

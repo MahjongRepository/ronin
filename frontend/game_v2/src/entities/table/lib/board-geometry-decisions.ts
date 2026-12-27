@@ -226,6 +226,12 @@ function fitCallButtons({ at, frame }: DecisionRoom, band: BoardRect): [string, 
     ];
 }
 
+const DECISION_LENGTH = /^call-/u;
+
+function isDecisionLength(name: string): boolean {
+    return DECISION_LENGTH.test(name);
+}
+
 export {
     ACTIONS_GAP,
     DECISION_BY_RIVER,
@@ -237,6 +243,7 @@ export {
     bandHoldsPrompt,
     desktopActions,
     fitCallButtons,
+    isDecisionLength,
     phoneActions,
     phoneBandHoldsPrompt,
     phoneCallsEnd,

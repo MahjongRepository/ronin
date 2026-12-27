@@ -37,14 +37,34 @@ export function copiesLeft(kind: number, seen: ReadonlySet<number>): number {
     return tileTypeCopies(kind).filter((tileId) => !seen.has(tileId)).length;
 }
 
+const REMEMBERED_HANDS = 32;
+const rememberedWaits = new Map<string, readonly number[]>();
+
+function rememberedWaitsOf(
+    closed: readonly number[],
+    melded: readonly number[],
+): readonly number[] {
+    const hand = `${closed.join("")}|${melded.join("")}`;
+    const kinds = rememberedWaits.get(hand) ?? waits(closed, melded);
+    rememberedWaits.delete(hand);
+    rememberedWaits.set(hand, kinds);
+    for (const oldest of rememberedWaits.keys()) {
+        if (rememberedWaits.size <= REMEMBERED_HANDS) {
+            break;
+        }
+        rememberedWaits.delete(oldest);
+    }
+    return kinds;
+}
+
 export function settledWaits({
     drawnTileId,
     melds,
     tiles,
-}: Pick<PlayerState, "drawnTileId" | "melds" | "tiles">): number[] {
+}: Pick<PlayerState, "drawnTileId" | "melds" | "tiles">): readonly number[] {
     const held = tiles.filter((tileId) => tileId !== drawnTileId);
     if (held.length % 3 !== 1) {
         return [];
     }
-    return waits(countKinds(held), countKinds(melds.flatMap((meld) => meld.tileIds)));
+    return rememberedWaitsOf(countKinds(held), countKinds(melds.flatMap((meld) => meld.tileIds)));
 }

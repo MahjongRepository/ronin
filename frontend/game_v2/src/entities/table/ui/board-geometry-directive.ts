@@ -4,6 +4,7 @@ import { type ElementPart, type PartInfo, PartType, directive } from "lit-html/d
 
 import { TILE_EDGE_SHARE } from "@/entities/table/lib/board-constants";
 import { type BoardGeometry, boardGeometry } from "@/entities/table/lib/board-geometry";
+import { isDecisionLength } from "@/entities/table/lib/board-geometry-decisions";
 import {
     type BoardBox,
     type BoardInput,
@@ -87,6 +88,14 @@ function zoneLengths({ strips }: BoardGeometry): (readonly [string, string])[] {
     );
 }
 
+function decisionValues({ lengths }: BoardGeometry): ReadonlyMap<string, string> {
+    return new Map(
+        Object.entries(lengths)
+            .filter(([name]) => isDecisionLength(name))
+            .map(([name, length]) => [`--geo-${name}`, `${length}px`] as const),
+    );
+}
+
 /** Write each of the board's data attributes that changed. */
 function writeData(board: HTMLElement, data: Readonly<Record<string, string | null>>): void {
     for (const [name, value] of Object.entries(data)) {
@@ -118,6 +127,8 @@ class SizeBoard extends AsyncDirective {
     private view: TableView | null = null;
     private readonly written = new Map<string, string>();
     private readonly writtenOnSurface = new Map<string, string>();
+    private actions: HTMLElement | null = null;
+    private readonly writtenOnActions = new Map<string, string>();
 
     constructor(partInfo: PartInfo) {
         super(partInfo);
@@ -161,6 +172,8 @@ class SizeBoard extends AsyncDirective {
             queueMicrotask(() => this.resize());
         } else if (changed) {
             queueMicrotask(() => this.relayout());
+        } else {
+            queueMicrotask(() => this.writeActions());
         }
     }
 
@@ -263,9 +276,9 @@ class SizeBoard extends AsyncDirective {
         writeValues(
             board,
             new Map([
-                ...Object.entries(lengths).map(
-                    ([name, length]) => [`--geo-${name}`, `${length}px`] as const,
-                ),
+                ...Object.entries(lengths)
+                    .filter(([name]) => !isDecisionLength(name))
+                    .map(([name, length]) => [`--geo-${name}`, `${length}px`] as const),
                 ["--geo-shell-columns", tracks.columns],
                 ["--geo-shell-rows", tracks.rows],
                 ["--own-meld-w", `${ownTile}px`],
@@ -280,6 +293,19 @@ class SizeBoard extends AsyncDirective {
             this.written,
         );
         this.writeSurface(board, view);
+        this.writeActions();
+    }
+
+    private writeActions(): void {
+        const { board, geometry } = this;
+        const actions = board?.querySelector<HTMLElement>(":scope .board-actions") ?? null;
+        if (actions !== this.actions) {
+            this.actions = actions;
+            this.writtenOnActions.clear();
+        }
+        if (actions !== null && geometry !== null) {
+            writeValues(actions, decisionValues(geometry), this.writtenOnActions);
+        }
     }
 
     private writeSurface(board: HTMLElement, view: TableView): void {

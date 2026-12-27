@@ -335,7 +335,6 @@ describe("live board input", () => {
         const controls = element(host, ".decision-controls");
         const hold = hideFor(controls, 200);
         hold.pause();
-        controls.getAnimations = () => [hold];
         hold.currentTime = 85;
         paint();
         hold.currentTime = 0;

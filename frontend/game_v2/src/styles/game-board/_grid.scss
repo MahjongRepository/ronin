@@ -60,9 +60,6 @@
     --timer-w: var(--geo-timer-w);
     --actions-left: var(--geo-actions-left);
     --actions-bottom: var(--geo-actions-bottom);
-    --action-text: var(--geo-call-text, var(--geo-action-text));
-    --decision-h: var(--geo-call-h, var(--geo-decision-h));
-    --decision-gap: var(--geo-call-gap, var(--geo-decision-gap));
     --badge-h: var(--geo-badge-h);
     --counters-w: var(--geo-counters-w);
     --counters-h: var(--geo-counters-h);
@@ -71,7 +68,6 @@
     --dora-w: var(--geo-dora-w);
     --switch-h: var(--geo-switch-h);
     --notice-text: var(--geo-notice-text);
-    --action-min-w: var(--geo-call-w, var(--geo-action-min-w));
     --text: var(--geo-text);
     --cue-w: var(--geo-cue-w);
     --dora-pad: var(--geo-dora-pad);
@@ -79,6 +75,13 @@
     --foreground-top: var(--geo-foreground-top);
     --dg: var(--geo-dg);
     --side-dg: var(--geo-side-dg);
+}
+
+.game-board:where([data-board-family]) .board-actions {
+    --action-text: var(--geo-call-text, var(--geo-action-text));
+    --decision-h: var(--geo-call-h, var(--geo-decision-h));
+    --decision-gap: var(--geo-call-gap, var(--geo-decision-gap));
+    --action-min-w: var(--geo-call-w, var(--geo-action-min-w));
 }
 
 .game-board:where([data-board-family]) > .board-overlay {

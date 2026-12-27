@@ -81,8 +81,10 @@ function board(
     overlay?: TemplateResult,
     state: BoardDisplayState | null = null,
     stickerPicker?: TemplateResult,
+    decision?: { actions?: TemplateResult; decisionCapacity: number },
 ): TemplateResult {
     return GameBoard({
+        ...decision,
         debug: false,
         overlay,
         state,
@@ -258,6 +260,31 @@ describe("sizeBoard", () => {
         expect(element.dataset.boardFamily).toBe("desktop");
         expect(element.style.getPropertyValue("--geo-rw")).toBe(rw);
         expect(element.dataset.boardStickers).toBe("");
+    });
+
+    it("sizes the buttons of a row that comes back at the same capacity, and never restyles the board for a decision", async () => {
+        box = { height: 880, width: 1420 };
+        const { element } = await renderBoard();
+        function tableStyles(): (string | undefined)[] {
+            const surface = host.querySelector<HTMLElement>(".board-surface");
+            return [element, surface].map((table) => table?.style.cssText);
+        }
+        const closed = tableStyles();
+        async function buttonWidth(actions?: TemplateResult): Promise<string | undefined> {
+            render(board(undefined, null, undefined, { actions, decisionCapacity: 2 }), host);
+            await Promise.resolve();
+            const row = host.querySelector<HTMLElement>(".board-actions");
+            return row?.style.getPropertyValue("--geo-call-w");
+        }
+
+        const opened = await buttonWidth(html`<button>Pass</button>`);
+        const sent = await buttonWidth();
+        const reopened = await buttonWidth(html`<button>Pass</button>`);
+
+        expect(opened).toMatch(/px$/u);
+        expect(sent).toBeUndefined();
+        expect(reopened).toBe(opened);
+        expect(tableStyles()).toEqual(closed);
     });
 
     it("lays a strip's melds out again when what it holds changes, without a resize", async () => {

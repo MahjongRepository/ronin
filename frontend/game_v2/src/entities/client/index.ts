@@ -99,7 +99,7 @@ export { DecisionControls, PlayBoard, PlaySwitches as PlaySwitchBar } from "./ui
 export type { GameMenuProps } from "./ui/game-menu";
 export { GAME_MENU_SELECTOR, GameMenu, SETTINGS_PANEL_SELECTOR } from "./ui/game-menu";
 export { StickerPicker } from "./ui/sticker-picker";
-export { connectionDisplay } from "./model/round-trip";
+export { connectionDisplay, roundTripShowsAnew } from "./model/round-trip";
 export type { RotatePanelView } from "./ui/rotate-panel";
 export { PageRotatePanel, RotatePanel } from "./ui/rotate-panel";
 export { LeaveButton, type LeaveControlProps } from "./ui/leave-button";

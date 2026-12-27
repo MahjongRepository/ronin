@@ -13,7 +13,16 @@ interface HoldTiming {
 }
 
 /** How long each hold keeps its tile hidden before its cue shows it. */
-const hiddenMs = new WeakMap<Animation, number>();
+const hiddenMs = new Map<Animation, number>();
+
+function rememberHold(hold: Animation, ms: number): void {
+    for (const known of hiddenMs.keys()) {
+        if (known.playState === "idle") {
+            hiddenMs.delete(known);
+        }
+    }
+    hiddenMs.set(hold, ms);
+}
 
 /** Hides `target` for `ms`, which `heldTileWait` then reads off it. */
 export function hideFor(target: HTMLElement, ms: number): Animation {
@@ -21,7 +30,7 @@ export function hideFor(target: HTMLElement, ms: number): Animation {
         duration: ms,
         fill: "both",
     });
-    hiddenMs.set(animation, ms);
+    rememberHold(animation, ms);
     return animation;
 }
 
@@ -29,9 +38,13 @@ function hiddenLeft(hold: Animation): number {
     return Math.max(0, (hiddenMs.get(hold) ?? 0) - Number(hold.currentTime ?? 0));
 }
 
+function holdsTileIn(slot: Element, { effect, playState }: Animation): boolean {
+    return playState !== "idle" && effect instanceof KeyframeEffect && slot.contains(effect.target);
+}
+
 /** How long until the tile held in `slot` shows; 0 for one already showing. Read off the hold's own timeline, since its finish event comes late. */
 export function heldTileWait(slot: Element): number {
-    const holds = slot.getAnimations?.({ subtree: true }) ?? [];
+    const holds = [...hiddenMs.keys()].filter((hold) => holdsTileIn(slot, hold));
     return Math.max(0, ...holds.map(hiddenLeft));
 }
 
@@ -95,7 +108,7 @@ export class TileHoldPlayer {
             animation.cancel();
             throw new Error("Tile hold requires a keyframe effect");
         }
-        hiddenMs.set(animation, ms);
+        rememberHold(animation, ms);
         this.running.set(key, { animation, effect: animation.effect });
         animation.onfinish = () => this.stop(key);
     }

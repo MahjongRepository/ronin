@@ -228,6 +228,20 @@ describe("mountGameView round trip", () => {
         expect(roundTrip(host)).toBeUndefined();
     });
 
+    it("marks the cog of a closed menu when the round trip turns slow, and shows the latest one in a menu opened later", () => {
+        const { connections, host } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        connections[0].handlers.onRoundTrip(520);
+        expect(slowBadge(host)).not.toBeNull();
+        connections[0].handlers.onRoundTrip(50);
+        expect(slowBadge(host)).toBeNull();
+        connections[0].handlers.onRoundTrip(60);
+        press(host, ".game-menu__toggle");
+
+        expect(roundTrip(host)).toBe("60 ms");
+    });
+
     it("says on the board that the server stopped answering, with the menu's slow round trip kept and the cog's slow badge off, until it answers", () => {
         const { connections, host } = gameWithMenuOpen();
         connections[0].handlers.onRoundTrip(520);
