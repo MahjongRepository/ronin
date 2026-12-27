@@ -345,7 +345,9 @@ def start_capture(owned: list[Child], display_name: str, size: tuple[int, int], 
     )
 
 
-def create_game(game_id: str, tickets: dict[str, str], internal_secret: str) -> None:
+def create_game(
+    game_id: str, tickets: dict[str, str], internal_secret: str, *, rules: dict[str, Any] | None = None
+) -> None:
     players = [{"name": name, "user_id": name, "game_ticket": ticket} for name, ticket in tickets.items()]
     body = {
         "game_id": game_id,
@@ -353,6 +355,7 @@ def create_game(game_id: str, tickets: dict[str, str], internal_secret: str) -> 
         "num_ai_players": 0,
         "observe_delay_seconds": 0,
         **STANDARD_TABLE,
+        "rules": rules or {},
     }
     request = urllib.request.Request(
         f"{GAME_URL}/games",

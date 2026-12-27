@@ -1,11 +1,11 @@
 ---
 name: flow-video
-description: Record a screen video of a ronin user flow (by default a new guest from opening the site to the game board) under a throttled network such as Slow 4G, on a temporary production-build stack, then cut it into frames to find flashes, layout jumps and slow steps, or to compare before/after; or film a live game of four bots from the watch page at 60 fps, with a timeline of its events, to judge motion on the board. Use for "record a video", "record a bot game", "how do calls, draws or riichi move", "screen recording", "how does it load on a slow network", "find flashes/jumps", or a before/after video of a UI change.
+description: Record a screen video of a ronin user flow (by default a new guest from opening the site to the game board) under a throttled network such as Slow 4G, on a temporary production-build stack, then cut it into frames to find flashes, layout jumps and slow steps, or to compare before/after; or film a live game of four bots from the watch page at 60 fps, with a timeline of its events, to judge motion on the board; or record a Chrome performance profile (DevTools trace and HAR) of the lobby or of a whole hanchan played in the browser against three bots. Use for "record a video", "record a bot game", "how do calls, draws or riichi move", "screen recording", "how does it load on a slow network", "find flashes/jumps", "record a Chrome profile", "profile the game page", "is the browser slow or leaking during a game", or a before/after video of a UI change.
 ---
 
 # Recording a flow video
 
-Three scripts beside this file. All work from the git checkout of the current directory, so a copy of this directory
+The scripts beside this file. All work from the git checkout of the current directory, so a copy of this directory
 works in any checkout or worktree.
 
 | Script | Does |
@@ -13,6 +13,8 @@ works in any checkout or worktree.
 | `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby and game server on this checkout's video ports, opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
 | `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser`; it prints where the internal API secret is, for the game server's own routes such as `POST /games` |
 | `record_bot_game.py OUT_DIR [--want call kan riichi win] [--max-rounds 12] [--name bot-game] [--size 1440x900] [--skip-build]` | the same stack unthrottled, one game of four bots at human pace, watched live: films the first round holding everything in `--want` (default `call riichi win`; a bare `--want` takes any), from just before its deal until the page has left its result, plus 5 s (so never the game's first, dealt before the page opens), into `OUT_DIR/<name>.mp4`, and writes `<name>-events.md`: the commit, the measured frame rate and every event at its second of the video |
+| `record_profile.py lobby\|hanchan OUT_DIR [--size 1440x900] [--seed 0]` | the same stack unthrottled, with readable function names: records a Chrome performance trace (`<scenario>-trace.json.gz`), a HAR with the socket's messages (`<scenario>.har`) and a summary (`<scenario>.md`) of a new guest's visit to the lobby, about 10 s, or of a whole hanchan against three bots, about 15 minutes |
+| `summarize_profile.py TRACE` | the summary alone, from any trace saved by Chrome's tracing |
 | `frames.sh VIDEO OUT_DIR [THRESHOLD]` | one PNG per visual change (ffmpeg scene detection), `index.txt` (frame → seconds) and a `sheet.png` contact sheet |
 
 ```bash
@@ -26,7 +28,7 @@ S=$(mktemp -d)
 
 **Prerequisites**: Linux, `uv`, Go and Node through `mise`, `make install-frontend`, ffmpeg with libx264, and the
 browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0 playwright install chromium`
-(the Python scripts run through `uv` themselves, PEP 723). `record_bot_game.py` also needs Xvfb and the bot built in
+(the Python scripts run through `uv` themselves, PEP 723). `record_bot_game.py` also needs Xvfb, and it and `record_profile.py hanchan` need the bot built in
 `$BOT_ROOT` (default `~/work/mahjong-bot`). The bots also write logs under that repo's `var/logs`, which nothing here removes.
 
 ## The stack
@@ -85,6 +87,25 @@ browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0
 - **Chromium renders in software here**: a repeated frame or a stop of up to about 0.1 s may be the machine, not the
   page. Order, positions, overlaps and durations are safe to judge; smoothness needs a real GPU.
 - All four hands lie open and there is no sound: that is the watch page and the capture, not a bug.
+
+## Profiling a hanchan
+
+Run `record_profile.py lobby` first: it proves in seconds that recording works here. Open a trace in Chrome with DevTools →
+Performance → Load profile; the `.json.gz` loads as it is, and each deal is a mark in the Timings track. The HAR loads in the Network panel.
+
+- **The player is a script, not an agent**, so it keeps the turn timer: a guest page that clicks a random offered button, playable tile
+  or OK after 0.5 to 2.5 s, by real mouse events. `--seed` fixes its choices, not the game, whose walls and bots differ each run.
+- **Nobody busts out** (`tobi` off), so a random player's losses do not end the hanchan early.
+- **Its own cost is in the trace**: `probeBoard`, `evaluate` and `UtilityScript` are the player looking at the page five times a second.
+- **The frontends are built unminified** in the run directory, never in `dist/`, so a function has its source name; parsing costs
+  more than in production, the rest is the same code.
+- **Headless Chromium renders in software here**: script, style, layout, memory and node counts are safe to judge; raster, GPU and
+  frame rate are not.
+- **Read the summary by its trend.** Heap, nodes or listeners that climb from round to round are a leak; its seconds count from the
+  trace's start, as DevTools' do.
+- **The trace holds the main threads only**, no compositor or raster threads and no frames track: DevTools silently refuses a file
+  over about 500 MB unpacked, which a whole game with them exceeds. The summary says when a very long game still does.
+- A trace Chrome dropped events from fails the run (`TRACE_BUFFER_KB`).
 
 ## Before/after
 

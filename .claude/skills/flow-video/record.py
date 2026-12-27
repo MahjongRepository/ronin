@@ -58,6 +58,7 @@ NETWORKS: dict[str, dict[str, float] | None] = {
     "3g": {"latency": 2000, "downloadThroughput": 50000, "uploadThroughput": 50000},
 }
 LIVE = ':not([disabled]):not([aria-disabled="true"])'
+CREATE_HANCHAN = f".lobby-actions:not([inert]) [data-mode=hanchan] .lobby-create-btn{LIVE}"
 BOARD_READY = "() => !!document.querySelector('.game-board') && document.documentElement.dataset.tileSprite === 'ready'"
 
 
@@ -90,6 +91,12 @@ class Child:
     name: str
     process: subprocess.Popen[bytes]
     log: Path
+
+
+@dataclass(frozen=True)
+class Frontends:
+    lobby: Path
+    game: Path
 
 
 def find_checkout() -> Path:
@@ -147,6 +154,11 @@ def build(root: Path, run_dir: Path, *, skip_frontend: bool) -> Path:
         if not entry.is_file():
             raise StackError(f"missing {entry}; build the frontends (drop --skip-build)")
 
+    return build_servers(root, run_dir)
+
+
+def build_servers(root: Path, run_dir: Path) -> Path:
+    log = run_dir / "build.log"
     binaries = run_dir / "bin"
     run_step(
         [
@@ -168,7 +180,7 @@ def build(root: Path, run_dir: Path, *, skip_frontend: bool) -> Path:
     return binaries
 
 
-def stack_environment(root: Path, data: Path, internal_secret: str) -> dict[str, str]:
+def stack_environment(root: Path, data: Path, internal_secret: str, frontends: Frontends) -> dict[str, str]:
     env = {
         name: value
         for name, value in os.environ.items()
@@ -183,9 +195,9 @@ def stack_environment(root: Path, data: Path, internal_secret: str) -> dict[str,
         "AUTH_SESSION_COOKIE": SESSION_COOKIE,
         "AUTH_DATABASE_PATH": str(data / "storage.db"),
         "LOBBY_ALLOWED_HOSTS": "localhost,127.0.0.1",
-        "LOBBY_ASSETS_DIR": str(root / "frontend/lobby/dist"),
+        "LOBBY_ASSETS_DIR": str(frontends.lobby),
         "LOBBY_STATIC_DIR": str(root / "frontend/lobby/public"),
-        "LOBBY_GAME_CLIENT_V2_DIR": str(root / "frontend/game_v2/dist"),
+        "LOBBY_GAME_CLIENT_V2_DIR": str(frontends.game),
         "LOBBY_GAME_CLIENT_URL": "/play",
         "LOBBY_LOG_DIR": str(data / "logs/lobby"),
         "LOBBY_REPLAY_DIR": str(replays),
@@ -331,7 +343,12 @@ def ports_released_after() -> Iterator[None]:
 
 @contextlib.contextmanager
 def running_stack(
-    root: Path, binaries: Path, data: Path, *, internal_secret: str | None = None
+    root: Path,
+    binaries: Path,
+    data: Path,
+    *,
+    internal_secret: str | None = None,
+    frontends: Frontends | None = None,
 ) -> Iterator[list[Child]]:
     require_free_ports()
     for directory in ("replays", "metrics", "logs/lobby", "logs/game"):
@@ -340,7 +357,10 @@ def running_stack(
     if internal_secret is None:
         internal_secret = secrets.token_urlsafe(32)
 
-    env = stack_environment(root, data, internal_secret)
+    if frontends is None:
+        frontends = Frontends(lobby=root / "frontend/lobby/dist", game=root / "frontend/game_v2/dist")
+
+    env = stack_environment(root, data, internal_secret, frontends)
     with ports_released_after(), owned_children() as children:
         lobby = start_child(
             children,
@@ -384,7 +404,7 @@ def poll(page: Page, predicate: str, timeout_s: float = 180) -> None:
     raise TimeoutError(predicate)
 
 
-def play_guest_to_game(page: Page, clock: Clock) -> None:
+def enter_lobby_as_guest(page: Page, clock: Clock) -> None:
     clock.mark("open /")
     page.goto(f"{BASE_URL}/", wait_until="commit")
     guest = page.locator(f'button[aria-describedby="guest-note"]{LIVE}')
@@ -394,12 +414,15 @@ def play_guest_to_game(page: Page, clock: Clock) -> None:
     clock.mark("guest click")
     guest.click()
 
-    create = page.locator(f".lobby-actions:not([inert]) [data-mode=hanchan] .lobby-create-btn{LIVE}")
-    create.wait_for(state="visible")
+    page.locator(CREATE_HANCHAN).wait_for(state="visible")
     clock.mark("lobby live")
+
+
+def play_guest_to_game(page: Page, clock: Clock) -> None:
+    enter_lobby_as_guest(page, clock)
     page.wait_for_timeout(700)
     clock.mark("create click")
-    create.click()
+    page.locator(CREATE_HANCHAN).click()
 
     picks = page.locator(f'.room-seat-pick-btn[data-pick="tsumogiri"]{LIVE}')
     picks.first.wait_for(state="visible")
