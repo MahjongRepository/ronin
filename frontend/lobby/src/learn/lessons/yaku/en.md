@@ -49,7 +49,7 @@ Tanyao is a yaku for the whole hand: every tile is a number from 2 to 8. One gro
 
 ## Discard for a yaku
 
-You were waiting for 3m, but without a yaku. Now you draw 4m. Which discard keeps you waiting for 3m and gives you Tanyao?
+You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard keeps you waiting for 3m and gives you Tanyao?
 
 `tap 12m34588p / 234678s + 4m`
 
@@ -59,7 +59,7 @@ You were waiting for 3m, but without a yaku. Now you draw 4m. Which discard keep
 - [ ] 88p: This is your only pair. Keep it.
 - [ ] 234s: This is a finished group. Keep it.
 - [ ] 678s: This is a finished group. Keep it.
-- [ ] 4m: You would still wait for 3m, but 1m 2m 3m has a 1 in it. That is not Tanyao, so there is still no yaku.
+- [ ] 4m: You would still wait for 3m, but 1m 2m 3m has a 1 in it. That is not Tanyao, so there is still no yaku for ron.
 
 ## Your seat wind
 
