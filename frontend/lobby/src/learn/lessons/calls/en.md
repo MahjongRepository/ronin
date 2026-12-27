@@ -86,7 +86,7 @@ If you hold three identical tiles, you can call kan on the fourth, from any play
 
 `hand 777m23467p / 99p888s + 8s` From your right
 
-- [ ] Kan | 8888's: 8s 8s 8s was already a group, so you gain none. But the hand is open now, with no riichi and no other yaku.
+- [ ] Kan | 8888's: 8s 8s 8s was already a group, so the call adds no new group. But the hand is open now, with no riichi and no other yaku.
 - [x] Pass: Right. Your triplet is already a finished group. The hand stays closed, so you can still declare riichi.
 
 ## Closed kan
