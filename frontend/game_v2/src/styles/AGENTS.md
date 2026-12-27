@@ -159,5 +159,5 @@ below).
   the notices and a replay's controls stand over the overlay's dim by their layers in the board's own context; an
   `isolation`, `transform`, `filter`, `opacity` or `z-index` on either would drop them under it. A callout stands
   over every layer but what the player opens (`open`, `sheet`) and the page's, the panel and notices included. Its
-  entrance grows up to its resting size, never past it, since the common type size (`calloutText`) takes all the room
-  between a first-row riichi's tile and the own hand.
+  entrance grows up to its resting size, never past it, since where a first-row riichi's chip fits between its tile and
+  the own hand, the common chip height (`calloutChip`) may take all that room.

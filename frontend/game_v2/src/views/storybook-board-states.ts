@@ -617,7 +617,7 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
         center: mockCenter,
         nameplates: riverPlates,
         players: fourSeats([
-            { ...bottomPlayer, discards: riichiAfter(4), hand: thirteenFaces, melds: [] },
+            { ...bottomPlayer, discards: riichiAfter(6), hand: thirteenFaces, melds: [] },
             { ...rightPlayer, discards: riichiAfter(9), hand: thirteenFaces, melds: [] },
             { ...topPlayer, discards: riichiAfter(14), hand: thirteenFaces, melds: [] },
             { ...leftPlayer, discards: riichiAfter(15), hand: thirteenFaces, melds: [] },
