@@ -42,11 +42,12 @@ func MeldOffers(
 	}
 
 	fromKamicha := ruleset.Table().Kamicha(seat) == from
-	if !fromKamicha && heldCount(hand, discard.Kind()) < ponHandTiles {
+	held := heldCount(hand, discard.Kind())
+	if !fromKamicha && held < ponHandTiles {
 		return nil
 	}
 
-	openKan := holdsOpenKan(hand, discard) && mayAddKan(kans, liveTiles)
+	openKan := held >= OpenKanHandTiles && mayAddKan(kans, liveTiles)
 	settings := rules.Of(ruleset)
 	aka := settings.AkaDora
 	pons := ponOptions(hand, discard, aka)
@@ -102,10 +103,6 @@ func ponOptions(hand []tile.TileID, discard tile.TileID, aka tile.AkaDora) [][2]
 	}
 
 	return options
-}
-
-func holdsOpenKan(hand []tile.TileID, discard tile.TileID) bool {
-	return heldCount(hand, discard.Kind()) >= OpenKanHandTiles
 }
 
 func heldCount(hand []tile.TileID, kind tile.Kind) int {

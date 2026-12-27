@@ -76,26 +76,28 @@ func TestIsFourWinds_WhenAPlayerHasAnOpenPon_ShouldNotAbort(t *testing.T) {
 	}
 }
 
-func TestWaits_WhenAClosedKanTookTheLastCopyOfAWait_ShouldBeCountedAfresh(t *testing.T) {
-	dealer := seat(t, 0)
+func TestWaits_WhenAnOpenKanBreaksOneWait_ShouldBeCountedAfresh(t *testing.T) {
+	dealer, caller := seat(t, 0), seat(t, 1)
 	r := orderedRound(t, dealer)
-	r.hands[0] = newHand([wall.StartingHandSize]tile.TileID(copies(t, 0, "11123m456p789s22z")))
-	fourthOneMan := copies(t, 3, "1m")[0]
-	if waits := r.waits(dealer); !waits.Contains(fourthOneMan.Kind()) {
-		t.Fatalf("waits before the draw = %v, want 1m among them", waits)
+	r.hands[1] = newHand([wall.StartingHandSize]tile.TileID(copies(t, 0, "1112m456789p789s")))
+	if waits := r.waits(caller); !waits.Contains(copies(t, 0, "3m")[0].Kind()) {
+		t.Fatalf("waits before the kan = %v, want 3m among them", waits)
 	}
 
-	r.hands[0].push(fourthOneMan)
-	r.drawn = play.Some(fourthOneMan)
-	if _, refusal := r.DeclareKan(dealer, play.KanClosed, fourthOneMan); refusal.OK {
-		t.Fatalf("DeclareKan refused: %v", refusal.Value)
+	called := copies(t, 3, "1m")[0]
+	r.Begin()
+	if _, refusal := r.Discard(dealer, called, &Points{}); refusal.OK {
+		t.Fatalf("the dealer's Discard refused: %v", refusal.Value)
 	}
-	if _, refusal := r.Discard(dealer, r.drawn.Value, &Points{}); refusal.OK {
-		t.Fatalf("Discard refused: %v", refusal.Value)
+	if _, refusal := r.AnswerCall(caller, play.KanAction(play.KanOpen, called), 0, &Points{}); refusal.OK {
+		t.Fatalf("AnswerCall refused: %v", refusal.Value)
+	}
+	if _, refusal := r.Discard(caller, r.drawn.Value, &Points{}); refusal.OK {
+		t.Fatalf("the caller's Discard refused: %v", refusal.Value)
 	}
 
-	want := hand.Waits(countsOf(r.hand(dealer)), countsOf(r.meldedTiles(dealer)))
-	if got := r.waits(dealer); got != want {
+	want := hand.Waits(countsOf(r.hand(caller)), countsOf(r.meldedTiles(caller)))
+	if got := r.waits(caller); got != want {
 		t.Errorf("waits after the kan = %v, want %v", got, want)
 	}
 }
