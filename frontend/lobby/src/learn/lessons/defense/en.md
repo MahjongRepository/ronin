@@ -5,13 +5,13 @@ You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,0
 `hand 234567m56p / 22567s + 7p` Your discard
 
 - [x] Only you: Right. The other two players lose nothing. With a safer discard you would have kept your 8,000 points too.
-- [ ] All three of us: All three would pay after a tsumo. A ron is paid only by the player who discarded the winning tile.
+- [ ] All three: All three would pay after a tsumo. A ron is paid only by the player who discarded the winning tile.
 
 ## Signs of danger
 
 A riichi is the clearest warning. But an open hand can be close too, like this one with three called groups. Which discard is the most dangerous here?
 
-`discards 222678p999p` Called by the player on your left
+`discards 222678p999p` Three groups called by the player on your left
 
 - [ ] 5m: The called groups are all circles. Characters fit this hand less often.
 - [x] 5p: Right. An open hand needs a yaku, and having all tiles in the same suit is a yaku. This player seems to be collecting circles.
@@ -72,7 +72,7 @@ If you have no safe tile, avoid the most dangerous ones. Winning tiles most ofte
 
 ## Suji
 
-A common wait comes from two neighbors: 5p 6p wait for 4p and 7p. This player has discarded 4p, so with that wait furiten would forbid ron on either. Which two tiles does the 4p make safer?
+5p 6p wait for 4p and 7p. But this player has discarded 4p, so with that wait they would be furiten. Which two tiles does the 4p make safer?
 
 > Tiles three numbers apart in one suit, such as 1p 4p 7p, are called suji.
 
