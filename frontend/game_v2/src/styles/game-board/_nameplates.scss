@@ -102,6 +102,17 @@ $plate-seats: bottom, right, top, left;
     }
 }
 
+.game-board:where(#{$desktop-board}:not([data-board-arrangement="bars"]))
+    .board-menu:has(.game-log) {
+    --leave-room: calc(var(--menu-size) + 6px);
+
+    max-width: calc(var(--corner-max-w) + var(--leave-room));
+
+    .game-log {
+        margin-right: var(--leave-room);
+    }
+}
+
 .nameplate__name.player-name {
     min-width: 0;
     overflow: hidden;

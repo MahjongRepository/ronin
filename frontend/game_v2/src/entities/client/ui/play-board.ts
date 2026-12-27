@@ -446,14 +446,14 @@ function SheetNote(countdown: NoticeSheetDisplay["countdown"]): TemplateResult {
 }
 
 /** The panel the display put over the board, drawn with its controls. */
-function OverlayPanel(panel: PlayPanel, props: PlayBoardProps): TemplateResult {
+function OverlayPanel(
+    panel: Exclude<PlayPanel, { kind: "leave" }>,
+    props: PlayBoardProps,
+): TemplateResult {
     const { display, links, onCommand } = props;
     switch (panel.kind) {
         case "failure": {
             return FailurePanel(panel.failure, onCommand);
-        }
-        case "leave": {
-            return LeaveConfirm(onCommand);
         }
         case "controls": {
             return ControlsHelp(panel.input, onCommand);
@@ -530,6 +530,8 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onCommand({ intent, kind: "intent" });
         }
     }
+    const opened = overlay?.panel ?? null;
+    const panel = opened?.kind === "leave" ? display.coveredPanel : opened;
     const leave: LeaveControlProps = {
         asks: display.leave.command.kind === "ask_leave",
         label: t("game.settings.leave"),
@@ -590,9 +592,10 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         motion: display.motion,
         motionPreview: display.motionPreview,
         notices: display.notices.map((notice) => boardNotice(notice, onCommand)),
-        overlay: overlay === null ? undefined : OverlayPanel(overlay.panel, props),
-        overlayHoldMs: overlay?.panel.kind === "result" ? panelHoldMs(overlay.panel) : null,
+        overlay: panel === null ? undefined : OverlayPanel(panel, props),
+        overlayHoldMs: panel?.kind === "result" ? panelHoldMs(panel) : null,
         panelFade: display.panelFade,
+        question: opened?.kind === "leave" ? LeaveConfirm(onCommand) : undefined,
         state: display.board,
         stickerMutes: {
             onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),

@@ -1,4 +1,4 @@
-import { type MockInstance, describe, expect, it, onTestFinished, vi } from "vitest";
+import { type MockInstance, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
     FULL_TURN_TILE,
@@ -335,6 +335,22 @@ describe("mountGameView board", () => {
         expect(
             host.querySelectorAll('.game__play button.hand-tile:not([aria-disabled="true"])'),
         ).toHaveLength(0);
+    });
+
+    it("stands the leave question over a result still held, which Stay finds as it was", () => {
+        const { connections, host } = mountInDocument();
+        openDoubleRonEnd(connections[0]);
+        const result = host.querySelector(".game__play .board-overlay--held");
+        assert(result !== null);
+
+        press(host, ".leave-button");
+        expect(result.isConnected).toBe(true);
+        expect(result.hasAttribute("inert")).toBe(true);
+        expect(host.querySelector(".leave-confirm")?.closest(".board-overlay--held")).toBeNull();
+        press(host, ".leave-confirm__stay");
+
+        expect(host.querySelector(".game__play .board-overlay--held")).toBe(result);
+        expect(result.hasAttribute("inert")).toBe(false);
     });
 
     it("pages a double ron by the next winner's name, its button focused once the held panel shows, sends one confirm on OK, then waits for the others, counting down", async () => {

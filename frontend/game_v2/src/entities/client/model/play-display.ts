@@ -224,6 +224,8 @@ export interface PlayDisplay {
     readonly leave: LeaveControls;
     /** What shows over the board, or null while nothing does. */
     readonly overlay: PlayOverlay | null;
+    /** The table's own panel under the leave question, which goes on beneath it; null while nothing is asked. */
+    readonly coveredPanel: TablePanel | null;
     /** The session's status, which the board's settings menu and the rotate panel show. */
     readonly status: SessionStatusDisplay;
     /** The socket's round trip, which the settings menu shows beside the status while connected. */
@@ -467,17 +469,14 @@ interface OverlaySource {
 }
 
 /** The panel over the table that leaves the board playable: the opening screen's seating, else the table's own. */
-function tableOverlay(
+function shownTablePanel(
     state: LiveClient,
     { resultPage }: Pick<OverlaySource, "resultPage">,
-): PlayOverlay | null {
+): TablePanel | null {
     if (state.opening.kind === "showing") {
-        return {
-            blocksBoard: false,
-            panel: tableSeatingPanel(state.table, state.viewerSeat),
-        };
+        return tableSeatingPanel(state.table, state.viewerSeat);
     }
-    const panel = tablePanel(state.table, {
+    return tablePanel(state.table, {
         bottomSeat: state.viewerSeat ?? 0,
         overGameEnd: state.showsLastResult,
         page: resultPage,
@@ -485,7 +484,6 @@ function tableOverlay(
         viewerFuriten: state.furiten,
         viewerSeat: state.viewerSeat,
     });
-    return panel === null ? null : { blocksBoard: false, panel };
 }
 
 function liveRulesDisplay({ table, timer }: LiveClient): GameRulesDisplay | null {
@@ -531,7 +529,11 @@ function playOverlay(state: LiveClient, ui: PlayUi, source: OverlaySource): Play
         return { blocksBoard: true, panel: { failure, kind: "failure" } };
     }
     const opened = openedPanel(state, ui, source);
-    return opened === null ? tableOverlay(state, source) : { blocksBoard: true, panel: opened };
+    if (opened !== null) {
+        return { blocksBoard: true, panel: opened };
+    }
+    const panel = shownTablePanel(state, source);
+    return panel === null ? null : { blocksBoard: false, panel };
 }
 
 function pointedTile(
@@ -743,6 +745,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     };
     const { failure, leave, notices, resultPage } = source;
     const overlay = playOverlay(state, ui, source);
+    const coveredPanel = overlay?.panel.kind === "leave" ? shownTablePanel(state, source) : null;
     const { actions, decisionCapacity, shortcuts } = decisionKeys(state, ui, overlay);
     const tileIntents = intentsOf(plays);
     const shown = shownBoard(state, plays, ui);
@@ -753,6 +756,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         awaitingTable: awaitsTable(state),
         callouts: liveCallouts(state),
         countdown: decisionCountdown(state),
+        coveredPanel,
         decisionCapacity,
         decisionStanding: decisionStanding(state),
         failure,
@@ -769,7 +773,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         opening: openingControls(state),
         overlay,
         owedCountdown: pendingCountdown(state),
-        panelFade: panelFade(overlay?.panel.kind, state.boardMotion.mode),
+        panelFade: panelFade((coveredPanel ?? overlay?.panel)?.kind, state.boardMotion.mode),
         replayKept: keepsReplay(table),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,

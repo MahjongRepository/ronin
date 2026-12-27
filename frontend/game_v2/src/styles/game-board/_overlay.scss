@@ -57,10 +57,10 @@ $result-unit-max: 1.15px;
     /* The dim reaches past the board over the page's edge (`--page-bleed`), so no undimmed frame rings the board. */
     box-shadow: 0 0 0 var(--page-bleed, 0) var(--ronin-dim);
     z-index: layer(overlay);
+}
 
-    &:has(.leave-confirm) {
-        z-index: layer(question);
-    }
+.board-overlay--question {
+    z-index: layer(question);
 }
 
 /* A press beside a result hides it and its dim to show the board until the press ends. */

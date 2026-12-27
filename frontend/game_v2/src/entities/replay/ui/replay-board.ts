@@ -319,10 +319,11 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         }),
         motion: display.motion,
         onViewSeat: handlers.viewPosition,
-        overlay: overlayPanel(props, controls),
-        overlayHoldMs: screen.confirmingLeave ? null : panelHoldMs(overlay),
-        overlayKey: overlayKey(props),
+        overlay: overlay === null ? undefined : TablePanelDisplay(overlay, controls),
+        overlayHoldMs: panelHoldMs(overlay),
+        overlayKey: overlay?.kind === "seating" ? "seating" : "table",
         panelFade: display.panelFade,
+        question: leaveQuestion(props),
         replay: {
             controls: html`${controlsTemplate(props)}${wallTemplate(props)}`,
             liveDetail:
@@ -350,26 +351,14 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
     });
 }
 
-function overlayKey({ display: { overlay }, screen }: ReplayBoardProps): string {
-    if (screen.confirmingLeave) {
-        return "leave";
-    }
-    return overlay?.kind === "seating" ? "seating" : "table";
-}
-
-/** The leave question over the board, or else its own panel. */
-function overlayPanel(
-    { display: { overlay }, handlers, links, screen }: ReplayBoardProps,
-    controls: TablePanelControls,
-): TemplateResult | undefined {
-    if (screen.confirmingLeave) {
-        return LeaveQuestion({
-            leave: { href: links.lobby, kind: "link" },
-            onStay: handlers.cancelLeave,
-            title: screen.observe === null ? t("replay.leave.title") : t("replay.observe.leave"),
-        });
-    }
-    return overlay === null ? undefined : TablePanelDisplay(overlay, controls);
+function leaveQuestion({ handlers, links, screen }: ReplayBoardProps): TemplateResult | undefined {
+    return screen.confirmingLeave
+        ? LeaveQuestion({
+              leave: { href: links.lobby, kind: "link" },
+              onStay: handlers.cancelLeave,
+              title: screen.observe === null ? t("replay.leave.title") : t("replay.observe.leave"),
+          })
+        : undefined;
 }
 
 function countdownTime(remainingMs: number): string {

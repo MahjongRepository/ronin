@@ -76,7 +76,9 @@ $round-list-clear: 8px;
 }
 
 /* Over the panel's layer, which never covers the replay's controls. */
-.game-board--replay .board-actions {
+.game-board--replay .board-actions,
+.game-board--replay:where(#{$desktop-board}) .board-leave,
+.game-board--replay .board-menu:not(:has(.game-menu__panel)) {
     z-index: layer(band-end);
 }
 
@@ -531,7 +533,9 @@ $round-list-clear: 8px;
     }
 }
 
-.game-board--replay:has(> .board-overlay:not(.board-overlay--waiting)):where(#{$phone-board}) {
+.game-board--replay:has(
+        > .board-overlay:not(.board-overlay--waiting, .board-overlay--question)
+    ):where(#{$phone-board}) {
     .replay-controls__options
         > :not(.replay-controls__option--rounds, .replay-controls__option--tools) {
         display: none;

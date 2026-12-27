@@ -88,6 +88,8 @@ interface GameBoardProps {
     readonly localHand?: LocalHandInput;
     /** The notices over the table; given, even empty, the board keeps their live region for the next one. */
     readonly notices?: readonly BoardNotice[];
+    /** The leave question, over the overlay's own panel, which goes on beneath it as if the question were not there. */
+    readonly question?: TemplateResult;
     /** The overlay's panel blocks the board: everything under it takes no input, by keyboard or pointer. */
     readonly inert?: boolean;
     /** Views the table from the seat whose plate (or, but the bottom's, centre score) was pressed: a replay's; else they take no press. */
@@ -676,10 +678,17 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                 props.overlay
                     ? keyed(
                           props.overlayKey ?? "",
-                          html`<div class="board-overlay" ${holdPanel(props.overlayHoldMs ?? null)}>
+                          html`<div class="board-overlay" ?inert=${props.question !== undefined} ${holdPanel(props.overlayHoldMs ?? null)}>
                               <div class="board-overlay__panel" data-board-panel>${props.overlay}</div>
                           </div>`,
                       )
+                    : ""
+            }
+            ${
+                props.question
+                    ? html`<div class="board-overlay board-overlay--question">
+                          <div class="board-overlay__panel" data-board-panel>${props.question}</div>
+                      </div>`
                     : ""
             }
         </div>

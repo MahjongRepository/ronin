@@ -20,9 +20,17 @@ interface LeaveQuestionProps {
         | { readonly kind: "link"; readonly href: string };
 }
 
+/** A link that stands as a button takes Space as one does. */
+function followOnSpace(event: KeyboardEvent): void {
+    if (event.key === " " && event.currentTarget instanceof HTMLElement) {
+        event.preventDefault();
+        event.currentTarget.click();
+    }
+}
+
 function LeaveAnswer(leave: LeaveQuestionProps["leave"]): TemplateResult {
     return leave.kind === "link"
-        ? html`<a href=${leave.href} role="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave">${t("game.leave.leave")}</a>`
+        ? html`<a href=${leave.href} role="button" @keydown=${followOnSpace} data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave">${t("game.leave.leave")}</a>`
         : html`<button type="button" data-focus-key=${PANEL_CONTROL_FOCUS_KEY} class="secondary leave-confirm__leave" @click=${leave.onLeave}>${t("game.leave.leave")}</button>`;
 }
 

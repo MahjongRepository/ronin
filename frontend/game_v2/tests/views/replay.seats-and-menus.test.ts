@@ -137,6 +137,10 @@ describe("mountReplayView - view", () => {
         expect(document.activeElement).toBe(button(host, ".leave-confirm__stay"));
         expect(element(host, ".leave-confirm__leave").getAttribute("href")).toBe(LINKS.lobby);
         expect(element(host, ".leave-button").closest("[inert]")).not.toBeNull();
+        const followed = vi.fn((event: Event) => event.preventDefault());
+        element(host, ".leave-confirm__leave").addEventListener("click", followed);
+        pressKey(element(host, ".leave-confirm__leave"), " ");
+        expect(followed).toHaveBeenCalledOnce();
         pressOnFocus(host, "ArrowRight");
         wheel(element(host, ".game-board"), 100);
         expect(position(host)).toBe(shown);

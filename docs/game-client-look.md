@@ -532,12 +532,13 @@ usable beside it.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
   nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed
-  game's cost nothing, so they only ask, and what plays goes on behind them.
+  game's cost nothing, so they only ask. What plays, a result about to show included, goes on behind the question as if
+  it were not there.
 - **Leave button.** Decision: the way out stands on the board of a live game, an observed one and a replay, a door in
   the cog's look and size beside the cog: under it in a bar or a phone's rail; at its left on the felt, and in a
   replay's bar whose controls need the height. A phone's replay fills the right rail, so there it stands at the left
-  rail's foot. It takes no room from the tiles of a table of four. The rotate panel and an end's panel offer a way out of
-  their own.
+  rail's foot. It takes no room from the tiles of a table of four. In a replay the cog stays lit and in use beside a
+  result, and off a phone so does this button; a phone's result covers it. The rotate panel and an end's panel offer a way out of their own.
 
 ### Results
 

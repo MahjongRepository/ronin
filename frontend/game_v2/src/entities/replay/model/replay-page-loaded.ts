@@ -479,7 +479,7 @@ function stepOption(screen: LoadedReplayScreen, event: Timed<OptionInput>): Load
         case "cancel_leave": {
             return {
                 effects: [focusOn(screen.seating ? "start" : "root")],
-                screen: { ...screen, confirmingLeave: false, steppedStop: null },
+                screen: { ...screen, confirmingLeave: false },
             };
         }
         case "set_input": {
