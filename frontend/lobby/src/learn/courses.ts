@@ -4,6 +4,9 @@ import { type MessageKey } from "@/learn/i18n";
 import callsEn from "@/learn/lessons/calls/en.md?raw";
 import callsJa from "@/learn/lessons/calls/ja.md?raw";
 import callsRu from "@/learn/lessons/calls/ru.md?raw";
+import defenseEn from "@/learn/lessons/defense/en.md?raw";
+import defenseJa from "@/learn/lessons/defense/ja.md?raw";
+import defenseRu from "@/learn/lessons/defense/ru.md?raw";
 import furitenEn from "@/learn/lessons/furiten/en.md?raw";
 import furitenJa from "@/learn/lessons/furiten/ja.md?raw";
 import furitenRu from "@/learn/lessons/furiten/ru.md?raw";
@@ -71,7 +74,12 @@ const BASICS_LESSONS: readonly Lesson[] = [
         source: { en: scoringEn, ja: scoringJa, ru: scoringRu },
         title: "lesson.scoring.title",
     },
-    { about: "lesson.defense.about", id: "defense", title: "lesson.defense.title" },
+    {
+        about: "lesson.defense.about",
+        id: "defense",
+        source: { en: defenseEn, ja: defenseJa, ru: defenseRu },
+        title: "lesson.defense.title",
+    },
 ];
 
 export const COURSES: readonly Course[] = [

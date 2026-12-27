@@ -47,7 +47,10 @@ const (
 	LessonFuriten  = "furiten"
 )
 
-const LessonScoring = "scoring"
+const (
+	LessonScoring = "scoring"
+	LessonDefense = "defense"
+)
 
 func Catalogue() []Group {
 	return catalogue
