@@ -19,7 +19,7 @@ func CountsFromTiles(tiles []Tile) (Counts, error) {
 		kind := t.Kind()
 		counts.counts[kind]++
 		if counts.counts[kind] > CopiesPerKind {
-			return Counts{}, lowestOverheldKind(tiles, Tile.Kind)
+			return Counts{}, tooManyCopies(tallyTiles(tiles))
 		}
 	}
 
@@ -38,13 +38,17 @@ func CountsFromArray(counts [KindCount]uint8) (Counts, error) {
 	return Counts{counts: counts}, nil
 }
 
-func lowestOverheldKind[T any](tiles []T, kindOf func(T) Kind) TooManyCopiesError {
-	var counts [KindCount]int
+func tallyTiles(tiles []Tile) [KindCount]int {
+	var tally [KindCount]int
 	for _, t := range tiles {
-		counts[kindOf(t)]++
+		tally[t.Kind()]++
 	}
 
-	lowest := slices.IndexFunc(counts[:], func(count int) bool { return count > CopiesPerKind })
+	return tally
+}
+
+func tooManyCopies(tally [KindCount]int) TooManyCopiesError {
+	lowest := slices.IndexFunc(tally[:], func(count int) bool { return count > CopiesPerKind })
 	return TooManyCopiesError{Kind: Kind(lowest)}
 }
 

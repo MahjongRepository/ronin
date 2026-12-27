@@ -71,11 +71,20 @@ func KindCounts(ids []TileID) (Counts, error) {
 		kind := id.Kind()
 		counts.counts[kind]++
 		if counts.counts[kind] > CopiesPerKind {
-			return Counts{}, lowestOverheldKind(ids, TileID.Kind)
+			return Counts{}, tooManyCopies(tallyIDs(ids))
 		}
 	}
 
 	return counts, nil
+}
+
+func tallyIDs(ids []TileID) [KindCount]int {
+	var tally [KindCount]int
+	for _, id := range ids {
+		tally[id.Kind()]++
+	}
+
+	return tally
 }
 
 // HeldCopies yields the ids of kind in hand, in hand order.
