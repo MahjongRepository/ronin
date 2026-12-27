@@ -50,10 +50,25 @@ func sharesOf(rounded int) shares {
 	return shares{single: rounded, double: 2 * rounded, quadruple: 4 * rounded, sextuple: 6 * rounded}
 }
 
-func paymentOf(value play.Value, win Win, seatWind tile.Wind, honba int, rules Rules) (
+type points struct {
+	han     int
+	fu      int
+	yakuman int
+}
+
+func (p points) value() play.Value {
+	if p.yakuman == 0 {
+		return play.Han{Han: p.han, Fu: p.fu}
+	}
+
+	hasFu := p.fu > 0
+	return play.Yakuman{Count: p.yakuman, Fu: play.Option[int]{Value: p.fu, OK: hasFu}}
+}
+
+func paymentOf(won points, win Win, seatWind tile.Wind, honba int, rules Rules) (
 	play.Option[play.Limit], play.Payment,
 ) {
-	limit, paid := limitAndShares(value, rules)
+	limit, paid := limitAndShares(won, rules)
 	bonus := HonbaBonus(win, honba, rules.HonbaValue, rules.Table.OpponentCount())
 	isDealer := seatWind == tile.East
 	switch {
@@ -68,26 +83,16 @@ func paymentOf(value play.Value, win Win, seatWind tile.Wind, honba int, rules R
 	}
 }
 
-func limitAndShares(value play.Value, rules Rules) (play.Option[play.Limit], shares) {
-	var limit play.Option[play.Limit]
-	var paid shares
-	switch v := value.(type) {
-	case play.Han:
-		limit, paid = hanShares(v, rules)
-	case play.Yakuman:
-		limit, paid = play.Some(play.LimitYakuman), sharesOf(yakumanBase*v.Count)
+func limitAndShares(won points, rules Rules) (play.Option[play.Limit], shares) {
+	switch {
+	case won.yakuman > 0:
+		return play.Some(play.LimitYakuman), sharesOf(yakumanBase * won.yakuman)
+	case won.han < manganHan:
+		return hanFuShares(won.han, won.fu, rules)
+	default:
+		limit, rounded := limitTier(won.han, rules.KazoeYakuman)
+		return play.Some(limit), sharesOf(rounded)
 	}
-
-	return limit, paid
-}
-
-func hanShares(value play.Han, rules Rules) (play.Option[play.Limit], shares) {
-	if value.Han < manganHan {
-		return hanFuShares(value.Han, value.Fu, rules)
-	}
-
-	limit, rounded := limitTier(value.Han, rules.KazoeYakuman)
-	return play.Some(limit), sharesOf(rounded)
 }
 
 func limitTier(han int, kazoeYakuman bool) (play.Limit, int) {

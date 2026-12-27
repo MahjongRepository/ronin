@@ -60,7 +60,7 @@ func isIttsu(sequences uint64) bool {
 	return false
 }
 
-func isChantaShape(reading hand.Reading) bool {
+func isChantaShape(reading *hand.Reading) bool {
 	return !reading.SevenPairs &&
 		reading.Sequences != 0 &&
 		reading.Sequences&^terminalSequenceStarts == 0 &&
@@ -76,7 +76,7 @@ func isToitoi(triplets uint64) bool {
 	return bits.OnesCount64(triplets) == toitoiTriplets
 }
 
-func countClosedTriplets(reading hand.Reading, winBlock hand.WinBlock, tsumo bool) int {
+func countClosedTriplets(reading *hand.Reading, winBlock hand.WinBlock, tsumo bool) int {
 	closed := bits.OnesCount64(reading.Triplets &^ reading.OpenTriplets)
 	set, isSet := winBlock.Set()
 	if !tsumo && isSet && set.Shape == hand.Triplet {

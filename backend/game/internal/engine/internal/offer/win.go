@@ -31,10 +31,16 @@ type Scoring struct {
 	NorthsSetAside int
 }
 
+const (
+	maxMelds      = 4
+	maxIndicators = 5
+)
+
 func HandValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (score.HandValue, error) {
 	settings := rules.Of(scoring.Ruleset)
 	aka := settings.AkaDora
-	melds := make([]meld.Meld, 0, len(scoring.Melds))
+	var meldBuffer [maxMelds]meld.Meld
+	melds := meldBuffer[:0]
 	for index, view := range scoring.Melds {
 		m, ok := meld.FromView(view, aka)
 		if !ok {
@@ -44,13 +50,18 @@ func HandValue(concealed []tile.TileID, winTile tile.TileID, scoring Scoring) (s
 		melds = append(melds, m)
 	}
 
+	var concealedBuffer [tile.MaxConcealedTiles]tile.Tile
+	var doraBuffer, uraBuffer [maxIndicators]tile.Tile
 	h := score.Hand{
-		Concealed:      tilesOf(concealed, aka),
+		Concealed:      appendTiles(concealedBuffer[:0], concealed, aka),
 		WinTile:        winTile.Tile(aka),
 		Melds:          melds,
 		NorthsSetAside: scoring.NorthsSetAside,
 	}
-	dora := score.Dora{Indicators: tilesOf(scoring.DoraIndicators, aka), UraIndicators: tilesOf(scoring.UraIndicators, aka)}
+	dora := score.Dora{
+		Indicators:    appendTiles(doraBuffer[:0], scoring.DoraIndicators, aka),
+		UraIndicators: appendTiles(uraBuffer[:0], scoring.UraIndicators, aka),
+	}
 	return score.EstimateHandValue(h, scoring.Situation, dora, score.HandRules(settings, scoring.Ruleset.Table()))
 }
 
@@ -86,10 +97,9 @@ func (e MisfitPaymentError) Error() string {
 	return fmt.Sprintf("the payment %T%+v does not fit the win", e.Payment, e.Payment)
 }
 
-func tilesOf(ids []tile.TileID, aka tile.AkaDora) []tile.Tile {
-	tiles := make([]tile.Tile, len(ids))
-	for i, id := range ids {
-		tiles[i] = id.Tile(aka)
+func appendTiles(tiles []tile.Tile, ids []tile.TileID, aka tile.AkaDora) []tile.Tile {
+	for _, id := range ids {
+		tiles = append(tiles, id.Tile(aka))
 	}
 
 	return tiles

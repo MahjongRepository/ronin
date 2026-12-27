@@ -92,7 +92,7 @@ func EstimateHandValue(h Hand, situation Situation, dora Dora, rules Rules) (Han
 		for decomposition := range counts.readings.All() {
 			reading := decomposition.Reading(melds)
 			for block := range decomposition.WinBlocks(win) {
-				best.offer(scoring.score(reading, block))
+				best.offer(scoring.score(&reading, block))
 			}
 		}
 
@@ -101,11 +101,12 @@ func EstimateHandValue(h Hand, situation Situation, dora Dora, rules Rules) (Han
 		}
 	}
 
+	given := winning(h.WinTile.Kind())
 	if isRenhou(situation, rules) {
-		best.offerRenhou(winning(h.WinTile.Kind()))
+		best.offerRenhou(&given)
 	}
 
-	return best.value()
+	return best.value(&given.input)
 }
 
 func isRenhou(situation Situation, rules Rules) bool {
@@ -194,7 +195,7 @@ type winningHand struct {
 }
 
 type scored struct {
-	value   play.Value
+	points  points
 	limit   play.Option[play.Limit]
 	payment play.Payment
 	total   int
@@ -211,11 +212,11 @@ type calculatedHand struct {
 	fuDetails      fuDetails
 }
 
-func (w winningHand) scoreValue(value play.Value, dora play.DoraCount) scored {
+func (w *winningHand) scorePoints(won points, dora play.DoraCount) scored {
 	situation := w.input.situation
-	limit, payment := paymentOf(value, situation.Win, situation.SeatWind, situation.Honba, w.input.rules)
+	limit, payment := paymentOf(won, situation.Win, situation.SeatWind, situation.Honba, w.input.rules)
 	return scored{
-		value:   value,
+		points:  won,
 		limit:   limit,
 		payment: payment,
 		total:   payment.Sum(w.input.rules.Table.OpponentCount()) + situation.RiichiSticks*w.input.rules.RiichiStickValue,
@@ -223,9 +224,9 @@ func (w winningHand) scoreValue(value play.Value, dora play.DoraCount) scored {
 	}
 }
 
-func (w winningHand) score(reading hand.Reading, winBlock hand.WinBlock) calculatedHand {
-	in := w.input
-	details, fu := calculateFu(fuInput{
+func (w *winningHand) score(reading *hand.Reading, winBlock hand.WinBlock) calculatedHand {
+	in := &w.input
+	details, fu := calculateFu(&fuInput{
 		reading:  reading,
 		winBlock: winBlock,
 		win:      in.win,
@@ -236,20 +237,19 @@ func (w winningHand) score(reading hand.Reading, winBlock hand.WinBlock) calcula
 	})
 
 	yaku := in.evaluate(reading, winBlock)
-	hasYakuman := slices.ContainsFunc(yaku, Yaku.isYakuman)
+	hasYakuman := slices.ContainsFunc(yaku.all(), play.YakuID.IsYakuman)
 	if hasYakuman {
-		yaku = slices.DeleteFunc(yaku, Yaku.isNotYakuman)
+		yaku = in.onlyYakuman(yaku)
 	}
 
-	han := sumHan(yaku)
-	hasYaku := han > 0
+	hasYaku := yaku.han > 0
 
 	var dora play.DoraCount
 	if hasYaku && !hasYakuman {
 		dora = w.dora
 	}
 
-	han = min(han+dora.Dora+dora.AkaDora+dora.UraDora+dora.NorthDora, sextupleYakumanHan)
+	han := min(yaku.han+dora.Dora+dora.AkaDora+dora.UraDora+dora.NorthDora, sextupleYakumanHan)
 
 	calculated := calculatedHand{
 		hasYaku:        hasYaku,
@@ -261,41 +261,23 @@ func (w winningHand) score(reading hand.Reading, winBlock hand.WinBlock) calcula
 	}
 	switch {
 	case hasYakuman:
-		calculated.scored = w.scoreValue(play.Yakuman{Count: han / singleYakumanHan, Fu: play.Some(fu)}, dora)
+		calculated.scored = w.scorePoints(points{yakuman: han / singleYakumanHan, fu: fu}, dora)
 	case hasYaku:
-		calculated.scored = w.scoreValue(play.Han{Han: han, Fu: fu}, dora)
+		calculated.scored = w.scorePoints(points{han: han, fu: fu}, dora)
 	}
 
 	return calculated
 }
 
-func (w winningHand) scoreKokushi() calculatedHand {
+func (w *winningHand) scoreKokushi() calculatedHand {
 	yaku := w.input.evaluateKokushi()
-	han := sumHan(yaku)
 	return calculatedHand{
-		scored:         w.scoreValue(play.Yakuman{Count: han / singleYakumanHan}, play.DoraCount{}),
+		scored:         w.scorePoints(points{yakuman: yaku.han / singleYakumanHan}, play.DoraCount{}),
 		hasYaku:        true,
 		isGivenWinTile: w.isGivenWinTile,
 		yaku:           yaku,
-		han:            han,
+		han:            yaku.han,
 	}
-}
-
-func (y Yaku) isYakuman() bool {
-	return y.ID.IsYakuman()
-}
-
-func (y Yaku) isNotYakuman() bool {
-	return !y.ID.IsYakuman()
-}
-
-func sumHan(yaku yakuList) int {
-	han := 0
-	for _, y := range yaku {
-		han += y.Han
-	}
-
-	return han
 }
 
 type handRank struct {
@@ -308,22 +290,22 @@ type handRank struct {
 	unroundedFu    int
 }
 
-func (c calculatedHand) rank() handRank {
+func (c *calculatedHand) rank() handRank {
 	total := -1
 	if c.hasYaku {
 		total = c.scored.total
 	}
 
 	doubleForms := 0
-	for _, y := range c.yaku {
-		if y.ID.IsDoubleYakuman() {
+	for _, id := range c.yaku.all() {
+		if id.IsDoubleYakuman() {
 			doubleForms++
 		}
 	}
 
 	return handRank{
 		total:          total,
-		hasYakuman:     slices.ContainsFunc(c.yaku, Yaku.isYakuman),
+		hasYakuman:     slices.ContainsFunc(c.yaku.all(), play.YakuID.IsYakuman),
 		doubleForms:    doubleForms,
 		isGivenWinTile: c.isGivenWinTile,
 		han:            c.han,
@@ -368,26 +350,28 @@ func (b *bestHand) offer(c calculatedHand) {
 	}
 }
 
-func (b *bestHand) offerRenhou(w winningHand) {
+func (b *bestHand) offerRenhou(w *winningHand) {
 	if !b.offered {
 		return
 	}
 
+	var yaku yakuList
+	w.input.add(&yaku, play.YakuRenhou)
 	renhou := calculatedHand{
 		hasYaku:        true,
 		isGivenWinTile: true,
-		yaku:           yakuList{{ID: play.YakuRenhou, Han: play.YakuRenhou.HanClosed()}},
+		yaku:           yaku,
 		han:            manganHan,
 		fu:             b.hand.fu,
 		fuDetails:      b.hand.fuDetails,
 	}
-	renhou.scored = w.scoreValue(play.Han{Han: manganHan, Fu: b.hand.fu}, play.DoraCount{})
+	renhou.scored = w.scorePoints(points{han: manganHan, fu: b.hand.fu}, play.DoraCount{})
 	if !b.hand.hasYaku || b.hand.scored.total <= renhou.scored.total {
 		b.hand = renhou
 	}
 }
 
-func (b bestHand) value() (HandValue, error) {
+func (b *bestHand) value(in *yakuInput) (HandValue, error) {
 	switch {
 	case !b.offered:
 		return HandValue{}, NotWinningError{}
@@ -395,18 +379,16 @@ func (b bestHand) value() (HandValue, error) {
 		return HandValue{}, NoYakuError{}
 	}
 
-	best := b.hand
-	yaku := slices.Clone(best.yaku)
-	slices.SortFunc(yaku, func(a, b Yaku) int { return cmp.Compare(a.ID, b.ID) })
+	best := &b.hand
 	fuDetails := slices.Clone(best.fuDetails.all())
 	slices.SortStableFunc(fuDetails, func(a, b FuDetail) int { return cmp.Compare(b.Fu, a.Fu) })
 
 	return HandValue{
-		Value:     best.scored.value,
+		Value:     best.scored.points.value(),
 		Limit:     best.scored.limit,
 		Payment:   best.scored.payment,
 		Total:     best.scored.total,
-		Yaku:      yaku,
+		Yaku:      in.scoredByID(best.yaku),
 		Dora:      best.scored.dora,
 		FuDetails: fuDetails,
 	}, nil

@@ -54,11 +54,11 @@ func (d *fuDetails) push(detail FuDetail) {
 	d.len++
 }
 
-func (d fuDetails) all() []FuDetail {
+func (d *fuDetails) all() []FuDetail {
 	return d.details[:d.len]
 }
 
-func (d fuDetails) total() int {
+func (d *fuDetails) total() int {
 	total := 0
 	for _, detail := range d.all() {
 		total += detail.Fu
@@ -128,7 +128,7 @@ func valuedPairFu(pair tile.Kind, valued [valuedKinds]tile.Kind, doubleWindPairF
 }
 
 type fuInput struct {
-	reading  hand.Reading
+	reading  *hand.Reading
 	winBlock hand.WinBlock
 	win      tile.Kind
 	tsumo    bool
@@ -137,7 +137,7 @@ type fuInput struct {
 	open     bool
 }
 
-func calculateFu(in fuInput) (fuDetails, int) {
+func calculateFu(in *fuInput) (fuDetails, int) {
 	var details fuDetails
 	if in.reading.SevenPairs {
 		details.push(FuDetail{Fu: chiitoitsuFu, Reason: FuBase})

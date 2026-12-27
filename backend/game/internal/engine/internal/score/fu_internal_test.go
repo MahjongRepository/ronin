@@ -40,8 +40,8 @@ func valuedKindsOf(kinds []tile.Kind) [valuedKinds]tile.Kind {
 func fuOf(t *testing.T, c fuCase) fuResult {
 	t.Helper()
 	reading, blocks := wonReading(t, c.concealed, c.winTile, c.melds)
-	details, fu := calculateFu(fuInput{
-		reading:  reading,
+	details, fu := calculateFu(&fuInput{
+		reading:  &reading,
 		winBlock: blocks[0],
 		win:      kindOf(t, c.winTile),
 		tsumo:    c.win.IsTsumo(),
@@ -75,7 +75,7 @@ func TestCalculateFu_WhenWonOnEitherBlock_ShouldScoreThatBlock(t *testing.T) {
 		want  int
 	}{{blocks[0], 30}, {blocks[1], 40}} {
 		t.Run(fmt.Sprint(tc.want), func(t *testing.T) {
-			_, fu := calculateFu(fuInput{reading: reading, winBlock: tc.block, win: win, rules: defaultRules()})
+			_, fu := calculateFu(&fuInput{reading: &reading, winBlock: tc.block, win: win, rules: defaultRules()})
 			if fu != tc.want {
 				t.Errorf("calculateFu(block %v) = %d, want %d", tc.block, fu, tc.want)
 			}
