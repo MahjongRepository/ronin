@@ -55,6 +55,8 @@ const OVERLAY_MODES: readonly OverlayMode[] = ["none", "round_end", "game_end"];
 
 export interface BoardStoryState {
     readonly compassDora: boolean;
+    /** Set-aside Norths lie by their owner's plate, kept in the page's `?kita=plate`. */
+    readonly kitaByPlate: boolean;
     readonly debug: boolean;
     /** The long notice shows in the notices' place, kept in the page's `?notice=long`. */
     readonly notice: boolean;
@@ -128,6 +130,7 @@ export interface BoardStoryHandlers {
     readonly showCallout: (call: string) => void;
     readonly showOffers: (offers: string) => void;
     readonly toggleCompassDora: () => void;
+    readonly toggleKitaByPlate: () => void;
     readonly toggleDebug: () => void;
     readonly toggleRiichiSticks: () => void;
     readonly layRiichiStick: () => void;

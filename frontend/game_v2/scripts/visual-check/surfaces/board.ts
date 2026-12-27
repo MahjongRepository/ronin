@@ -104,6 +104,19 @@ function sanmaCountsCase(name: string, state: string): PageCase {
     };
 }
 
+/** Every seat's Norths racked by its plate, as the reader's setting lays them, a prompt's buttons over the table. */
+function sanmaRacksCase(name: string, state: string): PageCase {
+    return {
+        ...sanmaCase(
+            name,
+            `?state=${state}&kita=plate&offers=no_chi&dora=corner`,
+            [ACTION, ".board-rack .tile", ".meld .tile"],
+            { longNames: true },
+        ),
+        at: SANMA_DENSE_VIEWPORTS,
+    };
+}
+
 const PANEL = [".board-overlay__panel"];
 
 const SANMA_BOARD_PAGES: readonly PageCase[] = [
@@ -118,6 +131,9 @@ const SANMA_BOARD_PAGES: readonly PageCase[] = [
     sanmaCountsCase("closed-top-vacant", "sanma_closed_top_vacant"),
     sanmaCountsCase("full-top-vacant", "sanma_full_top_vacant"),
     sanmaCountsCase("full-right-vacant", "sanma_full_right_vacant"),
+    sanmaRacksCase("racks-left-vacant", "sanma_full"),
+    sanmaRacksCase("racks-top-vacant", "sanma_full_top_vacant"),
+    sanmaRacksCase("racks-right-vacant", "sanma_full_right_vacant"),
     sanmaCase("callouts", "?state=sanma_spread_right_vacant&callout=riichi", [".board-callout"], {
         showsCallouts: true,
     }),

@@ -37,6 +37,17 @@ export function CompassDoraPicture(inside: boolean): TemplateResult {
     </svg>`;
 }
 
+export function KitaByPlatePicture(byPlate: boolean): TemplateResult {
+    const norths = byPlate ? [5, 9.8] : [58];
+    return html`<svg class="board-picture" viewBox="0 0 64 40" aria-hidden="true">
+        <rect class="board-picture__felt" width="64" height="40" rx="3" />
+        <rect class="board-picture__compass" x="20" y="6" width="24" height="15" rx="1.5" />
+        <rect class="board-picture__compass" x="5" y="24" width="12" height="4.4" rx="1" />
+        ${Array.from({ length: 9 }, (_tile, index) => svg`<rect class="board-picture__back" x=${8 + index * 4.8} y="32" width="4.4" height="6.4" rx="0.5" />`)}
+        ${norths.map((left) => svg`<rect class="board-picture__face" x=${left} y=${byPlate ? 16.8 : 32} width="4.4" height="6.4" rx="0.5" />`)}
+    </svg>`;
+}
+
 function flower(centreX: number, centreY: number): TemplateResult {
     const radii = `${PETAL_SIZE} ${PETAL_SIZE}`;
     const petals = PETAL_CORNERS.map(

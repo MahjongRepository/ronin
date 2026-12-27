@@ -126,6 +126,8 @@ export interface BoardMeasure {
     };
     /** Whether the board keeps a place for set-aside Norths, laid or not. */
     readonly keepsNorths: boolean;
+    /** Whether the board racks set-aside Norths by their owners' plates. */
+    readonly racksNorths: boolean;
     readonly northsTileWidths: readonly number[];
     /** The player's sticker button. */
     readonly stickerButton: readonly Box[];
@@ -468,9 +470,11 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             menu,
             nameplates: nameplates.map((plate) => plate.box),
             northsCounts: bySeat(board, ".board-norths__count", ".board-norths"),
-            northsTileWidths: [...board.querySelectorAll<HTMLElement>(".board-norths .tile")].map(
-                tileWidth,
-            ),
+            northsTileWidths: [
+                ...board.querySelectorAll<HTMLElement>(
+                    ".board-table .norths .tile, .board-local .norths .tile",
+                ),
+            ].map(tileWidth),
             noticesField: noticesField === null ? null : box(noticesField),
             opponentFaces: [...board.querySelectorAll(".board-strip .tile:not(.tile-back)")].map(
                 box,
@@ -499,6 +503,7 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
             platePills: bySeat(board, ".nameplate__pill", ".nameplate").filter(
                 ({ box: part }) => part.width > 0 && part.height > 0,
             ),
+            racksNorths: board.querySelector(".board-rack") !== null,
             reservedToastsPlace: [toastsLeft, toastsTop, toastsWidth, toastsHeight].every(
                 Number.isFinite,
             )
@@ -618,6 +623,18 @@ export function rightStripTiles(board: BoardMeasure): readonly Box[] {
 /** The own river's tiles, which the decision controls stand over: no decision's source lies in them. */
 export function ownRiverUnderDecisions(board: BoardMeasure): readonly Box[] {
     return board.riverTiles.filter((tile) => tile.group === "bottom").map((tile) => tile.box);
+}
+
+/** The racked Norths the decisions may stand over: the right seat's, and on a phone the own ones. */
+export function racksUnderDecisions(board: BoardMeasure): readonly Box[] {
+    const covered = new Set(
+        [DECISIONS_COVER_SEAT, ...(board.family === "phone" ? ["bottom"] : [])].map(
+            (seat) => `${seat}-norths`,
+        ),
+    );
+    return board.racksNorths
+        ? board.grouped.filter(({ group }) => covered.has(group)).map(({ box }) => box)
+        : [];
 }
 
 /** The board's line in the page's summary: its box and content, the own tile, the decision's buttons, the least text. */

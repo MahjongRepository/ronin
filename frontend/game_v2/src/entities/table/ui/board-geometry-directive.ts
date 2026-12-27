@@ -9,6 +9,7 @@ import {
     type BoardInput,
     type BoardSlots,
 } from "@/entities/table/lib/board-geometry-frame";
+import { northRacks } from "@/entities/table/lib/board-geometry-north-racks";
 import { norths } from "@/entities/table/lib/board-geometry-norths";
 import {
     type StripContent,
@@ -23,6 +24,7 @@ import {
     surfaceViewValues,
     tableView,
 } from "@/entities/table/lib/table-view";
+import { type NorthsPlace } from "@/entities/table/model/board-types";
 import { STANDING_BODY } from "@/entities/tile";
 
 /** What the opponents' strips hold, by seat. */
@@ -111,7 +113,7 @@ class SizeBoard extends AsyncDirective {
     private frame: number | null = null;
     private slots: BoardSlots | null = null;
     private strips: StripContents | null = null;
-    private setsNorthsAside = false;
+    private northsPlace: NorthsPlace | null = null;
     private geometry: BoardGeometry | null = null;
     private view: TableView | null = null;
     private readonly written = new Map<string, string>();
@@ -124,13 +126,17 @@ class SizeBoard extends AsyncDirective {
         }
     }
 
-    render(_slots: BoardSlots, _strips: StripContents, _setsNorthsAside: boolean): typeof nothing {
+    render(
+        _slots: BoardSlots,
+        _strips: StripContents,
+        _northsPlace: NorthsPlace | null,
+    ): typeof nothing {
         return nothing;
     }
 
     override update(
         part: ElementPart,
-        [slots, strips, setsNorthsAside]: [BoardSlots, StripContents, boolean],
+        [slots, strips, northsPlace]: [BoardSlots, StripContents, NorthsPlace | null],
     ): typeof nothing {
         if (part.element instanceof HTMLElement) {
             this.board = part.element;
@@ -139,11 +145,11 @@ class SizeBoard extends AsyncDirective {
             this.slots?.band !== slots.band ||
             this.slots?.decisionCapacity !== slots.decisionCapacity ||
             this.slots?.stickers !== slots.stickers ||
-            this.setsNorthsAside !== setsNorthsAside;
+            this.northsPlace !== northsPlace;
         const changed = JSON.stringify(this.strips) !== JSON.stringify(strips);
         this.slots = slots;
         this.strips = strips;
-        this.setsNorthsAside = setsNorthsAside;
+        this.northsPlace = northsPlace;
         this.schedule(moved, changed);
         return nothing;
     }
@@ -213,7 +219,7 @@ class SizeBoard extends AsyncDirective {
                 safeInsets: edges?.safeInsets ?? NO_EDGES,
                 slots,
             },
-            this.setsNorthsAside,
+            this.northsPlace,
         );
         if (delivering && edges !== null && geometry.gutter !== edges.gutter) {
             this.frame = requestAnimationFrame(() => {
@@ -241,7 +247,7 @@ class SizeBoard extends AsyncDirective {
         const ownTile = ownMeldTile({
             cap: lengths["own-meld-tile"] ?? 0,
             gap: lengths["g"] ?? 0,
-            keepsNorth: this.setsNorthsAside,
+            keepsNorth: this.northsPlace === "corner",
             ow: lengths["ow"] ?? 0,
             width: lengths["own-row-w"] ?? 0,
         });
@@ -299,11 +305,29 @@ class SizeBoard extends AsyncDirective {
 
 function solveBoard(
     input: BoardInput,
-    setsNorthsAside: boolean,
+    northsPlace: NorthsPlace | null,
 ): { geometry: BoardGeometry; view: TableView } {
     const board = boardGeometry(input);
-    const geometry = setsNorthsAside ? norths(board, input.slots) : board;
+    const geometry = placeNorths(board, input.slots, northsPlace);
     return { geometry, view: tableView(geometry) };
+}
+
+function placeNorths(
+    board: BoardGeometry,
+    slots: BoardSlots,
+    place: NorthsPlace | null,
+): BoardGeometry {
+    switch (place) {
+        case "corner": {
+            return norths(board, slots);
+        }
+        case "plate": {
+            return northRacks(board);
+        }
+        default: {
+            return board;
+        }
+    }
 }
 
 function writeValues(

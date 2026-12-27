@@ -1,4 +1,4 @@
-import { pageCompassDora } from "@ronin/shared/board-appearance";
+import { pageCompassDora, pageKitaByPlate } from "@ronin/shared/board-appearance";
 import { type TemplateResult, html, render } from "lit-html";
 
 import {
@@ -249,6 +249,7 @@ function storybookBoardTemplate(
                     decisionCapacity: offers?.actions.length ?? 0,
                     hints: true,
                     inert: sheet !== undefined,
+                    kitaByPlate: story.kitaByPlate,
                     leave: LeaveButton({
                         asks: true,
                         label: t("game.settings.leave"),
@@ -304,6 +305,11 @@ function storybookBoardTemplate(
                     aria-pressed=${story.compassDora}
                     @click=${handlers.toggleCompassDora}
                 >Dora inside compass</button>
+                <button
+                    class="board-storybook__btn ${activeClass(story.kitaByPlate)}"
+                    aria-pressed=${story.kitaByPlate}
+                    @click=${handlers.toggleKitaByPlate}
+                >Kita by plate</button>
                 <button
                     class="board-storybook__btn ${activeClass(story.sticks !== null)}"
                     aria-pressed=${story.sticks !== null}
@@ -371,11 +377,13 @@ function storybookBoardTemplate(
 export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => void {
     const query = new URLSearchParams(window.location.search);
     const defaultDora = pageCompassDora() ? "compass" : "corner";
+    const defaultKita = pageKitaByPlate() ? "plate" : "corner";
     let story: BoardStoryState = {
         callout: parseStoryCall(query.get("callout")),
         compassDora: (query.get("dora") ?? defaultDora) === "compass",
         debug: false,
         endTied: query.get("end") === "tied",
+        kitaByPlate: (query.get("kita") ?? defaultKita) === "plate",
         maxIndicators: query.get("indicators") === "max",
         notice: query.get("notice") === "long",
         noticeOpen: false,
@@ -473,6 +481,11 @@ export function mountStorybookBoardOn(host: HTMLElement, clock: Clock): () => vo
             show({ ...story, compassDora });
         },
         toggleDebug: () => show({ ...story, debug: !story.debug }),
+        toggleKitaByPlate() {
+            const kitaByPlate = !story.kitaByPlate;
+            syncQueryParam("kita", kitaByPlate ? "plate" : "corner", defaultKita);
+            show({ ...story, kitaByPlate });
+        },
         toggleOverlay(mode) {
             const overlay = story.overlay === mode ? "none" : mode;
             syncQueryParam("overlay", overlay, "none");

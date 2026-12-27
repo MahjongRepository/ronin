@@ -22,4 +22,32 @@ function Norths(
     </div>`;
 }
 
-export { Norths };
+/** The seats whose first North lies lowest on the screen, so each next one goes under the one before it. */
+const FIRST_NORTH_LOWEST_ON_SCREEN: ReadonlySet<SeatPosition> = new Set(["bottom", "right"]);
+
+function coversTheTileAbove(seat: SeatPosition, index: number, count: number): boolean {
+    return (seat === "left" && index > 0) || (seat === "right" && index < count - 1);
+}
+
+/** A seat's set-aside Norths side by side in a rack by its plate, filled from its owner's left. */
+function NorthRack(
+    seat: SeatPosition,
+    norths: readonly NorthTile[],
+    sourceNorth: number | undefined,
+): TemplateResult {
+    const turn = SEAT_TURNS[seat];
+    return html`<div class="board-area board-rack board-rack--${seat}" data-area="${seat}-norths">
+        <div class="board-rack__frame"><div class="norths">${norths.map(
+            ({ face, tileId }, index) => {
+                const joined = coversTheTileAbove(seat, index, norths.length);
+                const paint = FIRST_NORTH_LOWEST_ON_SCREEN.has(seat)
+                    ? `z-index: ${norths.length - index}`
+                    : nothing;
+                const isSource = tileId !== undefined && tileId === sourceNorth;
+                return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { joined, turn })}</span>`;
+            },
+        )}</div></div>
+    </div>`;
+}
+
+export { NorthRack, Norths };

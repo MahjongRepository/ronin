@@ -121,6 +121,9 @@ interface TileCounts {
     readonly tiles: readonly TileLeft[];
 }
 
+/** Where a seat's set-aside Norths lie: at its melds' far end, or in a rack by its plate. */
+type NorthsPlace = "corner" | "plate";
+
 type NorthTile = Pick<DiscardTile, "face" | "tileId">;
 
 interface BoardPlayerDisplay {
@@ -177,6 +180,7 @@ export type {
     BoardCenterInfo,
     CalloutKind,
     NorthTile,
+    NorthsPlace,
     BoardPerspective,
     BoardDisplayState,
     BoardMotionCue,

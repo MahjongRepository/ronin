@@ -1,3 +1,4 @@
+import { KITA_BY_PLATE_KEY, pageKitaByPlate } from "@ronin/shared/board-appearance";
 import { assert, describe, expect, it, onTestFinished } from "vitest";
 
 import {
@@ -11,6 +12,7 @@ import {
     press,
 } from "#tests/fixtures/game-view";
 import { fakeLanguageSwitch, resetPageLanguage } from "#tests/fixtures/language";
+import { loadSanmaScenario } from "#tests/fixtures/sanma";
 import { loadSeatScenario, receivedThrough } from "#tests/fixtures/seat-transcripts";
 import {
     AUTO_WIN_SETTING_KEY,
@@ -22,7 +24,7 @@ import {
 } from "@/entities/client";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS } from "@/entities/table";
 import { announceCallGather } from "@/entities/table/ui/call-gather";
-import { applyBoardAppearanceChange, localStore } from "@/shared/lib";
+import { applyBoardAppearanceChange, localStore, restoreBoardSettings } from "@/shared/lib";
 import { type GameViewDeps } from "@/views/game";
 
 const FULL_TURN_FREE_TILE = 8;
@@ -252,6 +254,34 @@ describe("mountGameView settings", () => {
         expect(host.querySelector<HTMLInputElement>(".game__play .board-image__url")?.value).toBe(
             "https://example.com/dra",
         );
+    });
+
+    it("moves the set-aside Norths by their owners' names and back, and keeps the choice for the next game", () => {
+        onTestFinished(() => {
+            applyBoardAppearanceChange({ on: false, setting: "kitaByPlate" });
+            localStorage.removeItem(KITA_BY_PLATE_KEY);
+        });
+        const { connections, host } = mountWithFakes({
+            setBoardAppearance: applyBoardAppearanceChange,
+        });
+        const { transcript } = loadSanmaScenario("nuki_robbed_seat_2");
+        connections[0].handlers.onOpen();
+        connections[0].receiveAtServerPace(receivedThrough(transcript, "ron prompt"));
+        const laid = host.querySelectorAll(".norths__tile").length;
+        expect(laid).toBeGreaterThan(0);
+
+        openBoardSettings(host);
+        press(host, '[data-setting="kitaByPlate"] [role="switch"]');
+        expect(host.querySelectorAll(".board-rack .norths__tile")).toHaveLength(laid);
+        expect(host.querySelectorAll(".norths__tile")).toHaveLength(laid);
+
+        document.documentElement.removeAttribute("data-kita-by-plate");
+        restoreBoardSettings();
+        expect(pageKitaByPlate()).toBe(true);
+
+        press(host, '[data-setting="kitaByPlate"] [role="switch"]');
+        expect(host.querySelector(".board-rack")).toBeNull();
+        expect(host.querySelectorAll(".norths__tile")).toHaveLength(laid);
     });
 });
 

@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { pageCompassDora } from "./board-appearance";
+import { pageCompassDora, pageKitaByPlate } from "./board-appearance";
 import {
     BOARD_COLOUR_PRESETS,
     BOARD_COLOUR_SETTINGS,
@@ -11,7 +11,12 @@ import {
     pageBoardColour,
     previewBoardColour,
 } from "./board-colours";
-import { CompassDoraPicture, TablePatternPicture, TileLabelsPicture } from "./board-pictures";
+import {
+    CompassDoraPicture,
+    KitaByPlatePicture,
+    TablePatternPicture,
+    TileLabelsPicture,
+} from "./board-pictures";
 import { pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow } from "./settings-rows";
 import { t } from "./shared-i18n";
@@ -68,6 +73,18 @@ function CompassDoraRow(onChange: SetBoardAppearance): TemplateResult {
             setting: "compassDora",
         },
         { on, onToggle: () => onChange({ on: !on, setting: "compassDora" }) },
+    );
+}
+
+function KitaByPlateRow(onChange: SetBoardAppearance): TemplateResult {
+    const on = pageKitaByPlate();
+    return SwitchRow(
+        {
+            name: t("settings.kita_by_plate"),
+            picture: KitaByPlatePicture(on),
+            setting: "kitaByPlate",
+        },
+        { on, onToggle: () => onChange({ on: !on, setting: "kitaByPlate" }) },
     );
 }
 
@@ -338,6 +355,7 @@ function resetBoardSettings(event: Event, props: BoardSettingsProps): void {
     const { onBoardAppearance } = props;
     onBoardAppearance({ on: false, setting: "tileLabels" });
     onBoardAppearance({ on: true, setting: "compassDora" });
+    onBoardAppearance({ on: false, setting: "kitaByPlate" });
     for (const setting of BOARD_COLOUR_SETTINGS) {
         onBoardAppearance({ setting, value: BOARD_COLOUR_PRESETS[setting][0].value });
     }
@@ -361,6 +379,7 @@ export function BoardSettings(props: BoardSettingsProps): TemplateResult {
         TileLabelsRow(onBoardAppearance),
         WindsRow(onWinds),
         CompassDoraRow(onBoardAppearance),
+        KitaByPlateRow(onBoardAppearance),
     ])}${SettingsGroup([
         TileSetRow(onBoardAppearance),
         BoardColourRow("backColour", onBoardAppearance),

@@ -1,6 +1,11 @@
 import { type Page } from "playwright";
 
-import { type BoardMeasure, ownRiverUnderDecisions, rightStripTiles } from "../board-measure.ts";
+import {
+    type BoardMeasure,
+    ownRiverUnderDecisions,
+    racksUnderDecisions,
+    rightStripTiles,
+} from "../board-measure.ts";
 import {
     type Box,
     EPSILON,
@@ -107,7 +112,11 @@ function checkActions(board: BoardMeasure, screen: Box, report: PageReport): voi
         overTimer.length === 0,
         `decision button(s) over the timer: ${overTimer.map(describeBox).join(", ")}`,
     );
-    const mayStandBy = [...ownRiverUnderDecisions(board), ...rightStripTiles(board)];
+    const mayStandBy = [
+        ...ownRiverUnderDecisions(board),
+        ...rightStripTiles(board),
+        ...racksUnderDecisions(board),
+    ];
     const tiles = [...board.otherTiles, ...board.localTiles].filter(
         (tile) => !mayStandBy.some((allowed) => sameBox(allowed, tile)),
     );

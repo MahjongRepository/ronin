@@ -129,7 +129,10 @@ Only the display is held back; the table's own values are settled at the round e
   knows nothing of them, and only for a mode that sets Norths aside, so no other mode's board can move for them: it
   moves and lengthens the own row and the strips' lines, and `stripLayout` lays the tile on them (`keepsNorth`, laid or
   not). They are never `StripContent` melds, which would take their tiles off the hand's reserved reach. Every North laid
-  stays drawn on the one place, so a new one flies in over the last.
+  stays drawn on the one place, so a new one flies in over the last. Where the reader's setting puts them by the plates
+  (`NorthsPlace`), `lib/board-geometry-north-racks.ts` lays racks over the same finished board instead, as areas of
+  their own, and moves nothing else: a board takes one of the two passes, never both, so a change to the plates, the
+  rivers or the decisions has to leave room for the racks too.
 - A seat's side of the screen comes from `seatPosition` (`lib/seat-position.ts`, over `sidesApart` of
   `shared/game-mode`), never from its turn distance or an array's index: a mode with fewer seats leaves the last chairs
   from the first dealer vacant, on whichever side the viewpoint puts them. A board's `players` and `nameplates` name
