@@ -72,7 +72,7 @@ The player who goes first in a round is East. South, West and North follow in th
 - [ ] 1z: East goes first. Your turn comes right before East's.
 - [ ] 2z: South plays right after East, not right before.
 - [ ] 3z: After West comes North, and only then East again.
-- [x] 4z: Right. North is last in the order, and then it is East's turn again. Seat winds change during the game, so check yours every round. The next yaku depends on it.
+- [x] 4z: Right. North is last, and then it is East's turn again. Seat winds change during the game, so check yours every round.
 
 ## Yakuhai
 

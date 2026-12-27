@@ -386,6 +386,7 @@
     min-height: var(--ronin-touch-target);
     margin: 0;
     padding-block: 0.375rem;
+    word-break: keep-all;
 
     &[data-mark] {
         --lesson-option-tone: var(--ronin-success);
@@ -398,10 +399,12 @@
 
     svg {
         position: absolute;
-        top: calc(50% - 0.625rem);
-        left: 0.75rem;
+        top: -0.5rem;
+        left: -0.375rem;
         width: 1.25rem;
         height: 1.25rem;
+        border-radius: 50%;
+        background: var(--ronin-surface-elevated);
         color: var(--lesson-option-tone);
     }
 
@@ -645,13 +648,5 @@
 
     .lesson-option[aria-pressed] {
         padding-inline: 0.25rem;
-        word-break: keep-all;
-
-        svg {
-            top: -0.5rem;
-            left: -0.375rem;
-            border-radius: 50%;
-            background: var(--ronin-surface-elevated);
-        }
     }
 }
