@@ -90,6 +90,10 @@
     .lobby-button-row button {
         width: auto;
     }
+
+    .settings-email__note {
+        margin-bottom: var(--settings-gap);
+    }
 }
 
 .settings-email__saved {

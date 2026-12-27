@@ -26,7 +26,6 @@ const (
 	maxBcryptRounds          = 31
 	defaultTournamentPollSec = 3
 	defaultPlayingGamesSec   = 5
-	defaultSMTPPort          = 587
 )
 
 var errMissing = errors.New("required")
@@ -166,7 +165,7 @@ func loadSMTP(getenv func(string) string, cfg *app.Config) error {
 		return fmt.Errorf("LOBBY_SMTP_FROM: %w", err)
 	}
 
-	port, err := portOf(getenv("LOBBY_SMTP_PORT"), defaultSMTPPort)
+	port, err := portOf(getenv("LOBBY_SMTP_PORT"))
 	if err != nil {
 		return fmt.Errorf("LOBBY_SMTP_PORT: %w", err)
 	}
@@ -181,11 +180,7 @@ func loadSMTP(getenv func(string) string, cfg *app.Config) error {
 
 var errPort = errors.New("must be a number from 1 to 65535")
 
-func portOf(value string, fallback int) (int, error) {
-	if value == "" {
-		return fallback, nil
-	}
-
+func portOf(value string) (int, error) {
 	port, err := strconv.Atoi(strings.TrimSpace(value))
 	if err != nil || port < 1 || port > 65535 {
 		return 0, errPort

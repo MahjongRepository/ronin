@@ -31,8 +31,8 @@ func wrongCode(code string) string {
 	return "000000"
 }
 
-func emailState(email any, confirmed, codeSent bool) map[string]any {
-	return map[string]any{"has_account": true, "email": email, "confirmed": confirmed, "code_sent": codeSent}
+func emailState(username string, email any, confirmed, codeSent bool) map[string]any {
+	return map[string]any{"has_account": true, "username": username, "email": email, "confirmed": confirmed, "code_sent": codeSent}
 }
 
 func checkEmailState(t *testing.T, c *lobbytest.Client, step string, want map[string]any) {
@@ -78,10 +78,10 @@ func TestRegister_WhenAnEmailIsGiven_ShouldSignInUnconfirmedAndMailACodeThatConf
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	checkEmailState(t, c, "after the registration", emailState("player@example.com", false, true))
+	checkEmailState(t, c, "after the registration", emailState("mail_user", "player@example.com", false, true))
 
-	c.PostJSON("/api/lobby/email/confirm", map[string]string{"code": code})
-	checkEmailState(t, c, "after the code", emailState("player@example.com", true, false))
+	c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "mail_user", "code": code})
+	checkEmailState(t, c, "after the code", emailState("mail_user", "player@example.com", true, false))
 }
 
 func TestEmailCode_WhenGuessedOrExpired_ShouldStopWorking(t *testing.T) {
@@ -92,7 +92,7 @@ func TestEmailCode_WhenGuessedOrExpired_ShouldStopWorking(t *testing.T) {
 	c.Register("guesser", "guesser-password")
 	send := func() string {
 		t.Helper()
-		if sent := c.PostJSON("/api/lobby/email", map[string]string{"email": "player@example.com"}); sent.Status != http.StatusOK {
+		if sent := c.PostJSON("/api/lobby/email", map[string]string{"username": "guesser", "email": "player@example.com"}); sent.Status != http.StatusOK {
 			t.Fatalf("send a code = %d %s, want 200", sent.Status, sent.Body)
 		}
 
@@ -100,7 +100,7 @@ func TestEmailCode_WhenGuessedOrExpired_ShouldStopWorking(t *testing.T) {
 	}
 	confirm := func(code string) string {
 		t.Helper()
-		return outcomeOf(t, c.PostJSON("/api/lobby/email/confirm", map[string]string{"code": code}))
+		return outcomeOf(t, c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "guesser", "code": code}))
 	}
 
 	code := send()
@@ -120,7 +120,7 @@ func TestEmailCode_WhenGuessedOrExpired_ShouldStopWorking(t *testing.T) {
 		t.Errorf("a code a day old answered %s, want %s", late, expired)
 	}
 
-	checkEmailState(t, c, "after the refused codes", emailState("player@example.com", false, false))
+	checkEmailState(t, c, "after the refused codes", emailState("guesser", "player@example.com", false, false))
 }
 
 func TestSetEmail_WhenTheSendFails_ShouldKeepTheConfirmedAddressUntilAnotherIsSent(t *testing.T) {
@@ -128,39 +128,70 @@ func TestSetEmail_WhenTheSendFails_ShouldKeepTheConfirmedAddressUntilAnotherIsSe
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
 	c := l.NewClient(t)
 	c.Register("mover", "mover-password")
-	c.PostJSON("/api/lobby/email", map[string]string{"email": "old@example.com"})
-	c.PostJSON("/api/lobby/email/confirm", map[string]string{"code": emailCode(t, mails.Next(t))})
+	c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "old@example.com"})
+	c.PostJSON("/api/lobby/email/confirm", map[string]string{"username": "mover", "code": emailCode(t, mails.Next(t))})
 
-	failed := outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"email": "typo@refused.example"}))
+	failed := outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "typo@refused.example"}))
 	if failed != "502 email_not_sent" {
 		t.Errorf("a refused recipient answered %s, want 502 email_not_sent", failed)
 	}
-	checkEmailState(t, c, "after the failed send", emailState("old@example.com", true, false))
+	checkEmailState(t, c, "after the failed send", emailState("mover", "old@example.com", true, false))
 
-	c.PostJSON("/api/lobby/email", map[string]string{"email": "new@example.com"})
-	checkEmailState(t, c, "after the change", emailState("new@example.com", false, true))
+	c.PostJSON("/api/lobby/email", map[string]string{"username": "mover", "email": "new@example.com"})
+	checkEmailState(t, c, "after the change", emailState("mover", "new@example.com", false, true))
 
-	c.PostJSON("/api/lobby/email/remove", map[string]string{})
-	checkEmailState(t, c, "after the removal", emailState(nil, false, false))
+	c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "mover"})
+	checkEmailState(t, c, "after the removal", emailState("mover", nil, false, false))
 }
 
-func TestSetEmail_WhenOneAddressIsAskedForRepeatedly_ShouldStopMailingIt(t *testing.T) {
+func TestEmail_WhenAnAddressOrAClientIsMailedRepeatedly_ShouldRefuseTheNextSend(t *testing.T) {
 	mails := lobbytest.NewMailServer(t)
 	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
-	last := ""
-	for i := range 6 {
-		c := l.NewClient(t)
-		c.Register(fmt.Sprintf("sender_%d", i), "sender-password")
-		address := "victim@example.com"
-		if i%2 == 1 {
-			address = "Victim@Example.com"
+	for i := range 5 {
+		fields := map[string]string{
+			"username": fmt.Sprintf("sender_%d", i), "password": "sender-password", "confirm_password": "sender-password",
+			"email": "victim@example.com",
 		}
-		last = outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"email": address}))
+		if answer := l.NewClient(t).PostJSON("/api/lobby/auth/register", fields); answer.Status != http.StatusOK {
+			t.Fatalf("register %d = %d %s, want 200", i, answer.Status, answer.Body)
+		}
 	}
 
-	if last != "429 email_rate_limited" || mails.Waiting() != 5 {
-		t.Errorf("the sixth account answered %s with %d emails sent, want 429 email_rate_limited with 5", last, mails.Waiting())
+	c := l.NewClient(t)
+	c.Register("last_sender", "sender-password")
+	send := func(address string) string {
+		t.Helper()
+		return outcomeOf(t, c.PostJSON("/api/lobby/email", map[string]string{"username": "last_sender", "email": address}))
 	}
+
+	limited := "429 email_rate_limited"
+	if got := send("Victim@Example.com"); got != limited {
+		t.Errorf("a sixth email to one address answered %s, want %s", got, limited)
+	}
+
+	for i := range 4 {
+		if got := send(fmt.Sprintf("player%d@example.com", i)); got != "200 <nil>" {
+			t.Errorf("email %d to a new address answered %s, want 200", i, got)
+		}
+	}
+	if got := send("one.more@example.com"); got != limited {
+		t.Errorf("an eleventh email from one client answered %s, want %s", got, limited)
+	}
+}
+
+func TestEmail_WhenThePageWasOpenedForAnotherAccount_ShouldRefuseToChangeIt(t *testing.T) {
+	mails := lobbytest.NewMailServer(t)
+	l := lobbytest.New(t, lobbytest.Options{SMTP: mails.Config})
+	c := l.NewClient(t)
+	c.Register("alice", "alice-password")
+	c.Register("bobby", "bobby-password")
+	c.PostJSON("/api/lobby/email", map[string]string{"username": "bobby", "email": "bobby@example.com"})
+
+	removed := outcomeOf(t, c.PostJSON("/api/lobby/email/remove", map[string]string{"username": "alice"}))
+	if removed != "409 account_changed" {
+		t.Errorf("a removal for the previous account answered %s, want 409 account_changed", removed)
+	}
+	checkEmailState(t, c, "after the refused removal", emailState("bobby", "bobby@example.com", false, true))
 }
 
 func TestEmail_WhenTheCallerUsesAnAPIKey_ShouldRefuse(t *testing.T) {

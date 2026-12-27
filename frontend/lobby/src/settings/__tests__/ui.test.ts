@@ -182,34 +182,63 @@ describe("mountSettingsView", () => {
         );
     });
 
-    it("confirms an email with a code typed in full-width digits, and offers a new code once one expired", async () => {
-        const unconfirmed = {
+    it("confirms an email with a code typed in full-width digits, after an expired one was sent again", async () => {
+        const email = {
             code_sent: true,
             confirmed: false,
             email: "dev@example.com",
             has_account: true,
+            username: "dev",
         };
         const fetchMock = answerByPath({
-            [EMAIL_PATH]: [unconfirmed],
+            [EMAIL_PATH]: [email],
             [SESSION_PATH]: [ACCOUNT_SESSION],
         });
         const host = settingsPage();
         await settled();
         click(host, "#settings-tab-account");
-        const code = host.querySelector<HTMLInputElement>("#account-email-code");
-        assert(code !== null);
+        async function enterCode(typed: string, answer: Response): Promise<void> {
+            const code = host.querySelector<HTMLInputElement>("#account-email-code");
+            assert(code !== null);
+            code.value = typed;
+            fetchMock.mockResolvedValueOnce(answer);
+            click(host, ".settings-email form button[type=submit]");
+            await settled();
+        }
 
-        fetchMock.mockResolvedValueOnce(
-            Response.json({ error: "email_code_expired" }, { status: 400 }),
+        await enterCode("111111", Response.json({ error: "email_code_expired" }, { status: 400 }));
+        click(host, ".settings-email form button[type=button]");
+        await settled();
+        expect(host.querySelector<HTMLInputElement>("#account-email-code")?.value).toBe("");
+
+        await enterCode(
+            "１２３ ４５６",
+            Response.json({ ...email, code_sent: false, confirmed: true }),
         );
-        code.value = "１２３ ４５６";
-        click(host, ".settings-email form button[type=submit]");
+
+        expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))).toEqual({
+            code: "123456",
+            username: "dev",
+        });
+        expect(host.querySelector("#account-email-code")).toBeNull();
+        expect(host.querySelector(".settings-email__status")?.textContent).toBe("Confirmed");
+    });
+
+    it("keeps the account tab with a retry when the email does not load", async () => {
+        const fetchMock = answerByPath({ [SESSION_PATH]: [ACCOUNT_SESSION] });
+        fetchMock.mockImplementation((path) =>
+            Promise.resolve(
+                path === EMAIL_PATH
+                    ? Response.json({ error: "server" }, { status: 500 })
+                    : Response.json(ACCOUNT_SESSION),
+            ),
+        );
+        const host = settingsPage();
         await settled();
 
-        expect(fetchMock.mock.lastCall?.[1]?.body).toBe(JSON.stringify({ code: "123456" }));
-        expect(host.querySelector("#account-email-code")).toBeNull();
-        expect(
-            host.querySelector(".settings-email .lobby-button-row button")?.textContent,
-        ).toContain("Send code");
+        click(host, "#settings-tab-account");
+
+        expect(host.querySelector(".settings-email [role=alert]")).not.toBeNull();
+        expect(host.querySelector(".settings-email button")?.textContent).toBe("Try again");
     });
 });

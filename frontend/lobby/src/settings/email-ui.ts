@@ -5,6 +5,7 @@ import { type EmailState } from "@/settings/email";
 
 export interface EmailActions {
     readonly confirm: (code: string) => void;
+    readonly reload: () => void;
     readonly remove: () => void;
     readonly send: (email: string) => void;
     readonly setChanging: (changing: boolean) => void;
@@ -52,6 +53,11 @@ function addressForm(state: EmailState, actions: EmailActions): TemplateResult {
                 aria-describedby=${state.error === null ? nothing : ERROR_ID}
             />
         </label>
+        ${
+            state.status?.confirmed === true
+                ? html`<p class="lobby-muted settings-email__note">${t("settings.email.change_note")}</p>`
+                : nothing
+        }
         <div class="lobby-button-row">
             <button type="submit" ?disabled=${busy}>
                 ${sendLabel(state, t("settings.email.send_code"))}
@@ -107,26 +113,14 @@ function savedAddress(
     </div>`;
 }
 
-function firstCodeTemplate(
+function codeForm(
     state: EmailState,
     actions: EmailActions,
     address: string,
+    codeSent: boolean,
 ): TemplateResult {
-    return html`<p class="lobby-muted">${t("settings.email.no_code_hint")}</p>
-        <div class="lobby-button-row">
-            <button
-                type="button"
-                ?disabled=${state.busy !== null}
-                @click=${() => actions.send(address)}
-            >
-                ${sendLabel(state, t("settings.email.send_code"))}
-            </button>
-        </div>`;
-}
-
-function codeForm(state: EmailState, actions: EmailActions, address: string): TemplateResult {
     const busy = state.busy !== null;
-    return html`<p class="lobby-muted" id="account-email-code-hint">${t("settings.email.code_hint")}</p>
+    return html`<p class="lobby-muted" id="account-email-code-hint">${t(codeSent ? "settings.email.code_hint" : "settings.email.no_code_hint")}</p>
         <form @submit=${submitField(EMAIL_CODE_INPUT_ID, actions.confirm)}>
             <label for=${EMAIL_CODE_INPUT_ID}
                 >${t("settings.email.code_label")}
@@ -141,14 +135,14 @@ function codeForm(state: EmailState, actions: EmailActions, address: string): Te
                 />
             </label>
             <div class="lobby-button-row">
-                <button type="submit" ?disabled=${busy}>${t("settings.email.confirm")}</button>
+                <button type="submit" class=${codeSent ? "" : "outline secondary"} ?disabled=${busy}>${t("settings.email.confirm")}</button>
                 <button
                     type="button"
-                    class="outline secondary"
+                    class=${codeSent ? "outline secondary" : ""}
                     ?disabled=${busy}
                     @click=${() => actions.send(address)}
                 >
-                    ${sendLabel(state, t("settings.email.send_again"))}
+                    ${sendLabel(state, t(codeSent ? "settings.email.send_again" : "settings.email.send_code"))}
                 </button>
             </div>
         </form>`;
@@ -156,15 +150,19 @@ function codeForm(state: EmailState, actions: EmailActions, address: string): Te
 
 function emailBody(state: EmailState, actions: EmailActions): TemplateResult {
     const { status } = state;
+    if (state.loadFailed) {
+        return html`<div class="lobby-alert" role="alert"><p>${t("settings.email.load_failed")}</p></div>
+            <div class="lobby-button-row">
+                <button type="button" @click=${actions.reload}>${t("settings.email.retry")}</button>
+            </div>`;
+    }
     if (status === null || status.email === null || state.changing) {
         return addressForm(state, actions);
     }
     const saved = savedAddress(state, actions, status.email, status.confirmed);
-    if (status.confirmed) {
-        return saved;
-    }
-    const confirmation = status.codeSent ? codeForm : firstCodeTemplate;
-    return html`${saved} ${confirmation(state, actions, status.email)}`;
+    return status.confirmed
+        ? saved
+        : html`${saved} ${codeForm(state, actions, status.email, status.codeSent)}`;
 }
 
 export function emailTemplate(state: EmailState, actions: EmailActions): TemplateResult {

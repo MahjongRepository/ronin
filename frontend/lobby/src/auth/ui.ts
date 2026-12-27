@@ -66,8 +66,9 @@ function autofocused(state: AuthState, field: AuthField): boolean {
     return (errorField(state) ?? AUTH_FIELD.USERNAME) === field;
 }
 
-function errorAlert(state: AuthState): TemplateResult | typeof nothing {
-    if (state.error === null) {
+function errorAlert(state: AuthState, place: "email" | "top"): TemplateResult | typeof nothing {
+    const errorPlace = state.error?.field === AUTH_FIELD.EMAIL ? "email" : "top";
+    if (state.error === null || errorPlace !== place) {
         return nothing;
     }
     return html`<div class="lobby-alert" role="alert" id=${FORM_ERROR_ID}>
@@ -171,7 +172,7 @@ function loginTemplate(state: AuthState, actions: AuthActions): TemplateResult {
             otherPageLink(`/register${nextQuery(state)}`, t("auth.login.register_link")),
             null,
         )}
-        ${errorAlert(state)}
+        ${errorAlert(state, "top")}
         ${loginForm(state, actions)} ${guestForm(state, actions)} ${legalNotice()}
     </article>`;
 }
@@ -259,6 +260,7 @@ function registerForm(state: AuthState, actions: AuthActions): TemplateResult {
             />
             <small id="email-help">${t("auth.register.email_help")}</small>
         </label>
+        ${errorAlert(state, "email")}
         ${credentialsButton(state, "auth.register.submit", "auth.register.submitting")}
     </form>`;
 }
@@ -270,7 +272,7 @@ function registerTemplate(state: AuthState, actions: AuthActions): TemplateResul
             otherPageLink(`/login${nextQuery(state)}`, t("auth.register.log_in_link")),
             t("auth.register.subtitle"),
         )}
-        ${errorAlert(state)} ${registerForm(state, actions)} ${legalNotice()}
+        ${errorAlert(state, "top")} ${registerForm(state, actions)} ${legalNotice()}
     </article>`;
 }
 

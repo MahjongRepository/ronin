@@ -123,9 +123,11 @@ such a leaf.
   holds up or fails it. The settings send first and save after, so a failed send keeps the saved address.
 * An address may belong to several accounts, and no answer says that another account has it.
 * Emails are rate-limited per client IP and per address, in process memory, because anyone may type anyone's address.
+* A change of the email names the account the page shows, and is refused as `account_changed` when another one is signed in
+  by then.
 * The email routes refuse an API key, the one exception to a token's reach: the address will recover the password.
-* The character is the one user setting stored server-side, on the player row; every other setting
-  lives in the browser.
+* Two user settings are stored server-side: the character, on the player row, and the email, in `player_emails`. Every
+  other setting lives in the browser.
 * Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
   cannot be rehashed into another verifier, so this stays as long as existing credentials must work.
 * Authentication reads the session cookie first, then `X-API-Key`; a valid cookie wins. A session is
@@ -416,7 +418,7 @@ such a leaf.
   mounts serve are registered at startup.
 * `/play/storybook` is registered in every mode and answers 404 outside dev, so the protected
   `/play/{game_id}` never takes it as a game id.
-* Background loops (room reaper, tournament poller, playing-games feed) are goroutines `app.Run` starts
+* Background loops (room reaper, tournament poller, playing-games feed, registration emails) are goroutines `app.Run` starts
   with the server's context and `app.Shutdown` stops before the database closes. One-shot timers use
   `time.AfterFunc`; a clock is injected only where a test needs one.
 * No new code comments (a commit hook rejects them): hazards go in names, history in commit bodies.

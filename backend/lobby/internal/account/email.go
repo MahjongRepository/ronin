@@ -54,6 +54,14 @@ type savedEmail struct {
 	CodeAttempts  int
 }
 
+func (e *savedEmail) address() string {
+	if e == nil {
+		return ""
+	}
+
+	return e.Address
+}
+
 func (e *savedEmail) codeWorksAt(now float64) bool {
 	return e.CodeHash.Valid && e.CodeExpiresAt.Float64 > now
 }
@@ -163,12 +171,21 @@ func (a *Accounts) sendRegistrationCodes(ctx context.Context) {
 }
 
 func (a *Accounts) sendRegistrationCode(ctx context.Context, request codeRequest) error {
+	saved, err := a.emailOf(ctx, request.UserID)
+	if err != nil {
+		return err
+	}
+
+	if saved == nil || saved.Address != request.Address || saved.Confirmed || saved.CodeHash.Valid {
+		return nil
+	}
+
 	codeHash, err := a.sendEmailCode(ctx, request)
 	if err != nil {
 		return err
 	}
 
-	return a.writeEmail(ctx, "save a registration email's code",
+	return a.writeEmail(context.WithoutCancel(ctx), "save a registration email's code",
 		"UPDATE player_emails SET code_hash = ?, code_expires_at = ?, code_attempts = 0 "+
 			"WHERE user_id = ? AND email = ? AND confirmed_at IS NULL AND code_hash IS NULL",
 		codeHash, a.now()+emailCodeLifetimeSeconds, request.UserID, request.Address)
@@ -176,19 +193,20 @@ func (a *Accounts) sendRegistrationCode(ctx context.Context, request codeRequest
 
 type emailAnswer struct {
 	HasAccount bool    `json:"has_account"`
+	Username   string  `json:"username"`
 	Email      *string `json:"email"`
 	Confirmed  bool    `json:"confirmed"`
 	CodeSent   bool    `json:"code_sent"`
 }
 
-func (a *Accounts) answerEmail(w http.ResponseWriter, r *http.Request, userID string) {
-	saved, err := a.emailOf(r.Context(), userID)
+func (a *Accounts) answerEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
+	saved, err := a.emailOf(r.Context(), p.UserID)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}
 
-	answer := emailAnswer{HasAccount: true}
+	answer := emailAnswer{HasAccount: true, Username: p.Username}
 	if saved != nil {
 		answer.Email = &saved.Address
 		answer.Confirmed = saved.Confirmed
@@ -217,9 +235,11 @@ func (a *Accounts) email(w http.ResponseWriter, r *http.Request, p *Principal) {
 		return
 	}
 
-	a.answerEmail(w, r, p.UserID)
+	a.answerEmail(w, r, p)
 }
 
+// accountForEmail refuses a request made for another account than the one signed in now: a page left open while
+// the browser logged in to a second account would otherwise change the second one's address.
 func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Principal, fields ...string) (*Player, []string, bool) {
 	if refuseAPIKey(w, p) {
 		return nil, nil, false
@@ -230,9 +250,14 @@ func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Pr
 		return nil, nil, false
 	}
 
-	values, ok := body.strings(fields...)
+	values, ok := body.strings(append(fields, "username")...)
 	if !ok {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
+		return nil, nil, false
+	}
+
+	if values[len(fields)] != account.Username {
+		web.NoStoreJSON(w, http.StatusConflict, web.ErrorAnswer{Error: "account_changed"})
 		return nil, nil, false
 	}
 
@@ -260,7 +285,7 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 	}
 
 	if saved != nil && saved.Confirmed && saved.Address == address {
-		a.answerEmail(w, r, account.UserID)
+		a.answerEmail(w, r, p)
 		return
 	}
 
@@ -279,18 +304,37 @@ func (a *Accounts) setEmail(w http.ResponseWriter, r *http.Request, p *Principal
 		return
 	}
 
-	err = a.writeEmail(ctx, "save an email",
-		"INSERT INTO player_emails (user_id, email, code_hash, code_expires_at) VALUES (?, ?, ?, ?) "+
-			"ON CONFLICT (user_id) DO UPDATE SET email = excluded.email, confirmed_at = NULL, "+
-			"code_hash = excluded.code_hash, code_expires_at = excluded.code_expires_at, code_attempts = 0 "+
-			"WHERE player_emails.email <> excluded.email OR player_emails.confirmed_at IS NULL",
-		account.UserID, address, codeHash, a.now()+emailCodeLifetimeSeconds)
+	err = a.replaceEmail(ctx, account.UserID, saved, address, codeHash)
 	if err != nil {
 		a.site.Fail(w, r, err)
 		return
 	}
 
-	a.answerEmail(w, r, account.UserID)
+	a.answerEmail(w, r, p)
+}
+
+// replaceEmail changes nothing when the saved address is no longer the one in before, or was confirmed meanwhile.
+func (a *Accounts) replaceEmail(ctx context.Context, userID string, before *savedEmail, address, codeHash string) error {
+	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
+		current, err := scanEmail(tx.QueryRowContext(ctx, selectEmailSQL, userID))
+		if err != nil {
+			return err
+		}
+
+		if current.address() != before.address() || current != nil && current.Confirmed && current.Address == address {
+			return nil
+		}
+
+		_, err = tx.ExecContext(ctx,
+			"INSERT OR REPLACE INTO player_emails (user_id, email, code_hash, code_expires_at) VALUES (?, ?, ?, ?)",
+			userID, address, codeHash, a.now()+emailCodeLifetimeSeconds)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("save an email: %w", err)
+	}
+
+	return nil
 }
 
 func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
@@ -305,7 +349,7 @@ func (a *Accounts) removeEmail(w http.ResponseWriter, r *http.Request, p *Princi
 		return
 	}
 
-	a.answerEmail(w, r, account.UserID)
+	a.answerEmail(w, r, p)
 }
 
 func (a *Accounts) confirmEmail(w http.ResponseWriter, r *http.Request, p *Principal) {
@@ -321,7 +365,7 @@ func (a *Accounts) confirmEmail(w http.ResponseWriter, r *http.Request, p *Princ
 	case refusal != "":
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: refusal})
 	default:
-		a.answerEmail(w, r, account.UserID)
+		a.answerEmail(w, r, p)
 	}
 }
 
