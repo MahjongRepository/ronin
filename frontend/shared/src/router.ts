@@ -65,6 +65,7 @@ export function lazyRoute(
         mount(host, params, url) {
             let mounted: MountedView | null = null;
             let disposed = false;
+            let saysFailed = false;
             async function mountLoaded(): Promise<void> {
                 const mount = await load();
                 if (!disposed) {
@@ -86,6 +87,7 @@ export function lazyRoute(
                     window.location.reload();
                     return;
                 }
+                saysFailed = true;
                 render(failed(), host);
             }
             mountLoaded().catch((error: unknown) => {
@@ -97,7 +99,13 @@ export function lazyRoute(
                 void reloadOrSayFailed();
             });
             return {
-                rerender: () => mounted?.rerender(),
+                rerender: () => {
+                    if (saysFailed) {
+                        render(failed(), host);
+                    } else {
+                        mounted?.rerender();
+                    }
+                },
                 unmount: () => {
                     disposed = true;
                     mounted?.unmount();

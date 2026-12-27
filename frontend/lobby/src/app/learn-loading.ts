@@ -8,7 +8,6 @@ const LOADING_ROWS = 4;
 
 export function renderLearnLoading(host: HTMLElement, isHub: boolean): void {
     const title = t("nav.learn");
-    document.title = t("page.title.with_page", { page: title });
     render(
         html`<section class="lobby-section learn-page">
             ${

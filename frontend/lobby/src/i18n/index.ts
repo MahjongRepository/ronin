@@ -59,14 +59,26 @@ async function fetchTexts(url: string): Promise<LoadedCatalogs[Locale]> {
     }
 }
 
+async function requestLanguage(locale: Locale): Promise<void> {
+    const urls = LANGUAGE_URLS[locale];
+    const [lobby, shared] = await Promise.all([fetchTexts(urls.lobby), fetchTexts(urls.shared)]);
+    provideLanguage(locale, lobby, shared);
+}
+
+const loadsInFlight = new Map<Locale, Promise<void>>();
+
 /**
  * Load the texts every lobby page draws from; no page may translate before its language's are here. They are data and
  * not a module, because Chromium remembers a module that failed to load, so a second try would fail at once.
  */
-async function loadLanguage(locale: Locale): Promise<void> {
-    const urls = LANGUAGE_URLS[locale];
-    const [lobby, shared] = await Promise.all([fetchTexts(urls.lobby), fetchTexts(urls.shared)]);
-    provideLanguage(locale, lobby, shared);
+function loadLanguage(locale: Locale): Promise<void> {
+    const pending = loadsInFlight.get(locale);
+    if (pending !== undefined) {
+        return pending;
+    }
+    const load = requestLanguage(locale).finally(() => loadsInFlight.delete(locale));
+    loadsInFlight.set(locale, load);
+    return load;
 }
 
 export {

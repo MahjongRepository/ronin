@@ -48,7 +48,7 @@ function startedRouter(): Router {
 }
 
 describe("lobbyRoutes", () => {
-    it("asks for the stats of a player whose name holds a percent sign under that exact name", async () => {
+    it("asks for the stats of a player whose name holds a percent sign under that exact name, with one session request", async () => {
         const fetchMock = vi.fn(playerStatsFetch);
         vi.stubGlobal("fetch", fetchMock);
         history.replaceState(null, "", "/stats/players/50%25");
@@ -58,7 +58,10 @@ describe("lobbyRoutes", () => {
         await vi.waitFor(() => {
             expect(document.querySelector(".stats-player-header h2")?.textContent).toBe("50%");
         });
-        expect(fetchMock).toHaveBeenCalledWith("/api/lobby/stats/players/50%25", expect.anything());
+        expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+            "/api/lobby/session",
+            "/api/lobby/stats/players/50%25",
+        ]);
     });
 
     it("opens a player's own achievements, category kept, at the bare achievements address with one session request", async () => {

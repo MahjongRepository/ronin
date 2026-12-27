@@ -2,6 +2,7 @@ import { type ViewRoute, lazyRoute } from "@ronin/shared/router";
 import { html, render } from "lit-html";
 
 import { pageCodeFailedView } from "@/app/page-failed";
+import { type MessageKey, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 
 const LOADING_ROWS = 6;
@@ -14,14 +15,18 @@ function renderPageLoading(host: HTMLElement): void {
 }
 
 /**
- * Routes whose pages share a module that loads on first use. Until then `drawLoading` stands in; once it is here, a
- * page mounts at once, so moving between them never shows an empty page.
+ * Routes whose pages share a module that loads on first use. Until then `drawLoading` stands in under the tab name
+ * `title`; once it is here, a page mounts at once, so moving between them never shows an empty page.
  */
 export function lazyPages<Page>(
+    title: MessageKey,
     load: () => Promise<Page>,
     drawLoading: (host: HTMLElement, params: Record<string, string>) => void = renderPageLoading,
 ): (pattern: RegExp, open: (page: Page) => ViewRoute["mount"]) => ViewRoute {
     let loaded: Page | null = null;
+    function nameTab(): void {
+        document.title = t("page.title.with_page", { page: t(title) });
+    }
     return (pattern, open) => {
         const route = lazyRoute(
             pattern,
@@ -36,8 +41,21 @@ export function lazyPages<Page>(
                 if (loaded !== null) {
                     return open(loaded)(host, params, url);
                 }
+                nameTab();
                 drawLoading(host, params);
-                return route.mount(host, params, url);
+                const view = route.mount(host, params, url);
+                return {
+                    rerender: () => {
+                        if (loaded === null) {
+                            nameTab();
+                        }
+                        view.rerender();
+                    },
+                    unmount: view.unmount,
+                    get update() {
+                        return view.update;
+                    },
+                };
             },
             pattern,
         };

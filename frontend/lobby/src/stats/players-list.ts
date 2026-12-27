@@ -1,7 +1,7 @@
 import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
-import { fetchSession } from "@/app/session";
+import { type Session, fetchSession } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import { rememberPlayersList } from "@/stats/list-address";
 import {
@@ -25,8 +25,11 @@ async function loadPlayers(state: PlayersListState): Promise<void> {
     state.loadFailed = state.players === null;
 }
 
-async function loadList(state: PlayersListState): Promise<void> {
-    const [session] = await Promise.all([fetchSession(), loadPlayers(state)]);
+async function loadList(
+    state: PlayersListState,
+    sessionLoaded: Promise<Session | null>,
+): Promise<void> {
+    const [session] = await Promise.all([sessionLoaded, loadPlayers(state)]);
     state.username = session?.user?.username ?? null;
     state.loadFailed ||= session === null;
 }
@@ -80,7 +83,11 @@ function listActions(state: PlayersListState, render: () => void): PlayersListAc
     };
 }
 
-export function mountPlayersListView(host: HTMLElement, url: URL): MountedView {
+export function mountPlayersListView(
+    host: HTMLElement,
+    url: URL,
+    sessionLoaded: Promise<Session | null> = fetchSession(),
+): MountedView {
     const state = createPlayersListState(url);
     let disposed = false;
     const actions = listActions(state, render);
@@ -90,7 +97,7 @@ export function mountPlayersListView(host: HTMLElement, url: URL): MountedView {
 
     showAddress(state);
     render();
-    void loadList(state).then(() => {
+    void loadList(state, sessionLoaded).then(() => {
         if (!disposed) {
             settleLoadedPage(state);
             render();

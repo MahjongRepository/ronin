@@ -16,6 +16,7 @@ const TITLE_ID = "lobby-question-title";
 const DETAIL_ID = "lobby-question-detail";
 
 let shown: HTMLDialogElement | null = null;
+let waiting: Question | null = null;
 
 export function dismissQuestion(): void {
     shown?.close();
@@ -53,7 +54,12 @@ function questionTemplate(question: Question): TemplateResult {
     </div>`;
 }
 
+/** Ask now, or once the question already open is answered. */
 export function askQuestion(question: Question): void {
+    if (shown !== null) {
+        waiting = question;
+        return;
+    }
     shown = openLobbyDialog({
         draw: (dialog) => {
             dialog.setAttribute("role", "alertdialog");
@@ -63,6 +69,11 @@ export function askQuestion(question: Question): void {
         },
         onClose: () => {
             shown = null;
+            const next = waiting;
+            waiting = null;
+            if (next !== null) {
+                askQuestion(next);
+            }
         },
     });
 }

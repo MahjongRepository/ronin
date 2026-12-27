@@ -69,6 +69,25 @@ afterEach(() => {
 });
 
 describe("lazyRoute", () => {
+    it("says again that it failed, in the page's new language", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        vi.spyOn(window, "fetch").mockRejectedValue(new Error("offline"));
+        let words = "failed";
+        const host = document.createElement("div");
+        const route = lazyRoute(
+            PATTERN,
+            () => Promise.reject(new Error("chunk 404")),
+            () => html`<p>${words}</p>`,
+        );
+        const view = route.mount(host, {}, new URL(location.href));
+        await vi.waitFor(() => expect(host.textContent).toBe("failed"));
+
+        words = "не загрузилась";
+        view.rerender();
+
+        expect(host.textContent).toBe("не загрузилась");
+    });
+
     it("drops a mount whose route was unmounted before its module loaded", async () => {
         const mount = vi.fn(() => () => {});
         const loaded = Promise.resolve(mount);

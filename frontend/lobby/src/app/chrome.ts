@@ -2,6 +2,7 @@ import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { supportsBoardCss } from "@ronin/shared/browser-support";
 import { type Locale } from "@ronin/shared/locale";
 import { switchLocale } from "@ronin/shared/locale-switch";
+import { servedRelease } from "@ronin/shared/replaced-release";
 import { linkClickedInPlace } from "@ronin/shared/router";
 import { clearAllGameSessions } from "@ronin/shared/session-storage";
 import { nothing, render } from "lit-html";
@@ -102,6 +103,19 @@ function loadOtherLanguages(): void {
     }
 }
 
+function askToReloadForLanguage(locale: Locale): void {
+    askQuestion({
+        confirm: t("common.reload"),
+        detail: t("nav.language_outdated.detail"),
+        onConfirm: () => {
+            switchLocale(locale);
+            window.location.reload();
+        },
+        refuse: t("common.cancel"),
+        title: t("nav.language_failed.title"),
+    });
+}
+
 export function startChrome(
     mounts: ChromeMounts,
     meta: PageMeta,
@@ -110,7 +124,7 @@ export function startChrome(
 ): Chrome {
     let session: Session | undefined = seededSession ?? undefined;
     let openMenu: MenuName | null = null;
-    let wantedLanguage: Locale | null = null;
+    let languageChoice = 0;
     mounts.content.tabIndex = -1;
 
     function setOpenMenu(name: MenuName | null): void {
@@ -209,25 +223,27 @@ export function startChrome(
     }
 
     async function switchOnceLoaded(locale: Locale): Promise<void> {
+        const choice = languageChoice;
         const loaded = await tryLoadingLanguage(locale);
-        if (wantedLanguage !== locale) {
+        const release = loaded ? "same" : await servedRelease();
+        if (choice !== languageChoice) {
             return;
         }
         if (loaded) {
             switchLanguage(locale);
+        } else if (release === "newer") {
+            askToReloadForLanguage(locale);
         } else {
-            wantedLanguage = null;
             askToRetryLanguage(locale);
         }
     }
 
     function switchLanguage(locale: Locale): void {
-        wantedLanguage = locale;
+        languageChoice += 1;
         if (!languageIsLoaded(locale)) {
             void switchOnceLoaded(locale);
             return;
         }
-        wantedLanguage = null;
         if (locale !== pageLocale()) {
             switchLocale(locale);
             renderChrome();

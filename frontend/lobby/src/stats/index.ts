@@ -33,7 +33,11 @@ function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
 }
 
 /** The viewer's own stats, loaded together with the session and shown at their canonical address without a remount. */
-export function mountStatsView(host: HTMLElement, url: URL): MountedView {
+export function mountStatsView(
+    host: HTMLElement,
+    url: URL,
+    sessionLoaded: Promise<Session | null> = fetchSession(),
+): MountedView {
     const landing: StatsLandingState = { guest: false, loadFailed: false };
     let renderOwn: (() => void) | null = null;
     let disposed = false;
@@ -69,7 +73,7 @@ export function mountStatsView(host: HTMLElement, url: URL): MountedView {
     }
 
     render();
-    void Promise.all([fetchSession(), apiGet(OWN_STATS_API)]).then(([session, result]) => {
+    void Promise.all([sessionLoaded, apiGet(OWN_STATS_API)]).then(([session, result]) => {
         if (!disposed) {
             settle(session, result);
         }

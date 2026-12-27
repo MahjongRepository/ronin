@@ -7,13 +7,20 @@ import ru from "@/i18n/locales/ru.json";
 
 const TEXTS = { en, ja, ru };
 
+const OWN_PAGE = `<script type="module" src="/assets/a.js"></script>`;
+const NEWER_PAGE = `<script type="module" src="/assets/b.js"></script>`;
+
 let connected = true;
 let answerDelayMs = 0;
+let servedPage = OWN_PAGE;
 
 async function answerTexts(url: string): Promise<Response> {
     await new Promise((resolve) => {
         setTimeout(resolve, answerDelayMs);
     });
+    if (url === window.location.href) {
+        return new Response(servedPage);
+    }
     const locale = (["en", "ja", "ru"] as const).find((name) => url.includes(`/${name}.json`));
     if (!connected || locale === undefined) {
         throw new Error("offline");
@@ -52,6 +59,8 @@ beforeEach(() => {
     switched = vi.fn();
     connected = true;
     answerDelayMs = 0;
+    servedPage = OWN_PAGE;
+    document.head.innerHTML = OWN_PAGE;
     vi.stubGlobal("fetch", vi.fn(answerTexts));
     vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -59,6 +68,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    document.head.replaceChildren();
     document.body.replaceChildren();
     document.documentElement.lang = "";
     document.cookie = "lang=; Path=/; Max-Age=0";
@@ -92,5 +102,101 @@ describe("a language whose texts are not loaded yet", () => {
 
         expect(document.documentElement.lang).toBe("ru");
         expect(switched).toHaveBeenCalledOnce();
+    });
+
+    it("follows the last choice when an earlier try for the same language fails late", async () => {
+        const chrome = await openPage();
+        connected = false;
+        servedPage = "";
+        const answers: (() => void)[] = [];
+        const askedRelease = vi.fn();
+        vi.stubGlobal("fetch", async (url: string) => {
+            if (url === window.location.href) {
+                askedRelease();
+                await new Promise<void>((resolve) => {
+                    answers.push(resolve);
+                });
+            }
+            return answerTexts(url);
+        });
+
+        chrome.switchLanguage("ja");
+        await vi.waitFor(() => expect(askedRelease).toHaveBeenCalledOnce());
+        chrome.switchLanguage("ru");
+        connected = true;
+        answerDelayMs = 20;
+        chrome.switchLanguage("ja");
+        answers[0]?.();
+
+        await vi.waitFor(() => expect(document.documentElement.lang).toBe("ja"));
+        expect(retryButton()).toBeNull();
+    });
+
+    it("waits for the question already open, whose answer still works", async () => {
+        const chrome = await openPage();
+        const { askQuestion } = await import("@/app/question");
+        connected = false;
+        askQuestion({
+            confirm: "Leave",
+            detail: "",
+            onConfirm: () => {},
+            refuse: "Stay",
+            title: "",
+        });
+        const [stay] = document.querySelectorAll<HTMLButtonElement>("dialog button");
+
+        chrome.switchLanguage("ja");
+        await vi.waitFor(() => expect(console.error).toHaveBeenCalled());
+        await new Promise((resolve) => {
+            setTimeout(resolve, 5);
+        });
+        expect(document.querySelectorAll("dialog")).toHaveLength(1);
+
+        stay?.click();
+        await vi.waitFor(() => expect(stay?.isConnected).toBe(false));
+        expect(document.querySelectorAll("dialog")).toHaveLength(1);
+    });
+
+    it("reloads in the chosen language, once the player agrees, when a deploy removed its texts", async () => {
+        const chrome = await openPage();
+        const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+        connected = false;
+        servedPage = NEWER_PAGE;
+
+        chrome.switchLanguage("ja");
+        await vi.waitFor(() => expect(retryButton()).not.toBeNull());
+        expect(reload).not.toHaveBeenCalled();
+        retryButton()?.click();
+
+        expect(reload).toHaveBeenCalledOnce();
+        expect(document.cookie).toContain("lang=ja");
+    });
+});
+
+describe("the page's own language", () => {
+    it("is asked for again after a lost connection", async () => {
+        vi.resetModules();
+        const { loadPageLanguage } = await import("@/app/page-language");
+        const { languageIsLoaded } = await import("@/i18n");
+        connected = false;
+        const loaded = loadPageLanguage(1);
+        await vi.waitFor(() => expect(console.error).toHaveBeenCalled());
+        connected = true;
+
+        await loaded;
+
+        expect(languageIsLoaded("en")).toBe(true);
+    });
+
+    it("reloads the page when a deploy removed its texts", async () => {
+        vi.resetModules();
+        const reload = vi.spyOn(window.location, "reload").mockImplementation(() => {});
+        const { loadPageLanguage } = await import("@/app/page-language");
+        connected = false;
+        servedPage = NEWER_PAGE;
+
+        void loadPageLanguage(1);
+
+        await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
     });
 });

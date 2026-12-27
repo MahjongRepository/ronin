@@ -2,7 +2,7 @@ import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet } from "@/api";
-import { fetchSession, lastKnownUser } from "@/app/session";
+import { type Session, fetchSession, lastKnownUser } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import {
     type PlayerStatsState,
@@ -40,8 +40,12 @@ async function loadCard(state: PlayerStatsState, username: string): Promise<void
     }
 }
 
-async function loadPage(state: PlayerStatsState, username: string): Promise<void> {
-    const [session] = await Promise.all([fetchSession(), loadCard(state, username)]);
+async function loadPage(
+    state: PlayerStatsState,
+    username: string,
+    sessionLoaded: Promise<Session | null>,
+): Promise<void> {
+    const [session] = await Promise.all([sessionLoaded, loadCard(state, username)]);
     state.viewer = session?.user?.username ?? null;
 }
 
@@ -66,14 +70,19 @@ export function playerStatsRenderer(
     return render;
 }
 
-export function mountPlayerStatsView(host: HTMLElement, username: string, url: URL): MountedView {
+export function mountPlayerStatsView(
+    host: HTMLElement,
+    username: string,
+    url: URL,
+    sessionLoaded: Promise<Session | null> = fetchSession(),
+): MountedView {
     const state = createPlayerStatsState(gameModeParam(url.searchParams));
     state.viewer = lastKnownUser()?.username ?? null;
     const render = playerStatsRenderer(host, state, username);
     let disposed = false;
 
     render();
-    void loadPage(state, username).then(() => {
+    void loadPage(state, username, sessionLoaded).then(() => {
         if (!disposed) {
             render();
         }
