@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,7 +25,13 @@ func TestVisits_WhenTheSessionIsReadOnSeveralDays_ShouldCountEachCookieDayOnce(t
 
 	for _, at := range []time.Duration{0, 14 * time.Hour, day, 3 * day} {
 		l.Clock.Set(start.Add(at))
-		c.Get("/api/lobby/session", nil)
+
+		var tabs sync.WaitGroup
+		for range 8 {
+			tabs.Go(func() { c.Get("/api/lobby/session", nil) })
+		}
+
+		tabs.Wait()
 	}
 
 	l.Clock.Set(start.Add(4 * day))
@@ -156,16 +163,28 @@ func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSe
 			own["unlocked"], own["total"], seen["unlocked"], seen["total"])
 	}
 
-	var secrets []any
-	for _, single := range seenGroups[secretsGroup]["singles"].([]any) {
-		if single.(map[string]any)["secret"] != nil {
-			secrets = append(secrets, single)
+	const finishedAtZero = 4079.0
+	secretsOf := func(groups map[float64]map[string]any) (secrets []any) {
+		for _, single := range groups[secretsGroup]["singles"].([]any) {
+			if fields := single.(map[string]any); fields["secret"] != nil || fields["id"] == finishedAtZero {
+				secrets = append(secrets, single)
+			}
 		}
+
+		return secrets
 	}
 
 	want := []any{map[string]any{"secret": true, "tier": "bronze"}, map[string]any{"secret": true}}
-	if diff := cmp.Diff(want, secrets); diff != "" {
+	if diff := cmp.Diff(want, secretsOf(seenGroups)); diff != "" {
 		t.Errorf("secrets another player sees (-want +got):\n%s", diff)
+	}
+
+	want = []any{
+		map[string]any{"id": finishedAtZero, "target": 1.0, "tier": "bronze", "unlocked": true, "new": true, "value": 1.0},
+		map[string]any{"secret": true},
+	}
+	if diff := cmp.Diff(want, secretsOf(ownGroups)); diff != "" {
+		t.Errorf("secrets their owner sees (-want +got):\n%s", diff)
 	}
 
 	if body, _ := json.Marshal(seen); strings.Contains(string(body), `"new":true`) {

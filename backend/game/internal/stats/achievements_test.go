@@ -47,6 +47,10 @@ func gameStartFrom(seats, firstDealer int, length wire.GameType) wire.Map {
 
 func TestReadAchievements_WhenAWholeGameIsRead_ShouldGivePlacesOneHanchanAndTheWinsFoldCounts(t *testing.T) {
 	records := roundFixture(t, "eager_game")
+	end := records[len(records)-1]
+	records = append(records[:len(records)-1], roundFixture(t, "double_ron")[1:]...)
+	records = append(records, roundFixture(t, "kans")[1:]...)
+	records = append(records, end)
 
 	facts := readFacts(t, records)
 

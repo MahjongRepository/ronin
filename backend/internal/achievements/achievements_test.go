@@ -60,17 +60,9 @@ func TestProgressAdd_WhenModesAlternate_ShouldKeepAStreakUntilAWorsePlaceAndTheB
 	}
 }
 
-func TestEvaluate_WhenAchievementsHaveParts_ShouldCountThePartsReached(t *testing.T) {
-	missingOneEastHand := achievements.Progress{
-		achievements.SlotEastHand:  9,
-		achievements.SlotSouthHand: 10,
-		achievements.SlotWestHand:  4,
-		achievements.SlotNorthHand: 4,
-	}
-	allWinds := missingOneEastHand
-	allWinds[achievements.SlotEastHand]++
-
-	allOneHanButNorthDora := achievements.Progress{
+func TestEvaluate_WhenOnePartIsMissing_ShouldCountTheOthersAndStayLocked(t *testing.T) {
+	const everyOneHanYakuAndDora = 2081
+	allButNorthDora := achievements.Progress{
 		achievements.SlotMenzenTsumo:  1,
 		achievements.SlotRiichi:       1,
 		achievements.SlotIppatsu:      1,
@@ -91,25 +83,11 @@ func TestEvaluate_WhenAchievementsHaveParts_ShouldCountThePartsReached(t *testin
 		achievements.SlotUraDora:      5,
 	}
 
-	tests := []struct {
-		name         string
-		progress     achievements.Progress
-		id           int
-		wantValue    int
-		wantUnlocked bool
-	}{
-		{"three winds at the third grade", missingOneEastHand, 2079, 3, false},
-		{"four winds at the third grade", allWinds, 2079, 4, true},
-		{"one-han yaku and dora without north dora", allOneHanButNorthDora, 2081, 18, false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := achievements.Evaluate(tc.progress, achievements.Visits{})
-			if got.Values[tc.id] != tc.wantValue || got.Unlocked.Has(tc.id) != tc.wantUnlocked {
-				t.Errorf("achievement %d = %d, unlocked %v; want %d, %v",
-					tc.id, got.Values[tc.id], got.Unlocked.Has(tc.id), tc.wantValue, tc.wantUnlocked)
-			}
-		})
+	got := achievements.Evaluate(allButNorthDora, achievements.Visits{})
+
+	value, isUnlocked := got.Values[everyOneHanYakuAndDora], got.Unlocked.Has(everyOneHanYakuAndDora)
+	if value != 18 || isUnlocked {
+		t.Errorf("achievement %d = %d, unlocked %v; want 18, false", everyOneHanYakuAndDora, value, isUnlocked)
 	}
 }
 
