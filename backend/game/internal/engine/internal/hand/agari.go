@@ -11,14 +11,11 @@ const (
 type suitCounts = [kindsPerSuit]uint8
 
 func IsAgari(c tile.Counts) bool {
-	return isAgari(c.Array())
-}
-
-func isAgari(counts [tile.KindCount]uint8) bool {
-	if total(counts) > tile.MaxConcealedTiles {
+	if c.Total() > tile.MaxConcealedTiles {
 		return false
 	}
 
+	counts := c.Array()
 	honors := counts[tile.HonorStart:]
 	var honorCountsSeen uint8
 	for _, count := range honors {
@@ -63,15 +60,6 @@ func isSuitComplete(suit suitCounts, remainder int) bool {
 	}
 
 	return weightedRemainder(suit) == 0 && isMelds(suit)
-}
-
-func total(counts [tile.KindCount]uint8) int {
-	sum := 0
-	for _, count := range counts {
-		sum += int(count)
-	}
-
-	return sum
 }
 
 func suitsOf(counts [tile.KindCount]uint8) [3]suitCounts {
