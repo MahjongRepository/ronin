@@ -33,7 +33,6 @@ interface Feedback {
 }
 
 interface ItemState {
-    readonly answered: boolean;
     readonly mark: Mark | null;
     readonly pressed: boolean;
 }
@@ -52,7 +51,7 @@ const MARK_ICONS: Readonly<Record<Mark, () => TemplateResult>> = {
 function namesFeedback({ rows }: ExploreStep): readonly Feedback[] {
     return rows.flatMap(({ faces, named }) =>
         faces.map((face) => ({
-            text: t(named, { tile: spokenTileName(face) }),
+            text: named.replace("{tile}", spokenTileName(face)),
             tone: "named" as const,
         })),
     );
@@ -60,11 +59,11 @@ function namesFeedback({ rows }: ExploreStep): readonly Feedback[] {
 
 function taskFeedback(step: ChooseStep | PickStep, visit: StepVisit): Feedback | null {
     if (isAnswered(visit)) {
-        return { text: t(step.done), tone: "right" };
+        return { text: step.done, tone: "right" };
     }
     const part = tappedPart(step, visit.tapped);
     if (part !== null) {
-        return { text: t(part.reason), tone: "wrong" };
+        return { text: part.reason, tone: "wrong" };
     }
     return visit.tapped === null ? null : { text: t("learn.pick_the_rest"), tone: "right" };
 }
@@ -86,8 +85,8 @@ function possibleFeedback({ step }: StepVisit): readonly Feedback[] {
     }
     return [
         { text: t("learn.pick_the_rest"), tone: "right" },
-        { text: t(step.done), tone: "right" },
-        ...step.parts.map(({ reason }) => ({ text: t(reason), tone: "wrong" }) as const),
+        { text: step.done, tone: "right" },
+        ...step.parts.map(({ reason }) => ({ text: reason, tone: "wrong" }) as const),
     ];
 }
 
@@ -144,7 +143,7 @@ function handTemplate(faces: readonly TileFace[], wrap?: number): TemplateResult
 
 function handWithLastTile({ hand, lastTile }: ChooseStep): TemplateResult {
     const last = html`<span class="lesson-last-tile">
-        ${lessonTile(lastTile.face)}<span class="lesson-last-tile-label">${t(lastTile.label)}</span>
+        ${lessonTile(lastTile.face)}<span class="lesson-last-tile-label">${lastTile.label}</span>
     </span>`;
     return html`<div class="lesson-hand">
         ${rowTemplate({ columns: hand.length + 1, isLastApart: true }, [
@@ -179,18 +178,17 @@ function exploreTemplate(
     return html`${rows.map(
         (row) =>
             html`<div class="lesson-suit">
-                <span class="lesson-suit-label">${t(row.label)}</span>
+                <span class="lesson-suit-label">${row.label}</span>
                 ${rowTemplate({ columns }, rowTiles(row))}
             </div>`,
     )}`;
 }
 
 function itemState(step: ChooseStep | PickStep, visit: StepVisit, item: number): ItemState {
-    const answered = isAnswered(visit);
-    const lit = answered ? [] : (tappedPart(step, visit.tapped)?.items ?? []);
+    const lit = tappedPart(step, visit.tapped)?.items ?? [];
     const pressed = visit.picked.includes(item);
     const wrong = lit.includes(item) ? "wrong" : null;
-    return { answered, mark: pressed ? "right" : wrong, pressed };
+    return { mark: pressed ? "right" : wrong, pressed };
 }
 
 function pickTemplate(step: PickStep, visit: StepVisit, { tap }: LessonActions): TemplateResult {
@@ -216,18 +214,17 @@ function chooseTemplate(
     { tap }: LessonActions,
 ): TemplateResult {
     function optionButton(label: ChooseStep["options"][number], option: number): TemplateResult {
-        const { answered, mark, pressed } = itemState(step, visit, option);
+        const { mark, pressed } = itemState(step, visit, option);
         return html`<button
             type="button"
             class="lesson-option"
             data-mark=${mark ?? nothing}
             aria-pressed=${String(pressed)}
-            aria-disabled=${answered ? "true" : nothing}
             @click=${() => {
                 tap(option);
             }}
         >
-            ${mark === null ? nothing : MARK_ICONS[mark]()}${t(label)}
+            ${mark === null ? nothing : MARK_ICONS[mark]()}${label}
         </button>`;
     }
     return html`${handWithLastTile(step)}
@@ -238,8 +235,8 @@ function showTemplate({ hands }: ShowStep): TemplateResult {
     return html`${hands.map(
         ({ about, faces, name }) =>
             html`<div class="lesson-special">
-                <h2>${t(name)}</h2>
-                <p>${t(about)}</p>
+                <h2>${name}</h2>
+                <p>${about}</p>
                 ${handTemplate(faces)}
             </div>`,
     )}`;
@@ -281,8 +278,8 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
             actions.goTo(target);
         };
     }
-    return html`<p class="lesson-text">${t(step.text)}</p>
-        ${step.note === undefined ? nothing : html`<p class="lesson-note">${t(step.note)}</p>`}
+    return html`<p class="lesson-text">${step.text}</p>
+        ${step.note === undefined ? nothing : html`<p class="lesson-note">${step.note}</p>`}
         <div class="lesson-tiles">${tilesTemplate(visit, actions)}</div>
         <div class="lesson-bar" ?data-in-place=${step.kind === "choose"}>
             ${step.kind === "show" ? nothing : feedbackTemplate(visit)}
@@ -322,7 +319,7 @@ export function lessonTemplate(place: LessonPlace, actions: LessonActions): Temp
         </div>
         ${barTemplate(current, total)}
         ${visit === undefined ? outcomeTemplate(place, actions) : nothing}
-        <h1 tabindex="-1" aria-live="polite">${t(visit?.step.title ?? "learn.recap.title")}</h1>
+        <h1 tabindex="-1" aria-live="polite">${visit?.step.title ?? t("learn.recap.title")}</h1>
         ${
             visit === undefined
                 ? recapTemplate(place, actions)

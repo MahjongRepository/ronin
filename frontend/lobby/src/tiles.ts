@@ -7,7 +7,6 @@ import { type WindScript, restoreWindScript } from "@ronin/shared/winds";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 export interface TileButtonState {
-    readonly answered?: boolean;
     readonly hint?: string;
     readonly labels?: WindScript;
     readonly mark?: "right" | "wrong" | null;
@@ -32,7 +31,7 @@ export function followTiles(redraw: () => void): () => void {
 export function tileButton(
     face: TileFace,
     press: () => void,
-    { answered = false, hint, labels, mark, pressed }: TileButtonState = {},
+    { hint, labels, mark, pressed }: TileButtonState = {},
 ): TemplateResult {
     return html`<button
         type="button"
@@ -40,7 +39,6 @@ export function tileButton(
         title=${hint ?? nothing}
         data-mark=${mark ?? nothing}
         aria-pressed=${pressed === undefined ? nothing : String(pressed)}
-        aria-disabled=${answered ? "true" : nothing}
         @click=${press}
     >
         ${FlatTile(face, labels)}

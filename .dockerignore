@@ -20,6 +20,7 @@ backend/game/seam
 backend/docker-compose.local.yml
 **/*.md
 !backend/THIRD-PARTY-NOTICES.md
+!frontend/lobby/src/learn/lessons/**/*.md
 bin
 data
 .DS_Store

@@ -66,10 +66,19 @@ navigation.
   answer confirms, so the next registered account to open Learn here takes over what was finished without one. Only a
   registered player's page may call the endpoint, since `api.ts` turns a visitor's 401 into the login page. Until the
   answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished.
-* **Adding a lesson** is data, not code: its steps in `learn/lessons/`, given to its entry in `courses.ts`, its texts in the
-  three catalogs, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
-  other id, so without it a registered player's finish is never saved. Its last three task steps are marked `isClosing`,
-  since finishing and saving hang on them and the recap text every lesson shares says "all three questions".
+* **Adding a lesson** is writing, not code: a folder in `learn/lessons/` with one markdown file per language, given to its
+  entry in `courses.ts`, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
+  other id, so without it a registered player's finish is never saved. The course and lesson names stay in the catalogs,
+  since an upcoming lesson has no file yet.
+* **Lesson files** (`learn/lesson-markdown.ts` reads them, `lessons/how-to-win/` is the example): a `##` heading per step, one
+  paragraph, an optional `>` note, then what the step does. A list of `- [ ]` and `- [x]` answers is a question, whose
+  tiles or words come before the colon and the explanation after it; each part lights up alone, so tiles that lie apart
+  but belong together are one answer (`5m5p5s`). `` `tap …` `` is the row to tap when it differs from the answers in a
+  row, `` `hand …` `` a hand shown above them; in both, `/` breaks the row on a phone and `+` sets the last tile apart,
+  with its label after the code. A plain list is rows of tiles to explore, `###` headings are hands to look at. The last
+  three steps must be questions, since finishing and saving hang on them and the recap text every lesson shares says "all
+  three questions". `# Recap` ends the file. The tiles, the answers and their order are repeated in every language, and a
+  test holds the languages to each other. The parser keeps a number and its suit on one line, so write plain spaces.
 * **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
   storybook is a development-only route; production ships none of it.
 

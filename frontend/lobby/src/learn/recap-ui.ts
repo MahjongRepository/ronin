@@ -141,9 +141,8 @@ function unfinishedMoves(
 export function recapTemplate(place: LessonPlace, { goTo }: LessonActions): TemplateResult {
     const { learn, played } = place;
     const outcome = lessonOutcome(learn, played);
-    const lines = played.lesson.content?.recap ?? [];
     return html`<ul class="lesson-recap">
-            ${lines.map((line) => html`<li>${t(line)}</li>`)}
+            ${played.content.recap.map((line) => html`<li>${line}</li>`)}
         </ul>
         <div class="lesson-moves">
             ${outcome === "finished" ? finishedMoves(place) : nothing}

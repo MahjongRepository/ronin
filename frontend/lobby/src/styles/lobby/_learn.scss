@@ -320,10 +320,6 @@
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
         }
-
-        &[aria-disabled="true"] {
-            cursor: default;
-        }
     }
 }
 
@@ -368,16 +364,6 @@
         --lesson-option-tone: var(--ronin-danger-text);
     }
 
-    &[aria-disabled="true"] {
-        cursor: default;
-    }
-
-    &[aria-disabled="true"]:not([data-mark]) {
-        --pico-background-color: transparent;
-        --pico-border-color: var(--ronin-border);
-        --pico-color: var(--pico-muted-color);
-    }
-
     svg {
         position: absolute;
         top: calc(50% - 0.625rem);
@@ -388,7 +374,7 @@
     }
 
     @media (hover: hover) {
-        &:not([data-mark], [aria-disabled="true"]):hover {
+        &:not([data-mark]):hover {
             --lesson-option-tone: var(--ronin-text-secondary);
             --pico-background-color: var(--ronin-surface-overlay);
         }

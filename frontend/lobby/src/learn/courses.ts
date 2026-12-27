@@ -1,11 +1,14 @@
+import { type Locale } from "@ronin/shared/locale";
+
 import { type MessageKey } from "@/learn/i18n";
-import { type LessonContent } from "@/learn/lesson-state";
-import { HOW_TO_WIN } from "@/learn/lessons/how-to-win";
+import howToWinEn from "@/learn/lessons/how-to-win/en.md?raw";
+import howToWinJa from "@/learn/lessons/how-to-win/ja.md?raw";
+import howToWinRu from "@/learn/lessons/how-to-win/ru.md?raw";
 
 export interface Lesson {
     readonly about: MessageKey;
-    readonly content?: LessonContent;
     readonly id: string;
+    readonly source?: Readonly<Record<Locale, string>>;
     readonly title: MessageKey;
 }
 
@@ -19,8 +22,8 @@ export interface Course {
 const BASICS_LESSONS: readonly Lesson[] = [
     {
         about: "lesson.how_to_win.about",
-        content: HOW_TO_WIN,
         id: "how-to-win",
+        source: { en: howToWinEn, ja: howToWinJa, ru: howToWinRu },
         title: "lesson.how_to_win.title",
     },
     { about: "lesson.yaku.about", id: "yaku", title: "lesson.yaku.title" },

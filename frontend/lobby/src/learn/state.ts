@@ -1,11 +1,20 @@
+import { pageLocale } from "@ronin/shared/locale";
+
 import { type Session } from "@/app/session";
 import { COURSES, type Course, type Lesson } from "@/learn/courses";
-import { type LessonState, createLessonState, firstOpenQuestion } from "@/learn/lesson-state";
+import { parseLesson } from "@/learn/lesson-markdown";
+import {
+    type LessonContent,
+    type LessonState,
+    createLessonState,
+    firstOpenQuestion,
+} from "@/learn/lesson-state";
 
 export type EntryStatus = "done" | "open" | "upcoming";
 export type LessonOutcome = "finished" | "unfinished" | "unknown";
 
 export interface PlayedLesson {
+    readonly content: LessonContent;
     readonly lesson: Lesson;
     readonly state: LessonState;
 }
@@ -45,13 +54,15 @@ export function openLesson(
     search: string,
 ): PlayedLesson | null {
     const lesson = course?.lessons?.find((candidate) => candidate.id === id);
-    return lesson?.content === undefined
-        ? null
-        : { lesson, state: createLessonState(lesson.content, search) };
+    if (lesson?.source === undefined) {
+        return null;
+    }
+    const content = parseLesson(lesson.source[pageLocale()]);
+    return { content, lesson, state: createLessonState(content, search) };
 }
 
-export function isOpen({ content }: Lesson): boolean {
-    return content !== undefined;
+export function isOpen({ source }: Lesson): boolean {
+    return source !== undefined;
 }
 
 export function lessonStatus(lesson: Lesson, completed: readonly string[]): EntryStatus {

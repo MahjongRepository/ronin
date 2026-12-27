@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isRecord } from "@/api";
 import { type Session, rememberSession } from "@/app/session";
 import { mountLearnView } from "@/learn";
+import { parseLesson } from "@/learn/lesson-markdown";
 import { type LessonStep, isTask } from "@/learn/lesson-state";
-import { HOW_TO_WIN } from "@/learn/lessons/how-to-win";
+import source from "@/learn/lessons/how-to-win/en.md?raw";
 
 const LEARN_KEY = "ronin.v2.learn";
 const PROGRESS_API = "/api/lobby/learn/progress";
@@ -12,6 +13,7 @@ const VISITOR: Session = { user: null };
 const GUEST: Session = { user: { character: 1, isGuest: true, username: "Nanashi-4821" } };
 const REGISTERED: Session = { user: { character: 1, isGuest: false, username: "dev" } };
 
+const HOW_TO_WIN = parseLesson(source);
 const CLOSING_STEPS = HOW_TO_WIN.steps.filter((step) => isTask(step) && step.isClosing);
 
 interface Request {
@@ -168,6 +170,51 @@ describe("mountLearnView", () => {
         expect(CLOSING_STEPS).toHaveLength(3);
         expect(requests).toEqual([{ body: { completed: ["how-to-win"] }, path: PROGRESS_API }]);
         expect(page.querySelector('[data-tone="right"]')).not.toBeNull();
+    });
+
+    it("clears the right tiles picked so far when a wrong one is tapped", async () => {
+        stubApi();
+        window.history.replaceState(null, "", "/?step=2");
+        const page = await openPage(VISITOR, "how-to-win");
+        const right = '.lesson-tiles [data-mark="right"]';
+
+        press(page, ".lesson-tiles button", 3);
+        press(page, ".lesson-tiles button", 4);
+        expect(page.querySelectorAll(right)).toHaveLength(2);
+        press(page, ".lesson-tiles button", 0);
+
+        expect(page.querySelectorAll(right)).toHaveLength(0);
+        expect(tone(page)).toBe("wrong");
+    });
+
+    it("lets a finished answer be changed and never saves the lesson twice", async () => {
+        const requests = stubApi();
+        window.history.replaceState(null, "", "/?step=9");
+        const page = await openPage(REGISTERED, "how-to-win");
+        for (const step of CLOSING_STEPS) {
+            answerStep(page, step);
+            if (step !== CLOSING_STEPS.at(-1)) {
+                press(page, ".lesson-moves button", 1);
+            }
+        }
+        const chosen = page.querySelector<HTMLButtonElement>('.lesson-tiles [data-mark="right"]');
+        await settle();
+
+        chosen?.click();
+        expect(page.querySelector('.lesson-tiles [data-mark="right"]')).toBeNull();
+        expect(tone(page)).toBeUndefined();
+        chosen?.click();
+        page.querySelector<HTMLButtonElement>('.lesson-tiles [aria-pressed="false"]')?.click();
+        expect(page.querySelector('.lesson-tiles [data-mark="right"]')).toBeNull();
+        expect(tone(page)).toBe("wrong");
+        chosen?.click();
+        await settle();
+
+        expect(tone(page)).toBe("right");
+        expect(requests.map(({ body }) => body)).toEqual([
+            { completed: [] },
+            { completed: ["how-to-win"] },
+        ]);
     });
 
     it("saves a lesson finished again after its first upload failed", async () => {
