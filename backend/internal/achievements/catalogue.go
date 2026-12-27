@@ -39,6 +39,8 @@ type Group struct {
 	Singles []Single
 }
 
+const LessonHowToWin = "how-to-win"
+
 func Catalogue() []Group {
 	return catalogue
 }
@@ -49,11 +51,14 @@ const (
 	sum ruleKind = iota + 1
 	visitDays
 	bestVisitStreak
+	learnVisited
+	lessonFinished
 )
 
 type rule struct {
-	kind  ruleKind
-	slots []Slot
+	kind   ruleKind
+	slots  []Slot
+	lesson string
 }
 
 func sumOf(slots ...Slot) rule {
@@ -410,6 +415,13 @@ var catalogue = []Group{
 				{ID: 5018, Target: 23, Tier: Silver},
 				{ID: 5019, Target: 30, Tier: Gold},
 			}},
+		},
+	},
+	{
+		ID: 6,
+		Singles: []Single{
+			{ID: 6001, Target: 1, Tier: Bronze, rule: rule{kind: learnVisited}},
+			{ID: 6002, Target: 1, Tier: Bronze, rule: rule{kind: lessonFinished, lesson: LessonHowToWin}},
 		},
 	},
 }

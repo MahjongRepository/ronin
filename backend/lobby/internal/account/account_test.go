@@ -169,7 +169,8 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 
 	sideEffects := "SELECT (SELECT count(*) FROM players), (SELECT count(*) FROM sessions), " +
 		"(SELECT api_key_hash IS NULL AND character IS NULL FROM players WHERE username = 'csrf_user'), " +
-		"(SELECT count(*) FROM achievement_marks WHERE length(seen) > 0) + (SELECT count(*) FROM player_emails)"
+		"(SELECT count(*) FROM achievement_marks WHERE length(seen) > 0 OR learn_completed IS NOT NULL) + " +
+		"(SELECT count(*) FROM player_emails)"
 	jsonPost := func(path, body string) func(http.Header) lobbytest.Response {
 		return func(header http.Header) lobbytest.Response {
 			header.Set("Content-Type", "application/json")
@@ -193,6 +194,7 @@ func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *te
 		{name: "character", send: jsonPost("/api/lobby/character", `{"character": 2}`)},
 		{name: "email", send: jsonPost("/api/lobby/email", `{"email": "intruder@example.com"}`)},
 		{name: "achievements seen", send: jsonPost("/api/lobby/achievements/seen", `{"ids": [5001]}`)},
+		{name: "learn progress", send: jsonPost("/api/lobby/learn/progress", `{"completed": ["how-to-win"]}`)},
 		{name: "logout", form: true, send: func(header http.Header) lobbytest.Response {
 			header.Set("Content-Type", "application/x-www-form-urlencoded")
 			header.Set("Accept", "text/html")

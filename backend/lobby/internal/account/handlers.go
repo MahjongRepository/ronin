@@ -74,6 +74,25 @@ func (b jsonBody) integers(field string) ([]int, bool) {
 	return integers, true
 }
 
+func (b jsonBody) stringList(field string) ([]string, bool) {
+	values, ok := b[field].([]any)
+	if !ok {
+		return nil, false
+	}
+
+	list := make([]string, 0, len(values))
+	for _, value := range values {
+		text, ok := value.(string)
+		if !ok {
+			return nil, false
+		}
+
+		list = append(list, text)
+	}
+
+	return list, true
+}
+
 func (a *Accounts) readCredentials(w http.ResponseWriter, r *http.Request, fields ...string) (jsonBody, []string, bool) {
 	body, ok := readJSONObject(w, r)
 	if !ok {

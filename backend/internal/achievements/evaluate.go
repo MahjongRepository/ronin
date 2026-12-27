@@ -1,10 +1,18 @@
 package achievements
 
-import "bytes"
+import (
+	"bytes"
+	"slices"
+)
 
 type Visits struct {
 	Days       int
 	BestStreak int
+}
+
+type Learning struct {
+	Visited bool
+	Lessons []string
 }
 
 type IDSet []byte
@@ -92,14 +100,14 @@ func (e Evaluation) Medals(withPrivate bool) Medals {
 	return medals
 }
 
-func Evaluate(progress Progress, visits Visits) Evaluation {
+func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
 	values := make(map[int]int)
 
 	var reached []int
 
 	for _, group := range catalogue {
 		for _, series := range group.Series {
-			value := series.rule.value(progress, visits)
+			value := series.rule.value(progress, visits, learning)
 			values[series.ID()] = value
 
 			for _, grade := range series.Grades {
@@ -114,7 +122,7 @@ func Evaluate(progress Progress, visits Visits) Evaluation {
 				continue
 			}
 
-			value := single.rule.value(progress, visits)
+			value := single.rule.value(progress, visits, learning)
 			values[single.ID] = value
 
 			if value >= single.Target {
@@ -151,7 +159,7 @@ type Unlock struct {
 }
 
 func NewlyUnlocked(before, after Progress) []Unlock {
-	gained := Evaluate(after, Visits{}).Unlocked.Without(Evaluate(before, Visits{}).Unlocked)
+	gained := Evaluate(after, Visits{}, Learning{}).Unlocked.Without(Evaluate(before, Visits{}, Learning{}).Unlocked)
 
 	var unlocks []Unlock
 
@@ -187,7 +195,7 @@ func (s IDSet) count(ids []int) int {
 	return count
 }
 
-func (r rule) value(progress Progress, visits Visits) int {
+func (r rule) value(progress Progress, visits Visits, learning Learning) int {
 	value := 0
 
 	switch r.kind {
@@ -199,6 +207,14 @@ func (r rule) value(progress Progress, visits Visits) int {
 		value = visits.Days
 	case bestVisitStreak:
 		value = visits.BestStreak
+	case learnVisited:
+		if learning.Visited {
+			value = 1
+		}
+	case lessonFinished:
+		if slices.Contains(learning.Lessons, r.lesson) {
+			value = 1
+		}
 	}
 
 	return value

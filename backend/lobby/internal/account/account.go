@@ -112,6 +112,7 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
 	router.ProtectedJSON("GET /api/lobby/stats/players/{username}/achievements", a.playerAchievements)
 	router.ProtectedJSON("POST /api/lobby/achievements/seen", a.achievementsSeen)
+	router.ProtectedJSON("POST /api/lobby/learn/progress", a.learnProgress)
 }
 
 func (a *Accounts) now() float64 {

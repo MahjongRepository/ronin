@@ -83,7 +83,7 @@ func TestEvaluate_WhenOnePartIsMissing_ShouldCountTheOthersAndStayLocked(t *test
 		achievements.SlotUraDora:      5,
 	}
 
-	got := achievements.Evaluate(allButNorthDora, achievements.Visits{})
+	got := achievements.Evaluate(allButNorthDora, achievements.Visits{}, achievements.Learning{})
 
 	value, isUnlocked := got.Values[everyOneHanYakuAndDora], got.Unlocked.Has(everyOneHanYakuAndDora)
 	if value != 18 || isUnlocked {
@@ -121,7 +121,8 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 		Add(achievements.Game{Place: 1}).
 		Add(achievements.Game{Sanma: true, Place: 1})
 
-	got := achievements.Evaluate(progress, achievements.Visits{Days: 700, BestStreak: 500}).Values
+	got := achievements.Evaluate(progress, achievements.Visits{Days: 700, BestStreak: 500},
+		achievements.Learning{Visited: true, Lessons: []string{achievements.LessonHowToWin}}).Values
 	want := map[int]int{
 		1001: 154, 1004: 158, 1007: 162, 1010: 166, 1013: 170,
 
@@ -143,6 +144,8 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 		4078: 4, 4079: 27, 4080: 173, 4083: 175, 4086: 60_000, 4089: 177,
 
 		5001: 700, 5014: 500,
+
+		6001: 1, 6002: 1,
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("values = %v, want %v", got, want)
@@ -158,8 +161,8 @@ func TestCatalogue_ShouldGiveEveryAchievementItsOwnSeenBitRisingTargetsAndKnownP
 	taken := make(map[int]bool)
 	checkID := func(id int) {
 		category, suffix := id/1000, id%1000
-		if taken[id] || category < 1 || category > 5 || suffix < 1 || suffix > 128 {
-			t.Errorf("id %d is repeated or outside categories 1-5 and suffixes 1-128", id)
+		if taken[id] || category < 1 || category > 6 || suffix < 1 || suffix > 128 {
+			t.Errorf("id %d is repeated or outside categories 1-6 and suffixes 1-128", id)
 		}
 
 		taken[id] = true

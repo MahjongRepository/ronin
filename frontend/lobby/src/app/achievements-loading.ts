@@ -8,7 +8,7 @@ import { medalsTemplate } from "@/medals-ui";
 import { ownStatsHref, statsPathOfPlayer } from "@/stats/state";
 import { sectionsNav } from "@/stats/ui";
 
-const LOADING_CATEGORIES = 6;
+const LOADING_CATEGORIES = 7;
 const LOADING_PLATES = 6;
 
 export interface Banner {

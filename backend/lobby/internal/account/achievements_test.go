@@ -113,6 +113,36 @@ func TestAchievements_WhenTheCallerIsAGuest_ShouldShowEveryAchievementLocked(t *
 	}
 }
 
+func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAchievements(t *testing.T) {
+	l := lobbytest.New(t, lobbytest.Options{})
+	c := l.NewClient(t)
+	c.Register("student", "student-password")
+
+	post := func(posted, wantCompleted []string, wantNew ...int) {
+		t.Helper()
+		answer := c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": posted})
+		want, _ := json.Marshal(map[string]any{"completed": wantCompleted, "has_new_achievements": true})
+		if got, _ := json.Marshal(answer.JSON(t)); string(got) != string(want) {
+			t.Errorf("answer to %v = %d %s, want %s", posted, answer.Status, got, want)
+		}
+
+		if diff := cmp.Diff(wantNew, newAchievementIDs(t, c)); diff != "" {
+			t.Errorf("new ids after %v (-want +got):\n%s", posted, diff)
+		}
+	}
+
+	post([]string{}, []string{}, 6001)
+	post([]string{"how-to-win", "unknown"}, []string{"how-to-win"}, 6001, 6002)
+	post([]string{}, []string{"how-to-win"}, 6001, 6002)
+
+	guest := l.NewClient(t)
+	guest.LoginAsGuest()
+	refused := guest.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{}})
+	if refused.Status != http.StatusForbidden || refused.JSON(t)["error"] != "guest_account" {
+		t.Errorf("a guest's progress = %d %s, want 403 guest_account", refused.Status, refused.Body)
+	}
+}
+
 func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSecretTexts(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "game-first.db")
 	loadDump(t, path, filepath.Join("..", "..", "..", "internal", "testdata", "game_server_rows.sql"))
