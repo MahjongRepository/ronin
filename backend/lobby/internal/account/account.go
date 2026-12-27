@@ -86,6 +86,9 @@ func (a *Accounts) Register(router *Router) {
 
 	router.AdminHTML("GET /admin/monitoring", a.shell)
 	router.PublicMaybeSignedIn("GET /tools/analysis", a.shell)
+	router.PublicMaybeSignedIn("GET /learn", a.shell)
+	router.PublicMaybeSignedIn("GET /learn/{course}", a.shell)
+	router.PublicMaybeSignedIn("GET /learn/{course}/{lesson}", a.shell)
 	router.PublicMaybeSignedIn("GET /login", a.shell)
 	router.PublicMaybeSignedIn("GET /register", a.shell)
 	router.PublicMaybeSignedIn("GET /forgot-password", a.shell)

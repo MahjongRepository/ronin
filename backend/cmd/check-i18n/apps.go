@@ -21,7 +21,7 @@ var apps = []app{
 	{
 		catalogDir:      "frontend/lobby/src/i18n/locales",
 		sourceRoots:     []string{"frontend/lobby/src"},
-		excludedDirs:    []string{"frontend/lobby/src/achievements"},
+		excludedDirs:    []string{"frontend/lobby/src/achievements", "frontend/lobby/src/learn"},
 		sourceSuffixes:  []string{".ts"},
 		dynamicPrefixes: []string{"character.name.", "occupancy.", "room.error.", "tournament.error.", "tournament.round.refused."},
 		identicalKeys: []string{
@@ -46,6 +46,12 @@ var apps = []app{
 		sourceSuffixes:  []string{".ts"},
 		dynamicPrefixes: []string{"condition.", "group.", "group_about.", "series."},
 		identicalKeys:   []string{"page.title.with_page"},
+	},
+	{
+		catalogDir:     "frontend/lobby/src/learn/locales",
+		sourceRoots:    []string{"frontend/lobby/src/learn"},
+		sourceSuffixes: []string{".ts"},
+		identicalKeys:  []string{"page.title.with_page"},
 	},
 	{
 		catalogDir:      "frontend/shared/src/achievement-names/locales",

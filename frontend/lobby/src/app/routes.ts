@@ -1,6 +1,7 @@
 import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type Locale } from "@ronin/shared/locale";
 import {
+    type Mount,
     type MountedView,
     type NavigateOptions,
     type Route,
@@ -190,6 +191,19 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
     ];
 }
 
+function learnRoutes(deps: RouteDeps): Route[] {
+    async function load(): Promise<Mount> {
+        const knownSession = parseSession(deps.sessionSeed());
+        const { mountLearnView } = await import("@/learn");
+        return (host, params) => mountLearnView(host, params, knownSession);
+    }
+    return [
+        /^\/learn\/?$/,
+        /^\/learn\/(?<course>[^/]+)\/?$/,
+        /^\/learn\/(?<course>[^/]+)\/(?<lesson>[^/]+)\/?$/,
+    ].map((pattern) => lazyRoute(pattern, load, pageFailedView));
+}
+
 function developmentRoutes(): Route[] {
     if (!import.meta.env.DEV) {
         return [];
@@ -291,6 +305,7 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             pattern: /^\/stats\/yakuman\/?$/,
         },
         ...achievementsRoutes(deps),
+        ...learnRoutes(deps),
         lazyRoute(
             /^\/admin\/monitoring\/?$/,
             async () => {
