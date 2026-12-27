@@ -61,17 +61,6 @@ You were waiting for 3m, but without a yaku. Now you draw 4m. Which discard keep
 - [ ] 678s: This is a finished group. Keep it.
 - [ ] 4m: You would still wait for 3m, but 1m 2m 3m has a 1 in it. That is not Tanyao, so there is still no yaku.
 
-## Yakuhai
-
-A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai. The round is East 1, so the round wind is East. Your seat wind is South. Tap the two honors that give no yaku.
-
-`tap 1234567z`
-
-- [ ] 1z: In round East 1 the round wind is East, so a triplet of East is a yaku for every player.
-- [ ] 2z: South is your seat wind. A triplet of it is a yaku for you, though not for the others.
-- [x] 34z: Right. West and North are now neither the round wind nor your seat wind. A triplet of any other honor gives you a yaku.
-- [ ] 567z: A triplet of any dragon is always a yaku, for every player.
-
 ## Your seat wind
 
 The player who goes first in a round is East. South, West and North follow in the order of play. You play right before East. What is your seat wind?
@@ -83,7 +72,18 @@ The player who goes first in a round is East. South, West and North follow in th
 - [ ] 1z: East goes first. Your turn comes right before East's.
 - [ ] 2z: South plays right after East, not right before.
 - [ ] 3z: After West comes North, and only then East again.
-- [x] 4z: Right. North is last in the order, and then it is East's turn again. Seat winds change during the game, so check yours every round.
+- [x] 4z: Right. North is last in the order, and then it is East's turn again. Seat winds change during the game, so check yours every round. The next yaku depends on it.
+
+## Yakuhai
+
+A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai. The round is East 1, so the round wind is East. Your seat wind is South. Tap the two honors that give no yaku.
+
+`tap 1234567z`
+
+- [ ] 1z: In round East 1 the round wind is East, so a triplet of East is a yaku for every player.
+- [ ] 2z: South is your seat wind. A triplet of it is a yaku for you, though not for the others.
+- [x] 34z: Right. West and North are now neither the round wind nor your seat wind. A triplet of any other honor gives you a yaku.
+- [ ] 567z: A triplet of any dragon is always a yaku, for every player.
 
 ## Honitsu
 
