@@ -477,7 +477,8 @@ function moveButton(label: string, className: string, move: (() => void) | null)
 function hasShownTiles(step: LessonStep): boolean {
     return (
         step.kind === "choose" ||
-        (step.kind === "pick" && (step.hand !== undefined || step.discards !== undefined))
+        (step.kind === "pick" &&
+            [step.hand, step.discards, step.shown].some((tiles) => tiles !== undefined))
     );
 }
 
