@@ -125,7 +125,7 @@ describe("stepGameClient - generated call prompt", () => {
                 label: "other wait's step",
             },
             {
-                event: { at: 7000, kind: "server_message", raw: wireDecisionStep(2, 20) },
+                event: { at: 10_000, kind: "server_message", raw: wireDecisionStep(2, 18) },
                 label: "own step",
             },
         ]);
@@ -135,9 +135,9 @@ describe("stepGameClient - generated call prompt", () => {
         expect(decisionOf(stateAt(stepped, run, "other wait's step"))).toEqual(prompted);
         expect(decisionOf(stateAt(stepped, run, "own step"))).toEqual({
             ...prompted,
-            baseDeadline: 12_000,
-            deadline: 32_000,
-            openedAt: 7000,
+            baseDeadline: 15_000,
+            deadline: 33_000,
+            openedAt: 10_000,
         });
     });
 
