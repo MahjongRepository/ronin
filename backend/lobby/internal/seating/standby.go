@@ -13,12 +13,19 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
-type BotLevel string
+type BotLevel = gameserver.BotLevel
 
 const (
+	BotEasy   BotLevel = "easy"
 	BotMedium BotLevel = "medium"
 	BotHard   BotLevel = "hard"
 )
+
+var botLevels = [...]BotLevel{BotEasy, BotMedium, BotHard}
+
+func isBotLevel(level BotLevel) bool {
+	return slices.Contains(botLevels[:], level)
+}
 
 const (
 	botAccountRequired = "bot_account_required"
@@ -46,7 +53,7 @@ func (s *Seating) standby(w http.ResponseWriter, r *http.Request, p *account.Pri
 		case !p.IsBot:
 			refuse(c, botAccountRequired)
 			return
-		case level != BotMedium && level != BotHard:
+		case !isBotLevel(level):
 			refuse(c, botLevelInvalid)
 			return
 		case !modeKnown:
@@ -160,7 +167,11 @@ func (s *Seating) idleCountsLocked(mode gameserver.Mode) map[BotLevel]int {
 }
 
 func countIdle(idle []idleBot, mode gameserver.Mode) map[BotLevel]int {
-	counts := map[BotLevel]int{BotMedium: 0, BotHard: 0}
+	counts := map[BotLevel]int{}
+	for _, level := range botLevels {
+		counts[level] = 0
+	}
+
 	for _, bot := range idle {
 		if bot.mode == mode {
 			counts[bot.level]++
@@ -171,15 +182,21 @@ func countIdle(idle []idleBot, mode gameserver.Mode) map[BotLevel]int {
 }
 
 type botsAvailable struct {
-	Type   string           `json:"type"`
-	Counts map[BotLevel]int `json:"bots_available"`
+	Type       string           `json:"type"`
+	Counts     map[BotLevel]int `json:"bots_available"`
+	ServerBots []BotLevel       `json:"server_bots"`
+}
+
+func (s *Seating) broadcastBotsLocked(r *room) {
+	s.broadcastLocked(r, botsAvailable{
+		Type: "bots_available", Counts: s.idleCountsLocked(r.mode), ServerBots: s.serverBots,
+	}, nil)
 }
 
 func (s *Seating) announceBotCountsLocked(before []idleBot) {
 	for _, r := range s.rooms {
-		after := s.idleCountsLocked(r.mode)
-		if !maps.Equal(countIdle(before, r.mode), after) {
-			s.broadcastLocked(r, botsAvailable{Type: "bots_available", Counts: after}, nil)
+		if !maps.Equal(countIdle(before, r.mode), s.idleCountsLocked(r.mode)) {
+			s.broadcastBotsLocked(r)
 		}
 	}
 }

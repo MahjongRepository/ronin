@@ -312,6 +312,19 @@ func (easyBotsOnly) Decide(context.Context, bots.Question) (int, error) { return
 func (easyBotsOnly) Release(string)                                     {}
 
 func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *testing.T) {
+	content, err := os.ReadFile(createGamePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", createGamePath, err)
+	}
+
+	var exchange struct {
+		Request json.RawMessage `json:"bots_request"`
+	}
+	err = json.Unmarshal(content, &exchange)
+	if err != nil {
+		t.Fatalf("decode %s: %v", createGamePath, err)
+	}
+
 	h := newHarness(t, func(_ *server.Config, s *session.Config) { s.Bots = easyBotsOnly{} })
 	if got := h.internal(http.MethodGet, "/games").body["bot_levels"]; !cmp.Equal(got, any([]any{"easy"})) {
 		t.Errorf("GET /games bot_levels = %v, want easy alone", got)
@@ -323,9 +336,8 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 		t.Errorf("POST /games with a level the server lacks = %d %v, want 422", got.status, got.body)
 	}
 
-	body["bots"] = []string{"easy", "easy", "easy"}
-	if got := h.postGame(body); got.status != http.StatusCreated {
-		t.Errorf("POST /games with the listed level = %d %v, want 201", got.status, got.body)
+	if got := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer); got.status != http.StatusCreated {
+		t.Errorf("POST /games with %s's bots request = %d %v, want 201", createGamePath, got.status, got.body)
 	}
 }
 

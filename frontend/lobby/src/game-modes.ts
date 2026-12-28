@@ -2,7 +2,7 @@ import { type TileFace } from "@ronin/shared/tile-faces";
 
 import { type MessageKey } from "@/i18n";
 
-export const BOT_LEVELS = ["medium", "hard"] as const;
+export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
 
 export type BotLevel = (typeof BOT_LEVELS)[number];
 

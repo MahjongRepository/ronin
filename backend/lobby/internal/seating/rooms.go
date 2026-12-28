@@ -59,12 +59,10 @@ type seatBot string
 const (
 	unpickedSeat seatBot = ""
 	tsumogiriBot seatBot = "tsumogiri"
-	mediumBot            = seatBot(BotMedium)
-	hardBot              = seatBot(BotHard)
 )
 
 func (b seatBot) isKnown() bool {
-	return b == tsumogiriBot || b == mediumBot || b == hardBot
+	return b == tsumogiriBot || isBotLevel(BotLevel(b))
 }
 
 type roomSettings struct {
@@ -207,8 +205,10 @@ func (r *room) seatForNewcomer() int {
 
 func (r *room) pickBotsFromLastSeat(picks botPicks) {
 	var bots []seatBot
-	bots = append(bots, slices.Repeat([]seatBot{mediumBot}, picks.Bots[BotMedium])...)
-	bots = append(bots, slices.Repeat([]seatBot{hardBot}, picks.Bots[BotHard])...)
+	for _, level := range botLevels {
+		bots = append(bots, slices.Repeat([]seatBot{seatBot(level)}, picks.Bots[level])...)
+	}
+
 	bots = append(bots, slices.Repeat([]seatBot{tsumogiriBot}, picks.Tsumogiri)...)
 	copy(r.bots[len(r.bots)-len(bots):], bots)
 }
@@ -225,7 +225,7 @@ func (r *room) pickedBots() (botPicks, bool) {
 			return botPicks{}, false
 		case tsumogiriBot:
 			picks.Tsumogiri++
-		case mediumBot, hardBot:
+		default:
 			picks.Bots[BotLevel(bot)]++
 		}
 	}

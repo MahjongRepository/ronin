@@ -397,7 +397,7 @@ function buildMessageHandlers(
 
     return {
         bots_available: (msg) => {
-            state.botsAvailable = readBotCounts(msg.bots_available);
+            state.botsAvailable = readBotCounts(msg, "bots_available");
             render();
         },
         bots_changed: onTableChanged,

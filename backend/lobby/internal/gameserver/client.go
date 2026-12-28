@@ -142,6 +142,7 @@ type NewGame struct {
 	Mode         Mode            `json:"mode,omitzero"`
 	Players      []NewGamePlayer `json:"players"`
 	NumAIPlayers int             `json:"num_ai_players"`
+	Bots         []BotLevel      `json:"bots,omitempty"`
 	FixedSeats   bool            `json:"fixed_seats,omitzero"`
 
 	Turbo               bool        `json:"turbo,omitzero"`
@@ -279,6 +280,7 @@ type PlayingGame struct {
 type PlayingGames struct {
 	Games          []PlayingGame `json:"games"`
 	PlayingUserIDs []string      `json:"playing_user_ids"`
+	BotLevels      []BotLevel    `json:"bot_levels"`
 }
 
 // PlayingGames lists every game the game server plays, oldest first, and every user it seats,
@@ -294,7 +296,7 @@ func (c *Client) PlayingGames(ctx context.Context) (PlayingGames, error) {
 	}
 
 	var games PlayingGames
-	if json.Unmarshal(a.body, &games) != nil || games.Games == nil || games.PlayingUserIDs == nil {
+	if json.Unmarshal(a.body, &games) != nil || games.Games == nil || games.PlayingUserIDs == nil || games.BotLevels == nil {
 		return PlayingGames{}, ErrMalformed
 	}
 

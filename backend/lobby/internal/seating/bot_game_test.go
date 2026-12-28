@@ -8,7 +8,9 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
 
 const botGamesPath = "/api/lobby/bot-games"
@@ -84,6 +86,35 @@ func TestBotGame_WhenAskedForALevel_ShouldSeatTheUserWithThreeOfItsBotsAndHandEa
 	again := alice.PostJSON(botGamesPath, ask).JSON(t)
 	if again["game_id"] != "game-live" || again["game_ticket"] != handoff["game_ticket"] {
 		t.Errorf("a second ask while playing = %v, want the live game handed back with its ticket", again)
+	}
+}
+
+func TestBotGame_WhenTheGameServerRunsTheLevel_ShouldStartWithNoneStandingByAndLeaveAnIdleOneAlone(t *testing.T) {
+	gameServer := newFakeGameServer()
+	gameServer.runBots("easy", "medium")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium"))
+	gameServer.mu.Lock()
+	gameServer.nextCreateStatus = http.StatusUnprocessableEntity
+	gameServer.mu.Unlock()
+
+	ask := map[string]string{"level": "medium"}
+	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusConflict || got.JSON(t)["error"] != "bots_unavailable" {
+		t.Errorf("a level the game server no longer runs = %d %s, want 409 bots_unavailable", got.Status, got.Body)
+	}
+	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusCreated {
+		t.Fatalf("start = %d %s, want 201", got.Status, got.Body)
+	}
+
+	gameServer.mu.Lock()
+	created := gameServer.created[1]
+	gameServer.mu.Unlock()
+	if diff := cmp.Diff([]string{"medium", "medium", "medium"}, created.Bots); diff != "" || len(created.Players) != 1 {
+		t.Errorf("created with %d players, want alice alone; its bots (-want +got):\n%s", len(created.Players), diff)
+	}
+	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1}); len(idle) != 1 {
+		t.Error("the idle medium bot was claimed for a level the game server runs")
 	}
 }
 

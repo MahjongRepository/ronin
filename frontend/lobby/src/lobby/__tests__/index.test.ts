@@ -147,8 +147,8 @@ beforeEach(async () => {
     mounted = mountLobby();
     await vi.waitFor(() => expect(showGames).not.toBeNull());
     showGames?.([], {
-        hanchan: { hard: 0, medium: 3 },
-        sanma_hanchan: { hard: 0, medium: 2 },
+        hanchan: { easy: 0, hard: 0, medium: 3 },
+        sanma_hanchan: { easy: 0, hard: 0, medium: 2 },
     });
 });
 

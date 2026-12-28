@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type SessionUser } from "@/app/session";
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
+import { t } from "@/i18n";
 import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeJoinedMode } from "@/room/joined-mode";
@@ -100,12 +101,12 @@ describe("renderLobby", () => {
         },
     );
 
-    it("offers each mode's bots with their own idle count, only once enough of that mode and level are free", () => {
+    it("offers each mode's bots with their own idle count, only once enough of that mode and level are free, and an unlimited level always and with no count", () => {
         const playWithBots = vi.fn();
         const state = lobbyStateOf(ACCOUNT);
         state.botsAvailable = {
-            hanchan: { hard: 3, medium: 2 },
-            sanma_hanchan: { hard: 1, medium: 2 },
+            hanchan: { easy: Infinity, hard: 3, medium: 2 },
+            sanma_hanchan: { easy: Infinity, hard: 1, medium: 2 },
         };
         const host = document.createElement("main");
         document.body.append(host);
@@ -123,13 +124,17 @@ describe("renderLobby", () => {
                 tile.disabled,
             ]),
         ).toEqual([
+            [t("lobby.action.easy_bots_rank"), false],
             ["2 available", true],
             ["3 available", false],
+            [t("lobby.action.easy_bots_rank"), false],
             ["2 available", false],
             ["1 available", true],
         ]);
         expect(playWithBots.mock.calls).toEqual([
+            [FOUR_PLAYER, "easy"],
             [FOUR_PLAYER, "hard"],
+            [SANMA, "easy"],
             [SANMA, "medium"],
         ]);
     });

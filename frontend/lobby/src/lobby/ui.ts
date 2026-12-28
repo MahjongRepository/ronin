@@ -101,11 +101,13 @@ const MODE_ALIAS: Readonly<Record<GameMode["gameType"], MessageKey>> = {
 };
 
 const PLAY_WITH_BOTS_LABEL = {
+    easy: "lobby.action.easy_bots",
     hard: "lobby.action.hard_bots",
     medium: "lobby.action.medium_bots",
 } as const satisfies Readonly<Record<BotLevel, MessageKey>>;
 
 const BOTS_RANK: Readonly<Record<BotLevel, MessageKey>> = {
+    easy: "lobby.action.easy_bots_rank",
     hard: "lobby.action.hard_bots_rank",
     medium: "lobby.action.medium_bots_rank",
 };
@@ -116,11 +118,16 @@ const HARD_BOTS_HINT: Readonly<Record<GameMode["gameType"], MessageKey>> = {
 };
 
 function botRanksHint(mode: GameMode): string {
-    return [t("lobby.action.medium_bots_hint"), t(HARD_BOTS_HINT[mode.gameType])].join("\n");
+    return [
+        t("lobby.action.easy_bots_hint"),
+        t("lobby.action.medium_bots_hint"),
+        t(HARD_BOTS_HINT[mode.gameType]),
+    ].join("\n");
 }
 
 function botsHintParts(level: BotLevel, free: number | null): string[] {
-    return [t(BOTS_RANK[level]), ...(free === null ? [] : [t("lobby.action.bots_free", { free })])];
+    const isCounted = free !== null && free !== Infinity;
+    return [t(BOTS_RANK[level]), ...(isCounted ? [t("lobby.action.bots_free", { free })] : [])];
 }
 
 function labelPartsTemplate(parts: readonly (string | TemplateResult)[]): TemplateResult {
@@ -173,6 +180,7 @@ function playWithBotsChoice(
 }
 
 const MIX_PART = {
+    easy: "lobby.last_table.mix_easy",
     hard: "lobby.last_table.mix_hard",
     medium: "lobby.last_table.mix_medium",
     tsumogiri: "lobby.last_table.mix_tsumogiri",

@@ -175,7 +175,7 @@ func gameServerAcceptingEveryGame() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /games", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusCreated) })
 	mux.HandleFunc("GET /games", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"games":[],"playing_user_ids":[]}`))
+		_, _ = w.Write([]byte(`{"games":[],"playing_user_ids":[],"bot_levels":[]}`))
 	})
 	return mux
 }

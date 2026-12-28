@@ -9,6 +9,8 @@ const (
 	Sanma      Mode = "sanma"
 )
 
+type BotLevel string
+
 type GameLength string
 
 const (

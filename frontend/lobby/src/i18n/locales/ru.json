@@ -218,6 +218,9 @@
     "lobby.action.create": "Создать",
     "lobby.action.custom_table": "Свой стол",
     "lobby.action.custom_table_hint": "Настройте под себя",
+    "lobby.action.easy_bots": "Лёгкие боты",
+    "lobby.action.easy_bots_hint": "Лёгкие боты, 1 кю: для начинающих игроков, играют без нейросетей.",
+    "lobby.action.easy_bots_rank": "1 кю",
     "lobby.action.hard_bots": "Сильные боты",
     "lobby.action.hard_bots_hint": "Сильные боты, 7+ дан: Miai Mahjong от nanomena, модель H для игры вчетвером, сбалансированный стиль B.",
     "lobby.action.hard_bots_rank": "7+ дан",
@@ -233,6 +236,12 @@
     "lobby.error.bots_unavailable": "Сейчас свободны не все боты для этой игры. Попробуйте чуть позже.",
     "lobby.error.create_failed": "Не удалось создать стол. Попробуйте ещё раз.",
     "lobby.error.start_failed": "Не удалось начать игру. Попробуйте ещё раз.",
+    "lobby.last_table.mix_easy": {
+        "few": "{count} лёгких",
+        "many": "{count} лёгких",
+        "one": "{count} лёгкий",
+        "other": "{count} лёгких"
+    },
     "lobby.last_table.mix_hard": {
         "few": "{count} сильных",
         "many": "{count} сильных",
@@ -429,6 +438,7 @@
     "room.players_title": "Игроки",
     "room.ready": "Готов",
     "room.seat.bot_mark": "ИИ",
+    "room.seat.easy_bot": "Лёгкий бот",
     "room.seat.free_count": "свободно: {free}",
     "room.seat.hard_bot": "Сильный бот",
     "room.seat.host": "Хост",
@@ -436,6 +446,7 @@
     "room.seat.none_free": "заняты",
     "room.seat.not_ready": "Не готов",
     "room.seat.open": "Свободное место",
+    "room.seat.pick_easy": "Лёгкий",
     "room.seat.pick_hard": "Сильный",
     "room.seat.pick_medium": "Средний",
     "room.seat.pick_tsumogiri": "Цумогири",
@@ -449,6 +460,12 @@
     "room.share.invite": "Пригласить",
     "room.share.text": "Стол Ronin «{name}» ({rules}): {url}",
     "room.start": "Начать игру",
+    "room.start_blocker.easy_short": {
+        "few": "Выбрано {count} лёгких бота, свободно {free}. Измените выбор",
+        "many": "Выбрано {count} лёгких ботов, свободно {free}. Измените выбор",
+        "one": "Выбран {count} лёгкий бот, свободно {free}. Измените выбор",
+        "other": "Выбрано {count} лёгких бота, свободно {free}. Измените выбор"
+    },
     "room.start_blocker.hard_short": {
         "few": "Выбрано {count} сильных бота, свободно {free}. Измените выбор",
         "many": "Выбрано {count} сильных ботов, свободно {free}. Измените выбор",

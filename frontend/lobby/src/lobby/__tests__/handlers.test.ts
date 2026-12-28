@@ -150,7 +150,7 @@ describe("createRoom", () => {
             [...host.querySelectorAll<HTMLButtonElement>(".lobby-choice-btn")].map(
                 (tile) => tile.disabled,
             ),
-        ).toEqual(Array.from({ length: 6 }, () => true));
+        ).toEqual(Array.from({ length: 8 }, () => true));
         expect(navigate).not.toHaveBeenCalled();
     });
 
@@ -195,7 +195,7 @@ describe("createRoom", () => {
                 table: STANDARD_TABLE,
                 wsUrl: "ws://lobby/ws/rooms/r2",
             },
-            preview: { playerName: "Nanashi-1089" },
+            preview: { playerName: "Nanashi-1089", unlimitedLevels: [] },
         });
     });
 

@@ -251,6 +251,7 @@ user sees lobby, loader, board.
   unanswered past the page's deadline, longer than the server's; if its game exists, the feed offers Return.
 * The lobby holds no seat, so it leaves with `enterGameKeepingPage` and Back returns to it. A back-forward-cache
   restore drops the loader.
+* A level the game server runs (`server_bots`) counts as `Infinity` here and in the room: always enabled, with no count shown.
 * A bot choice is disabled while its mode and level have fewer idle bots than the mode's other seats, a count the lobby
   feed's games message carries per mode, under the descriptor's `botCountsKey`.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when

@@ -50,12 +50,14 @@ import {
 import { selectTabByKey } from "@/tablist";
 
 const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
+    easy: "room.seat.easy_bot",
     hard: "room.seat.hard_bot",
     medium: "room.seat.medium_bot",
     tsumogiri: "room.seat.tsumogiri_bot",
 };
 
 const PICK_CHOICE: Readonly<Record<SeatPick, MessageKey>> = {
+    easy: "room.seat.pick_easy",
     hard: "room.seat.pick_hard",
     medium: "room.seat.pick_medium",
     tsumogiri: "room.seat.pick_tsumogiri",
@@ -67,6 +69,7 @@ const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
 };
 
 const SHORT_BOTS_BLOCKER = {
+    easy: "room.start_blocker.easy_short",
     hard: "room.start_blocker.hard_short",
     medium: "room.start_blocker.medium_short",
 } as const satisfies Readonly<Record<BotLevel, MessageKey>>;
@@ -253,7 +256,10 @@ function openSeatRowTemplate(
     `;
 }
 
-function freeBotsLabel(free: number): string {
+function freeBotsLabel(free: number): string | null {
+    if (free === Infinity) {
+        return null;
+    }
     return free === 0 ? t("room.seat.none_free") : t("room.seat.free_count", { free });
 }
 
@@ -273,10 +279,16 @@ function seatChoices(state: RoomState): SeatChoice[] {
     ];
 }
 
-const UNCOUNTED_SEAT_CHOICES: readonly SeatChoice[] = [
-    { available: false, freeLabel: null, pick: TSUMOGIRI },
-    ...BOT_LEVELS.map((level) => ({ available: false, freeLabel: "\u00a0", pick: level })),
-];
+function uncountedSeatChoices({ unlimitedLevels }: RoomPreview): SeatChoice[] {
+    return [
+        { available: false, freeLabel: null, pick: TSUMOGIRI },
+        ...BOT_LEVELS.map((level) => ({
+            available: false,
+            freeLabel: unlimitedLevels.includes(level) ? null : "\u00a0",
+            pick: level,
+        })),
+    ];
+}
 
 function seatChoicesTemplate(
     choices: readonly SeatChoice[],
@@ -357,8 +369,9 @@ function pendingSeatsTemplate(mode: GameMode): TemplateResult {
     `;
 }
 
-function previewSeatsTemplate({ playerName }: RoomPreview, mode: GameMode): TemplateResult {
-    const choices = seatChoicesTemplate(UNCOUNTED_SEAT_CHOICES, false, () => {});
+function previewSeatsTemplate(preview: RoomPreview, mode: GameMode): TemplateResult {
+    const { playerName } = preview;
+    const choices = seatChoicesTemplate(uncountedSeatChoices(preview), false, () => {});
     return html`
         <ul class="room-player-list" aria-busy="true">
             <li class="room-player-item me">

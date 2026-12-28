@@ -20,7 +20,7 @@ import {
     buildStatusHandler,
     createRoomTimers,
 } from "@/room/handlers";
-import { type RoomState, type SeatPick, createRoomState } from "@/room/state";
+import { type RoomState, type SeatPick, createRoomState, unlimitedLevels } from "@/room/state";
 import { describeStartBlocker, renderRoom } from "@/room/ui";
 import { type SocketSession } from "@/socket-session";
 import { STANDARD_TABLE, TOURNAMENT_TABLE, savedTableStore } from "@/table-settings";
@@ -127,6 +127,7 @@ function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"])
                     players: state.players.map((player, seat) =>
                         seat === message.seat ? { ...player, bot: message.bot } : player,
                     ),
+                    server_bots: unlimitedLevels(state.botsAvailable),
                     type: "bots_changed",
                 });
             }
@@ -711,6 +712,7 @@ describe("renderRoom bot seats", () => {
 
     test("blocks Start while a seat is open, saying why, and starts once every open seat is a tsumogiri bot", () => {
         const { confirmBots, container, send } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
             hard: 0,
             medium: 0,
         });
@@ -739,6 +741,7 @@ describe("renderRoom bot seats", () => {
 
     test("shows a refused start until the host changes a bot, then starts with every seat filled", () => {
         const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
             hard: 3,
             medium: 3,
         });
@@ -776,6 +779,7 @@ describe("renderRoom bot seats", () => {
 
     test("shows a bot change at once but holds its seat and Start until the server confirms it", () => {
         const { confirmBots, container, send } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
             hard: 3,
             medium: 3,
         });
@@ -799,6 +803,7 @@ describe("renderRoom bot seats", () => {
 
     test("keeps the seats and Start locked after an error with picks pending until a rejoin brings the server's seats", () => {
         const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
             hard: 3,
             medium: 3,
         });
@@ -852,7 +857,11 @@ describe("renderRoom bot seats", () => {
     });
 
     test("moves the keyboard's focus to the seat whose bot was picked or removed, and leaves focus elsewhere alone", () => {
-        const { confirmBots, container } = mountOwnerWithThreeOpenSeats({ hard: 3, medium: 3 });
+        const { confirmBots, container } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
+            hard: 3,
+            medium: 3,
+        });
         function seatRow(): Element | undefined {
             return container.querySelectorAll(".room-player-item")[2];
         }
@@ -878,6 +887,7 @@ describe("renderRoom bot seats", () => {
             vi.useRealTimers();
         });
         const { confirmBots, container, draw, state } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
             hard: 3,
             medium: 3,
         });
@@ -901,8 +911,9 @@ describe("renderRoom bot seats", () => {
         expect(startButton(container)?.getAttribute("aria-busy")).toBe("false");
     });
 
-    test("counts each level's free bots net of the other seats' picks, disables a level with none free and blocks Start on a shortage", () => {
+    test("counts each level's free bots net of the other seats' picks, offers an unlimited level with no count, disables a level with none free and blocks Start on a shortage", () => {
         const { confirmBots, container, draw, state } = mountOwnerWithThreeOpenSeats({
+            easy: Infinity,
             hard: 1,
             medium: 3,
         });
@@ -914,19 +925,22 @@ describe("renderRoom bot seats", () => {
             [`${t("room.seat.pick_medium")} ${t("room.seat.free_count", { free: 2 })}`, false],
         ]);
 
-        pickButtons(container, "tsumogiri")[0]?.click();
+        expect(pickButtonStates(container, "easy")).toEqual([[t("room.seat.pick_easy"), false]]);
+
+        pickButtons(container, "easy")[0]?.click();
         confirmBots();
         expect(startButton(container)?.disabled).toBe(false);
 
         handleMessage(handlersFor(state, draw), {
-            bots_available: { hard: 0, medium: 3 },
+            bots_available: { easy: 0, hard: 0, medium: 3 },
+            server_bots: ["easy"],
             type: "bots_available",
         });
 
         expect(seatLabels(container).slice(1)).toEqual([
             t("room.seat.hard_bot"),
             t("room.seat.medium_bot"),
-            TSUMOGIRI_SEAT,
+            t("room.seat.easy_bot"),
         ]);
         expect(startButton(container)?.disabled).toBe(true);
         expect(actionHint(container)).toBe(
@@ -950,6 +964,7 @@ describe("renderRoom bot seats", () => {
 
         expect(pickButtonStates(ownerView)).toEqual([
             [t("room.seat.pick_tsumogiri"), false],
+            [`${t("room.seat.pick_easy")} ${t("room.seat.none_free")}`, true],
             [`${t("room.seat.pick_medium")} ${t("room.seat.none_free")}`, true],
             [NO_FREE_HARD_BOT, true],
         ]);

@@ -239,7 +239,7 @@ describe("mountRoomView", () => {
                 table: STANDARD_TABLE,
                 wsUrl: WS_URL,
             },
-            preview: { playerName: "dev" },
+            preview: { playerName: "dev", unlimitedLevels: [] },
         });
         const host = mountRoom();
         const firstPaint = readRoom(host);

@@ -25,6 +25,7 @@ type createdGame struct {
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
 	NumAIPlayers        int            `json:"num_ai_players"`
+	Bots                []string       `json:"bots"`
 	Turbo               bool           `json:"turbo"`
 	TurnSeconds         *int           `json:"turn_seconds"`
 	BankSeconds         *int           `json:"bank_seconds"`
@@ -61,10 +62,18 @@ type fakeGameServer struct {
 	lookupBegan      chan struct{}
 	nextCreateStatus int
 	created          []createdGame
+	botLevels        []string
 }
 
 func newFakeGameServer() *fakeGameServer {
-	return &fakeGameServer{playing: map[string]string{}}
+	return &fakeGameServer{playing: map[string]string{}, botLevels: []string{}}
+}
+
+func (f *fakeGameServer) runBots(levels ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.botLevels = append([]string{}, levels...)
 }
 
 func (f *fakeGameServer) setPlaying(userID, ticket string) {
@@ -121,6 +130,13 @@ func (f *fakeGameServer) handler() http.Handler {
 		}
 
 		_ = json.NewEncoder(w).Encode(map[string]any{"game_id": "game-live", "game_ticket": ticket, "seat_version": 3})
+	})
+	mux.HandleFunc("GET /games", func(w http.ResponseWriter, _ *http.Request) {
+		f.mu.Lock()
+		levels := f.botLevels
+		f.mu.Unlock()
+
+		_ = json.NewEncoder(w).Encode(map[string]any{"games": []any{}, "playing_user_ids": []any{}, "bot_levels": levels})
 	})
 	mux.HandleFunc("POST /games", func(w http.ResponseWriter, r *http.Request) {
 		game := createdGame{Authorization: r.Header.Get("Authorization")}
@@ -194,7 +210,7 @@ func TestStandby_WhenBotsConnect_ShouldFollowTheStandbyContract(t *testing.T) {
 	}{
 		{"human", dial(t, human, "medium", http.Header{"Origin": {lobbytest.AllowedOrigin}}), refusal("bot_account_required")},
 		{"missing level", standbyAs(t, lobby, botKey, ""), refusal("bot_level_invalid")},
-		{"unknown level", standbyAs(t, lobby, botKey, "easy"), refusal("bot_level_invalid")},
+		{"unknown level", standbyAs(t, lobby, botKey, "expert"), refusal("bot_level_invalid")},
 		{"unknown mode", standbyAs(t, lobby, botKey, "medium&mode=tonpuu"), refusal("bot_mode_invalid")},
 	}
 	for _, tc := range cases {
@@ -206,7 +222,7 @@ func TestStandby_WhenBotsConnect_ShouldFollowTheStandbyContract(t *testing.T) {
 		}
 	}
 
-	first := standbyAs(t, lobby, botKey, "medium")
+	first := standbyAs(t, lobby, botKey, "easy")
 	if diff := cmp.Diff(standbyJoined(), lobbytest.ReadJSON(t, first)); diff != "" {
 		t.Errorf("key handshake without Origin (-want +got):\n%s", diff)
 	}

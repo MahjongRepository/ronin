@@ -396,7 +396,8 @@
 .room-seat-picks {
     display: grid;
     flex: 1 1 0;
-    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+    grid-auto-columns: minmax(min-content, 1fr);
+    grid-auto-flow: column;
     min-width: 0;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--ronin-control-border) 45%, var(--ronin-border));

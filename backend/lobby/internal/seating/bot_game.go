@@ -8,7 +8,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -88,14 +87,17 @@ func (s *Seating) createBotGame(w http.ResponseWriter, r *http.Request, p *accou
 func (s *Seating) startBotGame(
 	ctx context.Context, p *account.Principal, game botGame,
 ) (gameserver.Handoff, string) {
-	var bots []*socket.Conn
+	s.learnServerBots(ctx)
+
+	var bots pickedBots
 	refusal := s.admit(ctx, p.UserID, func() string {
 		if conflict := s.roomConflictLocked(p.UserID, ""); conflict != "" {
 			return conflict
 		}
 
-		bots = s.claimBotsLocked(game.mode, game.picks.Bots)
-		if len(bots) < game.picks.botCount() {
+		var enough bool
+		bots, enough = s.claimPicksLocked(game.mode, game.picks)
+		if !enough {
 			return botsUnavailable
 		}
 
@@ -114,19 +116,21 @@ func (s *Seating) startBotGame(
 	}
 
 	defer s.releaseClaimed(p.UserID)
-	defer s.ReleaseBots(bots)
+	defer s.ReleaseBots(bots.standby)
 
 	players := []*account.Principal{p}
-	for _, bot := range bots {
+	for _, bot := range bots.standby {
 		players = append(players, bot.Principal)
 	}
 
-	_, handoffs, err := s.createGame(ctx, players, StartOptions{Mode: game.mode, NumAIPlayers: game.picks.Tsumogiri, Table: game.table})
+	_, handoffs, err := s.createGame(ctx, players, StartOptions{
+		Mode: game.mode, NumAIPlayers: game.picks.Tsumogiri, Bots: bots.server, Table: game.table,
+	})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}
 
-	for i, bot := range bots {
+	for i, bot := range bots.standby {
 		handOff(bot, handoffs[i+1])
 	}
 

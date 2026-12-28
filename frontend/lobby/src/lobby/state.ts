@@ -37,8 +37,8 @@ export type ModeBotCounts = Readonly<Record<GameMode["gameType"], BotCounts>>;
 
 export function readModeBotCounts(message: Record<string, unknown>): ModeBotCounts {
     return {
-        [FOUR_PLAYER.gameType]: readBotCounts(message[FOUR_PLAYER.botCountsKey]),
-        [SANMA.gameType]: readBotCounts(message[SANMA.botCountsKey]),
+        [FOUR_PLAYER.gameType]: readBotCounts(message, FOUR_PLAYER.botCountsKey),
+        [SANMA.gameType]: readBotCounts(message, SANMA.botCountsKey),
     };
 }
 

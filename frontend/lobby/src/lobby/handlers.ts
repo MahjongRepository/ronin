@@ -20,7 +20,7 @@ import {
 import { OCCUPANCY_TEXT, isOccupancyCode } from "@/occupancy-errors";
 import { handOverCreatedRoom } from "@/room/created-room";
 import { type LastTable } from "@/room/last-table";
-import { type RoomConfig, parseRoomConfig } from "@/room/state";
+import { type RoomConfig, type RoomPreview, parseRoomConfig, unlimitedLevels } from "@/room/state";
 import {
     GAME_REOPEN_OFFER_MS,
     type GameStart,
@@ -101,6 +101,15 @@ function accountName(state: LobbyState): string | null {
     return state.account.kind === "loaded" ? (state.account.user?.username ?? null) : null;
 }
 
+function previewOf(state: LobbyState, mode: GameMode): RoomPreview | null {
+    const playerName = accountName(state);
+    if (playerName === null) {
+        return null;
+    }
+    const counts = state.botsAvailable?.[mode.gameType];
+    return { playerName, unlimitedLevels: counts === undefined ? [] : unlimitedLevels(counts) };
+}
+
 function enterCreatedRoom(state: LobbyState, context: LobbyViewContext, room: NewRoomAnswer): void {
     if (room === MAINTENANCE_MODE) {
         state.creating = null;
@@ -115,10 +124,9 @@ function enterCreatedRoom(state: LobbyState, context: LobbyViewContext, room: Ne
         return;
     }
     if (room.config !== null) {
-        const playerName = accountName(state);
         handOverCreatedRoom(room.roomId, {
             config: room.config,
-            preview: playerName === null ? null : { playerName },
+            preview: previewOf(state, room.config.mode),
         });
     }
     context.navigate(roomPath(room.roomId));

@@ -53,6 +53,23 @@
     "fixed_seats": true,
     "turbo": true
   },
+  "bots_request": {
+    "game_id": "game-0001",
+    "players": [
+      {
+        "name": "alice",
+        "user_id": "user-alice",
+        "game_ticket": "ticket-alice"
+      },
+      {
+        "name": "ai-hard",
+        "user_id": "user-ai-hard",
+        "game_ticket": "ticket-ai-hard"
+      }
+    ],
+    "num_ai_players": 0,
+    "bots": ["easy", "easy"]
+  },
   "response": {
     "status": 201,
     "body": {

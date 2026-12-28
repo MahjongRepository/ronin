@@ -108,6 +108,13 @@ function storybookTemplate(): TemplateResult {
             <div class="lobby-choices">
                 <div class="lobby-choice">
                     <span class="lobby-action-text">
+                        <span class="lobby-action-label">Easy bots</span>
+                        <span class="lobby-action-hint">1-kyu</span>
+                    </span>
+                    <button type="button" class="lobby-choice-btn">Play</button>
+                </div>
+                <div class="lobby-choice">
+                    <span class="lobby-action-text">
                         <span class="lobby-action-label">Medium bots</span>
                         <span class="lobby-action-hint">3 free</span>
                     </span>
@@ -262,6 +269,7 @@ function storybookTemplate(): TemplateResult {
                                     <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
                                     <div class="room-seat-picks">
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Tsumogiri</span></button>
+                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy</span></button>
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
                                         <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard</span><span class="room-seat-pick-free">none free</span></button>
                                     </div>

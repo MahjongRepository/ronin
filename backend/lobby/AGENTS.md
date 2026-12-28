@@ -231,7 +231,7 @@ such a leaf.
 
 * The socket is for bot accounts only. A human's API token passes the same key check, so the handler
   refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
-* A bot declares its level in the handshake (`?level=medium|hard`), and the lobby trusts it; an unknown
+* A bot declares its level in the handshake (`?level=easy|medium|hard`), and the lobby trusts it; an unknown
   or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
 * A bot plays one mode per connection: `&mode=sanma` enters the sanma pool, no `mode` the four-player one, and any
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
@@ -249,6 +249,18 @@ such a leaf.
 * A claimed bot stays in flight until its start settles, refused everywhere as `match_starting`, so a
   second socket of the account cannot re-enter idle during the game server call.
 
+## Server-run bots
+
+* The game server names the levels it runs in `GET /games`; the lobby keeps them (`seating/server_bots.go`) and sends them as `server_bots`
+  in every room state, `bots_available` and games feed message, for both modes, beside the counts, which stay the
+  standby pool's alone. Only a successful answer changes them, so an unreachable game server withdraws no level, and a change reaches the
+  rooms even with nobody on the feed.
+* `claimPicksLocked` splits every start's picks: a level the game server runs goes into `bots` of `POST /games` and never
+  claims a standby bot of that level, however many are idle; the rest claim standby bots. A level the game server refuses (422) fails the
+  start as `bots_unavailable` and wakes the poll.
+* A bot game asked before any answer has come (a client that never opened the feed) asks `GET /games` once first, outside the
+  seating lock.
+
 ## Rooms
 
 * A room is a pre-game table of its mode's fixed seats, four or sanma's three; an open seat is sent as a bot named
@@ -264,7 +276,7 @@ such a leaf.
   seat someone has just taken is dropped silently. A newcomer takes a seat nobody picked a bot for, and only
   when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
   seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
-  a level the standby pool cannot meet fails as `bots_unavailable`, never filled with tsumogiri bots.
+  a level that neither the game server runs nor the standby pool can meet fails as `bots_unavailable`, never filled with tsumogiri bots.
   A pick for a seat the mode does not have is refused to the owner alone as an invalid message.
   A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
   socket does not say which mode a bot plays; it enters through standby.
@@ -299,12 +311,13 @@ such a leaf.
   Chat echoes to its sender: the page shows only the echo.
 * Every step that changes the listed rooms or who sits in them calls `roomsChangedLocked`, which wakes
   the lobby feed. The feed sends each watcher the rooms with its own `my_room` only when that changed;
-  the games half polls `GET /games` only while someone watches, a new watcher wakes it at once, and
+  the games half polls `GET /games` only while someone watches or sits in a room, a new watcher or a room's first
+  player wakes it at once, and
   `playing_user_ids` never leaves the lobby (each watcher gets its own `playing`).
 
 ## Bot games
 
-* A bot game names its mode as a room does, claims only standby bots of that mode, and its picks fill every seat but the user's.
+* A bot game names its mode as a room does, takes only standby bots of that mode, and its picks fill every seat but the user's.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.

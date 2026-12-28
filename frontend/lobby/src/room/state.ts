@@ -59,6 +59,7 @@ interface GameReopen {
 
 interface RoomPreview {
     readonly playerName: string;
+    readonly unlimitedLevels: readonly BotLevel[];
 }
 
 type RoomTab = "players" | "chat" | "settings";
@@ -117,7 +118,7 @@ function createRoomState(
     mode: GameMode | null = null,
 ): RoomState {
     return {
-        botsAvailable: { hard: 0, medium: 0 },
+        botsAvailable: { easy: 0, hard: 0, medium: 0 },
         canStart: false,
         chatMessages: [],
         chatUnread: false,
@@ -306,18 +307,23 @@ function canSendStart(state: RoomState): boolean {
     return state.canStart && state.unconfirmedBots.size === 0 && countUnpickedSeats(state) === 0;
 }
 
-function readBotCounts(data: unknown): BotCounts {
-    const counts: BotCounts = { hard: 0, medium: 0 };
-    if (!isRecord(data)) {
-        return counts;
-    }
-    for (const level of BOT_LEVELS) {
-        const count = data[level];
-        if (isCount(count)) {
-            counts[level] = count;
+function readBotCounts(
+    message: Record<string, unknown>,
+    countsKey: GameMode["botCountsKey"],
+): BotCounts {
+    const { [countsKey]: standby, server_bots: serverBots } = message;
+    function countOf(level: BotLevel): number {
+        if (Array.isArray(serverBots) && serverBots.includes(level)) {
+            return Infinity;
         }
+        const count = isRecord(standby) ? standby[level] : 0;
+        return isCount(count) ? count : 0;
     }
-    return counts;
+    return { easy: countOf("easy"), hard: countOf("hard"), medium: countOf("medium") };
+}
+
+function unlimitedLevels(counts: BotCounts): BotLevel[] {
+    return BOT_LEVELS.filter((level) => counts[level] === Infinity);
 }
 
 function parseRoomConfig(data: unknown): RoomConfig | null {
@@ -381,7 +387,12 @@ function parseRoomSnapshot(message: Record<string, unknown>): RoomSnapshot | nul
     ) {
         return null;
     }
-    return { botsAvailable: readBotCounts(message.bots_available), canStart, players, table };
+    return {
+        botsAvailable: readBotCounts(message, "bots_available"),
+        canStart,
+        players,
+        table,
+    };
 }
 
 function readGameUrl(data: unknown): string | null {
@@ -437,6 +448,7 @@ export {
     setWide,
     showTab,
     trackClearedReady,
+    unlimitedLevels,
 };
 export type {
     BotCounts,

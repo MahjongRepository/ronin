@@ -53,7 +53,7 @@ flowchart LR
     Rooms & Tour --> Start
     Start -- "POST /games" --> REST
     Occ -- "GET /players/{user_id}" --> REST
-    Live -. "poll GET /games while watched<br/>(bearer secret)" .-> REST
+    Live -. "poll GET /games while watched<br/>or a room is occupied<br/>(bearer secret)" .-> REST
     Rooms -. "every change of the rooms" .-> Live
     Live -. "/ws/lobby: rooms and games,<br/>on each change" .-> LobbyPages
     Start -- "GET /players/{user_id}/game-session<br/>(recovery, bearer secret)" --> REST
@@ -267,11 +267,12 @@ What the rest of the system depends on:
 * A room holds its table settings (length, timer, live delay, hints and the rules above, which only a four-player game uses): the standard set, or the one its creation names.
   The owner changes them with `change_settings`, which resets the ready flags; every room state message, the
   room's config and the lobby's list carry them.
-* The owner picks a bot (tsumogiri, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
+* The owner picks a bot (tsumogiri, easy, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
   room state message shows them to all its members. `start_game` plays with the picks the room holds. A start with a
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
-  turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then claims exactly
-  that many idle standby bots of its mode at each level, all or none, and calls the shared `seating.StartGame` (Game start).
+  turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then splits the picks: a
+  level the game server runs itself goes to it as the game's `bots`, and for the rest the room claims exactly that many idle standby
+  bots of its mode at each level, all or none. It then calls the shared `seating.StartGame` (Game start).
   The tsumogiri picks become the game's AI seats, and the table settings its length, timer, observe delay, hints and rules.
   A bot account that joins a sanma room as a member is refused as `room_full`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
@@ -290,7 +291,7 @@ choices open no room (Bot games).
 
 `POST /api/lobby/bot-games` starts a game of the user and bots in every other seat in one request and answers the user's handoff,
 the fields of `game_starting`; the lobby page goes straight from its home page to the game page. The body is either
-`{level}`, standby bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
+`{level}`, bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
 table settings and picks that add up to the other seats. Either takes the room's optional `mode`. A mix of the two is refused as `invalid_body`. The user is placed
 by the same occupancy rules as a room join and claimed until the start settles. A user who already plays
 gets their live game's handoff instead, and any other refusal is a JSON error that starts nothing. The game is
@@ -299,7 +300,8 @@ never remembered for a follow room.
 ## Bot standby
 
 `/ws/bots/standby` is a bot-only lobby socket where a bot account declares its level and game mode and waits idle in
-the standby pool, in memory only. A room's start claims idle bots of its mode and the asked levels at random for its open seats;
+the standby pool, in memory only. It is the only source of a level the game server does not run (`GET /games`, `bot_levels`); a
+level it runs has no limit and never claims a standby bot. A room's start claims idle bots of its mode and the asked levels at random for its open seats;
 a claimed bot leaves idle for good and stays in flight until that start settles, refused everywhere as
 `match_starting` meanwhile. The socket's messages and closes are the contract with the external bot, in
 `backend/lobby/AGENTS.md` (Bot standby).
@@ -352,11 +354,11 @@ sequenceDiagram
     participant SM as Manager
     actor P as Each player
 
-    C->>T: StartGame(players, options: mode, AI players, fixed seats, table settings)
+    C->>T: StartGame(players, options: mode, AI players, bot levels, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, fixed_seats?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
-    GS->>GS: bind tickets, refuse user already playing (409), capacity (503)
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, bots?, fixed_seats?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
+    GS->>GS: bind tickets, refuse user already playing (409), a bot level it does not run (422), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
         GS-->>T: 201
@@ -364,7 +366,7 @@ sequenceDiagram
         T-->>P: game_starting {ws_url, game_ticket, seat_version: 0, game_id, game_client_url}
         T-->>P: close 1000
         Note over P: lobby page stores the handoff, navigates to /play/{game_id}
-    else refused (409, 503, any other status)
+    else refused (409, 422, 503, any other status)
         GS-->>T: refusal
         T->>O: handToGame(user_ids)
         T-->>C: StartError

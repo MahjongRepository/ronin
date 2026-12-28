@@ -55,6 +55,9 @@ type Seating struct {
 	feedWatchers map[*socket.Conn]*feedWatcher
 	games        *gamesSnapshot
 	gamesFailing bool
+
+	serverBots      []BotLevel
+	serverBotsKnown bool
 }
 
 func New(
@@ -78,6 +81,7 @@ func New(
 		rooms:        map[string]*room{},
 		roomGames:    map[string]*roomGame{},
 		feedWatchers: map[*socket.Conn]*feedWatcher{},
+		serverBots:   []BotLevel{},
 	}
 }
 

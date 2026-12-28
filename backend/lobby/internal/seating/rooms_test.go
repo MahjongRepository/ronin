@@ -455,7 +455,7 @@ func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t
 	}
 
 	second := standBySanma(t, lobby, "ai-sanma-hard", "hard")
-	want := map[string]any{"type": "bots_available", "bots_available": map[string]any{"medium": float64(1), "hard": float64(1)}}
+	want := map[string]any{"type": "bots_available", "server_bots": []any{}, "bots_available": map[string]any{"easy": float64(0), "medium": float64(1), "hard": float64(1)}}
 	if diff := cmp.Diff(want, readMessageOfType(t, owner, "bots_available")); diff != "" {
 		t.Errorf("sanma room's free bots (-want +got):\n%s", diff)
 	}
@@ -474,6 +474,49 @@ func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t
 	}
 	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1, seating.BotHard: 1}); len(idle) != 2 {
 		t.Errorf("%d four-player bots idle after the sanma start, want 2", len(idle))
+	}
+}
+
+func awaitServerBots(t *testing.T, ws *websocket.Conn, want ...any) {
+	t.Helper()
+	for {
+		if cmp.Equal(readMessageOfType(t, ws, "bots_available")["server_bots"], any(append([]any{}, want...))) {
+			return
+		}
+	}
+}
+
+func TestRoom_WhenTheGameServerRunsSomeLevels_ShouldClaimOnlyTheOthersAndSeeALevelGo(t *testing.T) {
+	gameServer := newFakeGameServer()
+	gameServer.runBots("easy", "medium")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium"))
+	hard := standbyAs(t, lobby, lobby.CreateBot(t, "ai-hard"), "hard")
+	lobbytest.ReadJSON(t, hard)
+	alice := signedIn(t, lobby, "alice")
+	owner := joinRoom(t, alice, createRoom(t, alice, struct{}{}))
+	awaitServerBots(t, owner, "easy", "medium")
+
+	gameServer.runBots("easy")
+	awaitServerBots(t, owner, "easy")
+	gameServer.runBots("easy", "medium")
+	awaitServerBots(t, owner, "easy", "medium")
+
+	pickBot(t, owner, 1, "hard")
+	pickBot(t, owner, 2, "medium")
+	pickBot(t, owner, 3, "easy")
+	send(t, owner, map[string]any{"type": "start_game"})
+	readMessageOfType(t, owner, "game_starting")
+	readMessageOfType(t, hard, "game_starting")
+
+	gameServer.mu.Lock()
+	created := gameServer.created[0]
+	gameServer.mu.Unlock()
+	if diff := cmp.Diff([]string{"easy", "medium"}, created.Bots); diff != "" || len(created.Players) != 2 {
+		t.Errorf("created with %d players, want alice and the hard bot; its bots (-want +got):\n%s", len(created.Players), diff)
+	}
+	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1}); len(idle) != 1 {
+		t.Error("the idle medium bot was claimed for a level the game server runs")
 	}
 }
 

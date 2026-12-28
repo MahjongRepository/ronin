@@ -37,6 +37,7 @@ func (e *StartError) Error() string {
 type StartOptions struct {
 	Mode         gameserver.Mode
 	NumAIPlayers int
+	Bots         []BotLevel
 	FixedSeats   bool
 	Table        *TableSettings
 }
@@ -72,7 +73,7 @@ func (s *Seating) createGame(
 	}
 
 	log := s.log.With("game_id", gameID)
-	log.Info("game transition starting", "players", usernames)
+	log.Info("game transition starting", "players", usernames, "server_bots", options.Bots)
 	characters, err := account.Characters(ctx, s.db, userIDs)
 	if err != nil {
 		s.handToGame(userIDs)
@@ -81,7 +82,8 @@ func (s *Seating) createGame(
 	}
 
 	game := gameserver.NewGame{
-		GameID: gameID, Mode: options.Mode, NumAIPlayers: options.NumAIPlayers, FixedSeats: options.FixedSeats,
+		GameID: gameID, Mode: options.Mode, NumAIPlayers: options.NumAIPlayers, Bots: options.Bots,
+		FixedSeats: options.FixedSeats,
 	}
 	if options.Table != nil {
 		options.Table.applyTo(&game)
@@ -125,6 +127,10 @@ func (s *Seating) startFailed(ctx context.Context, log *slog.Logger, gameID stri
 	switch {
 	case isRefusal:
 		log.Error("game server refused the game", "status", refused.Status, "error", refused.Code)
+		if refused.Status == http.StatusUnprocessableEntity {
+			wake(s.pollGames)
+		}
+
 		return &StartError{Reason: refusalReason(refused.Status)}
 	case errors.Is(err, gameserver.ErrSecretRefused):
 		log.Error("create the game", "error", err)
@@ -142,6 +148,8 @@ func refusalReason(status int) string {
 		return playerInGame
 	case http.StatusServiceUnavailable:
 		return gameServerFull
+	case http.StatusUnprocessableEntity:
+		return botsUnavailable
 	default:
 		return gameServerError
 	}

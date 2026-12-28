@@ -41,6 +41,7 @@ type gamesMessage struct {
 
 	Type        string                   `json:"type"`
 	Games       []gameserver.PlayingGame `json:"games"`
+	ServerBots  []BotLevel               `json:"server_bots"`
 	Playing     bool                     `json:"playing"`
 	Maintenance bool                     `json:"maintenance_mode"`
 }
@@ -139,11 +140,21 @@ func (s *Seating) sendRoomsLocked(c *socket.Conn, watcher *feedWatcher, rooms []
 	c.Send(payload)
 }
 
-func (s *Seating) isWatched() bool {
+func (s *Seating) needsGames() bool {
 	s.mu.Lock()
 	defer s.unlock()
 
-	return len(s.feedWatchers) > 0
+	if len(s.feedWatchers) > 0 {
+		return true
+	}
+
+	for _, r := range s.rooms {
+		if !r.isEmpty() {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (s *Seating) pollPlayingGames(ctx context.Context) {
@@ -158,7 +169,7 @@ func (s *Seating) pollPlayingGames(ctx context.Context) {
 		case <-timer.C:
 		}
 
-		if s.isWatched() {
+		if s.needsGames() {
 			s.pollGamesOnce(ctx)
 		}
 
@@ -196,6 +207,7 @@ func (s *Seating) pollGamesOnce(ctx context.Context) {
 	}
 
 	s.gamesFailing = false
+	s.setServerBotsLocked(games.BotLevels)
 	bots := idleBotCounts{
 		FourPlayer: s.idleCountsLocked(gameserver.FourPlayer),
 		Sanma:      s.idleCountsLocked(gameserver.Sanma),
@@ -213,7 +225,8 @@ func (s *Seating) publishGamesLocked(
 	snapshot := &gamesSnapshot{games: games, playingUserIDs: playingUserIDs, bots: bots}
 	for i, playing := range [...]bool{false, true} {
 		encoded, err := json.Marshal(gamesMessage{
-			idleBotCounts: bots, Type: "games", Games: games, Playing: playing, Maintenance: maintenance,
+			idleBotCounts: bots, Type: "games", Games: games, ServerBots: s.serverBots, Playing: playing,
+			Maintenance: maintenance,
 		})
 		if err != nil {
 			s.logAfterUnlock(s.log.Error, "encode the games feed", "error", err)

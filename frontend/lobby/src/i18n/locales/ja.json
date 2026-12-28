@@ -194,6 +194,9 @@
     "lobby.action.create": "作成",
     "lobby.action.custom_table": "カスタム卓",
     "lobby.action.custom_table_hint": "自由に設定して対局",
+    "lobby.action.easy_bots": "初級ボット",
+    "lobby.action.easy_bots_hint": "初級ボット（1級ほど）：始めたばかりの方向けのボットで、ニューラルネットワークは使っていません。",
+    "lobby.action.easy_bots_rank": "1級ほど",
     "lobby.action.hard_bots": "上級ボット",
     "lobby.action.hard_bots_hint": "上級ボット（七段以上）：nanomena氏のMiai Mahjong。四人麻雀のHモデルを使い、バランス型のボットBとして打ちます。",
     "lobby.action.hard_bots_rank": "七段以上",
@@ -209,6 +212,9 @@
     "lobby.error.bots_unavailable": "この対局のボットは現在そろっていません。しばらくしてからもう一度お試しください。",
     "lobby.error.create_failed": "卓を作成できませんでした。もう一度お試しください。",
     "lobby.error.start_failed": "対局を開始できませんでした。もう一度お試しください。",
+    "lobby.last_table.mix_easy": {
+        "other": "初級{count}体"
+    },
     "lobby.last_table.mix_hard": {
         "other": "上級{count}体"
     },
@@ -390,6 +396,7 @@
     "room.players_title": "プレイヤー",
     "room.ready": "準備完了にする",
     "room.seat.bot_mark": "AI",
+    "room.seat.easy_bot": "初級ボット",
     "room.seat.free_count": "空き{free}",
     "room.seat.hard_bot": "上級ボット",
     "room.seat.host": "ホスト",
@@ -397,6 +404,7 @@
     "room.seat.none_free": "空きなし",
     "room.seat.not_ready": "準備中",
     "room.seat.open": "空席",
+    "room.seat.pick_easy": "初級",
     "room.seat.pick_hard": "上級",
     "room.seat.pick_medium": "中級",
     "room.seat.pick_tsumogiri": "ツモ切り",
@@ -410,6 +418,9 @@
     "room.share.invite": "招待",
     "room.share.text": "Ronin の卓「{name}」（{rules}）： {url}",
     "room.start": "対局開始",
+    "room.start_blocker.easy_short": {
+        "other": "初級ボットを{count}体選びましたが、空きは{free}体です。選択を変更してください。"
+    },
     "room.start_blocker.hard_short": {
         "other": "上級ボットを{count}体選びましたが、空きは{free}体です。選択を変更してください。"
     },

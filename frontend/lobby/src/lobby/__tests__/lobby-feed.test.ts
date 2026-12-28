@@ -126,17 +126,18 @@ describe("watchLobbyFeed", () => {
         expect(FakeWebSocket.instances).toHaveLength(2);
     });
 
-    it("reads the idle bots per mode and level, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
+    it("reads the idle bots per mode and level, without limit for a level the server runs, whether the user plays and whether maintenance is on beside the games, a malformed count as none, a malformed playing as unknown and a malformed flag as off", () => {
         const { bots, maintenance, playing, stop } = startWatching();
         const ws = firstSocket();
         ws.dispatchEvent(new Event("open"));
 
         ws.receive({
             ...gamesMessage("g1"),
-            bots_available: { hard: 4, medium: 3 },
+            bots_available: { easy: 1, hard: 4, medium: 3 },
             maintenance_mode: true,
             playing: true,
             sanma_bots_available: { hard: 1, medium: 2 },
+            server_bots: ["easy", "medium"],
         });
         ws.receive({
             ...gamesMessage("g1"),
@@ -147,9 +148,12 @@ describe("watchLobbyFeed", () => {
         ws.receive(gamesMessage("g1"));
         stop();
 
-        const none = { hard: 0, medium: 0 };
+        const none = { easy: 0, hard: 0, medium: 0 };
         expect(bots).toEqual([
-            { hanchan: { hard: 4, medium: 3 }, sanma_hanchan: { hard: 1, medium: 2 } },
+            {
+                hanchan: { easy: Infinity, hard: 4, medium: Infinity },
+                sanma_hanchan: { easy: Infinity, hard: 1, medium: Infinity },
+            },
             { hanchan: none, sanma_hanchan: none },
             { hanchan: none, sanma_hanchan: none },
         ]);
