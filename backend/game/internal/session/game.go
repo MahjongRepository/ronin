@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -95,6 +96,8 @@ type game struct {
 	observeDelay  time.Duration
 	timer         store.Timer
 	participants  []*participant
+	botLevels     []bots.Level
+	botFeeds      [tile.MaxSeats]*bots.Feed
 	engine        engine.Game
 	published     engine.Game
 	roster        messaging.Roster
@@ -115,7 +118,9 @@ type game struct {
 	drawNoticeFrameByDrawingSeat [tile.MaxSeats][]byte
 }
 
-func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, ruleset play.Ruleset, settings GameSettings) *game {
+func newGame(
+	m *Manager, id string, players []PlayerSpec, botLevels []bots.Level, seating Seating, ruleset play.Ruleset, settings GameSettings,
+) *game {
 	timing := m.cfg.Timing.under(settings)
 	g := &game{
 		m:            m,
@@ -125,6 +130,7 @@ func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, rules
 		clock:        m.cfg.Clock,
 		inbox:        make(chan func()),
 		ended:        make(chan struct{}),
+		botLevels:    botLevels,
 		seating:      seating,
 		ruleset:      ruleset,
 		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true)},
@@ -155,6 +161,7 @@ func (g *game) active() bool {
 }
 
 func (g *game) run() {
+	defer g.releaseBots()
 	for g.active() {
 		step := <-g.inbox
 		step()

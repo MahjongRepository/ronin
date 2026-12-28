@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
@@ -35,12 +36,13 @@ type createGameRequest struct {
 	gameID   string
 	ruleset  play.Ruleset
 	players  []session.PlayerSpec
+	bots     []bots.Level
 	seating  session.Seating
 	settings session.GameSettings
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode", "length",
+	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "bots", "fixed_seats", "mode", "length",
 		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
 	if !ok {
 		return createGameRequest{}, false
@@ -57,13 +59,14 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 	}
 
 	table := ruleset.Table()
-	aiPlayers, ok := aiPlayersOf(fields, table)
-	if !ok {
+	aiPlayers, aiPlayersOK := aiPlayersOf(fields, table)
+	botLevels, botsOK := botsOf(fields)
+	if !aiPlayersOK || !botsOK {
 		return createGameRequest{}, false
 	}
 
 	players, ok := playersOf(fields["players"])
-	if !ok || len(players) != table.SeatCount()-aiPlayers || !unique(players) {
+	if !ok || len(players)+len(botLevels)+aiPlayers != table.SeatCount() || !unique(players) {
 		return createGameRequest{}, false
 	}
 
@@ -77,7 +80,7 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
-	request := createGameRequest{gameID: gameID, ruleset: ruleset, players: players, settings: settings}
+	request := createGameRequest{gameID: gameID, ruleset: ruleset, players: players, bots: botLevels, settings: settings}
 	if fixed {
 		request.seating = session.SeatingFixed
 	}
@@ -272,6 +275,10 @@ func stringOf(raw json.RawMessage, minLength, maxLength int) (string, bool) {
 func aiPlayersOf(fields map[string]json.RawMessage, table tile.Table) (int, bool) {
 	raw, present := fields["num_ai_players"]
 	if !present {
+		if _, namesBots := fields["bots"]; namesBots {
+			return 0, true
+		}
+
 		return table.OpponentCount(), true
 	}
 
@@ -285,6 +292,35 @@ func aiPlayersOf(fields map[string]json.RawMessage, table tile.Table) (int, bool
 	}
 
 	return n, true
+}
+
+func botsOf(fields map[string]json.RawMessage) ([]bots.Level, bool) {
+	raw, present := fields["bots"]
+	if !present {
+		return nil, true
+	}
+
+	if raw[0] != '[' {
+		return nil, false
+	}
+
+	var items []json.RawMessage
+	err := json.Unmarshal(raw, &items)
+	if err != nil {
+		return nil, false
+	}
+
+	levels := make([]bots.Level, 0, len(items))
+	for _, item := range items {
+		level, ok := stringOf(item, 1, 0)
+		if !ok {
+			return nil, false
+		}
+
+		levels = append(levels, bots.Level(level))
+	}
+
+	return levels, true
 }
 
 func playersOf(raw json.RawMessage) ([]session.PlayerSpec, bool) {

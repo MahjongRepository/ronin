@@ -357,6 +357,7 @@ func gameResult(events []play.Emitted, table func() messaging.Table) (store.Resu
 }
 
 func (g *game) recordReplay(events []play.Emitted, cut int) (shownAtOnce int, err error) {
+	g.feedBots(events)
 	if g.replay == nil {
 		return 0, nil
 	}

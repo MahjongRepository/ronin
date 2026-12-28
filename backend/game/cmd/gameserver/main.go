@@ -120,11 +120,12 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
 
-	if host := startBots(storeCtx, cfg.botBinary, logger); host != nil {
+	host := startBots(storeCtx, cfg.botBinary, logger)
+	if host != nil {
 		defer host.Close()
 	}
 
-	srv, err := startServer(storeCtx, cfg, db, logger)
+	srv, err := startServer(storeCtx, cfg, db, host, logger)
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
@@ -147,19 +148,23 @@ func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host
 	return host
 }
 
-func startServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.Logger) (*server.Server, error) {
+func startServer(
+	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
+) (*server.Server, error) {
 	closed, err := db.CloseUnfinished(storeCtx, time.Now())
 	if err != nil {
 		return nil, err
 	}
 
 	logger.Info("closed unfinished games", "count", closed)
-	return newServer(storeCtx, cfg, db, logger)
+	return newServer(storeCtx, cfg, db, host, logger)
 }
 
-func newServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.Logger) (*server.Server, error) {
+func newServer(
+	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
+) (*server.Server, error) {
 	replays := replayfile.New(cfg.replayDir)
-	manager, err := session.New(storeCtx, session.Config{
+	sessionCfg := session.Config{
 		Timing:   session.DefaultTiming(),
 		Capacity: cfg.capacity,
 		DB:       db,
@@ -168,7 +173,12 @@ func newServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.
 
 		DiscardHold: cfg.discardHold,
 		Pick:        session.RandomPick,
-	})
+	}
+	if host != nil {
+		sessionCfg.Bots = host
+	}
+
+	manager, err := session.New(storeCtx, sessionCfg)
 	if err != nil {
 		return nil, fmt.Errorf("start session: %w", err)
 	}

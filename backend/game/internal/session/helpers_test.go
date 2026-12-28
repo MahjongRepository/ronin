@@ -277,7 +277,7 @@ func (h *harness) create(names ...string) {
 
 func (h *harness) createUnder(ruleset play.Ruleset, names ...string) {
 	h.t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, ruleset, session.GameSettings{})
+	err := h.m.CreatePendingGame(testGameID, specs(names...), nil, session.SeatingShuffled, ruleset, session.GameSettings{})
 	if err != nil {
 		h.t.Fatalf("CreatePendingGame error = %v", err)
 	}

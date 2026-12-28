@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
@@ -105,7 +106,7 @@ func (g *game) askAgent(seat tile.Seat) {
 
 	token := g.asked.deadline.token
 
-	agent := g.agentFor(seat)
+	agent := g.agentFor(seat, view.Decision.Value)
 	g.m.inFlight.Add(1)
 	g.m.wg.Go(func() {
 		defer g.m.inFlight.Done()
@@ -121,12 +122,49 @@ func (g *game) askAgent(seat tile.Seat) {
 	})
 }
 
-func (g *game) agentFor(seat tile.Seat) Agent {
+func (g *game) agentFor(seat tile.Seat, decision play.Decision) Agent {
+	if feed := g.botFeeds[seat.Index()]; feed != nil {
+		return botAgent{bots: g.m.cfg.Bots, question: feed.Question(decision)}
+	}
+
 	if g.atSeat(seat) == nil {
 		return g.m.cfg.Agent
 	}
 
 	return standInAgent{fallback: g.m.cfg.Agent}
+}
+
+type botAgent struct {
+	bots     Bots
+	question bots.Question
+}
+
+func (a botAgent) Decide(ctx context.Context, view play.SeatView) (play.Action, error) {
+	index, err := a.bots.Decide(ctx, a.question)
+	if err != nil {
+		return play.Action{}, err
+	}
+
+	legal := view.Decision.Value.Legal
+	if index < 0 || index >= len(legal) {
+		return play.Action{}, fmt.Errorf("%w: number %d of %d", errAgentIllegal, index, len(legal))
+	}
+
+	return legal[index], nil
+}
+
+func (g *game) feedBots(events []play.Emitted) {
+	for _, feed := range g.botFeeds {
+		if feed != nil {
+			feed.Follow(events)
+		}
+	}
+}
+
+func (g *game) releaseBots() {
+	if len(g.botLevels) > 0 {
+		g.m.cfg.Bots.Release(g.id)
+	}
 }
 
 // standInAgent plays for a participant who is away: it declares an offered win, tsumo or ron,
@@ -166,10 +204,15 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 	failure := answer.err
 	var refused play.Option[play.Refusal]
 	if failure == nil {
-		next, events, refusal := g.engine.Act(seat, answer.action)
+		action := answer.action
+		if pick := g.m.cfg.Pick; pick != nil && g.botFeeds[seat.Index()] != nil {
+			action = g.engine.Disguised(seat, action, pick)
+		}
+
+		next, events, refusal := g.engine.Act(seat, action)
 		if !refusal.OK {
 			g.engine = next
-			return g.followAIPlayer(seat, answer.action, events)
+			return g.followAIPlayer(seat, action, events)
 		}
 
 		refused = refusal

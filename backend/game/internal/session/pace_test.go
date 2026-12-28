@@ -145,7 +145,7 @@ func (h *harness) requireSavedTimer(t *testing.T, want store.Timer) {
 
 func startTurbo(t *testing.T, h *harness, names ...string) []*fakeConn {
 	t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, play.RulesetRonin4P,
+	err := h.m.CreatePendingGame(testGameID, specs(names...), nil, session.SeatingShuffled, play.RulesetRonin4P,
 		session.GameSettings{Turbo: true})
 	if err != nil {
 		t.Fatalf("CreatePendingGame error = %v", err)
@@ -305,7 +305,7 @@ func TestRoundAdvancePause_WhenADoubleRonEndsTheRound_ShouldWaitOncePerWinner(t 
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(doubleRonWall(t)), withTiming(noWaits))
-				err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Carol"), session.SeatingShuffled,
+				err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Carol"), nil, session.SeatingShuffled,
 					play.RulesetRonin4P, tc.settings)
 				if err != nil {
 					t.Fatalf("CreatePendingGame error = %v", err)

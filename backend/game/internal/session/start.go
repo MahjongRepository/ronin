@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -13,7 +14,10 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-const aiNamePrefix = "ai-tsumogiri-"
+const (
+	aiNamePrefix  = "ai-tsumogiri-"
+	botNamePrefix = "ai-"
+)
 
 type sessionRefusal struct {
 	code    messaging.SessionErrorCode
@@ -106,7 +110,7 @@ func (g *game) startGame() error {
 		names = append(names, p.spec.Name)
 	}
 
-	roster, seats := SeatPlayers(g.id, names, seed, g.seating, g.ruleset)
+	roster, seats, botSeats := SeatPlayers(g.id, names, g.botLevels, seed, g.seating, g.ruleset)
 	for i, p := range g.participants {
 		p.seat, p.seated = seats[i], true
 		p.log = g.log.With("seat", p.seat.Index())
@@ -114,6 +118,9 @@ func (g *game) startGame() error {
 	}
 
 	g.roster = roster
+	for i, seat := range botSeats {
+		g.botFeeds[seat.Index()] = bots.NewFeed(g.id, seat, g.botLevels[i], g.ruleset)
+	}
 
 	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
 	if err != nil {
@@ -232,36 +239,49 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 }
 
 func SeatPlayers(
-	gameID string, names []string, seed engine.Seed, seating Seating, ruleset play.Ruleset,
-) (messaging.Roster, []tile.Seat) {
-	seats := playerSeats(len(names), seed, seating, ruleset)
-	roster := messaging.Roster{GameID: gameID}
+	gameID string, names []string, botLevels []bots.Level, seed engine.Seed, seating Seating, ruleset play.Ruleset,
+) (roster messaging.Roster, playerSeats, botSeats []tile.Seat) {
+	seats := seatsInOrder(len(names)+len(botLevels), seed, seating, ruleset)
+	playerSeats, botSeats = seats[:len(names)], seats[len(names):]
+	roster = messaging.Roster{GameID: gameID}
 	for seat := range ruleset.Table().Seats() {
 		roster.AI[seat.Index()] = true
 	}
 
-	for i, seat := range seats {
+	for i, seat := range playerSeats {
 		roster.Names[seat.Index()], roster.AI[seat.Index()] = names[i], false
 	}
 
-	number := 1
-	for i, isAI := range roster.AI {
-		if !isAI {
-			continue
-		}
-
-		for slices.Contains(names, aiNamePrefix+strconv.Itoa(number)) {
-			number++
-		}
-
-		roster.Names[i] = aiNamePrefix + strconv.Itoa(number)
-		number++
+	aiNames := aiNamer{players: names, used: map[string]int{}}
+	for i, seat := range botSeats {
+		roster.Names[seat.Index()] = aiNames.next(botNamePrefix + string(botLevels[i]) + "-")
 	}
 
-	return roster, seats
+	for seat := range ruleset.Table().Seats() {
+		if roster.Names[seat.Index()] == "" {
+			roster.Names[seat.Index()] = aiNames.next(aiNamePrefix)
+		}
+	}
+
+	return roster, playerSeats, botSeats
 }
 
-func playerSeats(count int, seed engine.Seed, seating Seating, ruleset play.Ruleset) []tile.Seat {
+type aiNamer struct {
+	players []string
+	used    map[string]int
+}
+
+func (n aiNamer) next(prefix string) string {
+	for {
+		n.used[prefix]++
+		name := prefix + strconv.Itoa(n.used[prefix])
+		if !slices.Contains(n.players, name) {
+			return name
+		}
+	}
+}
+
+func seatsInOrder(count int, seed engine.Seed, seating Seating, ruleset play.Ruleset) []tile.Seat {
 	if seating == SeatingFixed {
 		seat, _, _ := engine.FirstDealer(seed, ruleset)
 		seats := make([]tile.Seat, count)

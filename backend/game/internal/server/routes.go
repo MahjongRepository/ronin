@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/auth"
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/tenhou"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -204,7 +205,8 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 	s.writeJSON(w, http.StatusOK, struct {
 		Games          []playingGameJSON `json:"games"`
 		PlayingUserIDs []string          `json:"playing_user_ids"`
-	}{Games: games, PlayingUserIDs: playing.UserIDs})
+		BotLevels      []bots.Level      `json:"bot_levels"`
+	}{Games: games, PlayingUserIDs: playing.UserIDs, BotLevels: s.cfg.Session.BotLevels()})
 }
 
 func (s *Server) withdrawGame(w http.ResponseWriter, r *http.Request) {
@@ -321,7 +323,8 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = s.cfg.Session.CreatePendingGame(request.gameID, request.players, request.seating, request.ruleset, request.settings)
+	err = s.cfg.Session.CreatePendingGame(
+		request.gameID, request.players, request.bots, request.seating, request.ruleset, request.settings)
 	if err != nil {
 		status, message := creationRefusal(err)
 		if status == http.StatusInternalServerError {
@@ -348,6 +351,8 @@ func creationRefusal(err error) (int, string) {
 		return http.StatusServiceUnavailable, "Server is shutting down"
 	case errors.Is(err, session.ErrGameExists), errors.Is(err, session.ErrGameWithdrawn):
 		return http.StatusConflict, "Game with this ID already exists"
+	case errors.Is(err, session.ErrBotLevel):
+		return http.StatusUnprocessableEntity, "Bot level not available"
 	case errors.Is(err, session.ErrPlayerCount):
 		return http.StatusBadRequest, "Invalid request body"
 	}

@@ -173,7 +173,7 @@ func testServer(t *testing.T) (*server.Server, config) {
 	}
 	t.Cleanup(func() { closeChecked(t, db) })
 
-	srv, err := newServer(t.Context(), cfg, db, logger)
+	srv, err := newServer(t.Context(), cfg, db, nil, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

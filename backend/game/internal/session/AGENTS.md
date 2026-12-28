@@ -169,19 +169,31 @@ order.
   first copies in hand order. It sets aside a North picked among those the seat may set aside now, so
   the table never learns whether it was the drawn one. After a seat's own chi or pon a timeout or an AI
   player's default discards a picked legal tile, never the last in hand order.
+* A server-run bot's answer goes through `engine.Game.Disguised` with `Config.Pick` right before the engine takes it, as a
+  participant's does, since the bot names the copies its decision listed in hand order.
 * `cmd/gameserver` always picks at random, from the process, never the game seed; the fixtures and
   the benchmarks pick nothing.
 
 ## AI seats
 
 * A seat with no connected participant is an AI player's, answered through the engine like a
-  participant's answer, by `Config.Agent` (by default its decision's default: it never wins, calls
-  or declares). A seat a participant holds while away declares an offered win, tsumo or ron, before
-  the agent is asked (`standInAgent`), as its timeout would, so the player keeps a hand it completed.
+  participant's answer. Who answers depends on whose seat it is (`agentFor`):
+  * a server-run bot's: `Config.Bots`, at the level the game was created with. No participant ever holds it;
+  * a participant's, while they are away: `standInAgent`, which declares an offered win, tsumo or ron, as the
+    seat's timeout would, so the player keeps a hand it completed, and leaves the rest to `Config.Agent`. The bots
+    are never asked for it;
+  * a seat nobody named at the creation: `Config.Agent` (by default its decision's default: it never wins, calls or
+    declares).
+* `CreatePendingGame` takes the bots as a list of levels and refuses one that `Config.Bots` does not list; with no
+  `Config.Bots` there are none. `SeatPlayers` seats them behind the players in the same permutation, as AI seats with no
+  user id, so a game with one counts among its players' games with bots.
+* Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
+  held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.
+* The bots are told to forget the game when its goroutine returns, after every way it can end, a pending game's included.
 * The game waits for one AI answer at a time, a call's AI callers in seat order and an AI turn after
   the AI turn delay, so a human sees AI turns one at a time. The agent decides off the game's
   goroutine and its answer comes back as a step.
-* One agent serves every game and a dropped request's call may still run beside the next, so the
+* One agent, or one `Config.Bots`, serves every game and a dropped request's call may still run beside the next, so the
   agent is called concurrently. Every engine call, a take-back of the asked seat and the end drop the
   request, and an answer to a dropped one is ignored.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays

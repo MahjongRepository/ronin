@@ -1,0 +1,185 @@
+package session_test
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+	"github.com/MahjongRepository/ronin/backend/game/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+)
+
+type fakeBots struct {
+	answer func(play.Decision) (int, error)
+
+	mu       sync.Mutex
+	asked    map[tile.Seat]bots.Level
+	released []string
+}
+
+func (f *fakeBots) Levels() []bots.Level { return []bots.Level{bots.Easy, bots.Medium} }
+
+func (f *fakeBots) Decide(_ context.Context, question bots.Question) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.asked[question.Seat] = question.Level
+	return f.answer(question.Decision)
+}
+
+func (f *fakeBots) Release(game string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.released = append(f.released, game)
+}
+
+func (f *fakeBots) askedAndReleased() (map[tile.Seat]bots.Level, []string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.asked, slices.Clone(f.released)
+}
+
+func firstLegal(play.Decision) (int, error) { return 0, nil }
+
+func aliceAgainstBots(
+	t *testing.T, answer func(play.Decision) (int, error),
+) (h *harness, alice *fakeConn, provider *fakeBots, botSeats []tile.Seat) {
+	t.Helper()
+	provider = &fakeBots{answer: answer, asked: map[tile.Seat]bots.Level{}}
+	h = oneWallHarness(t, func(c *session.Config) { c.Bots = provider })
+	h.createHumanPlayers(t, "user-Alice")
+	levels := []bots.Level{bots.Easy, bots.Medium, bots.Easy}
+	err := h.m.CreatePendingGame(testGameID, specs("Alice"), levels, session.SeatingShuffled, play.RulesetRonin4P,
+		session.GameSettings{})
+	if err != nil {
+		t.Fatalf("CreatePendingGame error = %v", err)
+	}
+
+	_, _, botSeats = session.SeatPlayers(testGameID, []string{"Alice"}, levels, seedSeating(t, 0, 1),
+		session.SeatingShuffled, play.RulesetRonin4P)
+	return h, h.join("Alice"), provider, botSeats
+}
+
+func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountItsStatsWithBotsAndReleaseThem(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal)
+		if _, released := provider.askedAndReleased(); len(released) != 0 {
+			t.Errorf("released before the game ended: %v", released)
+		}
+
+		sleep(3 * time.Hour)
+		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
+			t.Fatalf("alice close = %v, %v, want 1000", code, closed)
+		}
+
+		wantNames := map[int]string{0: "Alice"}
+		wantAsked := map[tile.Seat]bots.Level{}
+		for i, bot := range []struct {
+			name  string
+			level bots.Level
+		}{{"ai-easy-1", bots.Easy}, {"ai-medium-1", bots.Medium}, {"ai-easy-2", bots.Easy}} {
+			wantNames[botSeats[i].Index()] = bot.name
+			wantAsked[botSeats[i]] = bot.level
+		}
+
+		asked, released := provider.askedAndReleased()
+		if !maps.Equal(asked, wantAsked) {
+			t.Errorf("levels asked by seat = %v, want %v", asked, wantAsked)
+		}
+		if !slices.Equal(released, []string{testGameID}) {
+			t.Errorf("released games = %v, want %s once", released, testGameID)
+		}
+
+		names := map[int]string{}
+		seated, _ := ofEvent(h.replay(t), wire.EventGameStarted)[0].Get(wire.KeyPlayers)
+		for _, entry := range seated.(wire.Array) {
+			player := entry.(wire.Map)
+			seat := intOf(t, player, wire.KeySeat)
+			name, _ := player.Get(wire.KeyName)
+			names[seat] = string(name.(wire.Str))
+			if isAI, _ := player.Get(wire.KeyAIPlayer); isAI != wire.Int(min(seat, 1)) {
+				t.Errorf("seat %d AI flag = %v", seat, isAI)
+			}
+		}
+		if diff := cmp.Diff(wantNames, names); diff != "" {
+			t.Errorf("replay names by seat (-want +got):\n%s", diff)
+		}
+
+		_, data := h.playedGame(t)
+		var row struct {
+			Standings []struct {
+				Seat   int    `json:"seat"`
+				UserID string `json:"user_id"`
+			} `json:"standings"`
+		}
+		err := json.Unmarshal([]byte(data), &row)
+		if err != nil {
+			t.Fatalf("data %s: %v", data, err)
+		}
+
+		for _, s := range row.Standings {
+			if (s.Seat == 0) != (s.UserID == "user-Alice") || (s.Seat != 0 && s.UserID != "") {
+				t.Errorf("standing = %+v, want a user id on Alice's seat 0 alone", s)
+			}
+		}
+
+		h.assertCompletedWithStats(t, "user-Alice")
+		var category string
+		err = h.openDB(t).QueryRowContext(t.Context(),
+			"SELECT group_concat(user_id || ' ' || with_bots) FROM player_stats").Scan(&category)
+		if err != nil || category != "user-Alice 1" {
+			t.Errorf("player_stats categories = %q (%v), want user-Alice's games with bots alone", category, err)
+		}
+	})
+}
+
+func TestServerBots_WhenTheHumanLeaves_ShouldNotBeAskedForTheirSeat(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal)
+
+		h.m.Disconnect(alice, session.DropClientClosed)
+		sleep(3 * time.Hour)
+
+		if reason, _ := h.playedGame(t); reason.String != "completed" {
+			t.Errorf("end_reason = %q, want completed", reason.String)
+		}
+
+		asked, _ := provider.askedAndReleased()
+		if _, alices := asked[tile.Seat{}]; alices || len(asked) != len(botSeats) {
+			t.Errorf("seats the bots were asked for = %v, want only their own %v", asked, botSeats)
+		}
+	})
+}
+
+func TestServerBots_WhenTheProviderFails_ShouldPlayTheDefaultsToTheEnd(t *testing.T) {
+	for name, answer := range map[string]func(play.Decision) (int, error){
+		"an error":           func(play.Decision) (int, error) { return 0, errors.New("worker lost") },
+		"an index too large": func(d play.Decision) (int, error) { return len(d.Legal), nil },
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h, _, _, _ := aliceAgainstBots(t, answer)
+
+				sleep(3 * time.Hour)
+
+				if reason, _ := h.playedGame(t); reason.String != "completed" {
+					t.Errorf("end_reason = %q, want completed", reason.String)
+				}
+				if !strings.Contains(h.logs.String(), "AI agent answer unusable, playing the default") {
+					t.Error("no fallback warning was logged")
+				}
+			})
+		})
+	}
+}

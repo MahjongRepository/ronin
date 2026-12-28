@@ -2,6 +2,7 @@ package server_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -97,6 +99,8 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"game id too short", gameBody("abc", "alice"), "Invalid request body"},
 		{"ai count as a float", map[string]any{"game_id": testGameID, "num_ai_players": 3.5, "players": []any{alice}}, "Invalid request body"},
 		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
+		{"bots as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": "easy"}, "Invalid request body"},
+		{"no bots for the open seats", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": []any{}}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
 		{"turn of zero", map[string]any{"game_id": testGameID, "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
 		{"turbo beside a turn of its own", map[string]any{"game_id": testGameID, "players": []any{alice}, "turbo": true, "turn_seconds": 5}, "Invalid request body"},
@@ -211,6 +215,9 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	if want := []any{"user-alice", "user-bob"}; !cmp.Equal(listed.body["playing_user_ids"], want) {
 		t.Errorf("GET /games playing_user_ids = %v, want %v", listed.body["playing_user_ids"], want)
 	}
+	if got, isList := listed.body["bot_levels"].([]any); !isList || len(got) != 0 {
+		t.Errorf("GET /games bot_levels = %v, want an empty list", listed.body["bot_levels"])
+	}
 	if got := listed.header.Get("Cache-Control"); got != "no-store" {
 		t.Errorf("GET /games Cache-Control = %q, want no-store", got)
 	}
@@ -296,6 +303,30 @@ func (c *steppedClock) advance(d time.Duration) {
 
 func withObserving(clock session.Clock, delay time.Duration) option {
 	return func(_ *server.Config, s *session.Config) { s.Clock, s.ObserveDelay = clock, delay }
+}
+
+type easyBotsOnly struct{}
+
+func (easyBotsOnly) Levels() []bots.Level                               { return []bots.Level{bots.Easy} }
+func (easyBotsOnly) Decide(context.Context, bots.Question) (int, error) { return 0, nil }
+func (easyBotsOnly) Release(string)                                     {}
+
+func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *testing.T) {
+	h := newHarness(t, func(_ *server.Config, s *session.Config) { s.Bots = easyBotsOnly{} })
+	if got := h.internal(http.MethodGet, "/games").body["bot_levels"]; !cmp.Equal(got, any([]any{"easy"})) {
+		t.Errorf("GET /games bot_levels = %v, want easy alone", got)
+	}
+
+	body := map[string]any{"game_id": testGameID, "players": gameBody(testGameID, "alice").Players}
+	body["bots"] = []string{"easy", "easy", "medium"}
+	if got := h.postGame(body); got.status != http.StatusUnprocessableEntity || got.body["error"] != "Bot level not available" {
+		t.Errorf("POST /games with a level the server lacks = %d %v, want 422", got.status, got.body)
+	}
+
+	body["bots"] = []string{"easy", "easy", "easy"}
+	if got := h.postGame(body); got.status != http.StatusCreated {
+		t.Errorf("POST /games with the listed level = %d %v, want 201", got.status, got.body)
+	}
 }
 
 func TestCreateGame_WhenAPlayerIsAlreadyPlaying_ShouldAnswer409(t *testing.T) {

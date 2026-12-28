@@ -408,6 +408,10 @@ stateDiagram-v2
 `backend/game/internal/session/AGENTS.md` is the reference for each of these; what the lobby and the
 clients rely on:
 
+* `POST /games` may name bots the game server runs itself in `bots`, a list of levels, one per seat they take. The players, the
+  bots and `num_ai_players` must fill the table; when `bots` is present an absent `num_ai_players` is 0. `GET /games` lists
+  the levels it runs in `bot_levels`, always a list, empty without the private bot binary, and a level outside it answers 422.
+  Such a bot is named `ai-<level>-<number>` and has no account.
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.

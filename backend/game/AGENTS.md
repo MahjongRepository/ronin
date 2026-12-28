@@ -124,6 +124,9 @@ wait the seat is not part of, whether another seat still owes an answer.
 * `Host` owns the process: one goroutine spawns it, writes each request, reads its one reply and kills it when a reply is
   overdue. Requests carry no ids, so a written request's reply is always read, whether or not its caller still waits.
   `cmd/gameserver` closes the host after the session has shut down.
+* The session sees it only as `session.Bots` (levels, decide, release), nil when there are no levels, and seats the bots a
+  creation names (`internal/session/AGENTS.md`, AI seats). Whatever goes wrong with the worker is an error of that one
+  decision, which then plays its default.
 * A `Feed` holds the current hand's events one bot seat may see, already in the worker's form, and is used only on its
   game's goroutine. Its slice is only appended to within a hand, so a `Question` shares it with the host. Nothing hidden
   from the seat, `SecretWall` included, may enter a feed: the worker is sent whatever it holds.
@@ -157,7 +160,8 @@ spectators' `WS /ws/{game_id}/observe`.
   `deploy/config/telegraf.conf`.
 * The list of games playing (`GET /games`) names the players of the seats that play, in wind order from the first dealer as
   the lobby shows them, and the user ids seated in every game, pending ones included, so it answers
-  only the internal secret.
+  only the internal secret. It also lists the levels of the server-run bots (`bot_levels`), empty when there are none: the only
+  place the lobby learns them. A creation naming another level answers 422, a body that is not well formed 400.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
   root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
   request, so it answers only the internal secret, and the lobby proxies it to the browser.

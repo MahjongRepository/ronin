@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -144,6 +145,20 @@ func (m *Manager) Capacity() int {
 	return m.cfg.Capacity
 }
 
+func (m *Manager) BotLevels() []bots.Level {
+	levels := []bots.Level{}
+	if m.cfg.Bots != nil {
+		levels = append(levels, m.cfg.Bots.Levels()...)
+	}
+
+	return levels
+}
+
+func (m *Manager) runsBots(asked []bots.Level) bool {
+	levels := m.BotLevels()
+	return !slices.ContainsFunc(asked, func(level bots.Level) bool { return !slices.Contains(levels, level) })
+}
+
 // GameCounts returns how many pending and playing games the registry holds; a game leaves it the
 // moment its end is claimed or Shutdown begins.
 func (m *Manager) GameCounts() GameCounts {
@@ -211,15 +226,19 @@ func (m *Manager) playingLocked(userID string) (Playing, bool) {
 	return Playing{}, false
 }
 
-func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating Seating, ruleset play.Ruleset, settings GameSettings) error {
+func (m *Manager) CreatePendingGame(
+	gameID string, players []PlayerSpec, botLevels []bots.Level, seating Seating, ruleset play.Ruleset, settings GameSettings,
+) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	switch {
 	case m.closed:
 		return ErrShuttingDown
-	case len(players) == 0 || len(players) > ruleset.Table().SeatCount():
+	case len(players) == 0 || len(players)+len(botLevels) > ruleset.Table().SeatCount():
 		return ErrPlayerCount
+	case !m.runsBots(botLevels):
+		return ErrBotLevel
 	case m.anyPlayingLocked(players):
 		return ErrPlayerPlaying
 	case len(m.games) >= m.cfg.Capacity:
@@ -232,7 +251,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 		return ErrGameWithdrawn
 	}
 
-	g := newGame(m, gameID, players, seating, ruleset, settings)
+	g := newGame(m, gameID, players, botLevels, seating, ruleset, settings)
 	l := &listing{
 		game:            g,
 		players:         players,
@@ -245,7 +264,7 @@ func (m *Manager) CreatePendingGame(gameID string, players []PlayerSpec, seating
 	}
 
 	m.wg.Go(g.run)
-	g.log.Info("pending game created", "expected_count", len(players))
+	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels))
 	return nil
 }
 

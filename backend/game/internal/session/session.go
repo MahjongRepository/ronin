@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
@@ -141,6 +142,12 @@ type Agent interface {
 	Decide(ctx context.Context, view play.SeatView) (play.Action, error)
 }
 
+type Bots interface {
+	Levels() []bots.Level
+	Decide(ctx context.Context, question bots.Question) (int, error)
+	Release(gameID string)
+}
+
 type Config struct {
 	Timing   Timing
 	Capacity int
@@ -151,6 +158,7 @@ type Config struct {
 	Seeds    func() engine.Seed
 	Setup    func(engine.Seed, play.Ruleset) engine.Setup
 	Agent    Agent
+	Bots     Bots
 
 	DiscardHold  func() time.Duration
 	Pick         func(n int) int
@@ -164,6 +172,7 @@ var (
 	ErrAtCapacity    = errors.New("the server is at capacity")
 	ErrShuttingDown  = errors.New("the server is shutting down")
 	ErrPlayerCount   = errors.New("a game seats from one player to its full table")
+	ErrBotLevel      = errors.New("the server runs no bots of an asked level")
 )
 
 var ErrConfig = errors.New("invalid session config")
