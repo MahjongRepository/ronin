@@ -34,7 +34,7 @@ export function startLobbySounds(): void {
         return;
     }
     try {
-        const output = webAudioOutput(navigator.userActivation);
+        const output = webAudioOutput(navigator.userActivation, document);
         unlockOnGesture(window, output.unlock);
         player = createSoundPlayer(LOBBY_SOUNDS, output, {
             gain: soundGain,

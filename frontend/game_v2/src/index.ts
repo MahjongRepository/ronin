@@ -148,7 +148,7 @@ const GAME_SOUNDS: Readonly<Record<SoundCue, SoundSource>> = {
  * anywhere), as iOS Safari requires, and played only after it.
  */
 function gameSound(): GameSound {
-    const output = webAudioOutput(navigator.userActivation);
+    const output = webAudioOutput(navigator.userActivation, document);
     unlockOnGesture(window, output.unlock);
     const player = createSoundPlayer(GAME_SOUNDS, output, {
         gain: soundGain,
