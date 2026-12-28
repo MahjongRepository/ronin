@@ -109,7 +109,9 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   play the same whatever language the keyboard types, an input method's `Process` key outside a composition
   included. A key only picks: a tile (`ArmedTile` by key) or a control (`PlayUi.keyAction`), taking the board's focus from
   any control, so neither the Space nor an Enter that follows presses another control; Space, Enter, or the pick's own key again, sends the
-  pick, once per press, never on its release, and Escape or L only closes or steps back, never answers. With nothing picked, Space
+  pick, once per press, never on its release, and L only closes or steps back, never answers. Escape does the same and, with nothing to step back from, passes a call,
+  never while ron is offered, within `SHORTCUT_SETTLE_MS` of the last step back or pass (a close a menu or dialog took itself included) or before the offer could be seen;
+  it never discards. With nothing picked, Space
   picks the drawn tile or the pass (`spacePick`) and Enter nothing, so tsumogiri and a pass are Space twice, never while a win is offered. A choice (a call's tiles, riichi's discard)
   opens at once, since stepping back undoes it. The arrows move that same pick along the row (`neighbourPick`), never
   the DOM focus, so the lifted tile is always the one sent. The focus moving to a tile or a decision's control (Tab, a

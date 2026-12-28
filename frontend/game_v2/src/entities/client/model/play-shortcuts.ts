@@ -16,6 +16,7 @@ export interface PlayShortcut {
 
 export interface PlayShortcuts {
     readonly scope: string;
+    readonly back: PlayShortcut | null;
     readonly escape: PlayShortcut | null;
     readonly confirm: PlayShortcut | null;
     /** What a right-click does while its setting is on. */
@@ -126,10 +127,6 @@ function boardShortcut(
 
 const DROP_KEY_PICK = shortcut({ kind: "drop_key_pick" });
 
-/**
- * What Escape does on the board: one step back, never an answer: the key's pick put down, else the call's choice of
- * tiles or riichi's discard left.
- */
 function backShortcut(
     ui: PlayUi,
     overlay: PlayOverlay | null,
@@ -142,6 +139,11 @@ function backShortcut(
         return DROP_KEY_PICK;
     }
     return step === null ? null : shortcut(step.command, step.focusKey);
+}
+
+function escapePassShortcut(state: LiveClient, overlay: PlayOverlay | null): PlayShortcut | null {
+    const ronOffered = decisionOf(state)?.offers.some((offer) => offer.kind === "ron") === true;
+    return ronOffered || !leavesBoardKeys(overlay) ? null : passShortcut(state);
 }
 
 export function playShortcuts(
@@ -161,13 +163,15 @@ export function playShortcuts(
         stickersCloseShortcut(ui, overlay) ??
         plateMenuCloseShortcut(ui, overlay);
     const boardAction = boardShortcut(state, overlay, step);
-    const escape = panelClose ?? popupClose ?? backShortcut(ui, overlay, step);
+    const back = panelClose ?? popupClose ?? backShortcut(ui, overlay, step);
+    const escape = back ?? escapePassShortcut(state, overlay);
     const rightClick = panelClose ?? boardAction ?? popupClose;
     const doubleClick = ui.input.doubleClick && overlay === null ? boardAction : null;
     const confirm = openingShortcut(state, overlay) ?? resultShortcut(state, ui, overlay);
     const decision = decisionOf(state);
     const roundConfirm = roundConfirmOf(state);
     return {
+        back,
         confirm,
         doubleClick,
         escape,

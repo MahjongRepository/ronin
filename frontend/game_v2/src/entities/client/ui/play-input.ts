@@ -276,6 +276,7 @@ class PlayInput extends AsyncDirective {
     private hoveredTile: HTMLElement | null = null;
     private hoveredTileId: number | null = null;
     private lastRightClickAt = Number.NEGATIVE_INFINITY;
+    private lastBackAt = Number.NEGATIVE_INFINITY;
     private sentOnSpace = false;
     private readonly handDrag = new HandDrag({
         onArrange: (tileIds) => this.onCommand?.({ kind: "arrange_hand", tileIds }),
@@ -330,6 +331,9 @@ class PlayInput extends AsyncDirective {
         this.listeners = new AbortController();
         const options = { capture: true, signal: this.listeners.signal };
         this.board?.addEventListener("keydown", this.onKeydown, options);
+        this.board?.addEventListener("keydown", this.onNestedKeydown, {
+            signal: this.listeners.signal,
+        });
         this.board?.addEventListener("keyup", this.onKeyup, options);
         this.listenPointer(options);
         this.board?.addEventListener("focusin", this.onFocusin, options);
@@ -475,6 +479,7 @@ class PlayInput extends AsyncDirective {
             this.activation = null;
             if (event.key === "Escape") {
                 this.handDrag.cancel();
+                this.lastBackAt = this.keyTime(event);
             }
             return;
         }
@@ -506,7 +511,7 @@ class PlayInput extends AsyncDirective {
             return this.toggledSwitch(event);
         }
         if (code === BACK_CODE) {
-            this.escape(event);
+            this.stepBack(event, display.shortcuts.back);
             return true;
         }
         if (code === SEND_CODE) {
@@ -676,7 +681,7 @@ class PlayInput extends AsyncDirective {
 
     private routeKey(event: KeyboardEvent): void {
         if (event.key === "Escape") {
-            this.escape(event);
+            this.stepBack(event, this.display?.shortcuts.escape ?? null);
             return;
         }
         if (event.key === "Enter" || event.key === " ") {
@@ -699,13 +704,30 @@ class PlayInput extends AsyncDirective {
         }
     }
 
-    /** Escape runs its shortcut once per press; it only closes or steps back, never answers, so every press counts. */
-    private escape(event: KeyboardEvent): void {
-        const shortcut = this.display?.shortcuts.escape;
-        consume(event);
-        if (!event.repeat && shortcut !== null && shortcut !== undefined) {
-            this.run(shortcut);
+    private readonly onNestedKeydown = (event: KeyboardEvent): void => {
+        if (event.key === "Escape" && event.defaultPrevented) {
+            this.lastBackAt = this.keyTime(event);
         }
+    };
+
+    private stepBack(event: KeyboardEvent, shortcut: PlayShortcut | null): void {
+        consume(event);
+        if (event.repeat || shortcut === null) {
+            return;
+        }
+        const pressedAt = this.keyTime(event);
+        if (shortcut.command.kind === "intent" && !this.meantAsPass(pressedAt)) {
+            return;
+        }
+        this.lastBackAt = pressedAt;
+        this.run(shortcut);
+    }
+
+    private meantAsPass(pressedAt: number): boolean {
+        return (
+            pressedAt - this.lastBackAt >= SHORTCUT_SETTLE_MS &&
+            this.noticedPick({ tile: false }, pressedAt)
+        );
     }
 
     private activate(event: KeyboardEvent): void {

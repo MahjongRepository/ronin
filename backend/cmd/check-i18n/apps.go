@@ -95,6 +95,7 @@ var apps = []app{
 			"help.calls_key",
 			"help.confirm_key",
 			"help.draw_key",
+			"help.escape_pass_key",
 			"help.nuki_key",
 			"help.riichi_key",
 			"help.send_key",

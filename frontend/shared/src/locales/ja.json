@@ -13,6 +13,8 @@
     "help.double_click_key": "卓をダブルクリック",
     "help.draw_action": "見送る：スキップ、またはツモった牌を切る",
     "help.draw_key": "J",
+    "help.escape_pass_action": "何も選んでいないとき：スキップ（ロンがあるときを除く）",
+    "help.escape_pass_key": "Esc",
     "help.hints_note": "各キーを見るには、設定で「牌とボタンにキーを表示」をオンにしてください。",
     "help.keys_heading": "キーボードとマウス",
     "help.nuki_action": "北抜きを選ぶ",

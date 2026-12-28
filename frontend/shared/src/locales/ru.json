@@ -13,6 +13,8 @@
     "help.double_click_key": "Двойной клик по столу",
     "help.draw_action": "Отказ: «Пас» или сброс взятого тайла",
     "help.draw_key": "J",
+    "help.escape_pass_action": "Если ничего не выбрано: «Пас», если не предложен «Рон»",
+    "help.escape_pass_key": "Esc",
     "help.hints_note": "Включите «Показывать клавиши на тайлах и кнопках» в настройках, чтобы видеть клавиши.",
     "help.keys_heading": "Клавиатура и мышь",
     "help.nuki_action": "Выбрать «Кита»",

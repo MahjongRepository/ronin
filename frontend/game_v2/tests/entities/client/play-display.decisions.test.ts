@@ -18,14 +18,13 @@ describe("playDisplay decisions", () => {
         expect(sent.effects).toEqual([{ message: buildChiAction(8, [12, 16], 2), type: "send" }]);
     });
 
-    it("keeps the decision's room across a call's choice of tiles, and steps back from it on Escape, never passing", () => {
+    it("keeps the decision's room across a call's choice of tiles, and steps back from it on Escape", () => {
         const state = checkpointState("call_prompt_seat_1", "prompt");
         const display = playDisplay(state, NO_PLAY_UI);
         const group = display.actions.find((action) => action.kind === "chi");
         assert(group?.command.kind === "pick_meld");
         const picker = playDisplay(state, stepPlayUi(state, NO_PLAY_UI, group.command));
         expect([display.decisionCapacity, picker.decisionCapacity]).toEqual([4, 4]);
-        expect(display.shortcuts.escape).toBeNull();
         expect(picker.shortcuts.escape?.command).toEqual({ kind: "step_back" });
     });
 

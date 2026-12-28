@@ -13,6 +13,8 @@
     "help.double_click_key": "Double-click the table",
     "help.draw_action": "Decline: Pass, or discard the drawn tile",
     "help.draw_key": "J",
+    "help.escape_pass_action": "With nothing picked: Pass, unless Ron is offered",
+    "help.escape_pass_key": "Esc",
     "help.hints_note": "Turn on Show keys on tiles and buttons in the settings to see each key.",
     "help.keys_heading": "Keyboard and mouse",
     "help.nuki_action": "Pick Kita, setting a North aside",

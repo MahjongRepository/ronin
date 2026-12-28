@@ -21,6 +21,7 @@ import {
     stepGameClient,
     stepPlayUi,
 } from "@/entities/client";
+import { replaceDecision } from "@/entities/client/model/pending";
 import { NOTICE_MS, PANEL_NOTICE_MS } from "@/entities/client/ui/opening-notice";
 import { SHORTCUT_SETTLE_MS } from "@/entities/client/ui/play-input";
 import { HELD_PANEL_DELAY_MS } from "@/entities/table";
@@ -314,7 +315,8 @@ describe("live board input", () => {
         const drawn = playDisplay(state, NO_PLAY_UI).board?.players[0].drawnTile?.tileId;
         assert(drawn !== undefined);
         const { board, effects } = mountInput(state);
-        keys(board, [{ key: "Escape" }]);
+        passTime(2 * NOTICE_MS);
+        key(board, { key: "Escape" });
         expect(messages(effects)).toEqual([]);
 
         rightClick(board);
@@ -721,7 +723,7 @@ describe("live board letter keys", () => {
         expect(armedTiles(offered.host)).toEqual([]);
     });
 
-    it("drops a carried tile as a call opens, sends nothing on Space, L or Escape there, takes back every quick J with L, and passes only on J then Space, even from a focused switch", () => {
+    it("drops a carried tile as a call opens, sends nothing on Space or L there, takes back every quick J with L, and passes only on J then Space, even from a focused switch", () => {
         const dealt = checkpointState("call_prompt_seat_1", "dealt");
         const prompt = checkpointState("call_prompt_seat_1", "prompt");
         const [tileId] = discardableTiles(checkpointState("call_prompt_seat_1", "turn re-sent"));
@@ -733,8 +735,6 @@ describe("live board letter keys", () => {
         passTime(2 * NOTICE_MS);
         letter(board, "Space");
         letter(board, "KeyL");
-        passTime(SHORTCUT_SETTLE_MS);
-        key(board, { key: "Escape" });
         letter(board, "KeyJ");
         letter(board, "KeyL");
         letter(board, "KeyJ");
@@ -753,6 +753,73 @@ describe("live board letter keys", () => {
         );
         expect(autoWin.getAttribute("aria-checked")).toBe("false");
         expect(messages(effects)).toEqual([buildPassAction(waitId(prompt))]);
+    });
+
+    it("passes a call on Escape only once the offer could be seen and the last step back or pass has settled, never on L", () => {
+        const prompt = checkpointState("call_prompt_seat_1", "prompt");
+        const decision = decisionOf(prompt);
+        assert(decision !== null);
+        const next = replaceDecision(prompt, { ...decision, waitId: decision.waitId + 1 });
+        const { board, effects, show } = mountInput(prompt, NO_PLAY_UI);
+        passTime(NOTICE_MS - 1);
+        key(board, { key: "Escape" });
+        passTime(NOTICE_MS);
+        letter(board, "KeyJ");
+        letter(board, "KeyL");
+        passTime(SHORTCUT_SETTLE_MS / 2);
+        key(board, { key: "Escape" });
+        passTime(SHORTCUT_SETTLE_MS);
+        letter(board, "KeyL");
+        key(board, { key: "Escape", repeat: true });
+        expect(messages(effects)).toEqual([]);
+
+        const passed = [buildPassAction(waitId(prompt))];
+        key(board, { key: "Escape" });
+        expect(messages(effects)).toEqual(passed);
+        show(next);
+        passTime(SHORTCUT_SETTLE_MS / 2);
+        key(board, { key: "Escape" });
+        expect(messages(effects)).toEqual(passed);
+        passTime(SHORTCUT_SETTLE_MS);
+        key(board, { key: "Escape" });
+        expect(messages(effects)).toEqual([...passed, buildPassAction(waitId(next))]);
+    });
+
+    it.each([
+        ["a settings field", SETTINGS_OPEN, ".game-menu input[type=range]", {}],
+        [
+            "a dialog with Shift",
+            { ...NO_PLAY_UI, controlsHelp: true },
+            ".controls-help__close",
+            { shiftKey: true },
+        ],
+    ])(
+        "passes no call on an Escape right after one that closed %s",
+        (_closed, ui, selector, held) => {
+            const { board, commands, effects, host } = mountInput(
+                checkpointState("call_prompt_seat_1", "prompt"),
+                ui,
+            );
+            passTime(2 * NOTICE_MS);
+            key(element(host, selector), { key: "Escape", ...held });
+            expect(commands).toHaveLength(1);
+            passTime(SHORTCUT_SETTLE_MS / 2);
+            key(board, { key: "Escape" });
+            expect(messages(effects)).toEqual([]);
+            passTime(SHORTCUT_SETTLE_MS);
+            key(board, { key: "Escape" });
+            expect(messages(effects)).toHaveLength(1);
+        },
+    );
+
+    it("never passes an offered ron on Escape", () => {
+        const { board, effects } = mountInput(
+            checkpointState("own_turn_seat_1", "ron prompt"),
+            NO_PLAY_UI,
+        );
+        passTime(2 * NOTICE_MS);
+        key(board, { key: "Escape" });
+        expect(messages(effects)).toEqual([]);
     });
 
     it("discards the draw or passes a call on Space twice, does nothing on it while a win is offered, and discards a tile on its key twice even then", () => {

@@ -28,6 +28,7 @@ const KEY_ROWS: readonly KeyRow[] = [
     { action: "help.confirm_action", key: "help.confirm_key" },
     { action: "help.space_twice_action", key: "help.space_twice_key" },
     { action: "help.back_action", key: "help.back_key" },
+    { action: "help.escape_pass_action", key: "help.escape_pass_key" },
     { action: "help.switches_action", key: "help.switches_key" },
 ];
 
