@@ -465,7 +465,7 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
         return nothing;
     }
     const query = nextQuery(url);
-    const isLearnPage = currentSection(url.pathname, LEARN_PATH) !== nothing;
+    const isLearnPage = LEARN_SHOWN && currentSection(url.pathname, LEARN_PATH) !== nothing;
     const registerQuery =
         query === "" && isLearnPage ? `?${new URLSearchParams({ next: LEARN_PATH })}` : query;
     return html`<li>
