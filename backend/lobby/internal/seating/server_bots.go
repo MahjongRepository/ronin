@@ -42,7 +42,7 @@ func (s *Seating) learnServerBots(ctx context.Context) {
 
 	games, err := s.gameServer.PlayingGames(ctx)
 	if err != nil {
-		s.log.Warn("server-run bot levels lookup failed, starting with standby bots only", "error", err)
+		s.log.Warn("server-run bot levels lookup failed, keeping the last known levels", "error", err)
 		return
 	}
 
