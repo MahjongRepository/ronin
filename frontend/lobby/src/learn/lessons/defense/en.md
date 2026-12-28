@@ -11,7 +11,7 @@ You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,0
 
 A riichi is the clearest warning. But an open hand can be close too, like this one with three called groups. Which discard is the most dangerous here?
 
-`discards 222678p999p` Three groups called by the player on your left
+`shown 222678p999p` Three groups called by the player on your left
 
 - [ ] 5m: The called groups are all circles. Characters fit this hand less often.
 - [x] 5p: Right. An open hand needs a yaku, and having all tiles in the same suit is a yaku. This player seems to be collecting circles.

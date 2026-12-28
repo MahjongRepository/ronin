@@ -779,6 +779,10 @@
         font-size: 0.8125rem;
     }
 
+    .lesson-discards + .lesson-hand:last-child:has(.lesson-last-tile) {
+        margin-bottom: 1.5rem;
+    }
+
     .lesson-options {
         gap: 0.5rem;
     }
