@@ -495,6 +495,11 @@
     font-size: 0.875rem;
     line-height: 1.25;
     white-space: nowrap;
+
+    .lesson-line:has(+ .lesson-called-group) & {
+        right: 50%;
+        translate: 50%;
+    }
 }
 
 .lesson-options {
@@ -773,6 +778,21 @@
     .lesson-row[data-called] {
         --lesson-group-gap: 0.5rem;
         --lesson-tile-w: calc((100cqi - var(--lesson-gaps)) / var(--lesson-widths));
+    }
+
+    .lesson-tiles:has(.lesson-row:is([data-long], [data-called]))
+        :is(.lesson-shown .lesson-row, .lesson-discards:not(:has(.lobby-tile-button))) {
+        --lesson-tile-w: min(calc((100cqi - 10 * var(--lesson-tile-gap)) / 11), 3.125rem);
+    }
+
+    .lesson-row:has(.lobby-tile-button) {
+        --lesson-tap-room: calc(var(--ronin-touch-target) - var(--lesson-tile-w) * 4 / 3);
+
+        margin-bottom: 0.1875rem;
+
+        &:is([data-long], [data-called]) {
+            margin-top: min(0px, var(--lesson-tap-room) / -2);
+        }
     }
 
     .lesson-last-tile-label {
