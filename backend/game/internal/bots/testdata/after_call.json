@@ -1,0 +1,39 @@
+{
+  "type": "decide", "game": "g1", "seat": 3, "level": "medium",
+  "ruleset": {
+    "name": "4p_tonpusen",
+    "game_end": {"starting_score": 35000, "winning_score": 35000, "tobi": false, "agariyame": true, "extension": true}
+  },
+  "first_dealer": 2, "round": 0, "from": 0,
+  "events": [
+    {
+      "type": "round_started", "round_number": 0, "wind": 0, "round_in_wind": 1, "dealer": 2, "honba": 0,
+      "riichi_sticks": 0, "scores": [35000, 35000, 35000, 35000],
+      "hand": [4, 26, 41, 52, 56, 80, 98, 102, 108, 110, 116, 119, 123], "dora_indicators": [67], "live_tiles": 70
+    },
+    {"type": "drew_notice", "seat": 2, "rinshan": false},
+    {"type": "discarded", "seat": 2, "tile": 127, "tsumogiri": true, "riichi": false},
+    {"type": "drew", "seat": 3, "tile": 109, "rinshan": false},
+    {"type": "discarded", "seat": 3, "tile": 109, "tsumogiri": true, "riichi": false},
+    {"type": "drew_notice", "seat": 0, "rinshan": false},
+    {"type": "discarded", "seat": 0, "tile": 118, "tsumogiri": true, "riichi": false},
+    {"type": "called", "seat": 3, "meld": {"kind": "pon", "tiles": [116, 118, 119], "called": 118, "from": 0}}
+  ],
+  "decision": {
+    "context": {"type": "after_call", "kuikae": [29]},
+    "legal": [
+      {"kind": "discard", "tiles": [4]},
+      {"kind": "discard", "tiles": [26]},
+      {"kind": "discard", "tiles": [41]},
+      {"kind": "discard", "tiles": [52]},
+      {"kind": "discard", "tiles": [56]},
+      {"kind": "discard", "tiles": [80]},
+      {"kind": "discard", "tiles": [98]},
+      {"kind": "discard", "tiles": [102]},
+      {"kind": "discard", "tiles": [108]},
+      {"kind": "discard", "tiles": [110]},
+      {"kind": "discard", "tiles": [123]}
+    ],
+    "default": {"kind": "discard", "tiles": [123]}
+  }
+}

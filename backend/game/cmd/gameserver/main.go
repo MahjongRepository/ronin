@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
@@ -119,12 +120,31 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
 
+	if host := startBots(storeCtx, cfg.botBinary, logger); host != nil {
+		defer host.Close()
+	}
+
 	srv, err := startServer(storeCtx, cfg, db, logger)
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
 
 	return serve(ctx, listener, srv, logger, cancelStore)
+}
+
+func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host {
+	if path == "" {
+		return nil
+	}
+
+	host, err := bots.Start(ctx, path, logger)
+	if err != nil {
+		logger.Warn("server-run bots are off", "path", path, "error", err)
+		return nil
+	}
+
+	logger.Info("server-run bots are ready", "levels", host.Levels())
+	return host
 }
 
 func startServer(storeCtx context.Context, cfg config, db *store.DB, logger *slog.Logger) (*server.Server, error) {

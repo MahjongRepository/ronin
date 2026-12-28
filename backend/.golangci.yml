@@ -201,6 +201,17 @@ linters:
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: stats folds replay records into the store's player counters and the achievement counters for the session and rebuilds them from the stored replays for the rebuild tools, so it reads the wire, the replay files and the store, and takes waits, limit names and yaku ids from the engine's facade and public vocabulary, never the engine's internals, messaging, the session or the server
+        bots-layer:
+          list-mode: lax
+          files:
+            - "**/backend/game/internal/bots/**"
+            - "!$test"
+          allow:
+            - github.com/MahjongRepository/ronin/backend/game/internal/engine/play$
+            - github.com/MahjongRepository/ronin/backend/game/internal/engine/tile$
+          deny:
+            - pkg: github.com/MahjongRepository/ronin/backend
+              desc: bots runs the private bot worker under the session, over its own JSON protocol, so it imports only the engine's seam types of the module
         session-layer:
           list-mode: lax
           files:
@@ -212,6 +223,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game/internal/engine/tile$
             - github.com/MahjongRepository/ronin/backend/game/internal/wire$
             - github.com/MahjongRepository/ronin/backend/game/internal/messaging$
+            - github.com/MahjongRepository/ronin/backend/game/internal/bots$
             - github.com/MahjongRepository/ronin/backend/game/internal/stats$
             - github.com/MahjongRepository/ronin/backend/game/internal/store$
             - github.com/MahjongRepository/ronin/backend/internal/replayfile$
@@ -220,7 +232,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/internal/achievements$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: session sits under the server and over messaging and the stats fold, using the store and replayfile leaves; it never imports the replay runner or the server
+              desc: session sits under the server and over messaging, the stats fold and the bots, using the store and replayfile leaves; it never imports the replay runner or the server
         server-layer:
           list-mode: lax
           files:
@@ -232,6 +244,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game/internal/wire$
             - github.com/MahjongRepository/ronin/backend/game/internal/messaging$
             - github.com/MahjongRepository/ronin/backend/game/internal/session$
+            - github.com/MahjongRepository/ronin/backend/game/internal/bots$
             - github.com/MahjongRepository/ronin/backend/game/internal/store$
             - github.com/MahjongRepository/ronin/backend/internal/replayfile$
             - github.com/MahjongRepository/ronin/backend/game/internal/auth$

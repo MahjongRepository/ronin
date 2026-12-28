@@ -39,6 +39,7 @@ type config struct {
 	discardHold    func() time.Duration
 	version        string
 	commit         string
+	botBinary      string
 }
 
 var errMissing = errors.New("required")
@@ -51,6 +52,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		internalSecret: getenv("AUTH_INTERNAL_API_SECRET"),
 		version:        cmp.Or(getenv("APP_VERSION"), defaultVersion),
 		commit:         cmp.Or(getenv("GIT_COMMIT"), buildCommit()),
+		botBinary:      getenv("GAME_BOT_BINARY"),
 	}
 	for _, name := range [...]string{
 		"GAME_REPLAY_DIR", "AUTH_DATABASE_PATH", "AUTH_INTERNAL_API_SECRET",

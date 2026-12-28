@@ -40,7 +40,7 @@ never `engine`.
 
 `internal/store`, `internal/auth`, `internal/pyjson` and the shared leaves under `backend/internal` are
 leaves beside that line; `internal/replay`, `internal/tenhou` and `internal/stats` sit
-beside `messaging` over the wire. The live path never imports `replay`, and the counters type
+beside `messaging` over the wire. `internal/bots` sits under the session, over the engine's seam types only. The live path never imports `replay`, and the counters type
 lives in the shared `playerstats`, so the store imports only shared leaves. Lint does not keep a command off `store`:
 keep `cmd/verify` off it by hand so it links no database driver.
 
@@ -113,6 +113,25 @@ a contract.
 waits, timers, the discard hold, AI seats, the end, the observer timeline). A change in any package
 to what a seat is sent, or when, is checked against its hidden-information rules: a hand's order, a
 wait the seat is not part of, whether another seat still owes an answer.
+
+## Server-run bots
+
+`internal/bots` runs the private bot worker, a child process that plays any number of seats over newline-delimited JSON.
+
+* The worker's binary is private and optional: it is never in this repo, the image or a deploy. `GAME_BOT_BINARY` names
+  it; unset, missing or failing its handshake, the server starts with no bot levels. The levels are decided once, at start:
+  a crash later respawns the worker and withdraws nothing.
+* `Host` owns the process: one goroutine spawns it, writes each request, reads its one reply and kills it when a reply is
+  overdue. Requests carry no ids, so a written request's reply is always read, whether or not its caller still waits.
+  `cmd/gameserver` closes the host after the session has shut down.
+* A `Feed` holds the current hand's events one bot seat may see, already in the worker's form, and is used only on its
+  game's goroutine. Its slice is only appended to within a hand, so a `Question` shares it with the host. Nothing hidden
+  from the seat, `SecretWall` included, may enter a feed: the worker is sent whatever it holds.
+* The worker keeps a bot per game and seat between requests and is sent only new events; after a crash, a refusal or a
+  `resync` it is sent the hand from its start. It answers with an index into the legal actions it was sent, so it cannot
+  name an illegal one.
+* The protocol is shared with the bot repo: `testdata/{4p,sanma}.jsonl` are transcripts its tests generate, copied here
+  unchanged and never edited. A protocol change starts there.
 
 ## Server
 

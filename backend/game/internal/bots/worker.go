@@ -1,0 +1,118 @@
+package bots
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"syscall"
+	"time"
+)
+
+type worker struct {
+	cmd      *exec.Cmd
+	requests *os.File
+	replies  *os.File
+	lines    *bufio.Reader
+	exited   chan struct{}
+}
+
+func spawn(ctx context.Context, path string, log *slog.Logger) (*worker, error) {
+	childInput, requests, err := os.Pipe()
+	if err != nil {
+		return nil, err
+	}
+
+	replies, childOutput, err := os.Pipe()
+	if err != nil {
+		return nil, errors.Join(err, childInput.Close(), requests.Close())
+	}
+
+	cmd := exec.CommandContext(ctx, path)
+	cmd.Stdin, cmd.Stdout = childInput, childOutput
+	cmd.Stderr = slog.NewLogLogger(log.With("process", "bot worker").Handler(), slog.LevelWarn).Writer()
+	cmd.Env = []string{}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+
+	err = cmd.Start()
+	_, _ = childInput.Close(), childOutput.Close()
+	if err != nil {
+		return nil, errors.Join(err, requests.Close(), replies.Close())
+	}
+
+	w := &worker{
+		cmd: cmd, requests: requests, replies: replies, lines: bufio.NewReader(replies), exited: make(chan struct{}),
+	}
+	go func() {
+		defer close(w.exited)
+		_ = cmd.Wait()
+	}()
+
+	return w, nil
+}
+
+func (w *worker) hello(watchdog time.Duration) ([]Level, error) {
+	var reply helloReply
+	err := w.exchange(helloRequest{Type: "hello", Protocol: protocolVersion}, &reply, watchdog)
+	if err != nil {
+		return nil, fmt.Errorf("bot worker handshake: %w", err)
+	}
+
+	if reply.Error != "" || reply.Protocol != protocolVersion {
+		return nil, fmt.Errorf("bot worker handshake: want protocol %d, got %+v", protocolVersion, reply)
+	}
+
+	return reply.Levels, nil
+}
+
+func (w *worker) exchange(request, reply any, watchdog time.Duration) error {
+	line, err := json.Marshal(request)
+	if err != nil {
+		return err
+	}
+
+	deadline := time.Now().Add(watchdog)
+	err = errors.Join(w.requests.SetWriteDeadline(deadline), w.replies.SetReadDeadline(deadline))
+	if err != nil {
+		return err
+	}
+
+	_, err = w.requests.Write(append(line, '\n'))
+	if err != nil {
+		return err
+	}
+
+	line, err = w.lines.ReadBytes('\n')
+	if err != nil {
+		return fmt.Errorf("read the reply: %w", err)
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(line))
+	decoder.DisallowUnknownFields()
+	err = decoder.Decode(reply)
+	if err != nil {
+		return fmt.Errorf("reply %q: %w", line, err)
+	}
+
+	return nil
+}
+
+func (w *worker) hasExited() bool {
+	select {
+	case <-w.exited:
+		return true
+	default:
+		return false
+	}
+}
+
+func (w *worker) stop() {
+	_ = w.cmd.Process.Kill()
+	<-w.exited
+	_, _ = w.requests.Close(), w.replies.Close()
+}
