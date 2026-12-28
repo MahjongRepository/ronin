@@ -196,8 +196,8 @@ order.
   agent is called concurrently. Every engine call, a take-back of the asked seat and the end drop the
   request, and an answer to a dropped one is ignored.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
-  the default, with a warning; an agent panic, a refused offered answer or a refused default or
-  timeout default is a server fault.
+  an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
+  refused offered answer or a refused default or timeout default is a server fault.
 * A started game plays on to its recorded end with nobody connected too, all its players gone included, so leaving
   never voids a result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.

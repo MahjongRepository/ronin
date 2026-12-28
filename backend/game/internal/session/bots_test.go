@@ -162,7 +162,7 @@ func TestServerBots_WhenTheHumanLeaves_ShouldNotBeAskedForTheirSeat(t *testing.T
 	})
 }
 
-func TestServerBots_WhenTheProviderFails_ShouldPlayTheDefaultsToTheEnd(t *testing.T) {
+func TestServerBots_WhenTheProviderFails_ShouldPlayOnToTheEnd(t *testing.T) {
 	for name, answer := range map[string]func(play.Decision) (int, error){
 		"an error":           func(play.Decision) (int, error) { return 0, errors.New("worker lost") },
 		"an index too large": func(d play.Decision) (int, error) { return len(d.Legal), nil },
@@ -176,7 +176,7 @@ func TestServerBots_WhenTheProviderFails_ShouldPlayTheDefaultsToTheEnd(t *testin
 				if reason, _ := h.playedGame(t); reason.String != "completed" {
 					t.Errorf("end_reason = %q, want completed", reason.String)
 				}
-				if !strings.Contains(h.logs.String(), "AI agent answer unusable, playing the default") {
+				if !strings.Contains(h.logs.String(), "AI agent answer unusable") {
 					t.Error("no fallback warning was logged")
 				}
 			})

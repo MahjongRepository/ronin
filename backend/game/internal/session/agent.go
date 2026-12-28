@@ -187,6 +187,14 @@ func offeredWin(decision play.Decision) play.Option[play.Action] {
 	return play.Option[play.Action]{}
 }
 
+func unansweredAction(decision play.Decision, pick func(n int) int) play.Action {
+	if win := offeredWin(decision); win.OK {
+		return win.Value
+	}
+
+	return disguisedDefault(decision, pick)
+}
+
 func (g *game) agentAnswered(answer agentAnswer) error {
 	if !g.asked.take(answer.token) || !g.wait.awaits(answer.seat) || !g.isAISeat(answer.seat) {
 		return nil
@@ -225,8 +233,8 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 			actionName(answer.action), refused.Value.Kind, refused.Value.Code)
 	}
 
-	g.log.Warn(logAgentFallback, "ai_seat", seat.Index(), "error", failure)
-	fallback := disguisedDefault(decision, g.m.cfg.Pick)
+	fallback := unansweredAction(decision, g.m.cfg.Pick)
+	g.log.Warn(logAgentFallback, "ai_seat", seat.Index(), "action", actionName(fallback), "error", failure)
 	events, err := g.requireAct(seat, fallback)
 	if err != nil {
 		return err

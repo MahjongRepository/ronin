@@ -29,7 +29,7 @@ const (
 	logStaleClaimRefused   = "stale seat claim refused"
 	logSessionErrorSent    = "session error sent to client"
 	logGameFailed          = "game failed"
-	logAgentFallback       = "AI agent answer unusable, playing the default"
+	logAgentFallback       = "AI agent answer unusable, playing without it"
 )
 
 type lifecycle uint8

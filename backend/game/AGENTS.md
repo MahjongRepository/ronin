@@ -126,7 +126,7 @@ wait the seat is not part of, whether another seat still owes an answer.
   `cmd/gameserver` closes the host after the session has shut down.
 * The session sees it only as `session.Bots` (levels, decide, release), nil when there are no levels, and seats the bots a
   creation names (`internal/session/AGENTS.md`, AI seats). Whatever goes wrong with the worker is an error of that one
-  decision, which then plays its default.
+  decision, which then plays an offered win, else its default.
 * A `Feed` holds the current hand's events one bot seat may see, already in the worker's form, and is used only on its
   game's goroutine. Its slice is only appended to within a hand, so a `Question` shares it with the host. Nothing hidden
   from the seat, `SecretWall` included, may enter a feed: the worker is sent whatever it holds.

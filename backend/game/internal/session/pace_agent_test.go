@@ -126,7 +126,7 @@ func TestAgent_WhenItAnswersAnAITurn_ShouldPlayAnOfferedAnswerElseTheDefaultOrFa
 					t.Errorf("first AI discard = %+v (%v), want tsumogiri %v", move, err, tc.wantTsumogiri)
 				}
 
-				fellBack := strings.Contains(h.logs.String(), "AI agent answer unusable, playing the default")
+				fellBack := strings.Contains(h.logs.String(), "AI agent answer unusable")
 				if fellBack != tc.wantFallback {
 					t.Errorf("fallback warning logged = %v, want %v", fellBack, tc.wantFallback)
 				}
@@ -281,11 +281,12 @@ func secondSeatTsumoWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 	}, append(copies(t, 0, "1z"), copies(t, 1, "5s")...))
 }
 
-func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItOnlyForAParticipantWhoLeft(t *testing.T) {
+func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItForAParticipantWhoLeftOrAFailedBotOnly(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		wall    func(*testing.T) [tile.TileIDCount]tile.TileID
 		players []string
+		botErr  error
 		want    wire.Value
 	}{
 		{
@@ -298,10 +299,19 @@ func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItOnlyForAParticipantWhoLe
 		},
 		{name: "tsumo for a bot's seat", wall: secondSeatTsumoWall, players: []string{"Alice"}},
 		{name: "ron for a bot's seat", wall: ronAndPonWall, players: []string{"Alice"}},
+		{
+			name: "tsumo for a failed bot", wall: secondSeatTsumoWall, players: []string{"Alice"},
+			botErr: errors.New("worker lost"), want: wire.Int(wire.ResultTsumo),
+		},
+		{
+			name: "ron for a failed bot", wall: ronAndPonWall, players: []string{"Alice"},
+			botErr: errors.New("worker lost"), want: wire.Int(wire.ResultRon),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(tc.wall(t)), withTiming(noWaits))
+				h := newHarness(t, withSeed(seedSeating(t, 0, 1)), withWalls(tc.wall(t)), withTiming(noWaits),
+					withAgent(func(_ context.Context, d play.Decision) (play.Action, error) { return d.Default, tc.botErr }))
 				conns := h.start(tc.players...)
 				alice := conns[0]
 				if len(conns) > 1 {
