@@ -1,6 +1,7 @@
 import { LANGUAGE_NAMES, LOCALES, type Locale } from "@ronin/shared/locale";
 import { type TemplateResult, html, nothing } from "lit-html";
 
+import { LEARN_SHOWN } from "@/app/learn-shown";
 import { logoIcon } from "@/app/logo-ui";
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { type Session, type SessionUser } from "@/app/session";
@@ -74,6 +75,17 @@ function nextQuery(url: URL): string {
     return next ? `?${new URLSearchParams({ next }).toString()}` : "";
 }
 
+function learnNavItem(path: string): TemplateResult | typeof nothing {
+    if (!LEARN_SHOWN) {
+        return nothing;
+    }
+    return html`<li class="lobby-learn-folding">
+        <a href=${LEARN_PATH} class="lobby-nav-link" aria-current=${currentSection(path, LEARN_PATH)}
+            >${t("nav.learn")}</a
+        >
+    </li>`;
+}
+
 function userLinks(path: string): TemplateResult {
     return html`<li class="lobby-nav-folding">
             <a href=${STATS_PATH} class="lobby-nav-link" aria-current=${currentStats(path)}
@@ -93,11 +105,32 @@ function userLinks(path: string): TemplateResult {
                 >${t("nav.tournaments")}</a
             >
         </li>
-        <li class="lobby-learn-folding">
-            <a href=${LEARN_PATH} class="lobby-nav-link" aria-current=${currentSection(path, LEARN_PATH)}
-                >${t("nav.learn")}</a
-            >
-        </li>`;
+        ${learnNavItem(path)}`;
+}
+
+function foldedToolsItem(path: string): TemplateResult {
+    return html`<a
+        href=${HAND_ANALYSIS_PATH}
+        class="lobby-menu-item"
+        aria-current=${currentPage(path, HAND_ANALYSIS_PATH)}
+        ><span>${t("nav.hand_analysis")}</span></a
+    >`;
+}
+
+function foldedLearnAndTools(path: string): TemplateResult {
+    if (!LEARN_SHOWN) {
+        return html`<div class="lobby-account-folded-tools">
+            ${foldedToolsItem(path)}
+            <hr class="lobby-menu-divider" />
+        </div>`;
+    }
+    return html`<div class="lobby-account-folded-learn">
+        <a href=${LEARN_PATH} class="lobby-menu-item" aria-current=${currentSection(path, LEARN_PATH)}
+            ><span>${t("nav.learn")}</span></a
+        >
+        <div class="lobby-account-folded-tools">${foldedToolsItem(path)}</div>
+        <hr class="lobby-menu-divider" />
+    </div>`;
 }
 
 function foldedPanelItems(path: string): TemplateResult {
@@ -112,20 +145,7 @@ function foldedPanelItems(path: string): TemplateResult {
             ><span>${t("nav.tournaments")}</span></a
         >
     </div>
-    <div class="lobby-account-folded-learn">
-        <a href=${LEARN_PATH} class="lobby-menu-item" aria-current=${currentSection(path, LEARN_PATH)}
-            ><span>${t("nav.learn")}</span></a
-        >
-        <div class="lobby-account-folded-tools">
-            <a
-                href=${HAND_ANALYSIS_PATH}
-                class="lobby-menu-item"
-                aria-current=${currentPage(path, HAND_ANALYSIS_PATH)}
-                ><span>${t("nav.hand_analysis")}</span></a
-            >
-        </div>
-        <hr class="lobby-menu-divider" />
-    </div>`;
+    ${foldedLearnAndTools(path)}`;
 }
 
 function cogIcon(): TemplateResult {
@@ -517,11 +537,20 @@ function devLinksTemplate(meta: PageMeta): TemplateResult | typeof nothing {
     </nav>`;
 }
 
+function learnFooterLink(path: string): TemplateResult | typeof nothing {
+    if (!LEARN_SHOWN) {
+        return nothing;
+    }
+    return html`<a href=${LEARN_PATH} aria-current=${currentSection(path, LEARN_PATH)}
+        >${t("footer.learn")}</a
+    >`;
+}
+
 export function footerTemplate(meta: PageMeta, path: string): TemplateResult {
     return html`<div class="footer-content">
         <div class="footer-links">
             <a href="/man" aria-current=${currentPage(path, "/man")}>${t("footer.rules")}</a>
-            <a href=${LEARN_PATH} aria-current=${currentSection(path, LEARN_PATH)}>${t("footer.learn")}</a>
+            ${learnFooterLink(path)}
             <a href=${FEEDBACK_URLS[pageLocale()]} target="_blank" rel="noopener">${t("footer.feedback")}</a>
             <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
             <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>

@@ -162,7 +162,7 @@ func maskedSecret(single achievementSingleAnswer) maskedSecretAnswer {
 	return maskedSecretAnswer{Secret: true, Tier: single.Tier}
 }
 
-func achievementsAnswerOf(username string, own bool, state accountState) achievementsAnswer {
+func (a *Accounts) achievementsAnswerOf(username string, own bool, state accountState) achievementsAnswer {
 	evaluation := state.evaluate()
 	answer := achievementsAnswer{
 		Username: username, Own: own, Medals: evaluation.Medals(own), Groups: []achievementGroupAnswer{},
@@ -180,7 +180,7 @@ func achievementsAnswerOf(username string, own bool, state accountState) achieve
 	}
 
 	for _, group := range achievements.Catalogue() {
-		if group.Private && !own {
+		if group.Private && !own || group.ID == achievements.LearningGroupID && !a.cfg.DevMode {
 			continue
 		}
 
@@ -218,7 +218,7 @@ func achievementsAnswerOf(username string, own bool, state accountState) achieve
 
 func (a *Accounts) achievements(w http.ResponseWriter, r *http.Request, p *Principal) {
 	if p.IsGuest {
-		answer := achievementsAnswerOf(p.Username, true, accountState{})
+		answer := a.achievementsAnswerOf(p.Username, true, accountState{})
 		answer.Guest = true
 		web.NoStoreJSON(w, http.StatusOK, answer)
 
@@ -235,7 +235,7 @@ func (a *Accounts) answerAchievements(w http.ResponseWriter, r *http.Request, us
 		return
 	}
 
-	web.NoStoreJSON(w, http.StatusOK, achievementsAnswerOf(username, own, state))
+	web.NoStoreJSON(w, http.StatusOK, a.achievementsAnswerOf(username, own, state))
 }
 
 func (a *Accounts) playerAchievements(w http.ResponseWriter, r *http.Request, p *Principal) {

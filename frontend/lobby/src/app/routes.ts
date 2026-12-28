@@ -193,6 +193,9 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
 }
 
 function learnRoutes(deps: RouteDeps): Route[] {
+    if (!import.meta.env.DEV) {
+        return [];
+    }
     let knownSession: Session | null = null;
     const page = lazyPages(
         () => import("@/learn"),

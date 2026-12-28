@@ -86,9 +86,6 @@ func (a *Accounts) Register(router *Router) {
 
 	router.AdminHTML("GET /admin/monitoring", a.shell)
 	router.PublicMaybeSignedIn("GET /tools/analysis", a.shell)
-	router.PublicMaybeSignedIn("GET /learn", a.shell)
-	router.PublicMaybeSignedIn("GET /learn/{course}", a.shell)
-	router.PublicMaybeSignedIn("GET /learn/{course}/{lesson}", a.shell)
 	router.PublicMaybeSignedIn("GET /login", a.shell)
 	router.PublicMaybeSignedIn("GET /register", a.shell)
 	router.PublicMaybeSignedIn("GET /forgot-password", a.shell)
@@ -96,6 +93,10 @@ func (a *Accounts) Register(router *Router) {
 	router.PublicMaybeSignedIn("GET /confirm-email", a.shell)
 	if a.cfg.DevMode {
 		router.PublicMaybeSignedIn("GET /storybook", a.shell)
+		router.PublicMaybeSignedIn("GET /learn", a.shell)
+		router.PublicMaybeSignedIn("GET /learn/{course}", a.shell)
+		router.PublicMaybeSignedIn("GET /learn/{course}/{lesson}", a.shell)
+		router.ProtectedJSON("POST /api/lobby/learn/progress", a.learnProgress)
 	}
 
 	router.Public("POST /logout", http.HandlerFunc(a.logout))
@@ -115,7 +116,6 @@ func (a *Accounts) Register(router *Router) {
 	router.ProtectedJSON("GET /api/lobby/achievements", a.achievements)
 	router.ProtectedJSON("GET /api/lobby/stats/players/{username}/achievements", a.playerAchievements)
 	router.ProtectedJSON("POST /api/lobby/achievements/seen", a.achievementsSeen)
-	router.ProtectedJSON("POST /api/lobby/learn/progress", a.learnProgress)
 }
 
 func (a *Accounts) now() float64 {

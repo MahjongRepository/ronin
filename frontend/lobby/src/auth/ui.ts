@@ -1,5 +1,6 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
+import { LEARN_SHOWN } from "@/app/learn-shown";
 import {
     type AuthActions,
     autofocused,
@@ -85,7 +86,10 @@ function guestForm(state: AuthState, actions: AuthActions): TemplateResult {
     </form>`;
 }
 
-function learnNotice(): TemplateResult {
+function learnNotice(): TemplateResult | typeof nothing {
+    if (!LEARN_SHOWN) {
+        return nothing;
+    }
     return html`<p class="auth-learn">
         ${tParts("auth.login.learn", {
             learn: html`<a href="/learn">${t("auth.login.learn_link")}</a>`,

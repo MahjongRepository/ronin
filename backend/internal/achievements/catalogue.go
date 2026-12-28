@@ -50,6 +50,8 @@ const (
 
 const LessonScoring = "scoring"
 
+const LearningGroupID = 6
+
 func Catalogue() []Group {
 	return catalogue
 }
@@ -427,7 +429,7 @@ var catalogue = []Group{
 		},
 	},
 	{
-		ID: 6,
+		ID: LearningGroupID,
 		Singles: []Single{
 			{ID: 6001, Target: 1, Tier: Bronze, rule: rule{kind: learnVisited}},
 			{ID: 6002, Target: 1, Tier: Bronze, rule: rule{kind: lessonFinished, lesson: LessonHowToWin}},
