@@ -28,7 +28,7 @@ func TestCallTimers_WhenOneOfTwoCallersPasses_ShouldKeepTheOtherCallersPromptAnd
 			t.Errorf("carol got %d call prompts after bob passed, want her first only", got)
 		}
 
-		sleep(25*time.Second - time.Millisecond)
+		sleep(25*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().MeldTimeouts; got != 0 {
 			t.Fatalf("carol timed out before her own deadline")
 		}
@@ -109,7 +109,7 @@ func TestCallTimers_WhenBothCallersTimeOutWhileTheOutcomeIsHeld_ShouldCloseEachP
 		ponWait := intOf(t, callPrompt(t, carol), wire.KeyWaitID)
 		callPrompt(t, bob)
 
-		sleep(30 * time.Second)
+		sleep(30*time.Second + timeoutAllowance)
 		for _, conn := range []*fakeConn{bob, carol} {
 			if got := len(ofSession(conn.messages(), "call_closed")); got != 1 {
 				t.Errorf("call_closed %s got at its timeout = %d, want 1", conn.id, got)
@@ -140,7 +140,7 @@ func TestCallTimers_WhenBothCallersTimeOutWithNothingHeld_ShouldDropTheirLatePas
 		ponWait := intOf(t, callPrompt(t, carol), wire.KeyWaitID)
 		chiWait := intOf(t, callPrompt(t, bob), wire.KeyWaitID)
 
-		sleep(30 * time.Second)
+		sleep(30*time.Second + timeoutAllowance)
 		if got := len(ofEvent(bob.messages(), wire.EventDraw)); got != 1 {
 			t.Fatalf("bob draws once both calls timed out = %d, want 1", got)
 		}

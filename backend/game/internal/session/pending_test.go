@@ -82,7 +82,7 @@ func TestCreatePendingGame_WhenTheGameHasItsOwnSettings_ShouldPlayByThem(t *test
 			t.Errorf("an observer at the start read %v, want the game start", seen)
 		}
 
-		sleep(3*time.Second - time.Millisecond)
+		sleep(3*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
 			t.Fatalf("the turn timed out before its 3 s")
 		}

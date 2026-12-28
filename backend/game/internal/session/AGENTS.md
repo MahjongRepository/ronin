@@ -121,6 +121,9 @@ order.
   running decision, a call another seat resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
   base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included, or as a whole by `Timing.turbo`. Its round
   advance is never shorter than its base time, so a slow table gets a slow result screen.
+* The server's clock starts before the client has the decision and an answer takes time to arrive, so both
+  limits carry a network allowance (`timer.go`): the timeout fires that long after the base time and bank
+  end, and a quick turn may take that much over its second. The allowances never go on the wire.
 * A quick turn refills the bank up to `MaxBank`, a call never does, and only a connected player's own accepted answer counts:
   a timeout, a stand-in and a disconnect give nothing.
 * The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's

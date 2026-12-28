@@ -16,8 +16,10 @@ const (
 )
 
 const (
-	quickTurn       = time.Second
-	quickTurnRefill = time.Second
+	quickTurnRefill           = time.Second
+	quickTurnNetworkAllowance = 300 * time.Millisecond
+	quickTurn                 = time.Second + quickTurnNetworkAllowance
+	timeoutNetworkAllowance   = 500 * time.Millisecond
 )
 
 type delayed struct {
@@ -71,7 +73,11 @@ func (t *turnTimer) resetBank() {
 
 func (t *turnTimer) startDecision(fire func(token uint64)) {
 	t.startedAt, t.charging = t.clock.Now(), true
-	t.running.arm(t.clock, t.timing.BaseTurn+t.bank, fire)
+	t.running.arm(t.clock, t.untilTimeout(), fire)
+}
+
+func (t *turnTimer) untilTimeout() time.Duration {
+	return t.timing.BaseTurn + t.bank + timeoutNetworkAllowance
 }
 
 func (t *turnTimer) startFixed(after time.Duration, fire func(token uint64)) {
@@ -114,7 +120,7 @@ func (t *turnTimer) suspend() {
 
 func (t *turnTimer) resume(fire func(token uint64)) {
 	t.suspended = play.Option[time.Time]{}
-	deadline := t.startedAt.Add(t.timing.BaseTurn + t.bank)
+	deadline := t.startedAt.Add(t.untilTimeout())
 	t.running.arm(t.clock, max(0, deadline.Sub(t.clock.Now())), fire)
 }
 

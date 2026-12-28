@@ -160,7 +160,10 @@ func withSanmaWall(wall [tile.SanmaTileIDCount]tile.TileID) option {
 	}
 }
 
-const harnessBaseTurn = 10 * time.Second
+const (
+	harnessBaseTurn  = 10 * time.Second
+	timeoutAllowance = 500 * time.Millisecond
+)
 
 func newHarness(t *testing.T, options ...option) *harness {
 	t.Helper()

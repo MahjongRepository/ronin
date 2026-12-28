@@ -29,7 +29,7 @@ func TestTurnTimeout_WhenBaseAndBankRunOut_ShouldDiscardTheDrawnTileAndEmptyTheB
 		h, alice := soloDealer(t, withTiming(noWaits))
 		drawn := drawnTile(t, lastDraw(t, alice))
 
-		sleep(30*time.Second - time.Millisecond)
+		sleep(30*time.Second + timeoutAllowance - time.Millisecond)
 		if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != 0 {
 			t.Fatalf("the seat timed out before its base and bank ran out")
 		}
@@ -55,6 +55,26 @@ func TestTurnTimeout_WhenBaseAndBankRunOut_ShouldDiscardTheDrawnTileAndEmptyTheB
 	})
 }
 
+func TestTurnTimeout_WhenAnAnswerLandsWithinTheNetworkAllowance_ShouldPlayItAndEmptyTheBank(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice := soloDealer(t, withTiming(noWaits))
+		turn := lastDraw(t, alice)
+
+		sleep(30*time.Second + timeoutAllowance - time.Millisecond)
+		h.act(alice, defaultAnswer(t, turn))
+
+		if got := h.m.Stats().TurnTimeouts; got != 0 {
+			t.Errorf("TurnTimeouts after an answer received within the network allowance = %d, want 0", got)
+		}
+		if got := len(ofEvent(alice.messages(), wire.EventError)); got != 0 {
+			t.Errorf("errors for the answer = %d, want none", got)
+		}
+		if got, _ := lastOpening(t, alice).Get(wire.KeyBankSeconds); got != wire.Int(0) {
+			t.Errorf("next opening bank = %v, want whole 0", got)
+		}
+	})
+}
+
 func TestTimeout_WhenAWinIsOffered_ShouldDeclareIt(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -71,7 +91,7 @@ func TestTimeout_WhenAWinIsOffered_ShouldDeclareIt(t *testing.T) {
 				draw := lastDraw(t, alice)
 				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 
-				sleep(30 * time.Second)
+				sleep(30*time.Second + timeoutAllowance)
 				if got := roundEndResult(t, alice); got != tc.want {
 					t.Errorf("round end result once the winner timed out = %v, want %v", got, tc.want)
 				}
@@ -102,7 +122,7 @@ func TestBank_WhenTheSeatActsPastItsBaseTime_ShouldKeepWhatIsLeftWholeOrFraction
 	})
 }
 
-func TestBank_WhenATurnIsAnsweredWithinASecond_ShouldGainASecondUpToFull(t *testing.T) {
+func TestBank_WhenATurnIsAnsweredWithinASecondAndItsNetworkAllowance_ShouldGainASecondUpToFull(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, alice := soloDealer(t, withTiming(noWaits))
 
@@ -113,8 +133,8 @@ func TestBank_WhenATurnIsAnsweredWithinASecond_ShouldGainASecondUpToFull(t *test
 		}{
 			{name: "a quick turn on a full bank", after: 0, want: wire.Int(20)},
 			{name: "a slow turn", after: 11500 * time.Millisecond, want: wire.Float(18.5)},
-			{name: "a turn of a whole second", after: time.Second, want: wire.Float(18.5)},
-			{name: "a quick turn", after: 999 * time.Millisecond, want: wire.Float(19.5)},
+			{name: "a turn just too slow", after: 1300 * time.Millisecond, want: wire.Float(18.5)},
+			{name: "a quick turn", after: 1299 * time.Millisecond, want: wire.Float(19.5)},
 			{name: "a quick turn just below full", after: 0, want: wire.Int(20)},
 		} {
 			turn := lastDraw(t, alice)
@@ -186,14 +206,14 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits))
 		startTurbo(t, h, "Alice")
 
-		sleep(2*time.Second - time.Millisecond)
+		sleep(2*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the first turn timed out before its 2 s")
+			t.Fatal("the first turn timed out before its 2 s and the network allowance")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d after 2 s, want 1", got)
+			t.Errorf("TurnTimeouts = %d after 2 s and the network allowance, want 1", got)
 		}
 	})
 }

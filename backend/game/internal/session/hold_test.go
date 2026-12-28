@@ -144,7 +144,7 @@ func TestDiscardHold_WhenEveryCallerPassesEarly_ShouldDrawAtTheFloorAndChargeNoS
 			t.Errorf("bob's bank at his draw = %v, want the full 20 s", got)
 		}
 
-		sleep(21*time.Second - time.Millisecond)
+		sleep(21*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
 			t.Fatalf("bob's turn timed out before a base turn and his bank passed from the deadline")
 		}

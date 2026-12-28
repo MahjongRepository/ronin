@@ -115,7 +115,7 @@ func TestReconnect_WhenTheSeatLeftDuringItsTurn_ShouldTakeItBackOnItsOriginalDea
 			t.Fatalf("the AI player discarded %d times after the seat was taken back", got)
 		}
 
-		sleep(13500*time.Millisecond - time.Millisecond)
+		sleep(13500*time.Millisecond + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
 			t.Fatalf("the turn timed out before its original deadline")
 		}
@@ -270,7 +270,7 @@ func TestReconnect_WhenTheParticipantIsStillConnected_ShouldReplaceItsConnection
 			t.Errorf("re-sent draw elapsed = %v, want 3 s", got)
 		}
 
-		sleep(27*time.Second - time.Millisecond)
+		sleep(27*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
 			t.Fatalf("the turn timed out before its first deadline")
 		}
