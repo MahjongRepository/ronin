@@ -167,5 +167,5 @@ On your next turn you draw 9s. What do you call?
 - Sequences and triplets are both groups.
 - Every win also needs a yaku.
 - One tile short of a complete shape is tenpai.
-- At the start, keep pairs and tiles close in number, and discard single honors first. Then give up pieces that only one tile can finish.
+- At the start, keep pairs and tiles close in number, and discard single honors first. Then give up two numbers that only one tile can make into a sequence.
 - Ron wins on a discard, tsumo on a tile you draw.

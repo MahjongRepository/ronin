@@ -49,7 +49,7 @@ You drew 9p. Two different discards let you declare riichi, but one of them leav
 
 Four numbers in a row, all in one suit, are a sequence and one more tile, which can become the pair. Which two tiles complete this hand? Tap both.
 
-`hand 234678m 3456p 555z`
+`hand 234m 678m 3456p 555z`
 
 - [ ] 2p: 2p 3p 4p would be a sequence, but 5p and 6p would be left over. They are not a pair.
 - [x] 36p: Right. With 3p you have the pair 3p 3p and 4p 5p 6p. With 6p you have 3p 4p 5p and the pair 6p 6p.
