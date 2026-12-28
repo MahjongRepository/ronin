@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -66,6 +67,9 @@ func TestHostDecide_WhenTheWorkerForgetsOrCrashes_ShouldSendTheWholeHandAndOther
 		t, "hello", "seat 0: 0+3", "seat 0: 3+2", "seat 0: 5+2", "seat 0: 0+7", "seat 0: 7+1", "hello", "seat 0: 0+9",
 		"seat 0: 0+2",
 	)
+	if logged := fake.logs.String(); !strings.Contains(logged, "bot worker lost") || !strings.Contains(logged, "exit status 1") {
+		t.Errorf("log after the crash = %s, want the lost worker's exit status", logged)
+	}
 }
 
 func TestHostDecide_WhenTheWorkerIsSilent_ShouldFailAndAskANewProcessNext(t *testing.T) {
@@ -136,6 +140,7 @@ func TestHostRelease_WhenDecidesAreQueued_ShouldReachTheWorkerAfterThem(t *testi
 type fakeHost struct {
 	host *Host
 	dir  string
+	logs *bytes.Buffer
 }
 
 func startFake(t *testing.T) fakeHost {
@@ -157,13 +162,15 @@ func startFakeLogging(t *testing.T, level slog.Level) fakeHost {
 		t.Fatal(err)
 	}
 
-	host, err := Start(t.Context(), path, slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: level})))
+	logs := &bytes.Buffer{}
+	logger := slog.New(slog.NewTextHandler(io.MultiWriter(t.Output(), logs), &slog.HandlerOptions{Level: level}))
+	host, err := Start(t.Context(), path, logger)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(host.Close)
 
-	return fakeHost{host: host, dir: dir}
+	return fakeHost{host: host, dir: dir, logs: logs}
 }
 
 func (f fakeHost) mustDecide(t *testing.T, question Question) {

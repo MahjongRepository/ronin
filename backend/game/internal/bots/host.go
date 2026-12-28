@@ -25,6 +25,7 @@ var (
 
 	errBackingOff   = errors.New("the bot worker keeps failing and is not restarted yet")
 	errWorkerExited = errors.New("the bot worker exited")
+	errWorkerHungUp = errors.New("the bot worker hung up")
 	errResyncTwice  = errors.New("the bot worker asked twice for the whole hand")
 )
 
@@ -276,8 +277,7 @@ func (h *Host) spawnWorker() ([]Level, error) {
 
 	levels, err := w.hello(h.watchdog)
 	if err != nil {
-		w.stop()
-		return nil, err
+		return nil, w.stopAfter(err)
 	}
 
 	h.worker = w
@@ -285,7 +285,8 @@ func (h *Host) spawnWorker() ([]Level, error) {
 }
 
 func (h *Host) loseWorker(reason error) {
-	h.stopWorker()
+	reason = h.worker.stopAfter(reason)
+	h.worker = nil
 	clear(h.acknowledged)
 	h.countFailure()
 	if h.ctx.Err() == nil {

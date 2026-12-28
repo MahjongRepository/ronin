@@ -183,3 +183,38 @@ func TestServerBots_WhenTheProviderFails_ShouldPlayTheDefaultsToTheEnd(t *testin
 		})
 	}
 }
+
+func TestServerBots_WhenABotPons_ShouldPlayPickedCopiesNotTheOnesItNamed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		provider := &fakeBots{asked: map[tile.Seat]bots.Level{}, answer: func(d play.Decision) (int, error) {
+			return slices.Index(d.Legal, offered(d, play.ActionPon, d.Default)), nil
+		}}
+		h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(threeDragonCopiesWall(t)), withTiming(noWaits),
+			func(c *session.Config) {
+				c.Bots = provider
+				c.Pick = func(n int) int { return n / 2 }
+			})
+		err := h.m.CreatePendingGame(testGameID, specs("Alice"), []bots.Level{bots.Easy, bots.Easy, bots.Easy},
+			session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice := h.join("Alice")
+		draw := lastDraw(t, alice)
+		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+
+		melds := ofEvent(alice.messages(), wire.EventMeld)
+		if len(melds) != 1 {
+			t.Fatalf("melds alice saw = %d, want the bot's pon", len(melds))
+		}
+
+		held := copies(t, 1, "555z")
+		meld, err := wire.UnpackMeld(intOf(t, melds[0], wire.KeyPackedMeld))
+		if err != nil || slices.Contains(meld.Tiles, held[0]) || !slices.Contains(meld.Tiles, held[1]) ||
+			!slices.Contains(meld.Tiles, held[2]) {
+			t.Errorf("pon tiles = %v (%v), want the picked copies %d and %d, not the first in hand order %d",
+				meld.Tiles, err, held[1].Index(), held[2].Index(), held[0].Index())
+		}
+	})
+}

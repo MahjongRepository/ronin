@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -96,11 +97,19 @@ func (w *worker) exchange(request, reply any, watchdog time.Duration) error {
 	}
 
 	_, err = w.requests.Write(append(line, '\n'))
+	if errors.Is(err, syscall.EPIPE) {
+		return fmt.Errorf("%w: %w", errWorkerHungUp, err)
+	}
+
 	if err != nil {
 		return err
 	}
 
 	line, err = w.lines.ReadBytes('\n')
+	if errors.Is(err, io.EOF) {
+		return fmt.Errorf("%w: read the reply: %w", errWorkerHungUp, err)
+	}
+
 	if err != nil {
 		return fmt.Errorf("read the reply: %w", err)
 	}
@@ -130,6 +139,15 @@ func (w *worker) exitReason() error {
 	}
 
 	return fmt.Errorf("%w: %w", errWorkerExited, w.exit)
+}
+
+func (w *worker) stopAfter(failure error) error {
+	w.stop()
+	if errors.Is(failure, errWorkerHungUp) {
+		return fmt.Errorf("%w: %w", failure, w.exitReason())
+	}
+
+	return failure
 }
 
 func (w *worker) stop() {
