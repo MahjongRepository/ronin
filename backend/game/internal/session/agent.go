@@ -127,10 +127,6 @@ func (g *game) agentFor(seat tile.Seat, decision play.Decision) Agent {
 		return botAgent{bots: g.m.cfg.Bots, question: feed.Question(decision)}
 	}
 
-	if g.atSeat(seat) == nil {
-		return g.m.cfg.Agent
-	}
-
 	return standInAgent{fallback: g.m.cfg.Agent}
 }
 

@@ -15,9 +15,7 @@ import {
     type RoomPreview,
     type RoomState,
     type RoomTab,
-    type SeatPick,
     type ShareOutcome,
-    TSUMOGIRI,
     canAct,
     canChangeBot,
     canEditSeats,
@@ -49,18 +47,16 @@ import {
 } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 
-const PICKED_LABEL: Readonly<Record<SeatPick, MessageKey>> = {
+const PICKED_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
     easy: "room.seat.easy_bot",
     hard: "room.seat.hard_bot",
     medium: "room.seat.medium_bot",
-    tsumogiri: "room.seat.tsumogiri_bot",
 };
 
-const PICK_CHOICE: Readonly<Record<SeatPick, MessageKey>> = {
+const PICK_CHOICE: Readonly<Record<BotLevel, MessageKey>> = {
     easy: "room.seat.pick_easy",
     hard: "room.seat.pick_hard",
     medium: "room.seat.pick_medium",
-    tsumogiri: "room.seat.pick_tsumogiri",
 };
 
 const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
@@ -266,34 +262,28 @@ function freeBotsLabel(free: number): string | null {
 interface SeatChoice {
     available: boolean;
     freeLabel: string | null;
-    pick: SeatPick;
+    pick: BotLevel;
 }
 
 function seatChoices(state: RoomState): SeatChoice[] {
-    return [
-        { available: true, freeLabel: null, pick: TSUMOGIRI },
-        ...BOT_LEVELS.map((level) => {
-            const free = countFreeBots(state, level);
-            return { available: free > 0, freeLabel: freeBotsLabel(free), pick: level };
-        }),
-    ];
+    return BOT_LEVELS.map((level) => {
+        const free = countFreeBots(state, level);
+        return { available: free > 0, freeLabel: freeBotsLabel(free), pick: level };
+    });
 }
 
 function uncountedSeatChoices({ unlimitedLevels }: RoomPreview): SeatChoice[] {
-    return [
-        { available: false, freeLabel: null, pick: TSUMOGIRI },
-        ...BOT_LEVELS.map((level) => ({
-            available: false,
-            freeLabel: unlimitedLevels.includes(level) ? null : "\u00a0",
-            pick: level,
-        })),
-    ];
+    return BOT_LEVELS.map((level) => ({
+        available: false,
+        freeLabel: unlimitedLevels.includes(level) ? null : "\u00a0",
+        pick: level,
+    }));
 }
 
 function seatChoicesTemplate(
     choices: readonly SeatChoice[],
     enabled: boolean,
-    onPick: (pick: SeatPick) => void,
+    onPick: (pick: BotLevel) => void,
 ): TemplateResult {
     return html`
         <div class="room-seat-picks">
@@ -331,7 +321,7 @@ function removeBotTemplate(enabled: boolean, remove: () => void): TemplateResult
 
 function pickedSeatRowTemplate(
     seat: number,
-    pick: SeatPick,
+    pick: BotLevel,
     controls: TemplateResult | typeof nothing,
 ): TemplateResult {
     const label = t(PICKED_LABEL[pick]);
@@ -340,14 +330,7 @@ function pickedSeatRowTemplate(
             <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>
                 ${t("room.seat.bot_mark")}
             </span>
-            <span class="room-player-name">
-                ${label}
-                ${
-                    pick === TSUMOGIRI
-                        ? html`<small class="room-seat-hint">${t("room.seat.tsumogiri_bot_hint")}</small>`
-                        : nothing
-                }
-            </span>
+            <span class="room-player-name">${label}</span>
             ${controls}
         </li>
     `;

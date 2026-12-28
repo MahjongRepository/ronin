@@ -30,8 +30,8 @@ type createdGame struct {
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
-	NumAIPlayers int  `json:"num_ai_players"`
-	FixedSeats   bool `json:"fixed_seats"`
+	Bots       []string `json:"bots"`
+	FixedSeats bool     `json:"fixed_seats"`
 	tableOptions
 }
 
@@ -301,8 +301,8 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		for j, p := range created.Players {
 			names[j] = p.Name
 		}
-		if diff := cmp.Diff(tables[i], names); diff != "" || !created.FixedSeats || created.NumAIPlayers != 0 {
-			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
+		if diff := cmp.Diff(tables[i], names); diff != "" || !created.FixedSeats || len(created.Bots) != 0 {
+			t.Errorf("creation %d %+v, want the submitted seats fixed with no bots (-want +got):\n%s", i, created, diff)
 		}
 
 		standard := tableOptions{TurnSeconds: new(5), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan"), Rules: standardRules()}

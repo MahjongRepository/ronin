@@ -68,7 +68,7 @@ func TestSanmaGame_WhenASeatNeverJoins_ShouldPlayItWithTheAIToARecordedEndOfThre
 			name, _ := player.Get(wire.KeyName)
 			names = append(names, name)
 		}
-		if want := []wire.Value{wire.Str("Alice"), wire.Str("Bob"), wire.Str("ai-tsumogiri-1")}; !slices.Equal(names, want) {
+		if want := []wire.Value{wire.Str("Alice"), wire.Str("Bob"), wire.Str("ai-easy-1")}; !slices.Equal(names, want) {
 			t.Errorf("players of the game start = %v, want %v", names, want)
 		}
 

@@ -35,11 +35,10 @@ func (e *StartError) Error() string {
 }
 
 type StartOptions struct {
-	Mode         gameserver.Mode
-	NumAIPlayers int
-	Bots         []BotLevel
-	FixedSeats   bool
-	Table        *TableSettings
+	Mode       gameserver.Mode
+	Bots       []BotLevel
+	FixedSeats bool
+	Table      *TableSettings
 }
 
 // StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
@@ -82,7 +81,7 @@ func (s *Seating) createGame(
 	}
 
 	game := gameserver.NewGame{
-		GameID: gameID, Mode: options.Mode, NumAIPlayers: options.NumAIPlayers, Bots: options.Bots,
+		GameID: gameID, Mode: options.Mode, Bots: options.Bots,
 		FixedSeats: options.FixedSeats,
 	}
 	if options.Table != nil {

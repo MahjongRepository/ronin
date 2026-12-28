@@ -232,10 +232,6 @@
         "one": "{count} Medium",
         "other": "{count} Medium"
     },
-    "lobby.last_table.mix_tsumogiri": {
-        "one": "{count} Tsumogiri",
-        "other": "{count} Tsumogiri"
-    },
     "lobby.last_table.play_again": "Play again",
     "lobby.last_table.remove": "Remove last table",
     "lobby.last_table.title": "Last table",
@@ -421,11 +417,8 @@
     "room.seat.pick_easy": "Easy",
     "room.seat.pick_hard": "Hard",
     "room.seat.pick_medium": "Medium",
-    "room.seat.pick_tsumogiri": "Tsumogiri",
     "room.seat.ready": "Ready",
     "room.seat.remove_bot": "Remove bot",
-    "room.seat.tsumogiri_bot": "Tsumogiri bot",
-    "room.seat.tsumogiri_bot_hint": "Only discards what it draws",
     "room.share.copied": "Invite copied",
     "room.share.failed": "Couldn't copy",
     "room.share.hint": "Copy a link to this table to send to friends",

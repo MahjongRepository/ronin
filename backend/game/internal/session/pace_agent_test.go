@@ -10,6 +10,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -23,8 +24,18 @@ func (f stubAgent) Decide(ctx context.Context, view play.SeatView) (play.Action,
 	return f(ctx, view.Decision.Value)
 }
 
-func withAgent(agent session.Agent) option {
-	return func(c *session.Config) { c.Agent = agent }
+type stubBots struct {
+	bots.Defaults
+	agent stubAgent
+}
+
+func (b stubBots) Decide(ctx context.Context, question bots.Question) (int, error) {
+	action, err := b.agent(ctx, question.Decision)
+	return slices.Index(question.Decision.Legal, action), err
+}
+
+func withAgent(agent stubAgent) option {
+	return func(c *session.Config) { c.Agent, c.Bots = agent, stubBots{agent: agent} }
 }
 
 func onTurns(answer stubAgent) stubAgent {
@@ -285,8 +296,8 @@ func TestAgent_WhenAnAISeatIsOfferedAWin_ShouldDeclareItOnlyForAParticipantWhoLe
 			name: "ron for a participant who left", wall: ronAndPonWall, players: []string{"Alice", "Bob"},
 			want: wire.Int(wire.ResultRon),
 		},
-		{name: "tsumo for a seat no participant holds", wall: secondSeatTsumoWall, players: []string{"Alice"}},
-		{name: "ron for a seat no participant holds", wall: ronAndPonWall, players: []string{"Alice"}},
+		{name: "tsumo for a bot's seat", wall: secondSeatTsumoWall, players: []string{"Alice"}},
+		{name: "ron for a bot's seat", wall: ronAndPonWall, players: []string{"Alice"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {

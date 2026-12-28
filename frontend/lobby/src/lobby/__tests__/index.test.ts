@@ -47,7 +47,7 @@ function tile(): HTMLButtonElement | null {
 }
 
 const LAST_TABLE: LastTable = {
-    bots: { medium: 2 },
+    bots: { easy: 1, medium: 2 },
     table: {
         ...TOURNAMENT_TABLE,
         hints: false,
@@ -55,7 +55,6 @@ const LAST_TABLE: LastTable = {
         live_delay_minutes: 0,
         timer: "3+5",
     },
-    tsumogiri: 1,
 };
 
 function listedRoom(roomId: string): Record<string, unknown> {
@@ -212,7 +211,10 @@ describe("the bot shortcut", () => {
 
     it.each([
         { heading: "4 players", last: LAST_TABLE },
-        { heading: "3 players", last: { ...LAST_TABLE, bots: { medium: 1 }, mode: "sanma" } },
+        {
+            heading: "3 players",
+            last: { ...LAST_TABLE, bots: { easy: 1, medium: 1 }, mode: "sanma" },
+        },
     ])("starts the last table again with its $heading, settings and bots", ({ heading, last }) => {
         localStorage.setItem("ronin.v2.last-table", JSON.stringify(last));
         window.dispatchEvent(new Event("storage"));
@@ -227,7 +229,7 @@ describe("the bot shortcut", () => {
     });
 
     it("follows the last table another tab remembers, so the cross never drops one it does not show", () => {
-        lastTableStore.save({ ...LAST_TABLE, bots: { hard: 1 }, tsumogiri: 2 });
+        lastTableStore.save({ ...LAST_TABLE, bots: { easy: 2, hard: 1 } });
         window.dispatchEvent(new Event("storage"));
 
         expect(host.querySelector(".last-table-mix")?.textContent).toContain("1 Hard");

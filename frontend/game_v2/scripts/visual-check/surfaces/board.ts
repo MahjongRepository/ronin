@@ -373,7 +373,9 @@ async function checkBoard({
         `names wrapping onto multiple lines: ${board.wrappedNames.join(", ")}`,
     );
     if (board.family === "phone") {
-        const shortenedBots = board.cutNames.filter((name) => /^ai-tsumogiri-\d$/u.test(name));
+        const shortenedBots = board.cutNames.filter((name) =>
+            /^ai-(?:easy|medium)-\d$/u.test(name),
+        );
         report.expect(
             shortenedBots.length === 0,
             `bot names cut short: ${shortenedBots.join(", ")}`,

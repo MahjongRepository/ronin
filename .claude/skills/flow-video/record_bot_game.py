@@ -351,7 +351,6 @@ def create_game(
     body = {
         "game_id": game_id,
         "players": players,
-        "num_ai_players": 0,
         "observe_delay_seconds": 0,
         **STANDARD_TABLE,
         "rules": rules or {},

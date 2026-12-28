@@ -254,12 +254,6 @@
         "one": "{count} средний",
         "other": "{count} средних"
     },
-    "lobby.last_table.mix_tsumogiri": {
-        "few": "{count} цумогири",
-        "many": "{count} цумогири",
-        "one": "{count} цумогири",
-        "other": "{count} цумогири"
-    },
     "lobby.last_table.play_again": "Сыграть ещё раз",
     "lobby.last_table.remove": "Убрать прошлый стол",
     "lobby.last_table.title": "Прошлый стол",
@@ -449,11 +443,8 @@
     "room.seat.pick_easy": "Лёгкий",
     "room.seat.pick_hard": "Сильный",
     "room.seat.pick_medium": "Средний",
-    "room.seat.pick_tsumogiri": "Цумогири",
     "room.seat.ready": "Готов",
     "room.seat.remove_bot": "Убрать бота",
-    "room.seat.tsumogiri_bot": "Бот цумогири",
-    "room.seat.tsumogiri_bot_hint": "Только сбрасывает взятый тайл",
     "room.share.copied": "Скопировано",
     "room.share.failed": "Не удалось скопировать",
     "room.share.hint": "Скопировать ссылку на стол, чтобы отправить друзьям",

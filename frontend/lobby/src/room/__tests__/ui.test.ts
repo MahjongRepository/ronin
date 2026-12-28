@@ -10,7 +10,7 @@ import {
 } from "vitest";
 
 import { FakeWebSocket, buildSession } from "@/__tests__/test-helpers";
-import { SANMA } from "@/game-modes";
+import { type BotLevel, SANMA } from "@/game-modes";
 import { formatList, t } from "@/i18n";
 import { handleMessage } from "@/message-handlers";
 import { withFocus } from "@/room/focus";
@@ -20,14 +20,13 @@ import {
     buildStatusHandler,
     createRoomTimers,
 } from "@/room/handlers";
-import { type RoomState, type SeatPick, createRoomState, unlimitedLevels } from "@/room/state";
+import { type RoomState, createRoomState, unlimitedLevels } from "@/room/state";
 import { describeStartBlocker, renderRoom } from "@/room/ui";
 import { type SocketSession } from "@/socket-session";
 import { STANDARD_TABLE, TOURNAMENT_TABLE, savedTableStore } from "@/table-settings";
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";
-const TSUMOGIRI_SEAT = `${t("room.seat.tsumogiri_bot")}: ${t("room.seat.tsumogiri_bot_hint")}`;
 const NO_FREE_HARD_BOT = `${t("room.seat.pick_hard")} ${t("room.seat.none_free")}`;
 
 function seatedState(): RoomState {
@@ -37,7 +36,7 @@ function seatedState(): RoomState {
     state.isOwner = true;
     state.players = [
         { is_bot: false, is_owner: true, name: "dev", ready: true },
-        { is_bot: true, is_owner: false, name: "ai-tsumogiri-2", ready: true },
+        { is_bot: true, is_owner: false, name: "open-seat-2", ready: true },
     ];
     return state;
 }
@@ -108,8 +107,8 @@ function mountOwnerWithThreeOpenSeats(botsAvailable: RoomState["botsAvailable"])
 } {
     const state = seatedState();
     state.players.push(
-        { is_bot: true, is_owner: false, name: "ai-tsumogiri-3", ready: true },
-        { is_bot: true, is_owner: false, name: "ai-tsumogiri-4", ready: true },
+        { is_bot: true, is_owner: false, name: "open-seat-3", ready: true },
+        { is_bot: true, is_owner: false, name: "open-seat-4", ready: true },
     );
     state.botsAvailable = botsAvailable;
     state.canStart = true;
@@ -145,30 +144,28 @@ function clickStart(container: HTMLElement): void {
     container.querySelector<HTMLButtonElement>(".room-start-btn")?.click();
 }
 
-function pickButtons(container: HTMLElement, pick?: SeatPick): HTMLButtonElement[] {
+function pickButtons(container: HTMLElement, pick?: BotLevel): HTMLButtonElement[] {
     const selector = pick === undefined ? "" : `[data-pick="${pick}"]`;
     return [...container.querySelectorAll<HTMLButtonElement>(`.room-seat-pick-btn${selector}`)];
 }
 
-function pickButtonStates(container: HTMLElement, pick?: SeatPick): [string, boolean][] {
+function pickButtonStates(container: HTMLElement, pick?: BotLevel): [string, boolean][] {
     return pickButtons(container, pick).map((button) => [
         (button.textContent ?? "").replaceAll(/\s+/g, " ").trim(),
         button.disabled,
     ]);
 }
 
-function pickEveryOpenSeat(container: HTMLElement, pick: SeatPick): void {
+function pickEveryOpenSeat(container: HTMLElement, pick: BotLevel): void {
     for (let open = pickButtons(container, pick).length; open > 0; open -= 1) {
         pickButtons(container, pick)[0]?.click();
     }
 }
 
 function seatLabels(container: HTMLElement): string[] {
-    return [...container.querySelectorAll(".room-player-item")].map((seat) => {
-        const label = seat.querySelector(".room-player-status")?.getAttribute("aria-label") ?? "";
-        const hint = seat.querySelector(".room-seat-hint")?.textContent;
-        return hint === undefined ? label : `${label}: ${hint}`;
-    });
+    return [...container.querySelectorAll(".room-player-item")].map(
+        (seat) => seat.querySelector(".room-player-status")?.getAttribute("aria-label") ?? "",
+    );
 }
 
 function startButton(container: HTMLElement): HTMLButtonElement | null {
@@ -428,7 +425,7 @@ describe("renderRoom kick", () => {
         handleMessage(handlersFor(state, draw), {
             can_start: false,
             player_name: "carol",
-            players: state.players.with(2, { ...carol, is_bot: true, name: "ai-tsumogiri-3" }),
+            players: state.players.with(2, { ...carol, is_bot: true, name: "open-seat-3" }),
             type: "player_kicked",
         });
         expect(seatLabels(container)[2]).toBe(t("room.seat.open"));
@@ -440,13 +437,14 @@ describe("renderRoom kick", () => {
         const handlers = handlersFor(state, draw);
         const bob = { is_bot: false, is_owner: false, name: "bob", ready: true };
         const carol = { ...bob, name: "carol" };
-        const openSeat = { ...bob, is_bot: true, name: "ai-tsumogiri-1" };
-        const botSeat = { ...openSeat, bot: "tsumogiri" };
+        const openSeat = { ...bob, is_bot: true, name: "open-seat-1" };
+        const botSeat = { ...openSeat, bot: "easy" };
         handleMessage(handlers, {
             can_start: false,
             is_owner: false,
             player_name: "bob",
             players: [{ ...bob, is_owner: true, name: "dev" }, bob, carol, botSeat],
+            server_bots: ["easy"],
             type: "room_joined",
         });
         expect(container.querySelector(".room-kick-ask-btn")).toBeNull();
@@ -457,18 +455,20 @@ describe("renderRoom kick", () => {
             can_start: true,
             is_owner: true,
             players: [openSeat, host, carol, botSeat],
+            server_bots: ["easy"],
             type: "owner_changed",
         });
         expect(container.querySelectorAll(".room-kick-ask-btn")).toHaveLength(1);
-        pickButtons(container, "tsumogiri")[0]?.click();
+        pickButtons(container, "easy")[0]?.click();
         expect(send).toHaveBeenCalledExactlyOnceWith({
-            bot: "tsumogiri",
+            bot: "easy",
             seat: 0,
             type: "pick_bot",
         });
         handleMessage(handlers, {
             can_start: true,
             players: [botSeat, host, carol, botSeat],
+            server_bots: ["easy"],
             type: "bots_changed",
         });
         clickStart(container);
@@ -710,9 +710,9 @@ describe("renderRoom bot seats", () => {
         document.body.replaceChildren();
     });
 
-    test("blocks Start while a seat is open, saying why, and starts once every open seat is a tsumogiri bot", () => {
+    test("blocks Start while a seat is open, saying why, and starts once every open seat has a bot", () => {
         const { confirmBots, container, send } = mountOwnerWithThreeOpenSeats({
-            easy: 0,
+            easy: Infinity,
             hard: 0,
             medium: 0,
         });
@@ -725,30 +725,30 @@ describe("renderRoom bot seats", () => {
         expect(startButton(container)?.disabled).toBe(true);
 
         clickStart(container);
-        pickEveryOpenSeat(container, "tsumogiri");
+        pickEveryOpenSeat(container, "easy");
         confirmBots();
         clickStart(container);
 
         expect(actionHint(container)).toBe("");
         expect(startButton(container)?.getAttribute("aria-describedby")).toBeNull();
         expect(seatLabels(container).slice(1)).toEqual([
-            TSUMOGIRI_SEAT,
-            TSUMOGIRI_SEAT,
-            TSUMOGIRI_SEAT,
+            t("room.seat.easy_bot"),
+            t("room.seat.easy_bot"),
+            t("room.seat.easy_bot"),
         ]);
         expect(sentStarts(send)).toHaveLength(1);
     });
 
     test("shows a refused start until the host changes a bot, then starts with every seat filled", () => {
         const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
-            easy: 0,
+            easy: Infinity,
             hard: 3,
             medium: 3,
         });
 
         pickButtons(container, "medium").at(-1)?.click();
         pickButtons(container, "hard")[0]?.click();
-        pickButtons(container, "tsumogiri")[0]?.click();
+        pickButtons(container, "easy")[0]?.click();
         click(container, "#room-tab-settings");
         confirmBots();
         clickStart(container);
@@ -766,7 +766,7 @@ describe("renderRoom bot seats", () => {
         confirmBots();
         clickStart(container);
         const startsWithAnOpenSeat = sentStarts(send).length;
-        pickButtons(container, "tsumogiri")[0]?.click();
+        pickButtons(container, "easy")[0]?.click();
         confirmBots();
         clickStart(container);
 
@@ -887,11 +887,11 @@ describe("renderRoom bot seats", () => {
             vi.useRealTimers();
         });
         const { confirmBots, container, draw, state } = mountOwnerWithThreeOpenSeats({
-            easy: 0,
+            easy: Infinity,
             hard: 3,
             medium: 3,
         });
-        pickEveryOpenSeat(container, "tsumogiri");
+        pickEveryOpenSeat(container, "easy");
         confirmBots();
         clickStart(container);
 
@@ -956,14 +956,13 @@ describe("renderRoom bot seats", () => {
             bot: "hard",
             is_bot: true,
             is_owner: false,
-            name: "ai-tsumogiri-3",
+            name: "open-seat-3",
             ready: true,
         });
         const ownerView = mount(owner);
         const guestView = mount(guest);
 
         expect(pickButtonStates(ownerView)).toEqual([
-            [t("room.seat.pick_tsumogiri"), false],
             [`${t("room.seat.pick_easy")} ${t("room.seat.none_free")}`, true],
             [`${t("room.seat.pick_medium")} ${t("room.seat.none_free")}`, true],
             [NO_FREE_HARD_BOT, true],
@@ -979,6 +978,7 @@ describe("renderRoom bot seats", () => {
 describe("describeStartBlocker", () => {
     test("names the seats nobody picked, then every guest who is not ready, ignoring the host and bots", () => {
         const state = createRoomState(true);
+        state.botsAvailable = { easy: Infinity, hard: 0, medium: 0 };
         state.players = [
             { is_bot: false, is_owner: true, name: "host", ready: false },
             { is_bot: false, is_owner: false, name: "dev2", ready: false },
@@ -988,7 +988,7 @@ describe("describeStartBlocker", () => {
         expect(describeStartBlocker(state)).toBe(t("room.start_blocker.seats_open", { count: 1 }));
 
         state.players = state.players.map((player) =>
-            player.is_bot ? { ...player, bot: "tsumogiri" } : player,
+            player.is_bot ? { ...player, bot: "easy" } : player,
         );
         expect(describeStartBlocker(state)).toBe(
             t("room.waiting_for", { names: formatList(["dev2", "dev3"]) }),

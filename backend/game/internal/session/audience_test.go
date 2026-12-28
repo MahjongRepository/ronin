@@ -11,6 +11,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -86,7 +87,7 @@ func TestSendEvents_WhenAnEventHasNoAudience_ShouldFailTheGameAndSendNothingOfIt
 
 		m, err := New(context.Background(), Config{
 			Timing: DefaultTiming(), Capacity: 1, DB: db,
-			Replays: replayfile.New(filepath.Join(dir, "replays")), Logger: logger,
+			Replays: replayfile.New(filepath.Join(dir, "replays")), Logger: logger, Bots: bots.Defaults{},
 		})
 		if err != nil {
 			t.Fatalf("New error = %v", err)
@@ -95,7 +96,7 @@ func TestSendEvents_WhenAnEventHasNoAudience_ShouldFailTheGameAndSendNothingOfIt
 		err = m.CreatePendingGame("game-audience", []PlayerSpec{
 			{Name: "Alice", UserID: "user-Alice", Ticket: "ticket-Alice"},
 			{Name: "Bob", UserID: "user-Bob", Ticket: "ticket-Bob"},
-		}, nil, SeatingShuffled, play.RulesetRonin4P, GameSettings{})
+		}, []bots.Level{bots.Easy, bots.Easy}, SeatingShuffled, play.RulesetRonin4P, GameSettings{})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

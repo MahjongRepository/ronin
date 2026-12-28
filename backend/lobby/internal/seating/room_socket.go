@@ -22,36 +22,25 @@ const (
 	botsUnavailable = "bots_unavailable"
 )
 
-type botPicks struct {
-	Bots      map[BotLevel]int
-	Tsumogiri int
-}
+type botPicks map[BotLevel]int
 
 func (p botPicks) botCount() int {
 	count := 0
-	for _, ofLevel := range p.Bots {
+	for _, ofLevel := range p {
 		count += ofLevel
 	}
 
 	return count
 }
 
-func (p botPicks) seatCount() int {
-	return p.botCount() + p.Tsumogiri
-}
-
 func (p botPicks) fills(seats int) bool {
-	if p.Tsumogiri < 0 || p.Tsumogiri > seats {
-		return false
-	}
-
-	for level, count := range p.Bots {
+	for level, count := range p {
 		if !isBotLevel(level) || count < 0 || count > seats {
 			return false
 		}
 	}
 
-	return p.seatCount() == seats
+	return p.botCount() == seats
 }
 
 type roomRequest struct {
@@ -61,7 +50,7 @@ type roomRequest struct {
 	PlayerName *string      `json:"player_name"`
 	Table      *TableChange `json:"table"`
 	Seat       *int         `json:"seat"`
-	Bot        *seatBot     `json:"bot"`
+	Bot        *BotLevel    `json:"bot"`
 }
 
 func (req roomRequest) namesASeat() bool {
@@ -92,7 +81,7 @@ func (req roomRequest) isValid() bool {
 	case "change_settings":
 		return req.Table != nil && req.Table.IsApplicable()
 	case "pick_bot":
-		return req.namesASeat() && req.Bot != nil && req.Bot.isKnown()
+		return req.namesASeat() && req.Bot != nil && isBotLevel(*req.Bot)
 	case "remove_bot":
 		return req.namesASeat()
 	case "leave_room", "start_game":
@@ -373,7 +362,7 @@ func (s *Seating) changeSettings(c *socket.Conn, roomID string, change TableChan
 	s.broadcastLocked(r, s.roomStateLocked(r, "settings_changed", nil), nil)
 }
 
-func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot seatBot) {
+func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot BotLevel) {
 	s.mu.Lock()
 	defer s.unlock()
 
@@ -422,7 +411,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 
 	r, settings := start.room, start.settings
 	gameID, err := s.StartGame(ctx, start.players, StartOptions{
-		Mode: r.mode, NumAIPlayers: settings.picks.Tsumogiri, Bots: start.bots.server, Table: &settings.table,
+		Mode: r.mode, Bots: start.bots.server, Table: &settings.table,
 	})
 	s.ReleaseBots(start.bots.standby)
 

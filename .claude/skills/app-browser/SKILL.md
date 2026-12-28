@@ -93,8 +93,9 @@ Take ids from the UI, never invent them. The lobby pages are the lobby app's vie
 `backend/lobby/internal/web/templates/`); the game client routes are in `frontend/game_v2/src/index.ts` (*The game client* below). There are no test ids: select by
 element id, class or `snapshot -i` refs.
 
-- **Room:** click `.lobby-create-btn` (Custom table) on `/`. A new room seats `dev` as host with three
-  tsumogiri bots.
+- **Room:** click `.lobby-create-btn` (Custom table) on `/`. A new room seats `dev` as host, the other
+  seats open. Fill each with an easy bot (`.room-seat-pick-btn[data-pick=easy]`); the game server offers them only when
+  `GAME_BOT_BINARY` names the built private worker (`ronin-bots` of the `mahjong-bot` repo).
 - **Live game:** "Start game" in the room lands on `/play/<game_id>`. `dev` then counts as playing
   until that game ends, so room joins are refused and the lobby offers only the way back; that is
   the occupancy rule, not a bug.
@@ -118,9 +119,9 @@ The lobby serves `frontend/game_v2/` on every game page. The pages below need no
   live game's box with its switches below, so shoot it at the viewport you are checking.
 - **Live game:** start a game as in *Reaching the pages*; it lands on `/play/<game_id>`.
   A tab with no handoff recovers it (`GET /api/game-session`) and takes the seat over; the previous
-  tab says it was replaced. To test reconnect by opening another tab, keep the current tab open:
-  reloading it can empty the last human seat and end the game before the new page connects.
-  Leave through `.game-menu__leave` and its Leave, so `dev` is free for the next game.
+  tab says it was replaced. A reload is safe: the game plays on
+  without its player. Leaving through `.game-menu__leave` does not end it either: `dev` stays busy until the game ends,
+  so for a fresh game use another account or restart the local stack.
   `?debug` adds the message log.
 - **Replay:** `/play/history/<game_id>`, optionally with `?seat=&round=&step=` (zero-based; a
   part the replay does not hold falls back). The moves are

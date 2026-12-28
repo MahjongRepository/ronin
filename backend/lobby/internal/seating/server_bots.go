@@ -52,16 +52,16 @@ type pickedBots struct {
 
 func (s *Seating) claimPicksLocked(mode gameserver.Mode, picks botPicks) (pickedBots, bool) {
 	var server []BotLevel
-	fromStandby := botPicks{Bots: map[BotLevel]int{}}
+	fromStandby := botPicks{}
 	for _, level := range botLevels {
-		if count := picks.Bots[level]; slices.Contains(s.serverBots, level) {
+		if count := picks[level]; slices.Contains(s.serverBots, level) {
 			server = append(server, slices.Repeat([]BotLevel{level}, count)...)
 		} else {
-			fromStandby.Bots[level] = count
+			fromStandby[level] = count
 		}
 	}
 
-	standby := s.claimBotsLocked(mode, fromStandby.Bots)
+	standby := s.claimBotsLocked(mode, fromStandby)
 	if len(standby) < fromStandby.botCount() {
 		return pickedBots{}, false
 	}

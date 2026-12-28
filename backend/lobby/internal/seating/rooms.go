@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	tsumogiriBotName = "ai-tsumogiri-"
+	openSeatName = "open-seat-"
 
 	unclaimedRoomTTL   = 300 * time.Second
 	joinedRoomTTL      = 3600 * time.Second
@@ -54,16 +54,7 @@ var (
 	}
 )
 
-type seatBot string
-
-const (
-	unpickedSeat seatBot = ""
-	tsumogiriBot seatBot = "tsumogiri"
-)
-
-func (b seatBot) isKnown() bool {
-	return b == tsumogiriBot || isBotLevel(BotLevel(b))
-}
+const unpickedSeat BotLevel = ""
 
 type roomSettings struct {
 	mode  gameserver.Mode
@@ -92,7 +83,7 @@ type room struct {
 	transitioning bool
 	createdAt     time.Time
 	seats         []*member
-	bots          []seatBot
+	bots          []BotLevel
 	kicked        map[string]struct{}
 	table         TableSettings
 	holdFor       map[string]struct{}
@@ -204,30 +195,26 @@ func (r *room) seatForNewcomer() int {
 }
 
 func (r *room) pickBotsFromLastSeat(picks botPicks) {
-	var bots []seatBot
+	var bots []BotLevel
 	for _, level := range botLevels {
-		bots = append(bots, slices.Repeat([]seatBot{seatBot(level)}, picks.Bots[level])...)
+		bots = append(bots, slices.Repeat([]BotLevel{level}, picks[level])...)
 	}
 
-	bots = append(bots, slices.Repeat([]seatBot{tsumogiriBot}, picks.Tsumogiri)...)
 	copy(r.bots[len(r.bots)-len(bots):], bots)
 }
 
 func (r *room) pickedBots() (botPicks, bool) {
-	picks := botPicks{Bots: map[BotLevel]int{}}
+	picks := botPicks{}
 	for i, m := range r.seats {
 		if m != nil {
 			continue
 		}
 
-		switch bot := r.bots[i]; bot {
-		case unpickedSeat:
-			return botPicks{}, false
-		case tsumogiriBot:
-			picks.Tsumogiri++
-		default:
-			picks.Bots[BotLevel(bot)]++
+		if r.bots[i] == unpickedSeat {
+			return nil, false
 		}
+
+		picks[r.bots[i]]++
 	}
 
 	return picks, true
@@ -270,11 +257,11 @@ func (r *room) holdIsMet() bool {
 }
 
 type seatInfo struct {
-	Name    string  `json:"name"`
-	Ready   bool    `json:"ready"`
-	IsBot   bool    `json:"is_bot"`
-	Bot     seatBot `json:"bot,omitempty"`
-	IsOwner bool    `json:"is_owner"`
+	Name    string   `json:"name"`
+	Ready   bool     `json:"ready"`
+	IsBot   bool     `json:"is_bot"`
+	Bot     BotLevel `json:"bot,omitempty"`
+	IsOwner bool     `json:"is_owner"`
 }
 
 func (r *room) seatInfos() []seatInfo {
@@ -282,7 +269,7 @@ func (r *room) seatInfos() []seatInfo {
 	infos := make([]seatInfo, len(r.seats))
 	for i, m := range r.seats {
 		if m == nil {
-			infos[i] = seatInfo{Name: tsumogiriBotName + strconv.Itoa(i+1), Ready: true, IsBot: true, Bot: r.bots[i]}
+			infos[i] = seatInfo{Name: openSeatName + strconv.Itoa(i+1), Ready: true, IsBot: true, Bot: r.bots[i]}
 			continue
 		}
 
@@ -338,7 +325,7 @@ func (s *Seating) createRoomLocked(settings roomSettings, holdFor map[string]str
 		mode:      settings.mode,
 		createdAt: time.Now(),
 		seats:     make([]*member, settings.mode.SeatCount()),
-		bots:      make([]seatBot, settings.mode.SeatCount()),
+		bots:      make([]BotLevel, settings.mode.SeatCount()),
 		kicked:    map[string]struct{}{},
 		table:     settings.table,
 		holdFor:   holdFor,

@@ -264,7 +264,7 @@ such a leaf.
 ## Rooms
 
 * A room is a pre-game table of its mode's fixed seats, four or sanma's three; an open seat is sent as a bot named
-  `ai-tsumogiri-{n}`. The mode is set at creation, because it sets the seat count before anyone joins, and never
+  `open-seat-{n}`. The mode is set at creation, because it sets the seat count before anyone joins, and never
   changes; every answer and message omits it for four players.
   Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
   Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
@@ -276,7 +276,7 @@ such a leaf.
   seat someone has just taken is dropped silently. A newcomer takes a seat nobody picked a bot for, and only
   when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
   seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
-  a level that neither the game server runs nor the standby pool can meet fails as `bots_unavailable`, never filled with tsumogiri bots.
+  a level that neither the game server runs nor the standby pool can meet fails as `bots_unavailable`.
   A pick for a seat the mode does not have is refused to the owner alone as an invalid message.
   A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
   socket does not say which mode a bot plays; it enters through standby.
@@ -317,7 +317,7 @@ such a leaf.
 
 ## Bot games
 
-* A bot game names its mode as a room does, takes only standby bots of that mode, and its picks fill every seat but the user's.
+* A bot game names its mode as a room does, claims only standby bots of that mode, and its picks fill every seat but the user's.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
   `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.

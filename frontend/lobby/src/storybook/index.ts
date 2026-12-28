@@ -138,7 +138,7 @@ function storybookTemplate(): TemplateResult {
             <div class="last-table">
                 <h3 class="last-table-title">Last table · 4 players</h3>
                 <p class="last-table-about">
-                    <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Tsumogiri</span></span>
+                    <span class="last-table-mix"><span class="last-table-mix-part">1 Hard</span> <span class="last-table-mix-part">1 Medium</span> <span class="last-table-mix-part">1 Easy</span></span>
                     <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">Hanchan</span><span class="lobby-label-part">600+0s</span><span class="lobby-label-part">Hints off</span><span class="lobby-label-part"><span class="room-live-warning">Spectators see all hands live.</span></span></span></span>
                 </p>
                 <button type="button" class="secondary last-table-btn">Play again</button>
@@ -254,11 +254,8 @@ function storybookTemplate(): TemplateResult {
                                     </button>
                                 </li>
                                 <li class="room-player-item picked-bot">
-                                    <span class="room-player-status room-seat-mark bot" role="img" title="Tsumogiri bot" aria-label="Tsumogiri bot">AI</span>
-                                    <span class="room-player-name">
-                                        Tsumogiri bot
-                                        <small class="room-seat-hint">Only discards what it draws</small>
-                                    </span>
+                                    <span class="room-player-status room-seat-mark bot" role="img" title="Easy bot" aria-label="Easy bot">AI</span>
+                                    <span class="room-player-name">Easy bot</span>
                                     <button type="button" class="room-seat-remove-btn" title="Remove bot" aria-label="Remove bot">
                                         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
                                             <path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
@@ -268,7 +265,6 @@ function storybookTemplate(): TemplateResult {
                                 <li class="room-player-item open">
                                     <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
                                     <div class="room-seat-picks">
-                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Tsumogiri</span></button>
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy</span></button>
                                         <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
                                         <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard</span><span class="room-seat-pick-free">none free</span></button>
@@ -410,13 +406,13 @@ function storybookTemplate(): TemplateResult {
                         </div>
                         <div class="games-standing">
                             <span class="games-rank">3</span>
-                            <span class="games-name">ai-tsumogiri-1</span>
+                            <span class="games-name">ai-easy-1</span>
                             <span class="games-score" title="Points">19,400</span>
                             <span class="games-pts games-pts--negative" title="Result">-21</span>
                         </div>
                         <div class="games-standing">
                             <span class="games-rank">4</span>
-                            <span class="games-name">ai-tsumogiri-2</span>
+                            <span class="games-name">ai-easy-2</span>
                             <span class="games-score" title="Points">11,500</span>
                             <span class="games-pts games-pts--negative" title="Result">-38</span>
                         </div>

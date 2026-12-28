@@ -7,7 +7,7 @@ export interface NameParts {
 }
 
 /**
- * Split a name so that its last few characters, which tell AI players apart ("ai-tsumogiri-1" from "ai-tsumogiri-2"),
+ * Split a name so that its last few characters, which tell AI players apart ("ai-medium-1" from "ai-medium-2"),
  * survive shortening; a short name has no tail.
  */
 export function nameParts(name: string): NameParts {

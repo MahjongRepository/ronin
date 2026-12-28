@@ -183,13 +183,12 @@ func testServer(t *testing.T) (*server.Server, config) {
 
 func gameRequest(t *testing.T) io.Reader {
 	t.Helper()
-	const gameID = "game-0001"
-	const ticket = "ticket-alice"
-	body, err := json.Marshal(map[string]any{
-		"game_id":        gameID,
-		"num_ai_players": 3,
-		"players":        []map[string]string{{"name": "alice", "user_id": "user-alice", "game_ticket": ticket}},
-	})
+	var players []map[string]string
+	for _, name := range []string{"alice", "bob", "carol", "dave"} {
+		players = append(players, map[string]string{"name": name, "user_id": "user-" + name, "game_ticket": "ticket-" + name})
+	}
+
+	body, err := json.Marshal(map[string]any{"game_id": "game-0001", "players": players})
 	if err != nil {
 		t.Fatal(err)
 	}

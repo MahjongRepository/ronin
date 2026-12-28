@@ -221,9 +221,6 @@
     "lobby.last_table.mix_medium": {
         "other": "中級{count}体"
     },
-    "lobby.last_table.mix_tsumogiri": {
-        "other": "ツモ切り{count}体"
-    },
     "lobby.last_table.play_again": "もう一度対局",
     "lobby.last_table.remove": "前回の卓を消す",
     "lobby.last_table.title": "前回の卓",
@@ -407,11 +404,8 @@
     "room.seat.pick_easy": "初級",
     "room.seat.pick_hard": "上級",
     "room.seat.pick_medium": "中級",
-    "room.seat.pick_tsumogiri": "ツモ切り",
     "room.seat.ready": "準備完了",
     "room.seat.remove_bot": "ボットを外す",
-    "room.seat.tsumogiri_bot": "ツモ切りボット",
-    "room.seat.tsumogiri_bot_hint": "引いた牌をそのまま捨てるだけ",
     "room.share.copied": "コピーしました",
     "room.share.failed": "コピーできませんでした",
     "room.share.hint": "この卓へのリンクをコピーして友達に送れます",

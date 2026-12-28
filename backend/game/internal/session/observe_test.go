@@ -172,7 +172,7 @@ func TestObserve_WhenTheGameIsLive_ShouldShowEachMoveTheMomentThePlayersSeeIt(t 
 		const hold = 500 * time.Millisecond
 		seed := seedSeating(t, 0, 1)
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits), withDiscardHold(hold))
-		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), nil, session.SeatingShuffled,
+		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled,
 			play.RulesetRonin4P, session.GameSettings{ObserveDelay: play.Some(time.Duration(0))})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)

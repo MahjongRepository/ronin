@@ -171,7 +171,7 @@ var (
 	ErrPlayerPlaying = errors.New("a player is already in a game")
 	ErrAtCapacity    = errors.New("the server is at capacity")
 	ErrShuttingDown  = errors.New("the server is shutting down")
-	ErrPlayerCount   = errors.New("a game seats from one player to its full table")
+	ErrPlayerCount   = errors.New("a game's players, at least one, and bots must fill its table")
 	ErrBotLevel      = errors.New("the server runs no bots of an asked level")
 )
 

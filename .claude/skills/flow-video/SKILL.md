@@ -29,7 +29,9 @@ S=$(mktemp -d)
 
 **Prerequisites**: Linux, `uv`, Go and Node through `mise`, `make install-frontend`, ffmpeg with libx264, and the
 browser of the pinned Playwright: `uv run --no-project --with playwright==1.63.0 playwright install chromium`
-(the Python scripts run through `uv` themselves, PEP 723). `record_bot_game.py` also needs Xvfb, and it and `record_profile.py hanchan` need the bot built in
+(the Python scripts run through `uv` themselves, PEP 723). `record.py record` fills the table with easy server-run bots, so it needs
+the private worker `ronin-bots`: `$GAME_BOT_BINARY`, else `$BOT_ROOT/rust/target/release/ronin-bots`; without it the run stops before the build.
+`record.py serve` starts without it and then offers no easy or medium bots. `record_bot_game.py` also needs Xvfb, and it and `record_profile.py hanchan` need the bot built in
 `$BOT_ROOT` (default `~/work/mahjong-bot`). The bots also write logs under that repo's `var/logs`, which nothing here removes.
 
 ## The stack

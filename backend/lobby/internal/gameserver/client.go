@@ -138,12 +138,11 @@ type NewGamePlayer struct {
 }
 
 type NewGame struct {
-	GameID       string          `json:"game_id"`
-	Mode         Mode            `json:"mode,omitzero"`
-	Players      []NewGamePlayer `json:"players"`
-	NumAIPlayers int             `json:"num_ai_players"`
-	Bots         []BotLevel      `json:"bots,omitempty"`
-	FixedSeats   bool            `json:"fixed_seats,omitzero"`
+	GameID     string          `json:"game_id"`
+	Mode       Mode            `json:"mode,omitzero"`
+	Players    []NewGamePlayer `json:"players"`
+	Bots       []BotLevel      `json:"bots,omitempty"`
+	FixedSeats bool            `json:"fixed_seats,omitzero"`
 
 	Turbo               bool        `json:"turbo,omitzero"`
 	TurnSeconds         *int        `json:"turn_seconds,omitempty"`

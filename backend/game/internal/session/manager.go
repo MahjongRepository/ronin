@@ -235,7 +235,7 @@ func (m *Manager) CreatePendingGame(
 	switch {
 	case m.closed:
 		return ErrShuttingDown
-	case len(players) == 0 || len(players)+len(botLevels) > ruleset.Table().SeatCount():
+	case len(players) == 0 || len(players)+len(botLevels) != ruleset.Table().SeatCount():
 		return ErrPlayerCount
 	case !m.runsBots(botLevels):
 		return ErrBotLevel

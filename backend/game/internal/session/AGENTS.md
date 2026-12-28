@@ -39,7 +39,7 @@ order.
   the seed's seat permutation, or, created with `fixed_seats`, in wind order from the seed's first
   dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed.
 * A game's ruleset is fixed at its creation, before anyone is seated: `CreatePendingGame` takes it from the parsed body and
-  `Config.Setup` gets it with the seed. How many players a game takes, its AI seats, the seat permutation, the walk from the
+  `Config.Setup` gets it with the seed. How many seats a game fills, the seat permutation, the walk from the
   first dealer, the start row's standings and the listed names all follow its table, and `gameTypeOf` (`start.go`) is the only
   mapping to the stored type. Nothing else in the session asks for the mode.
 * A participant is keyed by its ticket for the whole game and seated once, at the start, and its
@@ -180,12 +180,11 @@ order.
   participant's answer. Who answers depends on whose seat it is (`agentFor`):
   * a server-run bot's: `Config.Bots`, at the level the game was created with. No participant ever holds it;
   * a participant's, while they are away: `standInAgent`, which declares an offered win, tsumo or ron, as the
-    seat's timeout would, so the player keeps a hand it completed, and leaves the rest to `Config.Agent`. The bots
-    are never asked for it;
-  * a seat nobody named at the creation: `Config.Agent` (by default its decision's default: it never wins, calls or
-    declares).
-* `CreatePendingGame` takes the bots as a list of levels and refuses one that `Config.Bots` does not list; with no
-  `Config.Bots` there are none. `SeatPlayers` seats them behind the players in the same permutation, as AI seats with no
+    seat's timeout would, so the player keeps a hand it completed, and leaves the rest to `Config.Agent` (by default the
+    decision's default, tsumogiri: it never calls or declares). The bots are never asked for it.
+* `CreatePendingGame` takes the bots as a list of levels, which with the players must fill the table, and refuses a level
+  that `Config.Bots` does not list; with no `Config.Bots` there are none. `bots.Defaults` plays every decision's default, for
+  tests and tools that need the other seats filled. `SeatPlayers` seats them behind the players in the same permutation, as AI seats with no
   user id, so a game with one counts among its players' games with bots.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
   held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.

@@ -42,7 +42,7 @@ type createGameRequest struct {
 }
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "bots", "fixed_seats", "mode", "length",
+	fields, ok := objectOf(body, "game_id", "players", "bots", "fixed_seats", "mode", "length",
 		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
 	if !ok {
 		return createGameRequest{}, false
@@ -58,15 +58,13 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
-	table := ruleset.Table()
-	aiPlayers, aiPlayersOK := aiPlayersOf(fields, table)
-	botLevels, botsOK := botsOf(fields)
-	if !aiPlayersOK || !botsOK {
+	botLevels, ok := botsOf(fields)
+	if !ok {
 		return createGameRequest{}, false
 	}
 
 	players, ok := playersOf(fields["players"])
-	if !ok || len(players)+len(botLevels)+aiPlayers != table.SeatCount() || !unique(players) {
+	if !ok || len(players)+len(botLevels) != ruleset.Table().SeatCount() || !unique(players) {
 		return createGameRequest{}, false
 	}
 
@@ -270,28 +268,6 @@ func stringOf(raw json.RawMessage, minLength, maxLength int) (string, bool) {
 	}
 
 	return s, true
-}
-
-func aiPlayersOf(fields map[string]json.RawMessage, table tile.Table) (int, bool) {
-	raw, present := fields["num_ai_players"]
-	if !present {
-		if _, namesBots := fields["bots"]; namesBots {
-			return 0, true
-		}
-
-		return table.OpponentCount(), true
-	}
-
-	if !strictInteger.Match(raw) {
-		return 0, false
-	}
-
-	n, err := strconv.Atoi(string(raw))
-	if err != nil || n < 0 || n > table.OpponentCount() {
-		return 0, false
-	}
-
-	return n, true
 }
 
 func botsOf(fields map[string]json.RawMessage) ([]bots.Level, bool) {

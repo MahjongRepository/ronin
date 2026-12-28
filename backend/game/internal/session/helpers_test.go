@@ -18,6 +18,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -179,6 +180,7 @@ func newHarness(t *testing.T, options ...option) *harness {
 		DB:       db,
 		Replays:  replayfile.New(filepath.Join(dir, "replays")),
 		Logger:   logger,
+		Bots:     bots.Defaults{},
 	}
 	for _, apply := range options {
 		apply(&cfg)
@@ -270,6 +272,10 @@ func specs(names ...string) []session.PlayerSpec {
 	return players
 }
 
+func easyBots(n int) []bots.Level {
+	return slices.Repeat([]bots.Level{bots.Easy}, n)
+}
+
 func (h *harness) create(names ...string) {
 	h.t.Helper()
 	h.createUnder(play.RulesetRonin4P, names...)
@@ -277,7 +283,8 @@ func (h *harness) create(names ...string) {
 
 func (h *harness) createUnder(ruleset play.Ruleset, names ...string) {
 	h.t.Helper()
-	err := h.m.CreatePendingGame(testGameID, specs(names...), nil, session.SeatingShuffled, ruleset, session.GameSettings{})
+	err := h.m.CreatePendingGame(testGameID, specs(names...), easyBots(ruleset.Table().SeatCount()-len(names)),
+		session.SeatingShuffled, ruleset, session.GameSettings{})
 	if err != nil {
 		h.t.Fatalf("CreatePendingGame error = %v", err)
 	}

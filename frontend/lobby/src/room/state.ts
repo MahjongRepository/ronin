@@ -13,21 +13,14 @@ interface PlayerInfo {
     name: string;
     ready: boolean;
     is_bot: boolean;
-    bot?: SeatPick;
+    bot?: BotLevel;
     is_owner: boolean;
 }
 
 type BotCounts = Record<BotLevel, number>;
 
-const TSUMOGIRI = "tsumogiri";
-
-const SEAT_PICKS = [...BOT_LEVELS, TSUMOGIRI] as const;
-
-type SeatPick = (typeof SEAT_PICKS)[number];
-
 interface BotPicks {
     readonly bots: Readonly<Partial<BotCounts>>;
-    readonly tsumogiri: number;
 }
 
 type ShareOutcome = "copied" | "failed";
@@ -94,7 +87,7 @@ interface RoomState {
     handedOff: boolean;
     kickCandidate: string | null;
     pageError: PageError | null;
-    unconfirmedBots: Map<number, SeatPick | null>;
+    unconfirmedBots: Map<number, BotLevel | null>;
     reconnectAttempts: number;
     readyCleared: boolean;
     reconnecting: boolean;
@@ -263,7 +256,7 @@ function isOpenSeat(state: RoomState, seat: number): boolean {
     return state.players[seat]?.is_bot === true;
 }
 
-function getSeatBot(state: RoomState, seat: number): SeatPick | null {
+function getSeatBot(state: RoomState, seat: number): BotLevel | null {
     const unconfirmed = state.unconfirmedBots.get(seat);
     return unconfirmed === undefined ? (state.players[seat]?.bot ?? null) : unconfirmed;
 }
@@ -280,12 +273,12 @@ function canChangeBot(state: RoomState, seat: number): boolean {
     return canEditSeats(state) && isOpenSeat(state, seat) && !state.unconfirmedBots.has(seat);
 }
 
-function countOpenSeatsWith(state: RoomState, pick: SeatPick | null): number {
+function countOpenSeatsWith(state: RoomState, pick: BotLevel | null): number {
     return state.players.filter((player, seat) => player.is_bot && getSeatBot(state, seat) === pick)
         .length;
 }
 
-function countPicks(state: RoomState, pick: SeatPick): number {
+function countPicks(state: RoomState, pick: BotLevel): number {
     return countOpenSeatsWith(state, pick);
 }
 
@@ -355,7 +348,7 @@ function parsePlayer(data: unknown): PlayerInfo | null {
     }
     const { is_bot: isBot, is_owner: isOwner, ready } = data;
     const name = readString(data, "name");
-    const bot = SEAT_PICKS.find((known) => known === data.bot);
+    const bot = BOT_LEVELS.find((known) => known === data.bot);
     if (
         name === null ||
         typeof ready !== "boolean" ||
@@ -413,7 +406,6 @@ function readRoomConfigAnswer(result: ApiResult): RoomConfigAnswer {
 
 export {
     PAGE_ERROR,
-    TSUMOGIRI,
     WIDE_ROOM,
     canAct,
     canChangeBot,
@@ -462,6 +454,5 @@ export type {
     RoomSnapshot,
     RoomState,
     RoomTab,
-    SeatPick,
     ShareOutcome,
 };

@@ -226,7 +226,7 @@ describe("the last table", () => {
     const host = { is_bot: false, is_owner: true, name: "Alice", ready: true };
     const guest = { is_bot: false, is_owner: false, name: "Bob", ready: true };
     const hardBot = { bot: "hard", is_bot: true, is_owner: false, name: "ai", ready: true };
-    const tsumogiriBot = { ...hardBot, bot: "tsumogiri" };
+    const easyBot = { ...hardBot, bot: "easy" };
     const hintsOn = STANDARD_TABLE;
     const hintsOff = { ...hintsOn, hints: false, length: "tonpusen" };
 
@@ -283,21 +283,19 @@ describe("the last table", () => {
     });
 
     test("is remembered with the bots the host started and the settings the game runs on", () => {
-        startTable([host, hardBot, hardBot, tsumogiriBot], hintsOff);
+        startTable([host, hardBot, hardBot, easyBot], hintsOff);
 
         expect(lastTableStore.load()).toEqual({
-            bots: { hard: 2 },
+            bots: { easy: 1, hard: 2 },
             table: hintsOff,
-            tsumogiri: 1,
         });
 
-        startTable([host, hardBot, tsumogiriBot], hintsOff, null, SANMA);
+        startTable([host, hardBot, easyBot], hintsOff, null, SANMA);
 
         expect(lastTableStore.load()).toEqual({
-            bots: { hard: 1 },
+            bots: { easy: 1, hard: 1 },
             mode: "sanma",
             table: hintsOff,
-            tsumogiri: 1,
         });
     });
 
@@ -311,7 +309,6 @@ describe("the last table", () => {
                 live_delay_minutes: 0,
                 timer: "60+0",
             },
-            tsumogiri: 0,
         };
         lastTableStore.save(previous);
 
@@ -322,7 +319,7 @@ describe("the last table", () => {
         startTable([host, hardBot, hardBot], hintsOn, null, SANMA);
         expect(lastTableStore.load()).toEqual(previous);
 
-        startTable([host, hardBot, hardBot, tsumogiriBot], hintsOff, {
+        startTable([host, hardBot, hardBot, easyBot], hintsOff, {
             message: "bots_unavailable",
             type: "error",
         });

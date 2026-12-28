@@ -153,7 +153,7 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 
 	started := alice.PostJSON(botGamesPath, map[string]any{
 		"table": tableOn(everyRuleChanged(), map[string]any{"timer": "5+10", "live_delay_minutes": 5, "hints": false, "length": "tonpusen"}),
-		"bots":  map[string]int{"medium": 1, "hard": 2}, "tsumogiri": 0,
+		"bots":  map[string]int{"medium": 1, "hard": 2},
 	})
 	if started.Status != http.StatusCreated {
 		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
@@ -174,27 +174,6 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 	want := createdGame{TurnSeconds: new(5), BankSeconds: new(10), ObserveDelaySeconds: new(300), Hints: new(false), Length: new("tonpusen"), Rules: everyRuleChanged()}
 	if diff := cmp.Diff(want, created); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
-	}
-}
-
-func TestBotGame_WhenAskedForThreeTsumogiri_ShouldStartWithNoBotStandingBy(t *testing.T) {
-	gameServer := newFakeGameServer()
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
-	alice := signedIn(t, lobby, "alice")
-
-	started := alice.PostJSON(botGamesPath, map[string]any{
-		"table": tableOn(standardRules(), map[string]any{"timer": "5+20", "live_delay_minutes": 5, "hints": true, "length": "hanchan"}),
-		"bots":  map[string]int{}, "tsumogiri": 3,
-	})
-	if started.Status != http.StatusCreated {
-		t.Fatalf("start = %d %s, want 201", started.Status, started.Body)
-	}
-
-	gameServer.mu.Lock()
-	created := gameServer.created[0]
-	gameServer.mu.Unlock()
-	if len(created.Players) != 1 || created.NumAIPlayers != 3 {
-		t.Errorf("sent %d players and %d AI players, want 1 and 3", len(created.Players), created.NumAIPlayers)
 	}
 }
 

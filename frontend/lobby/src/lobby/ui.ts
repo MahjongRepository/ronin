@@ -20,7 +20,6 @@ import {
 } from "@/lobby/state";
 import { handOverJoinedMode } from "@/room/joined-mode";
 import { type LastTable, lastTableMode } from "@/room/last-table";
-import { type SeatPick, TSUMOGIRI } from "@/room/state";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
 import { TURBO, tableLabelPartsBesideTurboBadge, tableSummaryParts } from "@/table-settings";
@@ -183,17 +182,13 @@ const MIX_PART = {
     easy: "lobby.last_table.mix_easy",
     hard: "lobby.last_table.mix_hard",
     medium: "lobby.last_table.mix_medium",
-    tsumogiri: "lobby.last_table.mix_tsumogiri",
-} as const satisfies Readonly<Record<SeatPick, MessageKey>>;
+} as const satisfies Readonly<Record<BotLevel, MessageKey>>;
 
-function mixParts({ bots, tsumogiri }: LastTable): string[] {
-    const counts: { readonly count: number; readonly pick: SeatPick }[] = [
-        ...BOT_LEVELS.toReversed().map((level) => ({ count: bots[level] ?? 0, pick: level })),
-        { count: tsumogiri, pick: TSUMOGIRI },
-    ];
-    return counts
+function mixParts({ bots }: LastTable): string[] {
+    return BOT_LEVELS.toReversed()
+        .map((level) => ({ count: bots[level] ?? 0, level }))
         .filter(({ count }) => count > 0)
-        .map(({ count, pick }) => t(MIX_PART[pick], { count }));
+        .map(({ count, level }) => t(MIX_PART[level], { count }));
 }
 
 function lastTableTemplate(

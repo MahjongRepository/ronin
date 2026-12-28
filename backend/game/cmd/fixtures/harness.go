@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -109,6 +110,7 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 		DB:       db,
 		Replays:  replayfile.New(filepath.Join(dir, "replays")),
 		Logger:   logger,
+		Bots:     bots.Defaults{},
 		Clock:    g.clock,
 		Seeds:    stagedSeed,
 		Setup:    func(engine.Seed, play.Ruleset) engine.Setup { return engineSetup },
@@ -129,9 +131,14 @@ func openSeatedGame(ctx context.Context, logger *slog.Logger, setup gameSetup) (
 	}
 
 	g.runAt(0, func() error {
-		return g.manager.CreatePendingGame(setup.gameID, specs, nil, session.SeatingShuffled, engineSetup.Ruleset, session.GameSettings{})
+		return g.manager.CreatePendingGame(setup.gameID, specs, botsBeside(setup.players, engineSetup.Ruleset),
+			session.SeatingShuffled, engineSetup.Ruleset, session.GameSettings{})
 	})
 	return g, nil
+}
+
+func botsBeside(players []string, ruleset play.Ruleset) []bots.Level {
+	return slices.Repeat([]bots.Level{bots.Easy}, ruleset.Table().SeatCount()-len(players))
 }
 
 func (g *seatedGame) close(ctx context.Context) error {

@@ -14,10 +14,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
-const (
-	aiNamePrefix  = "ai-tsumogiri-"
-	botNamePrefix = "ai-"
-)
+const botNamePrefix = "ai-"
 
 type sessionRefusal struct {
 	code    messaging.SessionErrorCode
@@ -244,34 +241,24 @@ func SeatPlayers(
 	seats := seatsInOrder(len(names)+len(botLevels), seed, seating, ruleset)
 	playerSeats, botSeats = seats[:len(names)], seats[len(names):]
 	roster = messaging.Roster{GameID: gameID}
-	for seat := range ruleset.Table().Seats() {
-		roster.AI[seat.Index()] = true
-	}
-
 	for i, seat := range playerSeats {
-		roster.Names[seat.Index()], roster.AI[seat.Index()] = names[i], false
+		roster.Names[seat.Index()] = names[i]
 	}
 
-	aiNames := aiNamer{players: names, used: map[string]int{}}
+	botNames := botNamer{players: names, used: map[string]int{}}
 	for i, seat := range botSeats {
-		roster.Names[seat.Index()] = aiNames.next(botNamePrefix + string(botLevels[i]) + "-")
-	}
-
-	for seat := range ruleset.Table().Seats() {
-		if roster.Names[seat.Index()] == "" {
-			roster.Names[seat.Index()] = aiNames.next(aiNamePrefix)
-		}
+		roster.Names[seat.Index()], roster.AI[seat.Index()] = botNames.next(botNamePrefix+string(botLevels[i])+"-"), true
 	}
 
 	return roster, playerSeats, botSeats
 }
 
-type aiNamer struct {
+type botNamer struct {
 	players []string
 	used    map[string]int
 }
 
-func (n aiNamer) next(prefix string) string {
+func (n botNamer) next(prefix string) string {
 	for {
 		n.used[prefix]++
 		name := prefix + strconv.Itoa(n.used[prefix])

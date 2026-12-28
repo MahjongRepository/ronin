@@ -180,6 +180,20 @@ def build_servers(root: Path, run_dir: Path) -> Path:
     return binaries
 
 
+def bot_binary() -> Path:
+    bot_root = Path(os.environ.get("BOT_ROOT", Path.home() / "work/mahjong-bot"))
+    return Path(os.environ.get("GAME_BOT_BINARY") or bot_root / "rust/target/release/ronin-bots")
+
+
+def require_bot_binary() -> None:
+    binary = bot_binary()
+    if not binary.is_file():
+        raise StackError(
+            f"no server-run bots at {binary}: set GAME_BOT_BINARY or BOT_ROOT, "
+            "or build them in the mahjong-bot repo with `env -C rust cargo build -p ronin-bots --release`"
+        )
+
+
 def stack_environment(root: Path, data: Path, internal_secret: str, frontends: Frontends) -> dict[str, str]:
     env = {
         name: value
@@ -208,6 +222,7 @@ def stack_environment(root: Path, data: Path, internal_secret: str, frontends: F
         "GAME_LOG_DIR": str(data / "logs/game"),
         "GAME_REPLAY_DIR": str(replays),
         "GAME_CORS_ORIGINS": BASE_URL,
+        "GAME_BOT_BINARY": str(bot_binary().resolve()),
     }
 
 
@@ -424,7 +439,7 @@ def play_guest_to_game(page: Page, clock: Clock) -> None:
     clock.mark("create click")
     page.locator(CREATE_HANCHAN).click()
 
-    picks = page.locator(f'.room-seat-pick-btn[data-pick="tsumogiri"]{LIVE}')
+    picks = page.locator(f'.room-seat-pick-btn[data-pick="easy"]{LIVE}')
     picks.first.wait_for(state="visible")
     clock.mark("room live")
     for n in range(1, 4):
@@ -581,6 +596,7 @@ def make_run_dir(root: Path) -> Path:
 
 
 def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -> bool:
+    require_bot_binary()
     networks = list(NETWORKS) if "all" in args.network else list(dict.fromkeys(args.network))
     binaries = build(root, run_dir, skip_frontend=args.skip_build)
 

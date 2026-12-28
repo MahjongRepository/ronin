@@ -14,7 +14,7 @@
         "game_ticket": "ticket-bob"
       }
     ],
-    "num_ai_players": 2,
+    "bots": ["easy", "easy"],
     "fixed_seats": true,
     "turn_seconds": 60,
     "bank_seconds": 0,
@@ -49,7 +49,7 @@
         "game_ticket": "ticket-bob"
       }
     ],
-    "num_ai_players": 1,
+    "bots": ["easy"],
     "fixed_seats": true,
     "turbo": true
   },
@@ -67,7 +67,6 @@
         "game_ticket": "ticket-ai-hard"
       }
     ],
-    "num_ai_players": 0,
     "bots": ["easy", "easy"]
   },
   "response": {

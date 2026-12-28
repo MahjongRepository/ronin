@@ -13,6 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -70,6 +71,7 @@ func playSeededGame(t *testing.T) string {
 			DB:       db,
 			Replays:  replayfile.New(replayDir),
 			Logger:   logger,
+			Bots:     bots.Defaults{},
 			Seeds:    func() engine.Seed { return engine.Seed{0x5a, 17} },
 		})
 		if err != nil {
@@ -79,7 +81,7 @@ func playSeededGame(t *testing.T) string {
 		err = m.CreatePendingGame(playedGameID, []session.PlayerSpec{
 			{Name: "Alice", UserID: "user-1", Ticket: "ticket-1", Character: play.Some(character.Hiroshi)},
 			{Name: "Bob", UserID: "user-2", Ticket: "ticket-2"},
-		}, nil, session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{})
+		}, []bots.Level{bots.Easy, bots.Easy}, session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
 		}

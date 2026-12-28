@@ -267,13 +267,13 @@ What the rest of the system depends on:
 * A room holds its table settings (length, timer, live delay, hints and the rules above, which only a four-player game uses): the standard set, or the one its creation names.
   The owner changes them with `change_settings`, which resets the ready flags; every room state message, the
   room's config and the lobby's list carry them.
-* The owner picks a bot (tsumogiri, easy, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
+* The owner picks a bot (easy, medium or hard) for each open seat with `pick_bot` (`remove_bot` opens it again); the room keeps the picks and every
   room state message shows them to all its members. `start_game` plays with the picks the room holds. A start with a
   member not ready is refused as `not_all_ready` to the owner alone and changes nothing. Otherwise the room
   turns `transitioning`, which refuses joins, ready toggles and settings changes as `room_transitioning`, then splits the picks: a
   level the game server runs itself goes to it as the game's `bots`, and for the rest the room claims exactly that many idle standby
   bots of its mode at each level, all or none. It then calls the shared `seating.StartGame` (Game start).
-  The tsumogiri picks become the game's AI seats, and the table settings its length, timer, observe delay, hints and rules.
+  The table settings become the game's length, timer, observe delay, hints and rules.
   A bot account that joins a sanma room as a member is refused as `room_full`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
@@ -291,7 +291,7 @@ choices open no room (Bot games).
 
 `POST /api/lobby/bot-games` starts a game of the user and bots in every other seat in one request and answers the user's handoff,
 the fields of `game_starting`; the lobby page goes straight from its home page to the game page. The body is either
-`{level}`, bots of the level with no table settings sent, or `{table, bots, tsumogiri}`, the complete
+`{level}`, bots of the level with no table settings sent, or `{table, bots}`, the complete
 table settings and picks that add up to the other seats. Either takes the room's optional `mode`. A mix of the two is refused as `invalid_body`. The user is placed
 by the same occupancy rules as a room join and claimed until the start settles. A user who already plays
 gets their live game's handoff instead, and any other refusal is a JSON error that starts nothing. The game is
@@ -354,10 +354,10 @@ sequenceDiagram
     participant SM as Manager
     actor P as Each player
 
-    C->>T: StartGame(players, options: mode, AI players, bot levels, fixed seats, table settings)
+    C->>T: StartGame(players, options: mode, bot levels, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], num_ai_players, bots?, fixed_seats?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, fixed_seats?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
     GS->>GS: bind tickets, refuse user already playing (409), a bot level it does not run (422), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
@@ -410,8 +410,8 @@ stateDiagram-v2
 `backend/game/internal/session/AGENTS.md` is the reference for each of these; what the lobby and the
 clients rely on:
 
-* `POST /games` may name bots the game server runs itself in `bots`, a list of levels, one per seat they take. The players, the
-  bots and `num_ai_players` must fill the table; when `bots` is present an absent `num_ai_players` is 0. `GET /games` lists
+* `POST /games` may name bots the game server runs itself in `bots`, a list of levels, one per seat they take. The players, at
+  least one, and the bots must fill the table. `GET /games` lists
   the levels it runs in `bot_levels`, always a list, empty without the private bot binary, and a level outside it answers 422.
   Such a bot is named `ai-<level>-<number>` and has no account.
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so

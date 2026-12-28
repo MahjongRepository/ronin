@@ -2,7 +2,7 @@ import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet, readString } from "@/api";
 import { type ChatLine } from "@/chat";
-import { BOT_LEVELS } from "@/game-modes";
+import { BOT_LEVELS, type BotLevel } from "@/game-modes";
 import { t } from "@/i18n";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
@@ -22,9 +22,7 @@ import {
     type RoomSnapshot,
     type RoomState,
     type RoomTab,
-    type SeatPick,
     type ShareOutcome,
-    TSUMOGIRI,
     canAct,
     canChangeBot,
     canEditSeats,
@@ -70,7 +68,7 @@ interface ActionCallbacks {
     handleChangeSettings: (change: Partial<TableSettings>) => void;
     handleKickPlayer: (name: string) => void;
     handleLeaveRoom: () => void;
-    handlePickSeat: (seat: number, pick: SeatPick) => void;
+    handlePickSeat: (seat: number, pick: BotLevel) => void;
     handleReopenGame: () => void;
     handleSaveTable: () => void;
     handleSelectTab: (tab: RoomTab) => void;
@@ -219,7 +217,6 @@ function rememberTable(state: RoomState): void {
         bots,
         mode: state.mode.roomMode,
         table: state.table,
-        tsumogiri: countPicks(state, TSUMOGIRI),
     };
     if (fillOtherSeats(last) && !isStartedByBotTile(last)) {
         lastTableStore.save(last);
@@ -507,7 +504,7 @@ function buildActionCallbacks(state: RoomState, context: ActionContext): ActionC
         return state.players.find((player) => player.name === name && offersKick(state, player));
     }
 
-    function changeSeatBot(seat: number, bot: SeatPick | null): void {
+    function changeSeatBot(seat: number, bot: BotLevel | null): void {
         if (session === null || !canChangeBot(state, seat)) {
             return;
         }

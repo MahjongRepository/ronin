@@ -34,7 +34,7 @@ function readBots(data: unknown): BotPicks["bots"] | null {
 }
 
 function fillOtherSeats(last: LastTable): boolean {
-    const picked = Object.values(last.bots).reduce((sum, count) => sum + count, last.tsumogiri);
+    const picked = Object.values(last.bots).reduce((sum, count) => sum + count, 0);
     return picked === otherSeats(last);
 }
 
@@ -46,7 +46,7 @@ function isStartedByBotTile(last: LastTable): boolean {
 }
 
 function readLastTable(data: unknown): LastTable | null {
-    if (!isRecord(data) || !isCount(data.tsumogiri)) {
+    if (!isRecord(data)) {
         return null;
     }
     const table = readStoredTable(data.table);
@@ -55,7 +55,7 @@ function readLastTable(data: unknown): LastTable | null {
     if (table === null || bots === null || mode === null) {
         return null;
     }
-    const last = { bots, mode: mode.roomMode, table, tsumogiri: data.tsumogiri };
+    const last = { bots, mode: mode.roomMode, table };
     return fillOtherSeats(last) ? last : null;
 }
 

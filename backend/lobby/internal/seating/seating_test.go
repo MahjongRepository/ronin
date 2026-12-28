@@ -24,7 +24,6 @@ type createdGame struct {
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
-	NumAIPlayers        int            `json:"num_ai_players"`
 	Bots                []string       `json:"bots"`
 	Turbo               bool           `json:"turbo"`
 	TurnSeconds         *int           `json:"turn_seconds"`
@@ -275,7 +274,7 @@ func TestOccupancy_WhenAJoinLookupGoesStaleDuringAGameStart_ShouldNotAdmitTheLat
 		t.Fatalf("claimed %d bots, want 1", len(claimed))
 	}
 
-	_, err := seats.StartGame(t.Context(), claimed, seating.StartOptions{NumAIPlayers: 3})
+	_, err := seats.StartGame(t.Context(), claimed, seating.StartOptions{Bots: []seating.BotLevel{seating.BotEasy, seating.BotEasy, seating.BotEasy}})
 	if err != nil {
 		t.Fatalf("start the game: %v", err)
 	}

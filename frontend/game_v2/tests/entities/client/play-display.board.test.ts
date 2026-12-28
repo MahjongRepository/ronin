@@ -185,9 +185,9 @@ describe("playDisplay nameplates", () => {
         const dealt = playDisplay(checkpointState("seat_left_seat_1", "first draw"), NO_PLAY_UI);
         expect(plates(dealt)).toEqual([
             "Alice S turn 25000",
-            "ai-tsumogiri-2 W 25000",
+            "ai-easy-1 W 25000",
             "Bob N 25000",
-            "ai-tsumogiri-1 E dealer 25000",
+            "ai-easy-2 E dealer 25000",
         ]);
         const left = playDisplay(checkpointState("seat_left_seat_1", "player left"), NO_PLAY_UI);
         expect(plates(left)[2]).toBe("Bob N 25000 [away]");
@@ -201,9 +201,9 @@ describe("playDisplay nameplates", () => {
         expect(plates(snapshot)[2]).toBe("Bob N 25000 [away]");
         const back = playDisplay(checkpointState("seat_left_seat_1", "player back"), NO_PLAY_UI);
         expect(plates(back).slice(1)).toEqual([
-            "ai-tsumogiri-2 W 25000",
+            "ai-easy-1 W 25000",
             "Bob N 25000",
-            "ai-tsumogiri-1 E dealer 25000",
+            "ai-easy-2 E dealer 25000",
         ]);
     });
 
@@ -214,9 +214,9 @@ describe("playDisplay nameplates", () => {
         );
         expect(plates(riichi)).toEqual([
             "Alice S riichi 23000",
-            "ai-tsumogiri-2 W turn 23000",
-            "ai-tsumogiri-3 N 21000",
-            "ai-tsumogiri-1 E dealer 32000",
+            "ai-easy-2 W turn 23000",
+            "ai-easy-1 N 21000",
+            "ai-easy-3 E dealer 32000",
         ]);
         const returned = playDisplay(
             checkpointState("seat_left_seat_3", "reconnected"),
@@ -224,9 +224,9 @@ describe("playDisplay nameplates", () => {
         );
         expect(plates(returned)).toEqual([
             "Bob N 25000",
-            "ai-tsumogiri-1 E dealer 25000",
+            "ai-easy-2 E dealer 25000",
             "Alice S turn 25000",
-            "ai-tsumogiri-2 W 25000",
+            "ai-easy-1 W 25000",
         ]);
     });
 });

@@ -315,14 +315,14 @@ formats the lobby reads.
   human or bot (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
   belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and
   `stats-rebuild` refuses to run;
-  guests and built-in AI seats have no account). The finish that first completes a game's row adds those accounts' counters to their
+  guests and server-run bots have no account). The finish that first completes a game's row adds those accounts' counters to their
   `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
   achievements cannot be read from its records is recorded without that one of the two, and one whose replay does not
   decode without both, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   A `player_stats` row is one slice of a player's games of a type: those with a bot at the table (a bot account or a
-  built-in AI seat, `with_bots`) or those without. A game counts in exactly one, so the player's total is the merge of both
+  server-run bot, `with_bots`) or those without. A game counts in exactly one, so the player's total is the merge of both
   and is never stored. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
   game type.
   Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`), a third of

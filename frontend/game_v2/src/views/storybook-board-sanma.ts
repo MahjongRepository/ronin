@@ -145,7 +145,7 @@ function player(seat: number, name: string, score: number): PlayerState {
 const LONG_NAMES: readonly PlayerState[] = [
     player(0, "Bartholomew Featherstonehaugh", 61_300),
     { ...player(1, "Wolfeschlegelsteinhausenberger", -2600), aiStandIn: SEAT_CONTROL_REASON.LEFT },
-    { ...player(2, "ai-tsumogiri-2", 46_300), isAiPlayer: true },
+    { ...player(2, "ai-medium-2", 46_300), isAiPlayer: true },
 ];
 
 function table(state: Partial<TableState>): TableState {

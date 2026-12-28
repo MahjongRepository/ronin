@@ -2,7 +2,6 @@ package server_test
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"maps"
 	"net/http"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -94,31 +92,30 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		message string
 	}{
 		{"not json", "{", "Invalid request body"},
-		{"unknown key", map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": []any{alice}, "extra": 1}, "Invalid request body"},
+		{"unknown key", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "extra": 1}, "Invalid request body"},
 		{"game id with a space", gameBody("game 0001", "alice"), "Invalid request body"},
 		{"game id too short", gameBody("abc", "alice"), "Invalid request body"},
-		{"ai count as a float", map[string]any{"game_id": testGameID, "num_ai_players": 3.5, "players": []any{alice}}, "Invalid request body"},
-		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
+		{"a seat nobody fills", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": easyBots(2)}, "Invalid request body"},
 		{"bots as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": "easy"}, "Invalid request body"},
 		{"no bots for the open seats", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": []any{}}, "Invalid request body"},
-		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
-		{"turn of zero", map[string]any{"game_id": testGameID, "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
-		{"turbo beside a turn of its own", map[string]any{"game_id": testGameID, "players": []any{alice}, "turbo": true, "turn_seconds": 5}, "Invalid request body"},
-		{"negative bank", map[string]any{"game_id": testGameID, "players": []any{alice}, "bank_seconds": -1}, "Invalid request body"},
-		{"observe delay over an hour", map[string]any{"game_id": testGameID, "players": []any{alice}, "observe_delay_seconds": 3601}, "Invalid request body"},
-		{"hints as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "hints": "true"}, "Invalid request body"},
+		{"fixed seats as a string", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
+		{"turn of zero", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
+		{"turbo beside a turn of its own", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "turbo": true, "turn_seconds": 5}, "Invalid request body"},
+		{"negative bank", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "bank_seconds": -1}, "Invalid request body"},
+		{"observe delay over an hour", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "observe_delay_seconds": 3601}, "Invalid request body"},
+		{"hints as a string", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "hints": "true"}, "Invalid request body"},
 		{"duplicate names", twoAlices, "Invalid request body"},
-		{"player with an unknown key", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
-		{"name as a number", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
-		{"unknown character", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
-		{"unknown mode", map[string]any{"game_id": testGameID, "players": []any{alice}, "mode": "tonpusen"}, "Invalid request body"},
-		{"unknown length", map[string]any{"game_id": testGameID, "players": []any{alice}, "length": "ikkyoku"}, "Invalid request body"},
-		{"unknown rule", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": map[string]any{"kiriage": true}}, "Invalid request body"},
-		{"a rule's value of another type", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": map[string]any{"tobi": 0}}, "Invalid request body"},
-		{"rules that are no object", map[string]any{"game_id": testGameID, "players": []any{alice}, "rules": nil}, "Invalid request body"},
-		{"rules at a sanma table", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}, "mode": "sanma", "rules": map[string]any{"tobi": false}}, "Invalid request body"},
-		{"sanma with the AI players of four seats", map[string]any{"game_id": testGameID, "num_ai_players": 3, "players": []any{alice}, "mode": "sanma"}, "Invalid request body"},
-		{"name too long", map[string]any{"game_id": testGameID, "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
+		{"player with an unknown key", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "seat": 0}}}, "Invalid request body"},
+		{"name as a number", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{map[string]any{"name": 7, "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
+		{"unknown character", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{map[string]any{"name": "alice", "user_id": "user-alice", "game_ticket": alice.Ticket, "character": 3}}}, "Invalid request body"},
+		{"unknown mode", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "mode": "tonpusen"}, "Invalid request body"},
+		{"unknown length", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "length": "ikkyoku"}, "Invalid request body"},
+		{"unknown rule", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "rules": map[string]any{"kiriage": true}}, "Invalid request body"},
+		{"a rule's value of another type", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "rules": map[string]any{"tobi": 0}}, "Invalid request body"},
+		{"rules that are no object", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "rules": nil}, "Invalid request body"},
+		{"rules at a sanma table", map[string]any{"game_id": testGameID, "bots": easyBots(2), "players": []any{alice}, "mode": "sanma", "rules": map[string]any{"tobi": false}}, "Invalid request body"},
+		{"sanma with the bots of four seats", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": easyBots(3), "mode": "sanma"}, "Invalid request body"},
+		{"name too long", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{map[string]any{"name": strings.Repeat("あ", 51), "user_id": "user-alice", "game_ticket": alice.Ticket}}}, "Invalid request body"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -151,7 +148,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	players := gameBody(testGameID, "alice").Players
 	players[0].Character = 2
 	fixed := map[string]any{
-		"game_id": testGameID, "num_ai_players": 3, "players": players, "fixed_seats": true,
+		"game_id": testGameID, "bots": easyBots(3), "players": players, "fixed_seats": true,
 		"bank_seconds": 0, "observe_delay_seconds": 0,
 	}
 	if got := h.postGame(fixed); got.status != http.StatusCreated {
@@ -205,7 +202,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	want := []any{map[string]any{
 		"game_id":               testGameID,
 		"game_type":             "hanchan",
-		"players":               []any{"alice", "ai-tsumogiri-1", "ai-tsumogiri-2", "ai-tsumogiri-3"},
+		"players":               []any{"alice", "ai-easy-1", "ai-easy-2", "ai-easy-3"},
 		"observe_delay_seconds": 0.0,
 		"turbo":                 false,
 	}}
@@ -214,9 +211,6 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 	}
 	if want := []any{"user-alice", "user-bob"}; !cmp.Equal(listed.body["playing_user_ids"], want) {
 		t.Errorf("GET /games playing_user_ids = %v, want %v", listed.body["playing_user_ids"], want)
-	}
-	if got, isList := listed.body["bot_levels"].([]any); !isList || len(got) != 0 {
-		t.Errorf("GET /games bot_levels = %v, want an empty list", listed.body["bot_levels"])
 	}
 	if got := listed.header.Get("Cache-Control"); got != "no-store" {
 		t.Errorf("GET /games Cache-Control = %q, want no-store", got)
@@ -263,7 +257,7 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 		t.Errorf("alice, first in fixed order, sits at %d, want the first dealer's seat %d", seat, dealer)
 	}
 
-	names := []any{"alice", "bob", "ai-tsumogiri-1"}
+	names := []any{"alice", "bob", "ai-easy-1"}
 	games, _ := h.internal(http.MethodGet, "/games").body["games"].([]any)
 	if len(games) != 1 {
 		t.Fatalf("GET /games = %v, want the one started game", games)
@@ -274,7 +268,7 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 	}
 
 	seen := readObserved(t, h.dial(testGameID+"/observe"))
-	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("bob"), wire.Str("ai-tsumogiri-1")}
+	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("bob"), wire.Str("ai-easy-1")}
 	if seen.gameType != "sanma_tonpusen" || !cmp.Equal(seen.players, wantPlayers) {
 		t.Errorf("observe = %v %v, want sanma_tonpusen with %v", seen.gameType, seen.players, wantPlayers)
 	}
@@ -305,12 +299,6 @@ func withObserving(clock session.Clock, delay time.Duration) option {
 	return func(_ *server.Config, s *session.Config) { s.Clock, s.ObserveDelay = clock, delay }
 }
 
-type easyBotsOnly struct{}
-
-func (easyBotsOnly) Levels() []bots.Level                               { return []bots.Level{bots.Easy} }
-func (easyBotsOnly) Decide(context.Context, bots.Question) (int, error) { return 0, nil }
-func (easyBotsOnly) Release(string)                                     {}
-
 func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *testing.T) {
 	content, err := os.ReadFile(createGamePath)
 	if err != nil {
@@ -325,7 +313,12 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 		t.Fatalf("decode %s: %v", createGamePath, err)
 	}
 
-	h := newHarness(t, func(_ *server.Config, s *session.Config) { s.Bots = easyBotsOnly{} })
+	botless := newHarness(t, func(_ *server.Config, s *session.Config) { s.Bots = nil })
+	if got, isList := botless.internal(http.MethodGet, "/games").body["bot_levels"].([]any); !isList || len(got) != 0 {
+		t.Errorf("GET /games bot_levels = %v with no bots, want an empty list", got)
+	}
+
+	h := newHarness(t)
 	if got := h.internal(http.MethodGet, "/games").body["bot_levels"]; !cmp.Equal(got, any([]any{"easy"})) {
 		t.Errorf("GET /games bot_levels = %v, want easy alone", got)
 	}
@@ -484,7 +477,7 @@ func TestCORS_WhenPreflightComesFromAForeignOrigin_ShouldAnswer400(t *testing.T)
 func TestCreateGame_WhenTheLobbySendsVariedRules_ShouldStartUnderThemAndNameThemToThePlayers(t *testing.T) {
 	h := newHarness(t)
 	body := map[string]any{
-		"game_id": testGameID, "num_ai_players": 3, "players": gameBody(testGameID, "alice").Players,
+		"game_id": testGameID, "bots": easyBots(3), "players": gameBody(testGameID, "alice").Players,
 		"rules": map[string]any{"starting_score": 28500, "uma": "20/10", "tobi": false},
 	}
 	if created := h.postGame(body); created.status != http.StatusCreated {

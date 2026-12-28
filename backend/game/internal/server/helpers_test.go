@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -93,7 +95,7 @@ func newHarness(t *testing.T, options ...option) *harness {
 	timing := session.DefaultTiming()
 	timing.GameStartConfirm, timing.AITurnDelay = 0, 0
 	replays := replayfile.New(filepath.Join(dir, "replays"))
-	sessionCfg := session.Config{Timing: timing, Capacity: 10, DB: db, Replays: replays, Logger: logger}
+	sessionCfg := session.Config{Timing: timing, Capacity: 10, DB: db, Replays: replays, Logger: logger, Bots: bots.Defaults{}}
 	serverCfg := server.Config{
 		Replays:        replays,
 		InternalSecret: internalSecret,
@@ -161,13 +163,17 @@ type playerBody struct {
 }
 
 type createBody struct {
-	GameID    string       `json:"game_id"`
-	AIPlayers int          `json:"num_ai_players"`
-	Players   []playerBody `json:"players"`
+	GameID  string       `json:"game_id"`
+	Players []playerBody `json:"players"`
+	Bots    []bots.Level `json:"bots,omitempty"`
+}
+
+func easyBots(n int) []bots.Level {
+	return slices.Repeat([]bots.Level{bots.Easy}, n)
 }
 
 func gameBody(gameID string, names ...string) createBody {
-	body := createBody{GameID: gameID, AIPlayers: 4 - len(names)}
+	body := createBody{GameID: gameID, Bots: easyBots(4 - len(names))}
 	for _, name := range names {
 		body.Players = append(body.Players, playerBody{Name: name, UserID: "user-" + name, Ticket: ticketFor(gameID, name)})
 	}

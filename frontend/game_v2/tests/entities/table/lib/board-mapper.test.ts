@@ -345,16 +345,16 @@ describe("tableStateToDisplayState at a table of three", () => {
     }
 
     test.each([
-        [0, ["Alice E bottom north", "ai-tsumogiri-1 S right", "Bob W top"]],
-        [1, ["ai-tsumogiri-1 S bottom", "Bob W right", "Alice E left north"]],
-        [2, ["Bob W bottom", "Alice E top north", "ai-tsumogiri-1 S left"]],
+        [0, ["Alice E bottom north", "ai-easy-1 S right", "Bob W top"]],
+        [1, ["ai-easy-1 S bottom", "Bob W right", "Alice E left north"]],
+        [2, ["Bob W bottom", "Alice E top north", "ai-easy-1 S left"]],
     ] as const)("seats everyone at their own side from seat %i", (bottomSeat, seated) => {
         expect(seatedFrom(table, bottomSeat)).toEqual(seated);
     });
 
     test("keeps every seat at its side as the deal passes on, the winds moving round the three", () => {
         expect(seatedFrom({ ...table, dealerSeat: 1 }, 1)).toEqual([
-            "ai-tsumogiri-1 E bottom",
+            "ai-easy-1 E bottom",
             "Bob S right",
             "Alice W left north",
         ]);

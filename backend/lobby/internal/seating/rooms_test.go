@@ -102,17 +102,19 @@ func send(t *testing.T, ws *websocket.Conn, message map[string]any) {
 
 func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTicket(t *testing.T) {
 	gameServer := newFakeGameServer()
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
 	botKey := lobby.CreateBot(t, "ai-medium")
 	alice := signedIn(t, lobby, "alice")
 	bob := signedIn(t, lobby, "bob")
 
 	roomID := createRoom(t, alice, struct{}{})
 	owner := joinRoom(t, alice, roomID)
+	awaitServerBots(t, owner, "easy")
 	guest := joinRoom(t, bob, roomID)
 	start := map[string]any{"type": "start_game"}
 	pickBot(t, owner, 2, "medium")
-	pickBot(t, owner, 3, "tsumogiri")
+	pickBot(t, owner, 3, "easy")
 
 	bot := standByMedium(t, lobby, botKey)
 	send(t, guest, map[string]any{"type": "set_ready", "ready": true})
@@ -165,8 +167,8 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	if len(distinct) != len(sockets) || distinct[""] {
 		t.Errorf("tickets %v, want one distinct non-empty ticket per player", sent)
 	}
-	if game.Authorization != "Bearer test-internal-secret" || game.NumAIPlayers != 1 {
-		t.Errorf("creation bearer %q with %d AI players, want the internal bearer and 1", game.Authorization, game.NumAIPlayers)
+	if game.Authorization != "Bearer test-internal-secret" || len(game.Bots) != 1 {
+		t.Errorf("creation bearer %q with %d server bots, want the internal bearer and 1", game.Authorization, len(game.Bots))
 	}
 }
 
@@ -216,24 +218,26 @@ func TestPickBot_WhenTheOwnerPicks_ShouldShowEveryoneTheBotsAndSeatPlayersAround
 		t.Error("the guest is no longer ready, want a bot change to keep the ready flags")
 	}
 
-	pickBot(t, owner, 2, "tsumogiri")
+	pickBot(t, owner, 2, "easy")
 	joinRoom(t, signedIn(t, lobby, "carol"), roomID)
-	if diff := cmp.Diff([]any{"alice", "carol", "tsumogiri", "bob"}, seatsOf(readMessageOfType(t, guest, "player_joined"))); diff != "" {
+	if diff := cmp.Diff([]any{"alice", "carol", "easy", "bob"}, seatsOf(readMessageOfType(t, guest, "player_joined"))); diff != "" {
 		t.Errorf("seats once carol joined a table full of bots (-want +got):\n%s", diff)
 	}
 }
 
 func TestFollowRoom_WhenTheGuestArrivesFirst_ShouldKeepTheBotsAndTheOtherPlayersSeat(t *testing.T) {
 	gameServer := newFakeGameServer()
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
 	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium"))
 	alice := signedIn(t, lobby, "alice")
 	bob := signedIn(t, lobby, "bob")
 	roomID := createRoom(t, alice, struct{}{})
 	owner := joinRoom(t, alice, roomID)
+	awaitServerBots(t, owner, "easy")
 	guest := joinRoom(t, bob, roomID)
-	pickBot(t, owner, 2, "medium")
-	pickBot(t, owner, 3, "tsumogiri")
+	pickBot(t, owner, 2, "easy")
+	pickBot(t, owner, 3, "medium")
 	send(t, guest, map[string]any{"type": "set_ready", "ready": true})
 	readMessageOfType(t, owner, "player_ready_changed")
 	send(t, owner, map[string]any{"type": "start_game"})
@@ -248,12 +252,12 @@ func TestFollowRoom_WhenTheGuestArrivesFirst_ShouldKeepTheBotsAndTheOtherPlayers
 	if first == nil {
 		t.Fatalf("follow room handshake = %d, want an upgrade", status)
 	}
-	if diff := cmp.Diff([]any{"bob", nil, "medium", "tsumogiri"}, seatsOf(readMessageOfType(t, first, "room_joined"))); diff != "" {
+	if diff := cmp.Diff([]any{"bob", nil, "easy", "medium"}, seatsOf(readMessageOfType(t, first, "room_joined"))); diff != "" {
 		t.Errorf("seats with bob alone (-want +got):\n%s", diff)
 	}
 
 	joinRoom(t, alice, strings.TrimPrefix(followRoom, "/rooms/"))
-	if diff := cmp.Diff([]any{"bob", "alice", "medium", "tsumogiri"}, seatsOf(readMessageOfType(t, first, "player_joined"))); diff != "" {
+	if diff := cmp.Diff([]any{"bob", "alice", "easy", "medium"}, seatsOf(readMessageOfType(t, first, "player_joined"))); diff != "" {
 		t.Errorf("seats once alice follows (-want +got):\n%s", diff)
 	}
 }
@@ -262,8 +266,8 @@ func TestRoomStart_WhenASeatHasNoPick_ShouldBeRefusedAsSeatsChanged(t *testing.T
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	alice := signedIn(t, lobby, "alice")
 	owner := joinRoom(t, alice, createRoom(t, alice, struct{}{}))
-	pickBot(t, owner, 1, "tsumogiri")
-	pickBot(t, owner, 2, "tsumogiri")
+	pickBot(t, owner, 1, "easy")
+	pickBot(t, owner, 2, "easy")
 
 	send(t, owner, map[string]any{"type": "start_game"})
 
@@ -332,13 +336,15 @@ func TestOwnerRequests_WhenAGuestSendsThem_ShouldBeRefusedAsNotOwner(t *testing.
 
 func TestRoomStart_WhenTheTableIsCustomised_ShouldPlayAndFollowWithItsSettings(t *testing.T) {
 	gameServer := newFakeGameServer()
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
 	alice := signedIn(t, lobby, "alice")
 	table := tableOn(everyRuleChanged(), map[string]any{"timer": "turbo", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen"})
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]any{"table": table}))
+	awaitServerBots(t, owner, "easy")
 
 	for seat := 1; seat <= 3; seat++ {
-		pickBot(t, owner, seat, "tsumogiri")
+		pickBot(t, owner, seat, "easy")
 	}
 	send(t, owner, map[string]any{"type": "start_game"})
 	gameID, _ := readMessageOfType(t, owner, "game_starting")["game_id"].(string)
@@ -377,22 +383,24 @@ func awaitRoomGone(t *testing.T, client *lobbytest.Client) {
 	}
 }
 
-func TestSanmaRoom_WhenOneHumanStartsWithTsumogiriSeats_ShouldCreateAThreeSeatSanmaGameAndFollowRoom(t *testing.T) {
+func TestSanmaRoom_WhenOneHumanStartsWithServerBots_ShouldCreateAThreeSeatSanmaGameAndFollowRoom(t *testing.T) {
 	gameServer := newFakeGameServer()
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
 	alice := signedIn(t, lobby, "alice")
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
-	pickBot(t, owner, 1, "tsumogiri")
-	pickBot(t, owner, 2, "tsumogiri")
+	awaitServerBots(t, owner, "easy")
+	pickBot(t, owner, 1, "easy")
+	pickBot(t, owner, 2, "easy")
 	send(t, owner, map[string]any{"type": "start_game"})
 	gameID, _ := readMessageOfType(t, owner, "game_starting")["game_id"].(string)
 
 	gameServer.mu.Lock()
 	game := gameServer.created[0]
 	gameServer.mu.Unlock()
-	if game.Mode != "sanma" || len(game.Players) != 1 || game.NumAIPlayers != 2 || game.Rules != nil {
-		t.Errorf("created mode %q with %d players, %d AI seats and rules %v, want sanma with 1, 2 and none",
-			game.Mode, len(game.Players), game.NumAIPlayers, game.Rules)
+	if game.Mode != "sanma" || len(game.Players) != 1 || len(game.Bots) != 2 || game.Rules != nil {
+		t.Errorf("created mode %q with %d players, %d server bots and rules %v, want sanma with 1, 2 and none",
+			game.Mode, len(game.Players), len(game.Bots), game.Rules)
 	}
 
 	awaitRoomGone(t, alice)
@@ -404,7 +412,7 @@ func TestSanmaRoom_WhenOneHumanStartsWithTsumogiriSeats_ShouldCreateAThreeSeatSa
 	}
 
 	joined := readMessageOfType(t, ws, "room_joined")
-	if diff := cmp.Diff([]any{"alice", "tsumogiri", "tsumogiri"}, seatsOf(joined)); joined["mode"] != "sanma" || diff != "" {
+	if diff := cmp.Diff([]any{"alice", "easy", "easy"}, seatsOf(joined)); joined["mode"] != "sanma" || diff != "" {
 		t.Errorf("follow room has mode %v, want sanma; its seats (-want +got):\n%s", joined["mode"], diff)
 	}
 }
@@ -414,7 +422,7 @@ func TestSanmaRoom_WhenTheOwnerPicksABotForAFourthSeat_ShouldRefuseIt(t *testing
 	alice := signedIn(t, lobby, "alice")
 	owner := joinRoom(t, alice, createRoom(t, alice, map[string]string{"mode": "sanma"}))
 
-	send(t, owner, map[string]any{"type": "pick_bot", "seat": 3, "bot": "tsumogiri"})
+	send(t, owner, map[string]any{"type": "pick_bot", "seat": 3, "bot": "easy"})
 
 	if diff := cmp.Diff(refusal("Invalid message"), lobbytest.ReadJSON(t, owner)); diff != "" {
 		t.Errorf("answer to a pick for a fourth seat (-want +got):\n%s", diff)
@@ -469,8 +477,8 @@ func TestSanmaRoom_WhenBotsOfBothModesStandBy_ShouldCountAndClaimOnlySanmaBots(t
 	gameServer.mu.Lock()
 	game := gameServer.created[0]
 	gameServer.mu.Unlock()
-	if game.Mode != "sanma" || len(game.Players) != 3 || game.NumAIPlayers != 0 {
-		t.Errorf("created mode %q with %d players and %d AI seats, want sanma with 3 and 0", game.Mode, len(game.Players), game.NumAIPlayers)
+	if game.Mode != "sanma" || len(game.Players) != 3 || len(game.Bots) != 0 {
+		t.Errorf("created mode %q with %d players and %d server bots, want sanma with 3 and 0", game.Mode, len(game.Players), len(game.Bots))
 	}
 	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1, seating.BotHard: 1}); len(idle) != 2 {
 		t.Errorf("%d four-player bots idle after the sanma start, want 2", len(idle))
