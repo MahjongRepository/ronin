@@ -25,8 +25,6 @@ Every yaku is worth some han, and they add up. More han means more points. You d
 
 Each dora in a winning hand adds 1 han. Every round one tile lies face up, the dora indicator. The dora is the next tile in order. Tap it in this hand.
 
-> In a game, the dora indicators are in the top left corner of the table.
-
 `shown 4s` Dora indicator
 
 `tap 222567m67p34588s`

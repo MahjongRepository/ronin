@@ -2,8 +2,6 @@
 
 In tenpai, a closed hand can declare riichi, and that alone is a yaku. You declare it together with a discard, and the 13 tiles you keep must be in tenpai. You drew 8s. Which tile do you discard?
 
-> In a game, press Riichi first and then choose the discard. Tiles you cannot discard turn gray.
-
 `tap 123m5699p22267s1z + 8s`
 
 - [ ] 123m: This is a finished group. Keep it.
@@ -36,8 +34,6 @@ You need 1,000 points for the stick. The wall, the tiles still to be drawn, must
 ## Two ways to tenpai
 
 You drew 9p. Two different discards let you declare riichi, but one of them leaves more tiles to win on. Which discard is better?
-
-> If the table has hints on, point at a tile or tap it once. You will see what you would wait for without it, and how many of those tiles are left.
 
 `tap 346m1178p234888s + 9p`
 

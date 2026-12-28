@@ -76,8 +76,6 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 
 The player who goes first in a round is East. The turn then passes to the right: South, West, North. You play right before East. What is your seat wind?
 
-> In a game, the center of the table shows the round, and each player's wind next to their score.
-
 `tap 1234z`
 
 - [ ] 1z: East goes first. Your turn comes right before East's.
@@ -110,7 +108,7 @@ A hand of one suit and honors is a yaku, Honitsu. One suit without any honors is
 
 Two hands win without four groups. Each of them is a yaku in itself, so once the shape is complete, you can win.
 
-> There are many more yaku, such as Toitoi, four triplets and a pair. The result of every win names its yaku, so you will learn others as you play.
+> There are many more yaku, such as Toitoi, four triplets and a pair.
 
 ### Chiitoitsu, seven pairs
 

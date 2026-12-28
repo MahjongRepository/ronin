@@ -88,8 +88,6 @@ Take out 2s. The hand is now one tile short of a complete shape. That is tenpai.
 
 You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in tenpai?
 
-> In a game, the first tap lifts a tile and the second discards it. With a mouse, one click is enough. If your time runs out, the drawn tile is discarded.
-
 `tap 34588m567p34s777z + 1p`
 
 - [ ] 345m: This is a finished group. Keep it.

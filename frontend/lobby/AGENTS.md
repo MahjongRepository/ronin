@@ -75,7 +75,8 @@ navigation.
 * **Adding a lesson** is writing, not code: a folder in `learn/lessons/` with one markdown file per language, given to its
   entry in `courses.ts`, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
   other id, so without it a registered player's finish is never saved. The course and lesson names stay in the catalogs,
-  since an upcoming lesson has no file yet.
+  since an upcoming lesson has no file yet. A lesson teaches riichi, not the client: no notes on taps, the timer, hints or
+  where the table shows something.
 * **Lesson files** (`learn/lesson-markdown.ts` reads them, `lessons/how-to-win/` is the example): a `##` heading per
   step, one paragraph, an optional `>` note, then what the step does. A list of `- [ ]` and `- [x]` answers is a
   question, whose tiles or words come before the colon and the explanation after it; each part lights up alone, so tiles

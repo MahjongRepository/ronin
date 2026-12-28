@@ -16,8 +16,6 @@ Another player discards 8s. It completes your hand, and you have a yaku, but no 
 
 A winning tile is one that completes your hand, even if it would give no yaku. If you have discarded one, you are furiten. Now another player discards 5s, your other winning tile. Can you call ron?
 
-> In a game, the word Furiten is shown on the table while you are furiten.
-
 `discards 4z8s1p9s3z` Your discards
 
 `hand 12399m456p67s555z + 5s` Discarded by another player
