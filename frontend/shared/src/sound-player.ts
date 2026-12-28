@@ -9,13 +9,13 @@ export type SoundSource = (
 ) & { readonly volume: number };
 
 /**
- * Where a player's sounds play: a file loaded into a clip; `ready` resolving once a clip can start, which rejects with a
- * `NotAllowedError` before the page's first user gesture; and a clip started at a volume over any play still going,
- * resolving once it has played out.
+ * Where a player's sounds play: a file loaded into a clip; `whenReady` running a play once a clip can start and settling
+ * with it, which rejects with a `NotAllowedError` before the page's first user gesture; and a clip started at a volume
+ * over any play still going, resolving once it has played out.
  */
 export interface SoundOutput<Clip> {
     readonly load: (source: SoundSource) => Promise<Clip>;
-    readonly ready: () => Promise<void>;
+    readonly whenReady: (play: () => Promise<void>) => Promise<void>;
     readonly start: (clip: Clip, volume: number) => Promise<void>;
 }
 
@@ -67,10 +67,11 @@ export function createSoundPlayer<Name extends string, Clip>(
     async function playLoaded(name: Name, clip: Clip): Promise<void> {
         const requestedAt = now();
         try {
-            await output.ready();
-            if (now() - requestedAt <= LATE_PLAY_DROP_MS) {
-                await output.start(clip, sources[name].volume * gain());
-            }
+            await output.whenReady(async () => {
+                if (now() - requestedAt <= LATE_PLAY_DROP_MS) {
+                    await output.start(clip, sources[name].volume * gain());
+                }
+            });
         } catch (error: unknown) {
             if (!(error instanceof DOMException && error.name === "NotAllowedError")) {
                 console.error(`The sound "${name}" failed to play:`, error);

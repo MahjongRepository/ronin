@@ -26,15 +26,17 @@ function fakeOutput(): {
                 loads.push({ reject, resolve: () => resolve(`clip:${source.url}`) });
             });
         },
-        ready: () =>
-            new Promise((resolve, reject) => {
-                readies.push({ reject, resolve });
-            }),
         start: (clip, volume) => {
             started.push([clip, volume]);
             return new Promise((resolve, reject) => {
                 endings.push({ reject, resolve });
             });
+        },
+        whenReady: async (play) => {
+            await new Promise<void>((resolve, reject) => {
+                readies.push({ reject, resolve });
+            });
+            await play();
         },
     };
     return { endings, loads, output, readies, started };

@@ -20,13 +20,16 @@ class FakeAudioContext extends EventTarget {
 }
 
 class FakeSource extends EventTarget {
-    static made: FakeSource[] = [];
-    readonly start = vi.fn();
-    readonly stop = vi.fn();
+    static sounding: FakeSource[] = [];
 
-    constructor() {
-        super();
-        FakeSource.made.push(this);
+    static endAll(): void {
+        for (const source of FakeSource.sounding.splice(0)) {
+            source.dispatchEvent(new Event("ended"));
+        }
+    }
+
+    start(): void {
+        FakeSource.sounding.push(this);
     }
 
     connect<Node>(node: Node): Node {
@@ -48,7 +51,7 @@ function outputOn(
     activation: UserActivation | undefined = undefined,
 ): WebAudioOutput {
     FakeAudioContext.made = [];
-    FakeSource.made = [];
+    FakeSource.sounding = [];
     vi.stubGlobal("OfflineAudioContext", vi.fn());
     vi.stubGlobal("AudioContext", FakeAudioContext);
     vi.stubGlobal("AudioBufferSourceNode", FakeSource);
@@ -75,21 +78,38 @@ describe("webAudioOutput", () => {
         expect(beforeGesture).toBe(false);
     });
 
-    it("holds the audio device on a hidden page only while a sound plays, and takes it back once the page is seen", async () => {
+    it("holds the audio device on a hidden page from each play's request until it ends or is dropped, and takes it back once the page is seen", async () => {
         const page = new FakePage();
         const output = outputOn(page);
         await output.unlock();
         const [context] = FakeAudioContext.made;
+        function play(): Promise<void> {
+            return output.start(CLIP, 1);
+        }
 
         page.turn("hidden");
         expect(context?.state).toBe("suspended");
 
-        await output.ready();
-        const played = output.start(CLIP, 1);
+        const first = output.whenReady(play);
+        await vi.waitFor(() => expect(FakeSource.sounding).toHaveLength(1));
+        const resumptions: (() => void)[] = [];
+        context?.resume.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resumptions.push(resolve);
+            }),
+        );
+        const second = output.whenReady(play);
+        FakeSource.endAll();
+        await first;
         expect(context?.state).toBe("running");
 
-        FakeSource.made.forEach((node) => node.dispatchEvent(new Event("ended")));
-        await played;
+        resumptions[0]?.();
+        await vi.waitFor(() => expect(FakeSource.sounding).toHaveLength(1));
+        FakeSource.endAll();
+        await second;
+        expect(context?.state).toBe("suspended");
+
+        await output.whenReady(() => Promise.resolve());
         expect(context?.state).toBe("suspended");
 
         page.turn("visible");
@@ -107,11 +127,11 @@ describe("webAudioOutput", () => {
         if (context !== undefined) {
             context.currentTime = 5;
         }
-        await output.ready();
+        await output.whenReady(() => Promise.resolve());
         expect(context?.suspend).not.toHaveBeenCalled();
 
         now.mockReturnValue(10_000);
-        await output.ready();
+        await output.whenReady(() => Promise.resolve());
         expect(context?.suspend).toHaveBeenCalledOnce();
         expect(context?.state).toBe("running");
     });

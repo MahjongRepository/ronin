@@ -40,7 +40,8 @@ export function webAudioOutput(
         return activation?.hasBeenActive ?? true;
     }
     const decoder = new OfflineAudioContext(1, 1, DECODE_SAMPLE_RATE);
-    const sounding = new Set<AudioBufferSourceNode>();
+    const sounding = new Map<AudioBufferSourceNode, () => void>();
+    let playsHoldingDevice = 0;
     let context: AudioContext | null = null;
     let lastReading: ClockReading | null = null;
     function claimsToRunOnStalledClock(playing: AudioContext): boolean {
@@ -52,14 +53,15 @@ export function webAudioOutput(
         );
     }
     function dropSoundsStuckOnStalledClock(): void {
-        for (const source of sounding) {
+        for (const [source, settle] of sounding) {
             source.stop();
+            settle();
         }
         sounding.clear();
     }
     /** Safari can lose the sound of a context left running in the background, for later page loads too (WebKit 276687). */
     function releaseDeviceWhileHiddenAndSilent(): void {
-        if (context !== null && page.visibilityState === "hidden" && sounding.size === 0) {
+        if (context !== null && page.visibilityState === "hidden" && playsHoldingDevice === 0) {
             void suspendReportingFailure(context);
         }
     }
@@ -109,9 +111,6 @@ export function webAudioOutput(
             }
             return decoder.decodeAudioData(await response.arrayBuffer());
         },
-        ready: async () => {
-            await running();
-        },
         start: (clip, volume) => {
             if (context === null) {
                 throw new Error("A sound started before its output was ready");
@@ -121,17 +120,16 @@ export function webAudioOutput(
             const source = new AudioBufferSourceNode(playing, { buffer: clip });
             source.connect(gain).connect(playing.destination);
             const ended = new Promise<void>((resolve) => {
+                sounding.set(source, resolve);
                 source.addEventListener(
                     "ended",
                     () => {
                         sounding.delete(source);
-                        releaseDeviceWhileHiddenAndSilent();
                         resolve();
                     },
                     { once: true },
                 );
             });
-            sounding.add(source);
             source.start();
             return ended;
         },
@@ -141,6 +139,16 @@ export function webAudioOutput(
             }
             const playing = await running();
             return playing.state === "running";
+        },
+        whenReady: async (play) => {
+            playsHoldingDevice += 1;
+            try {
+                await running();
+                await play();
+            } finally {
+                playsHoldingDevice -= 1;
+                releaseDeviceWhileHiddenAndSilent();
+            }
         },
     };
 }
