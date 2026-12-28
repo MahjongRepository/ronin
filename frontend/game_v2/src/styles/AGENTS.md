@@ -115,6 +115,8 @@ below).
   `tileBody`) is drawn as an `<svg>` on the slot and turned back by `--body-turn`; the edge is never part of the
   slot. A sideways tile (a called meld tile, a riichi discard) is an unturned box as long as a tile is tall: a turned
   box of a fractional size paints off its layout box, below its row's baseline.
+  Under `data-uneven-discards` a river tile (`tile--thrown`) also takes `--laid-turn` and `--laid-scale` on its body and
+  its cast shadow, never on the slot, so geometry and motion measure the same with it on.
 - **A face-up tile's tint is `--tile-tint`**, read by `.tile__tint`, a rectangle multiplied over the tile's body and
   face inside the one group that clips all three to the body's outline; clipped apart from the body, it leaves a light
   fringe on the tile's antialiased edge. The dora shine (`.tile__shine`) is in the same group, clipped to the face's surface and
@@ -132,6 +134,7 @@ below).
   band. A side strip's covered back takes the body that draws no end. Such a joined or covered tile also holds the
   body it takes standing apart (`tile__apart`), hidden, shown in its place while the reflow player marks its slot
   `hand-tile--parted` and in a flight's copy; both at once would leave the covered one's contact line across the end.
+  An uneven river (`data-uneven-discards`) shows it at rest too, since turned tiles show their corners.
   Mark only the parted slot, since marking the whole hand would draw every covered end for the slide. The covered
   back's contact line fades in over the last frames of the slide (`hand-tile--closing`), on the slide's own start
   time, and is whole as the tile lands: shown all along it crosses the open end, first shown on landing it reads as a
