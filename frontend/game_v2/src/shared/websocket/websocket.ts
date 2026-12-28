@@ -179,7 +179,7 @@ function decodeFrame(data: unknown): DecodedFrame {
  * return puts the verdict off the same way.
  *
  * A socket taken for lost is silenced but not closed: its close frame could reach the server ahead of the reconnect
- * once the network is back, which reads as the player leaving, and a game nobody else is connected to ends at that. Its
+ * once the network is back, which reads as the player leaving. Its
  * owner disconnects it once the seat is held elsewhere or given up, unless it closed meanwhile (`onReleased`).
  */
 export class GameSocket implements GameConnection {

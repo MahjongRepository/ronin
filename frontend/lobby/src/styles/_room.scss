@@ -453,6 +453,8 @@
     font-weight: 400;
     color: var(--ronin-text-muted);
     font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: normal;
 
     :disabled > & {
         color: color-mix(in srgb, var(--ronin-text-muted) 75%, transparent);

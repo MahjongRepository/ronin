@@ -55,12 +55,7 @@ func TestHostDecide_WhenTheWorkerForgetsOrCrashes_ShouldSendTheWholeHandAndOther
 	fake.mark(t, forgetOnce)
 	fake.mustDecide(t, asking(0, 0, 7))
 
-	fake.mark(t, crashOnce)
-	_, err := fake.host.Decide(t.Context(), asking(0, 0, 8))
-	if err == nil {
-		t.Error("Decide of a crashing worker succeeded, want an error")
-	}
-
+	fake.mustCrash(t, asking(0, 0, 8))
 	fake.mustDecide(t, asking(0, 0, 9))
 	fake.mustDecide(t, asking(0, 1, 2))
 	fake.wantReceived(
@@ -70,6 +65,24 @@ func TestHostDecide_WhenTheWorkerForgetsOrCrashes_ShouldSendTheWholeHandAndOther
 	if logged := fake.logs.String(); !strings.Contains(logged, "bot worker lost") || !strings.Contains(logged, "exit status 1") {
 		t.Errorf("log after the crash = %s, want the lost worker's exit status", logged)
 	}
+}
+
+func TestHostDecide_WhenTheWorkerCrashesTwiceInARow_ShouldHoldTheRestartBackUntilTheDelayEndsAndForgetItAfterAnAnswer(t *testing.T) {
+	fake := startFake(t)
+	fake.mustCrash(t, asking(0, 0, 1))
+	fake.mustCrash(t, asking(0, 0, 2))
+	_, err := fake.host.Decide(t.Context(), asking(0, 0, 3))
+	if !errors.Is(err, errBackingOff) {
+		t.Errorf("Decide right after the second crash = %v, want %v", err, errBackingOff)
+	}
+
+	fake.host.retryAt = time.Now()
+	fake.mustDecide(t, asking(0, 0, 4))
+	fake.mustCrash(t, asking(0, 0, 5))
+	fake.mustDecide(t, asking(0, 0, 6))
+	fake.wantReceived(
+		t, "hello", "seat 0: 0+1", "hello", "seat 0: 0+2", "hello", "seat 0: 0+4", "seat 0: 4+1", "hello", "seat 0: 0+6",
+	)
 }
 
 func TestHostDecide_WhenTheWorkerIsSilent_ShouldFailAndAskANewProcessNext(t *testing.T) {
@@ -178,6 +191,15 @@ func (f fakeHost) mustDecide(t *testing.T, question Question) {
 	index, err := f.host.Decide(t.Context(), question)
 	if err != nil || index != question.Seat.Index() {
 		t.Fatalf("Decide = %d, %v, want the fake's answer %d", index, err, question.Seat.Index())
+	}
+}
+
+func (f fakeHost) mustCrash(t *testing.T, question Question) {
+	t.Helper()
+	f.mark(t, crashOnce)
+	_, err := f.host.Decide(t.Context(), question)
+	if !errors.Is(err, errWorkerHungUp) {
+		t.Fatalf("Decide of a crashing worker = %v, want %v", err, errWorkerHungUp)
 	}
 }
 

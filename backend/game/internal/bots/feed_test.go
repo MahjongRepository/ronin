@@ -78,6 +78,100 @@ func TestFeedQuestion_WhenASeatHasDrawnAndCalled_ShouldTellItsHandAndDecisionAsT
 	}
 }
 
+func TestWire_WhenDecisionsAndRulesetsAreProjected_ShouldNameThemAsTheProtocolSays(t *testing.T) {
+	id := func(n int) tile.TileID {
+		out, ok := tile.NewTileID(n)
+		if !ok {
+			t.Fatalf("no tile %d", n)
+		}
+
+		return out
+	}
+	from, _ := tile.NewSeat(2)
+	robbing := func(source play.CallSource, n int) wireDecision {
+		return decisionOf(play.Decision{
+			Context: play.Call{Tile: id(n), From: from, Source: source},
+			Legal:   []play.Action{play.RonAction(), play.PassAction()},
+			Default: play.PassAction(),
+		})
+	}
+
+	tests := []struct {
+		name string
+		got  any
+		want string
+	}{
+		{
+			"draw",
+			decisionOf(play.Decision{
+				Context: play.TurnAfterDraw{Drawn: id(77), Rinshan: true},
+				Legal: []play.Action{
+					play.DiscardAction(id(77)), play.RiichiAction(id(30)), play.TsumoAction(), play.KyuushuAction(),
+					play.KanAction(play.KanClosed, id(8)), play.KanAction(play.KanAdded, id(116)),
+				},
+				Default: play.DiscardAction(id(77)),
+			}),
+			`{"context":{"type":"draw","tile":77,"rinshan":true,"haitei":false},
+			  "legal":[{"kind":"discard","tiles":[77]},{"kind":"riichi","tiles":[30]},{"kind":"tsumo"},{"kind":"kyuushu"},
+			    {"kind":"closed_kan","tiles":[8]},{"kind":"added_kan","tiles":[116]}],
+			  "default":{"kind":"discard","tiles":[77]}}`,
+		},
+		{
+			"call on a discard",
+			decisionOf(play.Decision{
+				Context: play.Call{Tile: id(52), From: from, Source: play.SourceDiscard, Houtei: true},
+				Legal: []play.Action{
+					play.RonAction(), play.KanAction(play.KanOpen, id(52)), play.PonAction([2]tile.TileID{id(53), id(54)}),
+					play.ChiAction([2]tile.TileID{id(48), id(57)}), play.PassAction(),
+				},
+				Default: play.PassAction(),
+			}),
+			`{"context":{"type":"call","tile":52,"from":2,"source":"discard","houtei":true},
+			  "legal":[{"kind":"ron"},{"kind":"open_kan","tiles":[52]},{"kind":"pon","tiles":[53,54]},
+			    {"kind":"chi","tiles":[48,57]},{"kind":"pass"}],
+			  "default":{"kind":"pass"}}`,
+		},
+		{
+			"call on an added kan",
+			robbing(play.SourceAddedKan, 40),
+			`{"context":{"type":"call","tile":40,"from":2,"source":"added_kan","houtei":false},
+			  "legal":[{"kind":"ron"},{"kind":"pass"}],"default":{"kind":"pass"}}`,
+		},
+		{
+			"call on a closed kan",
+			robbing(play.SourceClosedKan, 132),
+			`{"context":{"type":"call","tile":132,"from":2,"source":"closed_kan","houtei":false},
+			  "legal":[{"kind":"ron"},{"kind":"pass"}],"default":{"kind":"pass"}}`,
+		},
+		{
+			"call on a nuki",
+			robbing(play.SourceNuki, 121),
+			`{"context":{"type":"call","tile":121,"from":2,"source":"nuki","houtei":false},
+			  "legal":[{"kind":"ron"},{"kind":"pass"}],"default":{"kind":"pass"}}`,
+		},
+		{
+			"sanma nuki",
+			decisionOf(play.Decision{
+				Context: play.TurnAfterDraw{Drawn: id(120), Haitei: true},
+				Legal:   []play.Action{play.DiscardAction(id(120)), play.NukiAction(id(120))},
+				Default: play.DiscardAction(id(120)),
+			}),
+			`{"context":{"type":"draw","tile":120,"rinshan":false,"haitei":true},
+			  "legal":[{"kind":"discard","tiles":[120]},{"kind":"nuki","tiles":[120]}],
+			  "default":{"kind":"discard","tiles":[120]}}`,
+		},
+		{"sanma hanchan", rulesetOf(play.RulesetRonin3P), `{"name":"3p"}`},
+		{"sanma tonpusen", rulesetOf(play.RulesetRonin3PTonpusen), `{"name":"3p_tonpusen"}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if diff := cmp.Diff(generic(t, []byte(tc.want)), generic(t, encode(t, tc.got))); diff != "" {
+				t.Errorf("wire form (-protocol +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestFeedFollow_WhenAGameIsPlayed_ShouldHoldNoTileItsSeatCannotSee(t *testing.T) {
 	random := rand.New(rand.NewPCG(1, 1))
 	pickAny := func(decision play.Decision) play.Action {

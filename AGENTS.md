@@ -47,6 +47,8 @@ The `Makefile` lists the targets; the non-obvious ones:
 * `make run-local-server [DOCKER=1]`: the Go game server, the lobby and a Vite dev server per frontend app
   together, on this checkout's ports (Worktrees) and killing whatever holds them, with `.env.local` sourced when
   present. `DOCKER=1` runs the game server as its container (`backend/AGENTS.md`, Tooling).
+  Easy and medium bots are offered when `ronin-bots` is built in `BOT_ROOT` (`cargo build --release -p ronin-bots`
+  in its `rust/`) or `GAME_BOT_BINARY` names it, never with `DOCKER=1`.
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
   `app-browser` skill (`.claude/skills/app-browser/`).
 * `make test`: the Go tests of both servers, an alias of `make test-go`.

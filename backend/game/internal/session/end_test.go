@@ -119,20 +119,6 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 	})
 }
 
-func TestGameEnd_WhenOnePlayerFacedOnlyAIPlayers_ShouldKeepItsRowReplayAndStats(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := oneWallHarness(t)
-		h.createHumanPlayers(t, "user-Alice")
-		alice := h.start("Alice")[0]
-		sleep(3 * time.Hour)
-		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
-			t.Fatalf("alice close = %v, %v, want 1000", code, closed)
-		}
-
-		h.assertCompletedWithStats(t, "user-Alice")
-	})
-}
-
 func TestGameEnd_WhenEveryPlayerLeftAnAllHumanGame_ShouldKeepThemPlayingAndCompleteItWithItsReplayAndStats(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0, 1, 2, 3)

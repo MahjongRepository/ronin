@@ -94,8 +94,8 @@ Take ids from the UI, never invent them. The lobby pages are the lobby app's vie
 element id, class or `snapshot -i` refs.
 
 - **Room:** click `.lobby-create-btn` (Custom table) on `/`. A new room seats `dev` as host, the other
-  seats open. Fill each with an easy bot (`.room-seat-pick-btn[data-pick=easy]`); the game server offers them only when
-  `GAME_BOT_BINARY` names the built private worker (`ronin-bots` of the `mahjong-bot` repo).
+  seats open. Fill each with an easy bot (`.room-seat-pick-btn[data-pick=easy]`); when they are offered is in the
+  root `AGENTS.md`, Commands, `make run-local-server`.
 - **Live game:** "Start game" in the room lands on `/play/<game_id>`. `dev` then counts as playing
   until that game ends, so room joins are refused and the lobby offers only the way back; that is
   the occupancy rule, not a bug.

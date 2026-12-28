@@ -21,8 +21,7 @@ const (
 )
 
 var (
-	ErrClosed = errors.New("the bot host is closed")
-
+	errClosed       = errors.New("the bot host is closed")
 	errBackingOff   = errors.New("the bot worker keeps failing and is not restarted yet")
 	errWorkerExited = errors.New("the bot worker exited")
 	errWorkerHungUp = errors.New("the bot worker hung up")
@@ -105,7 +104,7 @@ func (h *Host) Decide(ctx context.Context, question Question) (int, error) {
 	case <-ctx.Done():
 		return 0, ctx.Err()
 	case <-h.done:
-		return 0, ErrClosed
+		return 0, errClosed
 	}
 }
 
