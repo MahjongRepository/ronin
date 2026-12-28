@@ -2,7 +2,13 @@ import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
 import { type Session, fetchSession } from "@/app/session";
-import { firstOpenQuestion, goToStep, isRecap, tapItem } from "@/learn/lesson-state";
+import {
+    firstOpenQuestion,
+    goToStep,
+    isRecap,
+    isTapExplained,
+    tapItem,
+} from "@/learn/lesson-state";
 import { type Progress, knownCompleted, saveFinishedLesson, syncProgress } from "@/learn/progress";
 import { type LearnState, type PlayedLesson, openCourse, openLesson } from "@/learn/state";
 import { renderLearn } from "@/learn/ui";
@@ -73,9 +79,12 @@ export function mountLearnView(
             void save(lesson);
         }
         render();
-        host.querySelector("[data-in-place] > .lesson-feedback")?.scrollIntoView({
-            block: "nearest",
-        });
+        const visit = lesson.state.visits[lesson.state.step - 1];
+        if (visit !== undefined && isTapExplained(visit)) {
+            host.querySelector("[data-in-place] > .lesson-feedback")?.scrollIntoView({
+                block: "nearest",
+            });
+        }
     }
 
     function goTo({ state: lesson }: PlayedLesson, step: number): void {

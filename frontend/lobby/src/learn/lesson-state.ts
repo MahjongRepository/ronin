@@ -167,6 +167,12 @@ export function tappedPart({ parts }: TaskStep, tapped: number | null): WrongPar
     return parts.find(({ items }) => tapped !== null && items.includes(tapped)) ?? null;
 }
 
+export function isTapExplained(visit: StepVisit): boolean {
+    return (
+        isAnswered(visit) || (isTask(visit.step) && tappedPart(visit.step, visit.tapped) !== null)
+    );
+}
+
 export function firstOpenQuestion({ visits }: LessonState): OpenQuestion | null {
     const questions = visits
         .map((visit, index) => ({ step: index + 1, visit }))
