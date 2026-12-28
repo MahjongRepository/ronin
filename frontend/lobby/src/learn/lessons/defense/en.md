@@ -20,7 +20,7 @@ A riichi is the clearest warning. But an open hand can be close too, like this o
 
 ## Go on or fold
 
-To fold is to give up your win and discard only the safest tiles. A simple rule: against a riichi, fold unless you are in tenpai. What do you do here?
+To fold is to give up your win and discard only the safest tiles. A simple rule: against a riichi, fold unless you are in tenpai. Another player has declared riichi. What do you do here?
 
 `hand 2568m5679p34558s + 7m` You drew it
 
@@ -54,7 +54,7 @@ Look at the other discards too. The player on your left discarded 5s before the 
 
 - [ ] 23m: Nobody has discarded 2m or 3m since the riichi. Either could be the winning tile.
 - [ ] 567m: Nobody has discarded any of these since the riichi. Any of them could be the winning tile.
-- [x] 8m: Right. A hand in riichi keeps the same winning tiles. If 8m were one of them, passing on it would have made that player furiten until the end of the round.
+- [x] 8m: Right. A hand in riichi keeps the same winning tiles. If 8m were one of them, passing on it would have made the riichi player furiten until the end of the round.
 - [ ] 579p: Nobody has discarded any of these since the riichi. Any of them could be the winning tile.
 - [ ] 34s: Nobody has discarded 3s or 4s since the riichi. Either could be the winning tile.
 - [ ] 55s: 5s passed before the riichi. The hand could still change after that, so 5s may be a winning tile now.
@@ -150,7 +150,7 @@ Another round. Last turn, after this riichi, you discarded 7s, and nobody called
 - [ ] 2338p: 1p is discarded, but 1p 3p would win on 2p, 4p 5p on 3p, and 6p 7p on 8p.
 - [ ] 4p: 1p is discarded, so 2p 3p cannot win on it by ron. But 5p 6p would wait for 4p and 7p.
 - [ ] 3s: 4s 5s would win on 3s and 6s. They have discarded neither.
-- [x] 7s: Right. Nobody called ron on your first 7s after the riichi, so the second one is completely safe against this player too.
+- [x] 7s: Right. Nobody called ron on your first 7s after the riichi, so the second one is completely safe against this player.
 - [ ] 688s: 7s 8s would win on 6s, and 6s 7s on 8s. They have discarded none of these.
 
 ## Question 3 of 3

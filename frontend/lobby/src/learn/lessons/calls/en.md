@@ -11,7 +11,7 @@ Call chii to take a discard and finish a sequence, but only from the player on y
 
 A called group cannot be taken apart until the round ends. You took a tile instead of drawing one, so now you discard. One of your honors is alone. Discard it.
 
-> Right after chii or pon you cannot discard another copy of the tile you took. After chii, the tile that fits the other end is not allowed either: if you take 4s with 2s 3s, you cannot discard 1s.
+> Right after taking a tile you cannot discard another copy of it. After chii, the tile that fits the other end is not allowed either: if you take 4s with 2s 3s, you cannot discard 1s.
 
 `tap 22m145p4z55777z | 4'23s`
 
@@ -26,7 +26,7 @@ A called group cannot be taken apart until the round ends. You took a tile inste
 
 Call pon to take a discard and finish a triplet. It can come from any player. The player on your right discards a white dragon. What do you do?
 
-> If several players want the same tile, ron comes first, then pon or kan, then chii. Play goes on from the player who called, so others may miss a turn.
+> If several players want the same tile, ron comes first, then pon, then chii. Play goes on from the player who called, so others may miss a turn.
 
 `hand 22m145p55777z + 5z | 4'23s` From your right
 

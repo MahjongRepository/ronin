@@ -89,6 +89,8 @@ The player who goes first in a round is East. The turn then passes to the right:
 
 A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai. The round is East 1, so the round wind is East. Your seat wind is South. Tap the two honors that give no yaku.
 
+> The dragons also have Japanese names: Haku is white, Hatsu is green and Chun is red.
+
 `tap 1234567z`
 
 - [ ] 1z: In round East 1 the round wind is East, so a triplet of East is a yaku for every player.

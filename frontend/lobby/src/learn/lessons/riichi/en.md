@@ -67,7 +67,7 @@ After riichi you can no longer change your hand. If the tile you draw does not w
 - [ ] 222s: This group is part of the locked hand. It stays until the end.
 - [ ] 6s: 7s 8s 9s would be a group too, so without riichi you could discard 6s. Now the hand is locked.
 - [ ] 78s: 7s and 8s are part of the locked hand. They stay until the end.
-- [x] 9s: Right. It does not win, so it goes. The one exception, a kan, belongs to the lesson about calling tiles.
+- [x] 9s: Right. It does not win, so it goes. The one exception, a closed kan, belongs to the lesson about calling tiles.
 
 ## Everyone is warned
 
@@ -81,17 +81,17 @@ On the table your riichi discard lies sideways, so all players see that you decl
 
 ## Ippatsu
 
-Win after riichi but before your next discard, and you also get Ippatsu, one more yaku. Once any player takes a discard to make a group, the chance is gone. When does ron on 7p give you Ippatsu?
+Win after riichi but before your next discard, and you also get Ippatsu, one more yaku. Once any player takes a discard to make a group or makes a kan, the chance is gone. When does ron on 7p give you Ippatsu?
 
 `hand 123m5699p222678s + 7p` Discarded by another player
 
-- [x] Right after riichi: Right. You have not discarded again, and nobody has taken a discard. A win on your very next draw would count too.
+- [x] Right after riichi: Right. You have not discarded again, and nobody has taken a discard or made a kan. A win on your very next draw would count too.
 - [ ] After your next discard: Too late. That discard ended the chance. You still win with Riichi, but without Ippatsu.
 - [ ] After someone takes a discard: Too late. As soon as any player takes a discard, the chance is gone for everyone. You still win with Riichi.
 
 ## Ura dora
 
-Dora are bonus tiles that make a win worth more. A win with riichi also reveals a hidden one, the ura dora. You won, and the ura dora is 2s. Tap all of yours.
+Dora are bonus tiles that make a win worth more. If you win with riichi, a hidden tile is turned over too. It points to the ura dora, one more bonus tile. You won, and the ura dora is 2s. Tap all of yours.
 
 `tap 123m56799p222678s`
 

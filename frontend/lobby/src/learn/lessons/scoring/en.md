@@ -11,7 +11,7 @@ Everyone starts with 25,000 points. Only the discarder pays for a ron, but all t
 
 ## Han
 
-Every yaku is worth some han, and they add up. More han means more points. You declared riichi and won with this hand. How many han do its yaku give?
+Every yaku is worth some han, and they add up. More han usually means more points. You declared riichi and won with this hand. How many han do its yaku give?
 
 > 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand). Honitsu is worth more: 3 han, or 2 in an open hand.
 

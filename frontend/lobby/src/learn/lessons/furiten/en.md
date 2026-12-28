@@ -1,6 +1,6 @@
-## No ron button
+## No Ron button
 
-Another player discards 8s. It completes your hand, and you have a yaku, but no ron button appears. The reason is one of your own discards. Tap that tile.
+Another player discards 8s. It completes your hand, and you have a yaku, but no Ron button appears. The reason is one of your own discards. Tap that tile.
 
 `tap discards 4z8s1p9s3z` Your discards
 
