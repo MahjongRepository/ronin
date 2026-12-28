@@ -247,7 +247,7 @@ func (h *Host) release(game string) {
 
 func (h *Host) ensureWorker() error {
 	if h.worker != nil && h.worker.hasExited() {
-		h.loseWorker(errWorkerExited)
+		h.loseWorker(h.worker.exitReason())
 	}
 
 	if h.worker != nil {

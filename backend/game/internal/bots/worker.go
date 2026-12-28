@@ -14,12 +14,24 @@ import (
 	"time"
 )
 
+const stderrGrace = time.Second
+
 type worker struct {
 	cmd      *exec.Cmd
 	requests *os.File
 	replies  *os.File
 	lines    *bufio.Reader
 	exited   chan struct{}
+	exit     error
+}
+
+type stderrLog struct {
+	log *slog.Logger
+}
+
+func (l stderrLog) Write(text []byte) (int, error) {
+	l.log.Warn("bot worker stderr", "text", string(bytes.TrimSpace(text)))
+	return len(text), nil
 }
 
 func spawn(ctx context.Context, path string, log *slog.Logger) (*worker, error) {
@@ -35,7 +47,8 @@ func spawn(ctx context.Context, path string, log *slog.Logger) (*worker, error) 
 
 	cmd := exec.CommandContext(ctx, path)
 	cmd.Stdin, cmd.Stdout = childInput, childOutput
-	cmd.Stderr = slog.NewLogLogger(log.With("process", "bot worker").Handler(), slog.LevelWarn).Writer()
+	cmd.Stderr = stderrLog{log: log}
+	cmd.WaitDelay = stderrGrace
 	cmd.Env = []string{}
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 
@@ -50,7 +63,7 @@ func spawn(ctx context.Context, path string, log *slog.Logger) (*worker, error) 
 	}
 	go func() {
 		defer close(w.exited)
-		_ = cmd.Wait()
+		w.exit = cmd.Wait()
 	}()
 
 	return w, nil
@@ -109,6 +122,14 @@ func (w *worker) hasExited() bool {
 	default:
 		return false
 	}
+}
+
+func (w *worker) exitReason() error {
+	if w.exit == nil {
+		return errWorkerExited
+	}
+
+	return fmt.Errorf("%w: %w", errWorkerExited, w.exit)
 }
 
 func (w *worker) stop() {

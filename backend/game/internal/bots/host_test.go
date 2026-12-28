@@ -28,6 +28,7 @@ const (
 	forgetOnce = "forget"
 	crashOnce  = "crash"
 	hangOnce   = "hang"
+	chatOnce   = "chat"
 	gate       = "gate"
 )
 
@@ -70,7 +71,7 @@ func TestHostDecide_WhenTheWorkerForgetsOrCrashes_ShouldSendTheWholeHandAndOther
 func TestHostDecide_WhenTheWorkerIsSilent_ShouldFailAndAskANewProcessNext(t *testing.T) {
 	fake := startFake(t)
 	fake.mark(t, hangOnce)
-	fake.host.watchdog = 50 * time.Millisecond
+	fake.host.watchdog = 500 * time.Millisecond
 	_, err := fake.host.Decide(t.Context(), asking(0, 0, 3))
 	if !errors.Is(err, os.ErrDeadlineExceeded) {
 		t.Errorf("Decide of a silent worker = %v, want the watchdog's deadline", err)
@@ -79,6 +80,14 @@ func TestHostDecide_WhenTheWorkerIsSilent_ShouldFailAndAskANewProcessNext(t *tes
 	fake.host.watchdog = defaultWatchdog
 	fake.mustDecide(t, asking(0, 0, 3))
 	fake.wantReceived(t, "hello", "seat 0: 0+3", "hello", "seat 0: 0+3")
+}
+
+func TestHostDecide_WhenTheLogLevelHidesDiagnostics_ShouldStillDrainTheWorkersStderr(t *testing.T) {
+	fake := startFakeLogging(t, slog.LevelError)
+	fake.mark(t, chatOnce)
+	fake.mustDecide(t, asking(0, 0, 3))
+	fake.mustDecide(t, asking(0, 0, 4))
+	fake.wantReceived(t, "hello", "seat 0: 0+3", "seat 0: 3+1")
 }
 
 func TestHostDecide_WhenARequestIsCancelledAfterItWasWritten_ShouldKeepItsReplyFromTheNextSeat(t *testing.T) {
@@ -131,6 +140,11 @@ type fakeHost struct {
 
 func startFake(t *testing.T) fakeHost {
 	t.Helper()
+	return startFakeLogging(t, slog.LevelInfo)
+}
+
+func startFakeLogging(t *testing.T, level slog.Level) fakeHost {
+	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -143,7 +157,7 @@ func startFake(t *testing.T) fakeHost {
 		t.Fatal(err)
 	}
 
-	host, err := Start(t.Context(), path, slog.New(slog.NewTextHandler(t.Output(), nil)))
+	host, err := Start(t.Context(), path, slog.New(slog.NewTextHandler(t.Output(), &slog.HandlerOptions{Level: level})))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,6 +343,10 @@ func fakeDecide(dir string, request fakeRequest, observed map[string]int) string
 
 	if isMarked(hangOnce) {
 		_, _ = io.Copy(io.Discard, os.Stdin)
+	}
+
+	if isMarked(chatOnce) {
+		_, _ = os.Stderr.Write(make([]byte, 1<<20))
 	}
 
 	if isMarked(forgetOnce) {
