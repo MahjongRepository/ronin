@@ -39,7 +39,9 @@ function provideLanguage(
     catalogs[locale] = lobby;
 }
 
-const REUSING_PRELOAD_IN_SAFARI: RequestInit = import.meta.env.DEV ? {} : { mode: "no-cors" };
+const REUSING_PRELOAD: RequestInit = import.meta.env.DEV
+    ? {}
+    : { credentials: "include", mode: "no-cors" };
 
 async function requestTexts(url: string, init?: RequestInit): Promise<LoadedCatalogs[Locale]> {
     const response = await fetch(url, init);
@@ -52,7 +54,7 @@ async function requestTexts(url: string, init?: RequestInit): Promise<LoadedCata
 /** Take the page's preload; Safari hands out a preload that failed again and again, so the second try passes it by. */
 async function fetchTexts(url: string): Promise<LoadedCatalogs[Locale]> {
     try {
-        return await requestTexts(url, REUSING_PRELOAD_IN_SAFARI);
+        return await requestTexts(url, REUSING_PRELOAD);
     } catch (error: unknown) {
         console.warn("Asking for the texts again:", error);
         return requestTexts(url);
