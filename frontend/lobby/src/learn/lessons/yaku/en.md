@@ -19,9 +19,9 @@ A hand is closed if you took no tiles from other players to build it. Completing
 
 ## An open hand
 
-You may take another player's discard to finish a group, but that opens the hand. Say you got the third 9m this way. Now you draw 8s yourself. Can you win?
+You may take another player's discard to finish a group, but that opens the hand: the group lies face up beside it. You took the third 9m this way, the sideways tile. Now you draw 8s yourself. Can you win?
 
-`hand 999m34588p23467s + 8s` You drew it
+`hand 34588p23467s + 8s | 9'99m` You drew it
 
 - [ ] Yes: Menzen Tsumo is only for a closed hand, and this hand has no other yaku.
 - [x] No: Right. The hand is open, so there is no Menzen Tsumo. It needs some other yaku, one that does not depend on a closed hand.
@@ -47,6 +47,17 @@ Tanyao is a yaku for the whole hand: every tile is a number from 2 to 8. One gro
 - [ ] 234s: 2 is allowed, only 1 and 9 are not. This group fits Tanyao.
 - [ ] 678s: 8 is allowed, only 1 and 9 are not. This group fits Tanyao.
 
+## Plan for a yaku
+
+Choose a yaku early and keep the tiles that suit it. This is a hand from the start of a round, and it suits Tanyao. Tap all the tiles you will have to discard for it.
+
+`tap 34567m246p3589s4z + 6z`
+
+- [ ] 34567m: These are all from 2 to 8, and they already contain a sequence. Keep them.
+- [ ] 246p: 2, 4 and 6 are all allowed, and 3p or 5p would make a sequence. Keep them.
+- [ ] 358s: 3, 5 and 8 are all allowed, and 4s would make a sequence with 3s and 5s. Keep them.
+- [x] 9s46z: Right. The 9 and the two honors spoil Tanyao, so discard them first, one each turn.
+
 ## Discard for a yaku
 
 You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard keeps you waiting for 3m and gives you Tanyao?
@@ -63,7 +74,7 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 
 ## Your seat wind
 
-The player who goes first in a round is East. South, West and North follow in the order of play. You play right before East. What is your seat wind?
+The player who goes first in a round is East. The turn then passes to the right: South, West, North. You play right before East. What is your seat wind?
 
 > In a game, the center of the table shows the round, and each player's wind next to their score.
 
@@ -99,6 +110,8 @@ A hand of one suit and honors is a yaku, Honitsu. One suit without any honors is
 
 Two hands win without four groups. Each of them is a yaku in itself, so once the shape is complete, you can win.
 
+> There are many more yaku, such as Toitoi, four triplets and a pair. The result of every win names its yaku, so you will learn others as you play.
+
 ### Chiitoitsu, seven pairs
 
 Seven pairs, all different.
@@ -133,7 +146,7 @@ The round is South 3, and your seat wind is North. You have not declared riichi.
 
 You made 9p 9p 9p with another player's discard. Now you draw 5m yourself. Which yaku lets you win?
 
-`hand 34m999p234s88s777z + 5m` You drew it
+`hand 34m234s88s777z + 5m | 9'99p` You drew it
 
 - [ ] Menzen Tsumo: You drew the last tile yourself, but the hand is not closed: one 9p came from another player.
 - [ ] Tanyao: Tanyao allows only numbers from 2 to 8. Here there are 9p and red dragons.
@@ -143,6 +156,7 @@ You made 9p 9p 9p with another player's discard. Now you draw 5m yourself. Which
 
 - A win needs two things: a complete shape and a yaku.
 - Menzen Tsumo is a closed hand completed by your own draw. Riichi also needs a closed hand.
+- Choose a yaku early and first discard the tiles that do not suit it.
 - Tanyao is a hand of only number tiles from 2 to 8.
 - Yakuhai is a triplet of dragons, of the round wind or of your seat wind.
 - Honitsu is a hand of one suit and honors.

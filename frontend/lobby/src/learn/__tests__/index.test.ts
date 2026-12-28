@@ -15,6 +15,7 @@ const REGISTERED: Session = { user: { character: 1, isGuest: false, username: "d
 
 const HOW_TO_WIN = parseLesson(source);
 const CLOSING_STEPS = HOW_TO_WIN.steps.filter((step) => isTask(step) && step.isClosing);
+const FIRST_CLOSING_STEP = HOW_TO_WIN.steps.length - CLOSING_STEPS.length + 1;
 
 interface Request {
     readonly body: unknown;
@@ -99,7 +100,7 @@ function answerStep(page: HTMLElement, step: LessonStep): void {
 }
 
 async function answerClosingSteps(session: Session): Promise<void> {
-    window.history.replaceState(null, "", "/?step=11");
+    window.history.replaceState(null, "", `/?step=${FIRST_CLOSING_STEP}`);
     const page = await openPage(session, "how-to-win");
     for (const step of CLOSING_STEPS) {
         answerStep(page, step);
@@ -230,7 +231,7 @@ describe("mountLearnView", () => {
 
     it("lets a finished answer be changed and never saves the lesson twice", async () => {
         const requests = stubApi();
-        window.history.replaceState(null, "", "/?step=11");
+        window.history.replaceState(null, "", `/?step=${FIRST_CLOSING_STEP}`);
         const page = await openPage(REGISTERED, "how-to-win");
         for (const step of CLOSING_STEPS) {
             answerStep(page, step);
@@ -271,7 +272,7 @@ describe("mountLearnView", () => {
 
     it("saves nothing when the recap is opened by its address", async () => {
         const requests = stubApi();
-        window.history.replaceState(null, "", "/?step=14");
+        window.history.replaceState(null, "", `/?step=${HOW_TO_WIN.steps.length + 1}`);
 
         await openPage(REGISTERED, "how-to-win");
         const page = await openPage(VISITOR, "how-to-win");

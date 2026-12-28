@@ -9,7 +9,7 @@ There are 34 different tiles, four of each. Three suits run from 1 to 9. Winds a
 
 ## Your turn
 
-Four players race to win. You hold a hand of 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
+A game is a series of rounds. In each one, four players race to win. You hold a hand of 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
 
 `tap 258m13477p26s146z + 9m`
 
@@ -88,6 +88,8 @@ Take out 2s. The hand is now one tile short of a complete shape. That is tenpai.
 
 You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in tenpai?
 
+> In a game, the first tap lifts a tile and the second discards it. With a mouse, one click is enough. If your time runs out, the drawn tile is discarded.
+
 `tap 34588m567p34s777z + 1p`
 
 - [ ] 345m: This is a finished group. Keep it.
@@ -105,6 +107,18 @@ Call ron to win on another player's discard, tsumo to win on a tile you draw you
 
 - [x] Ron: Right. The discard completes 3s 4s 5s, so you win by ron.
 - [ ] Tsumo: Tsumo is for a winning tile you draw yourself. This one is another player's discard.
+
+## The start of a round
+
+Your first hand is usually far from tenpai. Keep pairs and tiles that can still become a sequence, and first discard those that fit nothing. Tap the two that fit nothing.
+
+`tap 3488m2467p3578s3z + 4z`
+
+- [ ] 34m: 3m and 4m are neighbors. 2m or 5m would make a sequence.
+- [ ] 88m: This is a pair. It may stay your pair, or a third 8m would make it a triplet.
+- [ ] 2467p: 2p and 4p need 3p between them. 6p and 7p need 5p or 8p.
+- [ ] 3578s: 3s and 5s need 4s between them. 7s and 8s need 6s or 9s.
+- [x] 34z: Right. Honors never make a sequence, so a single West or North needs two more of the same. Single honors are usually the first to go.
 
 ## Question 1 of 3
 
@@ -143,4 +157,5 @@ On your next turn you draw 9s. What do you call?
 - Sequences and triplets are both groups.
 - Every win also needs a yaku.
 - One tile short of a complete shape is tenpai.
+- At the start, keep pairs and tiles close in number, and discard single honors first.
 - Ron wins on a discard, tsumo on a tile you draw.

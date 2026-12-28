@@ -7,11 +7,26 @@ Call chii to take a discard and finish a sequence, but only from the player on y
 - [x] Chii | 4'23s: Right. The group now lies open beside your hand. The tile you took is turned sideways, on the left, because it came from the left.
 - [ ] Pass: You may always pass, but this call is worth it. It finishes a group, and the three red dragons already give you a yaku.
 
+## Discard after a call
+
+A called group cannot be taken apart until the round ends. You took a tile instead of drawing one, so now you discard. One of your honors is alone. Discard it.
+
+> Right after a call you cannot discard the tile you took. After chii, the tile that fits the other end is not allowed either: if you take 4s with 2s 3s, you cannot discard 1s.
+
+`tap 22m145p4z55777z | 4'23s`
+
+- [ ] 22m: This is a pair, and the hand will need one. Keep it.
+- [ ] 1p: 1p is not an honor. It will go too, but North is even less useful: only two more Norths could help it.
+- [ ] 45p: 4p and 5p belong together: 3p or 6p would finish a group. Keep both.
+- [x] 4z: Right. North fits nothing. With the called group you are back to 13 tiles.
+- [ ] 55z: These two white dragons are a pair. A third one would make a triplet. Keep both.
+- [ ] 777z: This is a finished group. Keep it.
+
 ## Pon
 
 Call pon to take a discard and finish a triplet. It can come from any player. The player on your right discards a white dragon. What do you do?
 
-> If one player calls pon and another calls chii on the same tile, the player who called pon gets it.
+> If several players want the same tile, ron comes first, then pon or kan, then chii.
 
 `hand 22m145p55777z + 5z | 4'23s` From your right
 
@@ -19,20 +34,9 @@ Call pon to take a discard and finish a triplet. It can come from any player. Th
 - [x] Pon | 555'z: Right. You held two white dragons, and the third makes a triplet. It came from the right, so the right tile is sideways.
 - [ ] Pass: You hold two white dragons, and this is the third. Only one more is left in the game, so do not count on another chance.
 
-## Discard after a call
-
-A called group cannot be taken apart until the round ends. You took a tile instead of drawing one, so now you discard. Which discard puts you in tenpai?
-
-`tap 22m145p777z | 555'z 4'23s`
-
-- [ ] 22m: This is your only pair. Keep it.
-- [x] 1p: Right. 1p fits nothing. Three groups and a pair are ready, and 4p 5p wait for 3p or 6p.
-- [ ] 45p: 4p and 5p belong together: 3p or 6p would finish the last group. Keep both.
-- [ ] 777z: This is a finished group. Keep it.
-
 ## An open hand can win
 
-A hand with a called group is open. Yours waits for 3p and 6p, and the player on your right discards 6p. What do you call?
+After pon you discarded 1p, and now you wait for 3p and 6p. A hand with a called group is open, but it can still win. The player on your right discards 6p. What do you call?
 
 `hand 22m45p777z + 6p | 555'z 4'23s` From your right
 
@@ -53,7 +57,7 @@ A call is faster than waiting for a draw, but an open hand has no riichi and no 
 
 ## Tenpai without a yaku
 
-Suppose you did take 3s. Later you draw 8p, and the shape is complete. What can you do now?
+Suppose you did take 3s and discarded North. Later you draw 8p, and the shape is complete. What can you do now?
 
 `hand 55789m23467p + 8p | 3'12s` You drew it
 
@@ -142,5 +146,5 @@ The player on your right is about to discard one of these tiles. Which one is wo
 - After chii or pon you discard. The called group lies open and cannot be taken apart.
 - An open hand has no riichi and no Menzen Tsumo, but it still needs a yaku.
 - A triplet of dragons, of the round wind or of your seat wind is a yaku in an open hand too. So is Tanyao.
-- Kan is four identical tiles that count as one group. Only a closed kan keeps the hand closed.
+- Kan is four identical tiles that count as one group, like a triplet. Only a closed kan keeps the hand closed.
 - Before you call, know your yaku. If there is none, pass.

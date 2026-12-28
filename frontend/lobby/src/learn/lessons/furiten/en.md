@@ -14,7 +14,7 @@ Another player discards 8s. It completes your hand, and you have a yaku, but no 
 
 ## Furiten
 
-A winning tile is one that completes your hand. If you have discarded one, you are furiten. Now another player discards 5s, your other winning tile. Can you call ron?
+A winning tile is one that completes your hand, even if it would give no yaku. If you have discarded one, you are furiten. Now another player discards 5s, your other winning tile. Can you call ron?
 
 > In a game, the word Furiten is shown on the table while you are furiten.
 
@@ -133,14 +133,14 @@ After riichi you cannot change your winning tiles, so check your discards first.
 
 ## Question 1 of 3
 
-You have not passed on any tile. Another player discards 6p. Can you call ron?
+You have not passed on any tile. Another player discards 4m, and with it you have Tanyao. Can you call ron?
 
-`discards 4z7p1m9s8p` Your discards
+`discards 4z9p1m7z8m` Your discards
 
-`hand 22567m78p1s23s777z + 6p` Discarded by another player
+`hand 23m34588p234666s + 4m` Discarded by another player
 
-- [x] Yes: Right. Your winning tiles are 6p and 9p, and you discarded neither. 7p and 8p are not winning tiles.
-- [ ] No: 7p 8p needs 6p or 9p, and neither is among your discards. You discarded 7p and 8p, but they are not winning tiles.
+- [ ] Yes: 4m does give you Tanyao, but 1m completes the hand too, and you discarded it. That blocks ron on both.
+- [x] No: Right. 1m and 4m are both winning tiles, and you discarded 1m. It counts even though 1m would give you no yaku.
 
 ## Question 2 of 3
 

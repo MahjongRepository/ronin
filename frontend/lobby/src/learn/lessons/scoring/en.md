@@ -13,7 +13,7 @@ Everyone starts with 25,000 points. Only the discarder pays for a ron, but all t
 
 Every yaku is worth some han, and they add up. More han means more points. You declared riichi and won with this hand. How many han do its yaku give?
 
-> 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand).
+> 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand). Honitsu is worth more: 3 han, or 2 in an open hand.
 
 `hand 222567m67p34588s + 8p` Discarded by another player
 
@@ -24,6 +24,8 @@ Every yaku is worth some han, and they add up. More han means more points. You d
 ## Dora
 
 Each dora in a winning hand adds 1 han. Every round one tile lies face up, the dora indicator. The dora is the next tile in order. Tap it in this hand.
+
+> In a game, the dora indicators are in the top left corner of the table.
 
 `shown 4s` Dora indicator
 
@@ -72,7 +74,7 @@ A red five is always a dora. If you win after riichi, the tile under the indicat
 
 1 han is about 1,000 points, and each new han about doubles that, up to Mangan: 5 han, 8,000 points. About how much is 3 han?
 
-> Above Mangan the points grow more slowly. 6 han is Haneman, 12,000. The top is Yakuman, 32,000.
+> Above Mangan the points grow more slowly. 6 han is Haneman, 12,000. The rarest hands are Yakuman, 32,000.
 
 | 1 han | 2 han | 3 han | 5 han |
 |---|---|---|---|
@@ -153,7 +155,7 @@ You have not declared riichi. Another player discards 2m, and it completes your 
 
 ## Question 2 of 3
 
-You drew North. Two different discards keep you in tenpai. Which one leaves the hand that can win more points?
+You drew North and want to declare riichi. Two different discards keep you in tenpai. Which one leaves the hand that can win more points?
 
 `shown 2z` Dora indicator
 
@@ -182,3 +184,4 @@ This is South 4. You are in second place and not the dealer. The leader discards
 - The discarder pays for a ron, all three other players for a tsumo.
 - After a draw, players who are not in tenpai pay those who are.
 - The dealer stays the dealer after winning, or if in tenpai at a draw.
+- The last round is South 4. If someone then has at least 30,000, the player with the most points wins the game.

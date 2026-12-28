@@ -1,15 +1,8 @@
-## Riichi is a yaku
-
-A hand built without other players' discards is closed. In tenpai, a closed hand can declare riichi, and that alone is a yaku. This hand had no yaku, so you declared riichi. Can you call ron on 4p?
-
-`hand 123m5699p222678s + 4p` Discarded by another player
-
-- [x] Yes: Right. 4p completes 4p 5p 6p, and Riichi is the yaku this hand was missing.
-- [ ] No: The groups alone would not be enough, but you declared riichi, and that is a yaku. One yaku is all you need.
-
 ## Declaring riichi
 
-Go back one turn. You declare riichi together with a discard, and the 13 tiles you keep must be in tenpai. You drew 8s. Which tile do you discard?
+In tenpai, a closed hand can declare riichi, and that alone is a yaku. You declare it together with a discard, and the 13 tiles you keep must be in tenpai. You drew 8s. Which tile do you discard?
+
+> In a game, press Riichi first and then choose the discard. Tiles you cannot discard turn gray.
 
 `tap 123m5699p22267s1z + 8s`
 
@@ -18,7 +11,7 @@ Go back one turn. You declare riichi together with a discard, and the 13 tiles y
 - [ ] 99p: This is your pair. Without it the hand is not in tenpai.
 - [ ] 222s: This is a finished group. Keep it.
 - [ ] 678s: The 8s you drew has just finished this group. Keep all three.
-- [x] 1z: Right. East fits nothing. The other 13 tiles wait for 4p and 7p, so you can declare riichi.
+- [x] 1z: Right. East fits nothing. The other 13 tiles wait for 4p and 7p, so you can declare riichi. The hand had no yaku, and riichi gives it one.
 
 ## The riichi stick
 
@@ -44,6 +37,8 @@ You need 1,000 points for the stick. The wall, the tiles still to be drawn, must
 
 You drew 9p. Two different discards let you declare riichi, but one of them leaves more tiles to win on. Which discard is better?
 
+> If the table has hints on, point at a tile or tap it once. You will see what you would wait for without it, and how many of those tiles are left.
+
 `tap 346m1178p234888s + 9p`
 
 - [ ] 3m: This is tenpai too, but 4m 6m wait only for 5m. The other discard gives you two kinds of winning tiles.
@@ -53,6 +48,16 @@ You drew 9p. Two different discards let you declare riichi, but one of them leav
 - [ ] 789p: The 9p you drew has just finished this group. Keep all three.
 - [ ] 234s: This is a finished group. Keep it.
 - [ ] 888s: This is a finished group. Keep it.
+
+## Four in a row
+
+Four numbers in a row, all in one suit, are a sequence and one more tile, which can become the pair. Which two tiles complete this hand? Tap both.
+
+`hand 234678m 3456p 555z`
+
+- [ ] 2p: 2p 3p 4p would be a sequence, but 5p and 6p would be left over. They are not a pair.
+- [x] 36p: Right. With 3p you have the pair 3p 3p and 4p 5p 6p. With 6p you have 3p 4p 5p and the pair 6p 6p.
+- [ ] 7p: 5p 6p 7p would be a sequence, but 3p and 4p would be left over. They are not a pair.
 
 ## The hand is locked
 
@@ -114,13 +119,13 @@ With another yaku you can win without riichi. The white dragons are one, but thi
 
 You drew 8s and want to declare riichi. Which discard leaves the most tiles to win on?
 
-`tap 2678m3456p22279s + 8s`
+`tap 4567m2678p22279s + 8s`
 
-- [x] 2m: Right. 3p 4p 5p 6p wait for 3p or 6p. Either one makes the pair, and the other three tiles are a group.
-- [ ] 678m: This is a finished group. Keep it.
-- [ ] 3p: This is tenpai, but only 2m would win, as the pair. You hold one, so 3 tiles at most. Another discard gives you more.
-- [ ] 45p: Without 4p or 5p the circles fall apart, and the hand is not in tenpai.
-- [ ] 6p: This is tenpai, but only 2m would win, as the pair. You hold one, so 3 tiles at most. Another discard gives you more.
+- [ ] 4m: This is tenpai, but only 2p would win, as the pair. You hold one, so 3 tiles at most. Another discard gives you more.
+- [ ] 56m: Without 5m or 6m the four in a row fall apart, and the hand is not in tenpai.
+- [ ] 7m: This is tenpai, but only 2p would win, as the pair. You hold one, so 3 tiles at most. Another discard gives you more.
+- [x] 2p: Right. 4m 5m 6m 7m wait for 4m or 7m. Either one makes the pair, and the other three tiles are a sequence.
+- [ ] 678p: This is a finished group. Keep it.
 - [ ] 222s: This is a finished group. Keep it.
 - [ ] 789s: The 8s you drew has just finished this group. Keep all three.
 
@@ -146,7 +151,7 @@ You are in riichi, and then another player declares it too. You draw 5m, which m
 # Recap
 
 - Riichi declares that a closed hand is in tenpai. It is a yaku by itself.
-- You declare it with a discard. Choose the one that leaves more tiles to win on.
+- You declare it with a discard. Usually choose the one that leaves more tiles to win on.
 - It costs a stick worth 1,000 points, which goes to the next winner.
 - After riichi your hand is locked, and everyone is warned.
 - Riichi can also bring Ippatsu and ura dora.

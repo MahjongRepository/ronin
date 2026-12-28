@@ -23,8 +23,8 @@ To fold is to give up your win and discard only the safest tiles. A simple rule:
 
 `hand 2568m5679p34558s + 7m` You drew it
 
-- [ ] Go on: Three groups look good, but you still need two more tiles just to reach tenpai. Any discard on the way could deal in.
-- [x] Fold: Right. You are still two tiles away from tenpai, and the riichi player is already there. Now keep your points.
+- [ ] Go on: Three groups are ready, but the other tiles make neither a pair nor the start of a fourth group. You are not in tenpai, and any discard on the way there could deal in.
+- [x] Fold: Right. You are not in tenpai, and the riichi player already is. Now keep your points.
 
 ## Their own discards
 
@@ -149,7 +149,7 @@ Another round. Last turn, after this riichi, you discarded 7s, and nobody called
 - [ ] 2338p: 1p is discarded, but 1p 3p would win on 2p, 4p 5p on 3p, and 6p 7p on 8p.
 - [ ] 4p: 1p is discarded, so 2p 3p cannot win on it by ron. But 5p 6p would wait for 4p and 7p.
 - [ ] 3s: 4s 5s would win on 3s and 6s. They have discarded neither.
-- [x] 7s: Right. Nobody called ron on your first 7s after the riichi, so the second one is completely safe too.
+- [x] 7s: Right. Nobody called ron on your first 7s after the riichi, so the second one is completely safe against this player too.
 - [ ] 688s: 7s 8s would win on 6s, and 6s 7s on 8s. They have discarded none of these.
 
 ## Question 3 of 3
@@ -174,4 +174,5 @@ A new round, and another riichi. But this time you are in tenpai, waiting for 3s
 - Against a riichi, fold if you are not in tenpai.
 - The riichi player's own discards are completely safe against that player. So is every tile discarded after the riichi without a ron.
 - Suji are safer, but never completely safe.
+- An honor is safer the more copies of it you can see.
 - Middle tiles that nobody has discarded are the most dangerous.
