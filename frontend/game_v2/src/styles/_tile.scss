@@ -11,6 +11,7 @@ $standing-cast-pull: math.max(0, math.div($standing-cast-blur - $standing-cast-x
 $lying-cast-x: 0.08;
 $lying-cast-y: 0.16;
 $lying-cast-blur: 0.12;
+$uneven-scale: 0.97;
 $max-strip-melds: 4;
 $cast-reach: 60%;
 
@@ -36,7 +37,8 @@ $cast-reach: 60%;
     );
     transform-origin: calc(var(--tile-w) * (var(--body-across) / 2 - var(--cast-start)))
         calc(var(--tile-w) * var(--body-top) / 2);
-    transform: rotate(var(--body-turn, 0deg));
+    transform: rotate(calc(var(--body-turn, 0deg) + var(--laid-turn, 0deg)))
+        scale(var(--laid-scale, 1));
     pointer-events: none;
 }
 
@@ -55,7 +57,25 @@ $cast-reach: 60%;
     margin-top: calc(var(--tile-w) * var(--body-top) / -2);
     overflow: visible;
     transform-origin: 50% calc(var(--tile-w) * var(--body-top) / 2);
-    transform: rotate(var(--body-turn, 0deg));
+    transform: rotate(calc(var(--body-turn, 0deg) + var(--laid-turn, 0deg)))
+        scale(var(--laid-scale, 1));
+}
+
+:root[data-uneven-discards] .tile--thrown {
+    --laid-turn: var(--uneven-turn);
+    --laid-scale: #{$uneven-scale};
+
+    .tile__apart {
+        display: inline;
+
+        + use {
+            display: none;
+        }
+    }
+
+    .tile__clip {
+        clip-path: var(--apart-outline);
+    }
 }
 
 .tile__tint {
@@ -175,7 +195,8 @@ $river-paint-order: left, top, bottom, right;
             margin-left: calc(var(--motion-across) / -2);
             margin-top: calc(var(--motion-down) / -2);
             transform-origin: 50% calc(var(--motion-down) / 2);
-            transform: rotate(calc(-1 * var(--motion-angle)));
+            transform: rotate(calc(var(--laid-turn, 0deg) - var(--motion-angle)))
+                scale(var(--laid-scale, 1));
         }
     }
 }

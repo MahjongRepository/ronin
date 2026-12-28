@@ -1,3 +1,8 @@
+import {
+    UNEVEN_DISCARDS_KEY,
+    pageUnevenDiscards,
+    restoreBoardAppearance,
+} from "@ronin/shared/board-appearance";
 import { applyBoardAppearanceChange } from "@ronin/shared/board-colours";
 import { BoardSettings } from "@ronin/shared/board-settings";
 import { applyTileSet } from "@ronin/shared/tile-set";
@@ -153,6 +158,23 @@ describe("BoardSettings", () => {
 
         expect(afterFailure.errorHidden).toBe(true);
         expect(imageState(host).applyDisabled).toBe(false);
+    });
+
+    it("lays discards unevenly only once the player asks for it, on every later page until a reset", () => {
+        onTestFinished(() => localStorage.removeItem(UNEVEN_DISCARDS_KEY));
+        restoreBoardAppearance();
+        const unasked = pageUnevenDiscards();
+        const host = mountRows();
+        host.querySelector<HTMLElement>('[data-setting="unevenDiscards"] [role="switch"]')?.click();
+        document.documentElement.removeAttribute("data-uneven-discards");
+        restoreBoardAppearance();
+        const nextPage = pageUnevenDiscards();
+        resetBoard(host);
+        restoreBoardAppearance();
+
+        expect(unasked).toBe(false);
+        expect(nextPage).toBe(true);
+        expect(pageUnevenDiscards()).toBe(false);
     });
 
     it("marks Ronin pressed again when a failed FluffyStuff load hands the choice back, with no redraw", () => {

@@ -3,6 +3,7 @@ import { html, nothing } from "lit-html";
 import { RIVER_ROWS, RIVER_ROW_SIZE, type RiverOverflow } from "@/entities/tile/lib/river-shape";
 import { type SeatTurn, TILE_BOX_ASPECT } from "@/entities/tile/lib/tile-body";
 import { type TileFace } from "@/entities/tile/lib/tile-utils";
+import { unevenTurn } from "@/entities/tile/lib/uneven-turn";
 import { assertNever } from "@/shared/lib";
 
 import { Tile, lyingSlotStyle } from "./tile";
@@ -169,7 +170,7 @@ function Discards(
                         const paint = t.riichi === true ? riichiSlotStyle(turn, order) : order;
                         const beside = hasTileOnScreenLeft(turn, rows, { index, rowIndex });
                         const joined = joinedInRows(turn, rows, { index, rowIndex });
-                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { beside, joined, sideways: t.riichi === true, turn })}</span>`;
+                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { beside, joined, sideways: t.riichi === true, turn, unevenTurnDegrees: unevenTurn(t.tileId ?? 0, rowIndex * RIVER_ROW_SIZE + index) })}</span>`;
                     })}</span
                 >`,
         )}</span

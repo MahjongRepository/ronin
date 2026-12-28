@@ -13,6 +13,7 @@ const PETAL_CORNERS = [
     [-PETAL_SIZE, PETAL_SIZE],
     [-PETAL_SIZE, -PETAL_SIZE],
 ] as const;
+const RIVER_TURNS = [-5, 3, -2, 6, 4, -6, 5] as const;
 const FLOWER_CENTRES = [
     [12.5, 11.5],
     [41.5, 11.5],
@@ -45,6 +46,17 @@ export function KitaByPlatePicture(byPlate: boolean): TemplateResult {
         <rect class="board-picture__compass" x="5" y="24" width="12" height="4.4" rx="1" />
         ${Array.from({ length: 9 }, (_tile, index) => svg`<rect class="board-picture__back" x=${8 + index * 4.8} y="32" width="4.4" height="6.4" rx="0.5" />`)}
         ${norths.map((left) => svg`<rect class="board-picture__face" x=${left} y=${byPlate ? 16.8 : 32} width="4.4" height="6.4" rx="0.5" />`)}
+    </svg>`;
+}
+
+export function UnevenDiscardsPicture(uneven: boolean): TemplateResult {
+    return html`<svg class="board-picture" viewBox="0 0 64 40" aria-hidden="true">
+        <rect class="board-picture__felt" width="64" height="40" rx="3" />
+        ${RIVER_TURNS.map((turn, index) => {
+            const left = 13 + (index % 4) * 10;
+            const top = index < 4 ? 6 : 20.5;
+            return svg`<rect class="board-picture__face" x=${left} y=${top} width="9" height="13" rx="0.9" transform="rotate(${uneven ? turn : 0} ${left + 4.5} ${top + 6.5})" />`;
+        })}
     </svg>`;
 }
 

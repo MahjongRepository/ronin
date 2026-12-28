@@ -25,6 +25,7 @@ const LYING_RIM_STRENGTH: Readonly<
     face: { edge: 0.45, top: 0.9 },
 };
 const LYING_ROLL_LEAD = 0.03;
+const LAYER_JOIN = 0.02;
 const LYING_SEAM = 0.04;
 const LYING_TOP_SHINE = 0.022;
 const LYING_SHINE_FALLOFF = 0.15;
@@ -320,7 +321,7 @@ function lyingDepthStops(shape: LyingBodyShape, palette: LyingPalette): readonly
         ...lyingTopStops(shape, palette),
         { at: rollEnd / height, colour: palette.upperLayer[0] },
         { at: layerEnd / height, colour: palette.upperLayer[1] },
-        { at: layerEnd / height, colour: palette.underLayer[0] },
+        { at: (layerEnd + LAYER_JOIN) / height, colour: palette.underLayer[0] },
         { at: 1, colour: palette.underLayer[1] },
     ];
 }

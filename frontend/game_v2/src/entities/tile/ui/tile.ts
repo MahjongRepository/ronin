@@ -75,7 +75,8 @@ function Tile(face: TileFace, show: "face" | "back", options: TileOptions = {}) 
     }
     const body = bodyOf("face", options);
     const labels = options.labels === undefined ? pageTileLabels() : options.labels;
-    return html`<span class="tile" style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${FaceBody(face, body, labels)}</span>`;
+    const tileClass = options.unevenTurnDegrees === undefined ? "tile" : "tile tile--thrown";
+    return html`<span class=${tileClass} style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${FaceBody(face, body, labels)}</span>`;
 }
 
 function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
@@ -132,6 +133,7 @@ interface TileLayout {
     readonly lay?: TileLay;
     readonly sideways?: boolean;
     readonly turn?: SeatTurn;
+    readonly unevenTurnDegrees?: number;
     /** The face lies head to foot, its body and edge as they are: an added kan's added tile. */
     readonly upended?: boolean;
 }
@@ -163,6 +165,9 @@ function bodyStyle(body: TileBody, layout: TileLayout): string {
         `--cast-start: ${roundShare(body.cast.start)}`,
         `--body-turn: ${-(layout.turn ?? 0)}deg`,
         ...(layout.beside === true ? ["--cast-left-reach: 0%"] : []),
+        ...(layout.unevenTurnDegrees === undefined
+            ? []
+            : [`--uneven-turn: ${layout.unevenTurnDegrees}deg`]),
         slotStyle(body.slot),
     ].join("; ");
 }

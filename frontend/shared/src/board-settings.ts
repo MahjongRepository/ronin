@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
-import { pageCompassDora, pageKitaByPlate } from "./board-appearance";
+import { pageCompassDora, pageKitaByPlate, pageUnevenDiscards } from "./board-appearance";
 import {
     BOARD_COLOUR_PRESETS,
     BOARD_COLOUR_SETTINGS,
@@ -16,6 +16,7 @@ import {
     KitaByPlatePicture,
     TablePatternPicture,
     TileLabelsPicture,
+    UnevenDiscardsPicture,
 } from "./board-pictures";
 import { pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow } from "./settings-rows";
@@ -85,6 +86,18 @@ function KitaByPlateRow(onChange: SetBoardAppearance): TemplateResult {
             setting: "kitaByPlate",
         },
         { on, onToggle: () => onChange({ on: !on, setting: "kitaByPlate" }) },
+    );
+}
+
+function UnevenDiscardsRow(onChange: SetBoardAppearance): TemplateResult {
+    const on = pageUnevenDiscards();
+    return SwitchRow(
+        {
+            name: t("settings.uneven_discards"),
+            picture: UnevenDiscardsPicture(on),
+            setting: "unevenDiscards",
+        },
+        { on, onToggle: () => onChange({ on: !on, setting: "unevenDiscards" }) },
     );
 }
 
@@ -356,6 +369,7 @@ function resetBoardSettings(event: Event, props: BoardSettingsProps): void {
     onBoardAppearance({ on: false, setting: "tileLabels" });
     onBoardAppearance({ on: true, setting: "compassDora" });
     onBoardAppearance({ on: true, setting: "kitaByPlate" });
+    onBoardAppearance({ on: false, setting: "unevenDiscards" });
     for (const setting of BOARD_COLOUR_SETTINGS) {
         onBoardAppearance({ setting, value: BOARD_COLOUR_PRESETS[setting][0].value });
     }
@@ -380,6 +394,7 @@ export function BoardSettings(props: BoardSettingsProps): TemplateResult {
         WindsRow(onWinds),
         CompassDoraRow(onBoardAppearance),
         KitaByPlateRow(onBoardAppearance),
+        UnevenDiscardsRow(onBoardAppearance),
     ])}${SettingsGroup([
         TileSetRow(onBoardAppearance),
         BoardColourRow("backColour", onBoardAppearance),

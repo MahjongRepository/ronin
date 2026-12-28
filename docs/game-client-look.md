@@ -307,6 +307,12 @@ instead.
   a tile just thrown lies, and is its only sign (Never marked). The next draw, a claiming call or the round's end ends
   it. A static state (motion off, a reconnect, a replay jump) shows the gap while the discard is the table's last
   action.
+- **Uneven discards** (a Board setting, off by default) lay each river tile, the sideways riichi tile included, a little
+  turned either way (`UNEVEN_TURN_MOST`), as tiles put down by hand. Each is drawn slightly smaller than its place, since
+  cream tiles laid edge to edge hide their turns. The turn comes from the tile and its place alone, so every viewer, a
+  replay and a reconnect show the same river, and no slot, size or motion changes. The latest discard keeps its gap and
+  slides back into line still turned: without the gap it is lost among tiles that all lie askew, and the gap keeps it
+  distinct from the narrow seams within a row.
 - **Action source.** A discard offer's source is the latest discard, told by that gap; a chankan offer's source, the kan
   just declared, carries nothing. While an offer is open no animation or automatic notice covers the source or the faces
   that identify it, except a callout for its moment (What may cover what).
@@ -670,8 +676,9 @@ motion; its word is the cog's title. While the server stops answering, the notic
   the tabs and the way out. The way out never sits beside the close button, so the two do not read as a pair; its text
   and the cross end on the rows' right edge. Only a status too long for its line is cut short.
 - Two tabs: Game (where it opens) holds sound, animations and stickers, then the controls and their help, then in a live
-  game the Game info row, and last the language; Board holds the tile indices, the winds and the dora's
-  place, then the tiles, then the table, then the reset. Every change applies at once.
+  game the Game info row, and last the language; Board holds the tile indices, the winds, the dora's and
+  the set-aside Norths' places and the uneven discards, then the tiles, then the table, then the reset. Every change
+  applies at once.
 - The Game info row opens a dialog with the game's rules and, where the server sent one, the hash of the round's wall, a
   button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (Standard, or
   Custom at a table that changed any), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole

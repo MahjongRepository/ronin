@@ -56,6 +56,23 @@ describe("Discards tile classes", () => {
     });
 });
 
+function unevenTurns(river: readonly DiscardTile[]): string[] {
+    const tiles = renderTo(Discards(river, "wrap", 90)).querySelectorAll<HTMLElement>(".tile");
+    return Array.from(tiles, (tile) => tile.style.getPropertyValue("--uneven-turn"));
+}
+
+describe("Discards uneven turns", () => {
+    test("leaves every laid tile at its own turn as the river grows, so only the new tile moves", () => {
+        const river = makeTiles(20).map((tile, index) => ({ ...tile, tileId: index * 5 }));
+        const full = unevenTurns(river);
+
+        expect(new Set(full).size).toBeGreaterThan(10);
+        for (const count of [1, 7, 19]) {
+            expect(unevenTurns(river.slice(0, count))).toEqual(full.slice(0, count));
+        }
+    });
+});
+
 describe("Discards latest discard", () => {
     function latestBordered(
         count: number,
