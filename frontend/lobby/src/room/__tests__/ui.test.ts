@@ -579,7 +579,7 @@ describe("renderRoom table settings", () => {
         click(container, '[data-setting="timer"] .settings__option');
 
         expect(send).toHaveBeenCalledExactlyOnceWith({
-            table: { timer: "3+5" },
+            table: { timer: "turbo" },
             type: "change_settings",
         });
     });

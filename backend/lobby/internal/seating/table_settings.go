@@ -10,7 +10,10 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 )
 
-const secondsPerMinute = 60
+const (
+	secondsPerMinute = 60
+	turboTimer       = "turbo"
+)
 
 type timerSeconds struct {
 	turn int
@@ -76,9 +79,14 @@ func (t TableSettings) ObserveDelaySeconds() int {
 }
 
 func (t TableSettings) applyTo(game *gameserver.NewGame) {
-	timer := tableTimers[t.Timer]
-	game.TurnSeconds = new(timer.turn)
-	game.BankSeconds = new(timer.bank)
+	if t.Timer == turboTimer {
+		game.Turbo = true
+	} else {
+		timer := tableTimers[t.Timer]
+		game.TurnSeconds = new(timer.turn)
+		game.BankSeconds = new(timer.bank)
+	}
+
 	game.ObserveDelaySeconds = new(t.ObserveDelaySeconds())
 	game.Hints = new(t.Hints)
 	game.Length = new(t.Length)
@@ -123,7 +131,7 @@ func (c TableChange) namesEveryRule() bool {
 func (c TableChange) isValid() bool {
 	isKnownTimer := func(timer string) bool {
 		_, known := tableTimers[timer]
-		return known
+		return known || timer == turboTimer
 	}
 	isKnownDelay := func(minutes int) bool { return slices.Contains(liveDelaysInMinutes, minutes) }
 

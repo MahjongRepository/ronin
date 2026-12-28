@@ -56,7 +56,7 @@ func TestCreatePendingGame_WhenTheGameHasItsOwnSettings_ShouldPlayByThem(t *test
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noStartPause))
 		err := h.m.CreatePendingGame(testGameID, specs("Alice"), session.SeatingShuffled, play.RulesetRonin4P, session.GameSettings{
 			BaseTurn:     play.Some(3 * time.Second),
-			InitialBank:  play.Some(time.Duration(0)),
+			Bank:         play.Some(time.Duration(0)),
 			ObserveDelay: play.Some(time.Duration(0)),
 			Hints:        play.Some(false),
 		})

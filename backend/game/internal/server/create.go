@@ -41,7 +41,7 @@ type createGameRequest struct {
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
 	fields, ok := objectOf(body, "game_id", "num_ai_players", "players", "fixed_seats", "mode", "length",
-		"turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
+		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -86,15 +86,20 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 }
 
 func settingsOf(fields map[string]json.RawMessage) (session.GameSettings, bool) {
+	turbo, turboOK := boolOf(fields["turbo"])
 	turn, turnOK := secondsOf(fields, "turn_seconds", minTurnSeconds, maxTurnSeconds)
 	bank, bankOK := secondsOf(fields, "bank_seconds", 0, maxBankSeconds)
 	delay, delayOK := secondsOf(fields, "observe_delay_seconds", 0, maxObserveDelaySeconds)
 	hints, hintsOK := hintsOf(fields)
+	if !turboOK || (turbo && (turn.OK || bank.OK)) {
+		return session.GameSettings{}, false
+	}
+
 	if !turnOK || !bankOK || !delayOK || !hintsOK {
 		return session.GameSettings{}, false
 	}
 
-	return session.GameSettings{BaseTurn: turn, InitialBank: bank, ObserveDelay: delay, Hints: hints}, true
+	return session.GameSettings{Turbo: turbo, BaseTurn: turn, Bank: bank, ObserveDelay: delay, Hints: hints}, true
 }
 
 func secondsOf(fields map[string]json.RawMessage, key string, lowest, highest int) (play.Option[time.Duration], bool) {

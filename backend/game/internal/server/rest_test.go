@@ -99,6 +99,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"ai count missing its players", map[string]any{"game_id": testGameID, "num_ai_players": 2, "players": []any{alice}}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
 		{"turn of zero", map[string]any{"game_id": testGameID, "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
+		{"turbo beside a turn of its own", map[string]any{"game_id": testGameID, "players": []any{alice}, "turbo": true, "turn_seconds": 5}, "Invalid request body"},
 		{"negative bank", map[string]any{"game_id": testGameID, "players": []any{alice}, "bank_seconds": -1}, "Invalid request body"},
 		{"observe delay over an hour", map[string]any{"game_id": testGameID, "players": []any{alice}, "observe_delay_seconds": 3601}, "Invalid request body"},
 		{"hints as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "hints": "true"}, "Invalid request body"},

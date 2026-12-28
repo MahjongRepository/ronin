@@ -15,6 +15,11 @@ const (
 	timeoutPause
 )
 
+const (
+	quickTurn       = time.Second
+	quickTurnRefill = time.Second
+)
+
 type delayed struct {
 	stop  func() bool
 	token uint64
@@ -89,6 +94,12 @@ func (t *turnTimer) ran() play.Option[time.Duration] {
 	}
 
 	return play.Some(t.clock.Now().Sub(t.startedAt))
+}
+
+func (t *turnTimer) refillAfter(took time.Duration) {
+	if took < quickTurn {
+		t.bank = min(t.timing.MaxBank, t.bank+quickTurnRefill)
+	}
 }
 
 func (t *turnTimer) suspend() {

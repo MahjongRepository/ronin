@@ -21,7 +21,9 @@ import {
     STANDARD_TABLE,
     TABLE_TIMERS,
     TOURNAMENT_TABLE,
+    TURBO,
     type TableSettings,
+    type TableTimer,
     hintsLabel,
     isSameTable,
     lengthLabel,
@@ -31,6 +33,7 @@ import {
     tableSummaryParts,
     timerLabel,
 } from "@/table-settings";
+import { turboIcon } from "@/turbo-icon";
 
 const UNKNOWN_VALUE = "\u00a0";
 const SCORE_LIMITS_ID = "starting-score-limits";
@@ -67,6 +70,18 @@ function liveDelayHint(table: TableSettings | null): TemplateResult {
         },
         { shown: minutes === 0, text: t("table_settings.live_delay_warning"), warning: true },
     ]);
+}
+
+function timerHint(table: TableSettings | null): TemplateResult {
+    const isTurbo = table?.timer === TURBO;
+    return hintVariantsTemplate([
+        { shown: table !== null && !isTurbo, text: t("table_settings.timer_hint") },
+        { shown: isTurbo, text: t("table_settings.timer_turbo_hint") },
+    ]);
+}
+
+function timerValue(timer: TableTimer): TemplateResult | string {
+    return timer === TURBO ? html`${turboIcon()}${timerLabel(timer)}` : timerLabel(timer);
 }
 
 interface TableSeating {
@@ -185,10 +200,10 @@ function tableSettingsTemplate(table: TableSettings | null, seating: TableSeatin
                     value: table === null ? UNKNOWN_VALUE : lengthLabel(table.length),
                 }),
                 ValueRow({
-                    hint: t("table_settings.timer_hint"),
+                    hint: timerHint(table),
                     name: t("table_settings.timer"),
                     setting: "timer",
-                    value: table === null ? UNKNOWN_VALUE : timerLabel(table.timer),
+                    value: table === null ? UNKNOWN_VALUE : timerValue(table.timer),
                 }),
                 ValueRow({
                     hint: liveDelayHint(table),
@@ -229,7 +244,7 @@ interface TableEditing {
 
 interface TableOption {
     readonly change: Partial<TableSettings>;
-    readonly label: string;
+    readonly label: TemplateResult | string;
     readonly selected: boolean;
 }
 
@@ -436,12 +451,12 @@ function tableControlsTemplate(table: TableSettings, given: TableEditing): Templ
                     choices: TABLE_TIMERS.map((timer) =>
                         optionTemplate(editing, {
                             change: { timer },
-                            label: timer,
+                            label: timer === TURBO ? timerValue(timer) : timer,
                             selected: timer === table.timer,
                         }),
                     ),
                     disabled,
-                    hint: t("table_settings.timer_hint"),
+                    hint: timerHint(table),
                     name: t("table_settings.timer"),
                     setting: "timer",
                 }),

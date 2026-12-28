@@ -135,21 +135,21 @@ func (g *game) confirmPause(seat tile.Seat) error {
 		return g.begin(play.Some(seat))
 	}
 
-	next, events, refusal := g.engine.DealNextRound()
+	next, deal, refusal := g.engine.DealNextRound()
 	if refusal.OK {
 		return errRefusedDeal
 	}
 
-	if _, dealt := next.Awaiting().(play.AwaitingDealt); dealt {
-		var drew []play.Emitted
-		next, drew, refusal = next.Begin()
-		if refusal.OK {
-			return errRefusedBegin
-		}
+	if _, dealt := next.Awaiting().(play.AwaitingDealt); !dealt {
+		g.engine = next
+		return g.followEngine(deal, play.Some(seat))
+	}
 
-		events = append(events, drew...)
+	next, firstDraw, refusal := next.Begin()
+	if refusal.OK {
+		return errRefusedBegin
 	}
 
 	g.engine = next
-	return g.followEngine(events, play.Some(seat))
+	return g.followDeal(deal, firstDraw, play.Some(seat))
 }

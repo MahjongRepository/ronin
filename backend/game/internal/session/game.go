@@ -115,11 +115,7 @@ type game struct {
 }
 
 func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, ruleset play.Ruleset, settings GameSettings) *game {
-	timing := m.cfg.Timing
-	timing.BaseTurn = settingOr(settings.BaseTurn, timing.BaseTurn)
-	timing.InitialBank = settingOr(settings.InitialBank, timing.InitialBank)
-	timing.RoundAdvance = max(timing.RoundAdvance, timing.BaseTurn)
-
+	timing := m.cfg.Timing.under(settings)
 	g := &game{
 		m:            m,
 		id:           id,

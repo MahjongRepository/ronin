@@ -605,6 +605,22 @@ func soloDealer(t *testing.T, options ...option) (*harness, *fakeConn) {
 	return h, h.start("Alice")[0]
 }
 
+func (h *harness) reconnectedTimer(t *testing.T, conn *fakeConn) (bankAndMost [2]wire.Value) {
+	t.Helper()
+	h.m.Resync(conn)
+	synctest.Wait()
+	snapshots := ofSession(conn.messages(), "game_reconnected")
+	if len(snapshots) == 0 {
+		t.Fatalf("%s got no snapshot", conn.id)
+	}
+
+	settings, _ := snapshots[len(snapshots)-1].Get(wire.KeyTimerSettings)
+	timer, _ := settings.(wire.Map)
+	bankAndMost[0], _ = timer.Get(wire.KeyBankSeconds)
+	bankAndMost[1], _ = timer.Get(wire.KeyMaxBankSeconds)
+	return bankAndMost
+}
+
 func lastDraw(t *testing.T, conn *fakeConn) wire.Map {
 	t.Helper()
 	draws := ofEvent(conn.messages(), wire.EventDraw)

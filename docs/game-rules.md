@@ -13,10 +13,12 @@ Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the
 Session timing, the same under every ruleset.
 
 - By default, turns and calls (including ron and chankan) each receive 10 seconds of free decision time, then draw from the same 20-second reserve. A custom table and a tournament can change both.
-- Every hand starts with the full reserve, including the first hand and seats temporarily played by AI. Unused time does not carry over, and quick decisions do not replenish it.
+- Every hand starts with the full reserve, including the first hand and seats temporarily played by AI. Unused time does not carry over.
+- A turn answered within 1 second gives 1 second back to the reserve, never above its full size. The server measures the time, the connection's delay included. A call, a pass on one included, gives nothing back.
+- Turbo is a timer a custom table and a tournament can choose, after Tenhou's 光速 (1+5, where the client acts a second after its count ends): 2 seconds of free decision time and a reserve of up to 5 seconds that starts every hand empty, so only quick turns fill it. The dealer's first draw comes 2 seconds after the deal, or after the start is confirmed in the first hand, and a round result waits up to 5 seconds.
 - Elapsed time beyond the free allowance is charged when a decision ends, including a call resolved by another player. Reconnecting within a hand preserves the bank and any running deadline.
 - A timeout declares a win when one is offered (tsumo on a turn, ron or chankan on a call), so a completed hand is never lost to the clock; otherwise it passes a call and discards on a turn (the drawn tile when there is one). A seat whose player is disconnected is played the same way. To decline a win, the player passes or discards before the time runs out.
-- Round-result confirmation and the game-start confirmation (every player confirms the first deal before the dealer draws, or its timeout confirms for them) use separate timers and do not consume the reserve. A round result waits up to 15 seconds, or the table's free decision time when that is longer, for each result shown: twice that for a double ron, three times for a triple ron that counts as wins.
+- Round-result confirmation and the game-start confirmation (every player confirms the first deal before the dealer draws, or its timeout confirms for them) use separate timers and do not consume the reserve. A round result waits up to 15 seconds, or the table's free decision time when that is longer (5 seconds in turbo), for each result shown: twice that for a double ron, three times for a triple ron that counts as wins.
 
 ## Basic Mechanics
 

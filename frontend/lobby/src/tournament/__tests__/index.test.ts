@@ -148,7 +148,7 @@ function unreadLabel(): string | null | undefined {
 
 function pressedTimer(): string | null | undefined {
     return host.querySelector("[data-form='table'] [data-setting='timer'] [aria-pressed='true']")
-        ?.textContent;
+        ?.textContent.trim();
 }
 
 beforeEach(() => {
@@ -403,21 +403,21 @@ describe("the owner's settings", () => {
     it("change the tables only once saved, keeping a change made while saving", async () => {
         const socket = await openSettings();
         press("[data-form='table'] [data-setting='timer'] .settings__option");
-        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(3)");
+        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(4)");
         expect(isHeld(".tournament-save-table")).toBe(true);
 
         press("[data-form='table'] [data-setting='timer'] .settings__option");
         const elsewhere = { ...SETTINGS, table: { ...SETTINGS.table, hints: false } };
         socket?.receive({ settings: elsewhere, type: "settings_changed" });
-        expect(pressedTimer()).toBe("3+5");
+        expect(pressedTimer()).toBe("Turbo");
         press(".tournament-save-table");
 
         expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
-            { table: { timer: "3+5" } },
+            { table: { timer: "turbo" } },
         ]);
 
-        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(3)");
-        const applied = { ...elsewhere, table: { ...elsewhere.table, timer: "3+5" } };
+        press("[data-form='table'] [data-setting='timer'] .settings__option:nth-of-type(4)");
+        const applied = { ...elsewhere, table: { ...elsewhere.table, timer: "turbo" } };
         socket?.receive({ settings: applied, type: "settings_changed" });
         await answer(requestsTo(SETTINGS_PATH)[0], { settings: applied });
         expect(pressedTimer()).toBe("10+20");

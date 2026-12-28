@@ -51,6 +51,9 @@ func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) 
 	if !refusal.OK {
 		if took := p.timer.ran(); took.OK {
 			g.recordAnswer(p.seat, took.Value)
+			if g.wait.kind == waitTurn {
+				p.timer.refillAfter(took.Value)
+			}
 		}
 
 		p.unattended = unattended{}

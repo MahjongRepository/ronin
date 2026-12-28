@@ -119,8 +119,10 @@ order.
 * A timeout plays an offered win (`offeredWin`), else the seat's default action, as its own answer.
   Turns and calls draw from one bank after their free base time, and ending a wait charges every
   running decision, a call another seat resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
-  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included. Its round
+  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included, or as a whole by `Timing.turbo`. Its round
   advance is never shorter than its base time, so a slow table gets a slow result screen.
+* A quick turn refills the bank up to `MaxBank`, a call never does, and only a connected player's own accepted answer counts:
+  a timeout, a stand-in and a disconnect give nothing.
 * The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
   start to its accepted answer; an AI player's moves are not timed.
   The client's play switches answer at once and the server cannot tell them apart, so the median
@@ -147,6 +149,8 @@ order.
   game action is stale, an AI player is not asked, and a snapshot is the last update shown plus the
   events shown since (`engine.Follow`), with no decision. The next wait opens, and its timers start,
   only when the held events are shown, and no seat's bank pays for the hold.
+* A deal pause (`Timing.DealPause`, turbo only) runs on the same hold: the deal goes out at once and the dealer's first draw
+  when the pause ends. It needs no `Config.DiscardHold`, and the first hand's starts once the start is confirmed.
 * A leave or a reconnect while the game end is held hands no seat over and records no seat control
   (the returning seat's own snapshot alone shows it played by itself): the game ends completed at
   the hold's deadline, or at once when its last connected participant leaves.

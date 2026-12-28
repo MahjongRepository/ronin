@@ -50,7 +50,8 @@
       }
     ],
     "num_ai_players": 1,
-    "fixed_seats": true
+    "fixed_seats": true,
+    "turbo": true
   },
   "response": {
     "status": 201,

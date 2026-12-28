@@ -18,7 +18,9 @@ import {
     readTableRules,
 } from "@/table-rules";
 
-const TABLE_TIMERS = ["3+5", "5+10", "10+20", "60+0", "600+0"] as const;
+const TURBO = "turbo";
+
+const TABLE_TIMERS = [TURBO, "3+5", "5+10", "10+20", "60+0", "600+0"] as const;
 
 type TableTimer = (typeof TABLE_TIMERS)[number];
 
@@ -90,7 +92,9 @@ function lengthLabel(length: GameLength): string {
 }
 
 function timerLabel(timer: TableTimer): string {
-    return t("table_settings.timer_value", { timer });
+    return timer === TURBO
+        ? t("table_settings.timer_turbo")
+        : t("table_settings.timer_value", { timer });
 }
 
 function liveDelayLabel(minutes: LiveDelay): string {
@@ -144,6 +148,8 @@ export {
     STANDARD_TABLE,
     TABLE_TIMERS,
     TOURNAMENT_TABLE,
+    TURBO,
+    type TableTimer,
     hintsLabel,
     isSameTable,
     lengthLabel,

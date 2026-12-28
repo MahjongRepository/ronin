@@ -28,7 +28,7 @@ interface ChoiceRowProps {
 interface ValueRowProps {
     readonly setting: string;
     readonly name: string;
-    readonly value: string;
+    readonly value: TemplateResult | string;
     readonly hint?: SettingHint;
 }
 

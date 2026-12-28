@@ -186,7 +186,7 @@ func (g *game) openFirstWait(events []play.Emitted) error {
 		g.pause = &opened
 	}
 
-	_, err := g.recordReplay(events)
+	_, err := g.recordReplay(events, 0)
 	if err != nil {
 		return err
 	}
@@ -221,7 +221,7 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 	}
 
 	g.engine = next
-	return g.followEngine(events, actor)
+	return g.followDeal(nil, events, actor)
 }
 
 func SeatPlayers(

@@ -18,6 +18,8 @@ import (
 type Timing struct {
 	BaseTurn         time.Duration
 	InitialBank      time.Duration
+	MaxBank          time.Duration
+	DealPause        time.Duration
 	RoundAdvance     time.Duration
 	PendingGame      time.Duration
 	GameStartConfirm time.Duration
@@ -30,11 +32,36 @@ func DefaultTiming() Timing {
 	return Timing{
 		BaseTurn:         10 * time.Second,
 		InitialBank:      20 * time.Second,
+		MaxBank:          20 * time.Second,
+		DealPause:        0,
 		RoundAdvance:     15 * time.Second,
 		PendingGame:      30 * time.Second,
 		GameStartConfirm: 10 * time.Second,
 		AITurnDelay:      time.Second,
 	}
+}
+
+func (t Timing) turbo() Timing {
+	t.BaseTurn = 2 * time.Second
+	t.InitialBank = 0
+	t.MaxBank = 5 * time.Second
+	t.DealPause = 2 * time.Second
+	t.RoundAdvance = 5 * time.Second
+	return t
+}
+
+func (t Timing) under(settings GameSettings) Timing {
+	if settings.Turbo {
+		return t.turbo()
+	}
+
+	t.BaseTurn = settingOr(settings.BaseTurn, t.BaseTurn)
+	if settings.Bank.OK {
+		t.InitialBank, t.MaxBank = settings.Bank.Value, settings.Bank.Value
+	}
+
+	t.RoundAdvance = max(t.RoundAdvance, t.BaseTurn)
+	return t
 }
 
 type Clock interface {
@@ -95,8 +122,9 @@ const (
 )
 
 type GameSettings struct {
+	Turbo        bool
 	BaseTurn     play.Option[time.Duration]
-	InitialBank  play.Option[time.Duration]
+	Bank         play.Option[time.Duration]
 	ObserveDelay play.Option[time.Duration]
 	Hints        play.Option[bool]
 }
@@ -145,8 +173,10 @@ func (c Config) validated() (Config, error) {
 	switch {
 	case c.DB == nil || c.Logger == nil:
 		return c, fmt.Errorf("%w: DB and Logger are required", ErrConfig)
-	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0:
-		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm and AITurnDelay must not be negative", ErrConfig)
+	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0 || t.DealPause < 0:
+		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm, AITurnDelay and DealPause must not be negative", ErrConfig)
+	case t.MaxBank < t.InitialBank:
+		return c, fmt.Errorf("%w: MaxBank must not be below InitialBank", ErrConfig)
 	case t.InitialBank <= 0 || t.RoundAdvance <= 0 || t.PendingGame <= 0 || c.Capacity <= 0:
 		return c, fmt.Errorf("%w: InitialBank, RoundAdvance, PendingGame and Capacity must be positive", ErrConfig)
 	case c.ObserveDelay < 0:

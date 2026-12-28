@@ -144,6 +144,7 @@ type NewGame struct {
 	NumAIPlayers int             `json:"num_ai_players"`
 	FixedSeats   bool            `json:"fixed_seats,omitzero"`
 
+	Turbo               bool        `json:"turbo,omitzero"`
 	TurnSeconds         *int        `json:"turn_seconds,omitempty"`
 	BankSeconds         *int        `json:"bank_seconds,omitempty"`
 	ObserveDelaySeconds *int        `json:"observe_delay_seconds,omitempty"`

@@ -84,7 +84,7 @@ func (g *game) requireAct(seat tile.Seat, action play.Action) ([]play.Emitted, e
 }
 
 func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat]) error {
-	shownAtOnce, err := g.recordReplay(events)
+	shownAtOnce, err := g.recordReplay(events, heldFrom(events))
 	if err != nil {
 		return err
 	}
@@ -103,6 +103,24 @@ func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat])
 	}
 
 	return g.showUpdate(events, actor)
+}
+
+func (g *game) followDeal(deal, firstDraw []play.Emitted, actor play.Option[tile.Seat]) error {
+	events := slices.Concat(deal, firstDraw)
+	if g.timing.DealPause == 0 {
+		return g.followEngine(events, actor)
+	}
+
+	shownAtOnce, err := g.recordReplay(events, len(deal))
+	if err != nil {
+		return err
+	}
+
+	g.hold.until = g.clock.Now().Add(g.timing.DealPause)
+	g.hold.floor = g.hold.until
+	err = g.holdUpdate(deal, firstDraw, actor)
+	g.showObservers(shownAtOnce)
+	return err
 }
 
 func (g *game) showUpdate(events []play.Emitted, actor play.Option[tile.Seat]) error {
@@ -193,11 +211,7 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) error {
 	}
 
 	g.aiTurn.cancel()
-	if holdsDeal(events) {
-		for _, p := range g.participants {
-			p.timer.resetBank()
-		}
-	}
+	g.resetBanksOnDeal(events)
 
 	if awaiting.kind == waitRoundOver {
 		err := g.openRoundOverPause(events)
@@ -221,6 +235,16 @@ func (g *game) owesDecision(seat tile.Seat) bool {
 	}
 
 	return g.wait.awaits(seat)
+}
+
+func (g *game) resetBanksOnDeal(events []play.Emitted) {
+	if !holdsDeal(events) {
+		return
+	}
+
+	for _, p := range g.participants {
+		p.timer.resetBank()
+	}
 }
 
 func holdsDeal(events []play.Emitted) bool {
@@ -337,13 +361,12 @@ func gameResult(events []play.Emitted, table func() messaging.Table) (store.Resu
 	return store.Result{}, false
 }
 
-func (g *game) recordReplay(events []play.Emitted) (shownAtOnce int, err error) {
+func (g *game) recordReplay(events []play.Emitted, cut int) (shownAtOnce int, err error) {
 	if g.replay == nil {
 		return 0, nil
 	}
 
 	table := g.lazyTable()
-	cut := heldFrom(events)
 	err = g.replay.Collect(events[:cut], table)
 	if err != nil {
 		return 0, err
@@ -531,7 +554,7 @@ func (g *game) timerSettings(p *participant) messaging.TimerSettings {
 	return messaging.TimerSettings{
 		BaseTurn:            g.timing.BaseTurn.Seconds(),
 		Bank:                p.timer.bank.Seconds(),
-		MaxBank:             g.timing.InitialBank.Seconds(),
+		MaxBank:             g.timing.MaxBank.Seconds(),
 		RoundAdvanceTimeout: g.timing.RoundAdvance.Seconds(),
 		GameStartConfirm:    g.timing.GameStartConfirm.Seconds(),
 	}

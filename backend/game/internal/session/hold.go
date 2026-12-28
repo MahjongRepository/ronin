@@ -153,6 +153,7 @@ func (g *game) holdUpdate(shown, kept []play.Emitted, actor play.Option[tile.Sea
 		p.timer.stop()
 	}
 
+	g.resetBanksOnDeal(shown)
 	if len(shown) > 0 {
 		err := g.sendEvents(shown, nil, g.lazyTable())
 		if err != nil {
