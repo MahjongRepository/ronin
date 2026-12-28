@@ -2,7 +2,7 @@
 
 You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,000 points. This is called dealing in. Who pays?
 
-`hand 234567m56p / 22567s + 7p` Your discard
+`hand 234567m56p22567s + 7p` Your discard
 
 - [x] Only you: Right. The other two players lose nothing. With a safer discard you would have kept your 8,000 points too.
 - [ ] All three: All three would pay after a tsumo. A ron is paid only by the player who discarded the winning tile.
@@ -21,7 +21,7 @@ A riichi is the clearest warning. But an open hand can be close too, like this o
 
 To fold is to give up your win and discard only the safest tiles. A simple rule: against a riichi, fold unless you are in tenpai. What do you do here?
 
-`hand 2568m5679p / 34558s + 7m` You drew it
+`hand 2568m5679p34558s + 7m` You drew it
 
 - [ ] Go on: Three groups look good, but you still need two more tiles just to reach tenpai. Any discard on the way could deal in.
 - [x] Fold: Right. You are still two tiles away from tenpai, and the riichi player is already there. Now keep your points.
@@ -34,7 +34,7 @@ Remember furiten: players cannot call ron on a tile they have discarded themselv
 
 `discards 7z1m6p6s'` The riichi player's discards
 
-`tap 2568m5679p / 34558s + 7m`
+`tap 2568m5679p34558s + 7m`
 
 - [ ] 2m: They have discarded 1m, but not 2m. Only exactly the same tile is completely safe.
 - [ ] 5678m: None of these is among their discards. Any of them could be the winning tile.
@@ -49,7 +49,7 @@ Look at the other discards too. The player on your left discarded 5s before the 
 
 `discards 7z1m6p6s'3z` The riichi player's discards
 
-`tap 25678m579p / 34558s + 3m`
+`tap 25678m579p34558s + 3m`
 
 - [ ] 23m: Nobody has discarded 2m or 3m since the riichi. Either could be the winning tile.
 - [ ] 567m: Nobody has discarded any of these since the riichi. Any of them could be the winning tile.
@@ -90,7 +90,7 @@ Safer does not mean safe. This is the hand that the same player was hiding. Whic
 
 `discards 1z1s4z2m4p'` The riichi player's discards
 
-`hand 345678m68p / 55789s`
+`hand 345678m68p55789s`
 
 - [ ] 4p: 4p 6p 8p is not a sequence. 4p does not complete this hand.
 - [ ] 5p: 5p 6p would still need 4p or 7p, and 8p would be left over.
@@ -115,7 +115,7 @@ Back to the hand you folded. You drew 2p, and none of your tiles is completely s
 
 `discards 7z1m6p6s'3z2z` The riichi player's discards
 
-`tap 23567m579p / 34558s + 2p`
+`tap 23567m579p34558s + 2p`
 
 - [ ] 23m: 3m 4m would win on 2m, and 4m 5m on 3m. The discarded 1m prevents neither.
 - [ ] 567m: 3m 4m would win on 5m, 4m 5m on 6m, and 5m 6m on 7m. Nothing they have discarded prevents this.
@@ -129,7 +129,7 @@ Back to the hand you folded. You drew 2p, and none of your tiles is completely s
 
 You kept folding. The round ends in a draw, and the riichi player shows this hand. Which of your tiles would have dealt in?
 
-`hand 345678m234p / 2488s`
+`hand 345678m234p2488s`
 
 - [ ] 2m: 2m does not help 2s 4s, and the last group stays unfinished.
 - [ ] 5p: 5p does not help 2s 4s, and the last group stays unfinished.
@@ -142,7 +142,7 @@ Another round. Last turn, after this riichi, you discarded 7s, and nobody called
 
 `discards 9p1z2s4m1p'4z` The riichi player's discards
 
-`tap 1356m2338p / 36788s + 4p`
+`tap 1356m2338p36788s + 4p`
 
 - [ ] 1m: 1m is suji of the discarded 4m, so it is safer than most. But a pair of 1m could still wait for a third.
 - [ ] 356m: 4m is discarded, but 6m 7m would win on 5m, 7m 8m on 6m, and 1m 2m on 3m.
@@ -158,7 +158,7 @@ A new round, and another riichi. But this time you are in tenpai, waiting for 3s
 
 `discards 3z9s1z5m6p2z'` The riichi player's discards
 
-`tap 234567m22p / 678p45s + 8m`
+`tap 234567m22p678p45s + 8m`
 
 - [ ] 28m: You stay in tenpai, and both are suji of the discarded 5m. But another discard keeps you in tenpai and is completely safe.
 - [ ] 3467m: Without this tile you are no longer in tenpai, and it is not completely safe either.

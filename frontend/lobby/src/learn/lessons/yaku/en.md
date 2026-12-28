@@ -2,7 +2,7 @@
 
 Another player discards 8s. You now have four groups and a pair, but no Ron button appears. What is missing?
 
-`hand 999m34588p / 23467s + 8s` Discarded by another player
+`hand 999m34588p23467s + 8s` Discarded by another player
 
 - [ ] A pair: You have one: 8p 8p.
 - [ ] A group: All four are here: 9m 9m 9m, 3p 4p 5p, 2s 3s 4s and 6s 7s 8s.
@@ -12,7 +12,7 @@ Another player discards 8s. You now have four groups and a pair, but no Ron butt
 
 A hand is closed if you took no tiles from other players to build it. Completing a closed hand with your own draw is a yaku, Menzen Tsumo. When does this hand win?
 
-`hand 999m34588p / 23467s + 8s` Last tile
+`hand 999m34588p23467s + 8s` Last tile
 
 - [ ] Someone discards 8s: That is what just happened. You did not draw the last tile yourself, so there is no yaku.
 - [x] You draw 8s: Right. The hand is the same and so is the tile, but now Menzen Tsumo is your yaku. You win by tsumo.
@@ -21,7 +21,7 @@ A hand is closed if you took no tiles from other players to build it. Completing
 
 You may take another player's discard to finish a group, but that opens the hand. Say you got the third 9m this way. Now you draw 8s yourself. Can you win?
 
-`hand 999m34588p / 23467s + 8s` You drew it
+`hand 999m34588p23467s + 8s` You drew it
 
 - [ ] Yes: Menzen Tsumo is only for a closed hand, and this hand has no other yaku.
 - [x] No: Right. The hand is open, so there is no Menzen Tsumo. It needs some other yaku, one that does not depend on a closed hand.
@@ -30,7 +30,7 @@ You may take another player's discard to finish a group, but that opens the hand
 
 A closed hand in tenpai can usually declare riichi, which gives you the yaku Riichi. Say this hand is closed and you declared it. Another player discards 8s. Which yaku lets you win?
 
-`hand 999m34588p / 23467s + 8s` Discarded by another player
+`hand 999m34588p23467s + 8s` Discarded by another player
 
 - [ ] Menzen Tsumo: That needs your own draw. This tile is another player's discard.
 - [x] Riichi: Right. This is the hand from the first step, and now you can call ron. Winning by ron does not open the hand. The next lesson is all about riichi.
@@ -39,7 +39,7 @@ A closed hand in tenpai can usually declare riichi, which gives you the yaku Rii
 
 Tanyao is a yaku for the whole hand: every tile is a number from 2 to 8. One group in our hand spoils it. Tap that group.
 
-`tap 999m 345p 88p / 234s 678s`
+`tap 999m 345p 88p 234s 678s`
 
 - [x] 999m: Right. A 1, a 9 or an honor anywhere spoils Tanyao. With 6m 6m 6m here instead, this hand could win.
 - [ ] 345p: 3, 4 and 5 are all from 2 to 8. This group fits Tanyao.
@@ -51,7 +51,7 @@ Tanyao is a yaku for the whole hand: every tile is a number from 2 to 8. One gro
 
 You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard keeps you waiting for 3m and gives you Tanyao?
 
-`tap 12m34588p / 234678s + 4m`
+`tap 12m34588p234678s + 4m`
 
 - [x] 1m: Right. 2m 4m also waits for 3m, and now every tile is from 2 to 8.
 - [ ] 2m: 1m and 4m are too far apart to wait for 3m. The hand would not be in tenpai.
@@ -89,7 +89,7 @@ A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai.
 
 A hand of one suit and honors is a yaku, Honitsu. One suit without any honors is another yaku, Chinitsu. Which yaku does this hand have?
 
-`hand 234s999s67s / 11444z + 8s` Discarded by another player
+`hand 234s999s67s11444z + 8s` Discarded by another player
 
 - [ ] Tanyao: Tanyao allows only numbers from 2 to 8. Here there are 9s and honors.
 - [x] Honitsu: Right. All the number tiles are bamboo, and the rest are honors. Look for Honitsu when you are dealt many tiles of one suit.
@@ -103,19 +103,19 @@ Two hands win without four groups. Each of them is a yaku in itself, so once the
 
 Seven pairs, all different.
 
-`hand 22m77m33p99p / 44s88s66z`
+`hand 22m77m33p99p44s88s66z`
 
 ### Kokushi Musou, thirteen orphans
 
 A 1 and a 9 of each suit, every wind and every dragon, plus a second copy of any one of them. It is very rare and worth a lot.
 
-`hand 19m19p199s1z / 234567z`
+`hand 19m19p199s1z234567z`
 
 ## Question 1 of 3
 
 You have not declared riichi. Both 1m and 4m complete the shape. Which one lets you win when another player discards it?
 
-`hand 23m 345p 88p / 234s 666s`
+`hand 23m 345p 88p 234s 666s`
 
 - [ ] 1m: 1m 2m 3m completes the shape, but the 1 spoils Tanyao, and there is no other yaku.
 - [x] 4m: Right. With 2m 3m 4m every tile is from 2 to 8, so you have Tanyao.
@@ -124,7 +124,7 @@ You have not declared riichi. Both 1m and 4m complete the shape. Which one lets 
 
 The round is South 3, and your seat wind is North. You have not declared riichi. A discarded East or North completes the shape. Which one lets you call ron?
 
-`hand 11z 44z 345m / 567p 678s`
+`hand 11z 44z 345m 567p 678s`
 
 - [ ] 1z: East was the round wind in East 1. Now the round wind is South and your seat wind is North, so East gives no yaku.
 - [x] 4z: Right. North is your seat wind, so a triplet of North is a yaku.
@@ -133,7 +133,7 @@ The round is South 3, and your seat wind is North. You have not declared riichi.
 
 You made 9p 9p 9p with another player's discard. Now you draw 5m yourself. Which yaku lets you win?
 
-`hand 34m999p234s / 88s777z + 5m` You drew it
+`hand 34m999p234s88s777z + 5m` You drew it
 
 - [ ] Menzen Tsumo: You drew the last tile yourself, but the hand is not closed: one 9p came from another player.
 - [ ] Tanyao: Tanyao allows only numbers from 2 to 8. Here there are 9p and red dragons.

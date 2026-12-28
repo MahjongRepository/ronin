@@ -4,7 +4,7 @@ Another player discards 8s. It completes your hand, and you have a yaku, but no 
 
 `tap discards 4z8s1p9s3z` Your discards
 
-`hand 12399m456p / 67s555z + 8s` Discarded by another player
+`hand 12399m456p67s555z + 8s` Discarded by another player
 
 - [ ] 4z: You have no North in your hand, so a single North would not complete it. Discarding it blocks nothing.
 - [x] 8s: Right. You discarded 8s yourself earlier. You cannot call ron on a tile you have already thrown away.
@@ -20,7 +20,7 @@ A winning tile is one that completes your hand. If you have discarded one, you a
 
 `discards 4z8s1p9s3z` Your discards
 
-`hand 12399m456p / 67s555z + 5s` Discarded by another player
+`hand 12399m456p67s555z + 5s` Discarded by another player
 
 - [ ] Yes: You never discarded 5s, but you did discard 8s, and it is a winning tile too. That one discard blocks ron on both.
 - [x] No: Right. One winning tile among your discards blocks ron on every winning tile, 5s as well as 8s.
@@ -29,7 +29,7 @@ A winning tile is one that completes your hand. If you have discarded one, you a
 
 To notice furiten, first find all your winning tiles. This hand has three of them. Tap all three.
 
-`hand 34567m 789p / 55s 666z`
+`hand 34567m 789p 55s 666z`
 
 - [ ] 1m: 1m needs both 2m and 3m to make a sequence, and you have no 2m.
 - [x] 258m: Right. 2m makes 2m 3m 4m and 5m 6m 7m. 5m makes 3m 4m 5m and 5m 6m 7m. 8m makes 3m 4m 5m and 6m 7m 8m.
@@ -44,7 +44,7 @@ This is the same hand. Which of your discards makes you furiten?
 
 `tap discards 9s1z5m6p4z9m` Your discards
 
-`hand 34567m789p / 55s666z`
+`hand 34567m789p55s666z`
 
 - [ ] 9s: Your bamboo tiles are a finished pair. 9s is not a winning tile.
 - [ ] 1z: You have no East in your hand, so a single East would not complete it. It is not a winning tile.
@@ -59,7 +59,7 @@ Back to the first hand. 8s is among your discards, so you are furiten. On your t
 
 `discards 4z8s1p9s3z` Your discards
 
-`hand 12399m456p / 67s555z + 8s` You drew it
+`hand 12399m456p67s555z + 8s` You drew it
 
 - [x] Tsumo: Right. Furiten blocks only ron. If you draw a winning tile yourself, you win, even with a tile you discarded before.
 - [ ] Discard 8s: You would throw away a win. Furiten blocks only ron, and you drew this tile yourself.
@@ -70,7 +70,7 @@ Suppose you drew 4s instead. You can now change your winning tiles. Which discar
 
 `discards 4z8s1p9s3z` Your discards
 
-`tap 12399m456p / 67s555z + 4s`
+`tap 12399m456p67s555z + 4s`
 
 - [ ] 123m: This is a finished group. Keep it.
 - [ ] 99m: This is your only pair. Without it the hand is not in tenpai.
@@ -88,7 +88,7 @@ Your winning tiles are 3p and 6p. A player discards 3p, but you press Pass inste
 
 `discards 1z9m8p3z` Your discards
 
-`hand 234m45p456s / 99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z + 6p` Discarded by another player
 
 - [ ] Yes: Your discards are fine, but you have just passed on 3p. That makes you furiten too, and blocks 6p as well.
 - [x] No: Right. Passing on a winning tile also makes you furiten, and that blocks ron on all your winning tiles.
@@ -99,7 +99,7 @@ Furiten from passing lasts only until your next discard. Your turn comes. You dr
 
 `discards 1z9m8p3z1m` Your discards
 
-`hand 234m45p456s / 99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z + 6p` Discarded by another player
 
 - [x] Yes: Right. Your discard ended that furiten, and neither 3p nor 6p is among your discards.
 - [ ] No: You passed on 3p before your last discard. That discard ended the furiten, and 1m is not a winning tile.
@@ -110,7 +110,7 @@ The same hand, but this time you declared riichi with West, the tile turned side
 
 `discards 1z9m8p3z'1m` Your discards
 
-`hand 234m45p456s / 99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z + 6p` Discarded by another player
 
 - [ ] Yes: Without riichi, discarding 1m would have ended furiten. After riichi it does not end, so only tsumo can win.
 - [x] No: Right. If you pass on a winning tile after riichi, you are furiten until the end of the round. Only tsumo can win.
@@ -121,7 +121,7 @@ After riichi you cannot change your winning tiles, so check your discards first.
 
 `discards 1z3m9s5z` Your discards
 
-`tap 457m34599p / 12367s + 8s`
+`tap 457m34599p12367s + 8s`
 
 - [x] 4m: Right. 5m 7m needs 6m, and 6m is not among your discards. After riichi you can win by ron or tsumo.
 - [ ] 5m: 4m and 7m are too far apart to make a sequence. The hand is not in tenpai.
@@ -137,7 +137,7 @@ You have not passed on any tile. Another player discards 6p. Can you call ron?
 
 `discards 4z7p1m9s8p` Your discards
 
-`hand 22567m78p1s / 23s777z + 6p` Discarded by another player
+`hand 22567m78p1s23s777z + 6p` Discarded by another player
 
 - [x] Yes: Right. Your winning tiles are 6p and 9p, and you discarded neither. 7p and 8p are not winning tiles.
 - [ ] No: 7p 8p needs 6p or 9p, and neither is among your discards. You discarded 7p and 8p, but they are not winning tiles.
@@ -148,7 +148,7 @@ You declared riichi and then passed on 4m. Two turns later you draw 1m. What do 
 
 `discards 2z9p6z'1s5z` Your discards
 
-`hand 23678m345p / 22s789s + 1m` You drew it
+`hand 23678m345p22s789s + 1m` You drew it
 
 - [x] Tsumo: Right. After passing in riichi you are furiten until the end of the round, but furiten never blocks tsumo.
 - [ ] Discard 1m: You are furiten, but that blocks only ron. 1m completes 1m 2m 3m, and you drew it yourself.
@@ -159,7 +159,7 @@ You drew 9s, and now you want to declare riichi. Which discard leaves you in ten
 
 `discards 9m1z5z1s2z` Your discards
 
-`tap 234m123678p / 378s1z + 9s`
+`tap 234m123678p378s1z + 9s`
 
 - [ ] 234m: This is a finished group. Keep it.
 - [ ] 123p: This is a finished group. Keep it.

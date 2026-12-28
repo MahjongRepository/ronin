@@ -80,8 +80,8 @@ navigation.
   step, one paragraph, an optional `>` note, then what the step does. A list of `- [ ]` and `- [x]` answers is a
   question, whose tiles or words come before the colon and the explanation after it; each part lights up alone, so tiles
   that lie apart but belong together are one answer (`5m5p5s`). `` `tap …` `` is the row to tap when it differs from the
-  answers in a row, `` `hand …` `` a hand shown above them; in both, `/` breaks the row on a phone and `+` sets the last
-  tile apart, with its label after the code. In a question, spaces in a row without `+` mark the groups of the hand,
+  answers in a row, `` `hand …` `` a hand shown above them; in both, `+` sets the last tile apart, with its label after
+  the code. A hand always stays on one line, its tiles shrinking to the screen. In a question, spaces in a row without `+` mark the groups of the hand,
   which move apart once it is answered. After ` | ` come the called groups, the newest first as on the board, `'` behind the
   tile that was taken, which lies sideways and shows by its place whose discard it was: `` `hand 45p… + 6s | 7'77z` ``. Each counts as three
   tiles of the hand, a kan too, so a hand has 13 with them and a row to tap right after a call 14. An answer in words may

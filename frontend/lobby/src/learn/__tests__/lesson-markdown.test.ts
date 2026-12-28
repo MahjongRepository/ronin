@@ -53,22 +53,21 @@ describe("parseLesson", () => {
 
     it("reads the spaces in a row of tiles as the borders of its groups", () => {
         const step =
-            "## Pair\n\nTap.\n\n`tap 345m 88m / 777z`\n\n- [ ] 345m777z: No.\n- [x] 88m: Yes.\n";
+            "## Pair\n\nTap.\n\n`tap 345m 88m 777z`\n\n- [ ] 345m777z: No.\n- [x] 88m: Yes.\n";
 
         expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
             answers: [3, 4],
-            facesWrap: 5,
             groupSizes: [3, 2, 3],
         });
     });
 
     it("shows a call as the hand it leaves, the new group beside the earlier one", () => {
         const step =
-            "## Pon\n\nChoose.\n\n`hand 22m45p / 66777z4z + 6z | 6'78s` From the right\n\n" +
+            "## Pon\n\nChoose.\n\n`hand 22m45p66777z4z + 6z | 6'78s` From the right\n\n" +
             "- [ ] Pass: No.\n- [x] Pon | 66'6z: Yes.\n";
 
         expect(parseLesson(lessonWith(step)).steps[0]).toMatchObject({
-            hand: { called: [{ taken: 0 }], wrap: 4 },
+            hand: { called: [{ taken: 0 }] },
             options: [
                 { label: "Pass" },
                 {
@@ -79,7 +78,6 @@ describe("parseLesson", () => {
                             { faces: ["6s", "7s", "8s"], taken: 0 },
                         ],
                         tiles: ["2m", "2m", "4p", "5p", "7z", "7z", "7z", "4z"],
-                        wrap: 4,
                     },
                 },
             ],
@@ -121,8 +119,8 @@ describe("parseLesson", () => {
         ["a tile that does not exist", "- [ ] 8z: No.\n- [x] 1m: Yes."],
         ["a hand of twelve tiles", "`hand 123456789m123p`\n\n- [x] 1m: Yes."],
         [
-            "groups too wide for a phone",
-            "`tap 123m 456p 789s / 11z`\n\n- [x] 123m456p789s11z: Yes.",
+            "more groups than one line has room to part",
+            "`tap 12m 34m 56p 78p 99s 11z`\n\n- [x] 12m34m56p78p99s11z: Yes.",
         ],
         [
             "a sequence taken from anyone but the left player",

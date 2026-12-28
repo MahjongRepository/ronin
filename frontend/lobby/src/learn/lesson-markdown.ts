@@ -25,7 +25,6 @@ import {
 } from "@/learn/tile-notation";
 
 const CLOSING_QUESTIONS = 3;
-const GROUPED_LINE = 8;
 const GROUP_SIZE = 3;
 const HAND_SIZE = 13;
 const MOST_COLUMNS = 4;
@@ -134,10 +133,8 @@ function parseTileLine(heading: Line, lines: readonly Line[]): TileLine | null {
     }
     const { label = "", notation = "", use } = takeOne(found, heading, "line of tiles");
     const row = parseTileRow(notation) ?? fail(heading, `cannot read the tiles "${notation}"`);
-    const { groupSizes = [], tiles, wrap = GROUPED_LINE } = row;
-    const longestLine = Math.max(wrap, tiles.length - wrap);
-    if (groupSizes.length > MOST_GROUPS || (groupSizes.length > 0 && longestLine > GROUPED_LINE)) {
-        fail(heading, `at most ${MOST_GROUPS} groups, ${GROUPED_LINE} tiles before and after "/"`);
+    if ((row.groupSizes?.length ?? 0) > MOST_GROUPS) {
+        fail(heading, `at most ${MOST_GROUPS} groups`);
     }
     return { isTapped: use === "tap", label: typeset(label), row };
 }
@@ -237,7 +234,6 @@ function shownHand(heading: Line, tiles: TileLine): Partial<PickStep> {
     const lastTile = lastTileOf(heading, tiles);
     return {
         hand: tiles.row.tiles,
-        handWrap: tiles.row.wrap,
         ...(lastTile !== null && { lastTile }),
     };
 }
@@ -280,7 +276,6 @@ function parsePick(task: Task, groups: readonly (readonly TileFace[])[]): PickSt
         parts: wrongParts(answers, items),
         ...(discards !== null && { discards: discards.row }),
         ...(discards?.isTapped === true && { tapsDiscards: true }),
-        ...(tapped?.row.wrap !== undefined && { facesWrap: tapped.row.wrap }),
         ...(tiles?.row.groupSizes !== undefined && { groupSizes: tiles.row.groupSizes }),
         ...(isLastDrawn && { isLastDrawn }),
         ...(tiles !== null && tapped === null && shownHand(heading, tiles)),
@@ -289,7 +284,7 @@ function parsePick(task: Task, groups: readonly (readonly TileFace[])[]): PickSt
 
 function withoutTiles(
     heading: Line,
-    { called, tiles, wrap = GROUPED_LINE }: HeldTiles,
+    { called, tiles }: HeldTiles,
     given: readonly TileFace[],
 ): HeldTiles {
     const free = [...tiles.keys()];
@@ -303,7 +298,6 @@ function withoutTiles(
     return {
         called,
         tiles: tiles.filter((_face, index) => free.includes(index)),
-        wrap: free.filter((index) => index < wrap).length,
     };
 }
 
@@ -334,14 +328,13 @@ function handToChooseBy({ heading, tiles }: Task): Pick<ChooseStep, "hand" | "la
         return fail(heading, "needs `hand …`, or `hand … + tile` with a label after it");
     }
     checkHand(heading, tiles.row);
-    const { called, groupSizes, tiles: hand, wrap } = tiles.row;
+    const { called, groupSizes, tiles: hand } = tiles.row;
     const lastTile = lastTileOf(heading, tiles);
     return {
         hand: {
             called,
             tiles: hand,
             ...(groupSizes !== undefined && { groupSizes }),
-            ...(wrap !== undefined && { wrap }),
         },
         ...(lastTile !== null && { lastTile }),
     };
@@ -406,11 +399,11 @@ function parseShownHand({ heading, lines }: Section): ShownHand {
     if (tiles === null) {
         return fail(heading, "needs a line of tiles");
     }
-    const { called, tiles: hand, wrap } = tiles.row;
+    const { called, tiles: hand } = tiles.row;
     checkHand(heading, tiles.row, HAND_SIZE + 1);
     return {
         about: text,
-        hand: { called, tiles: hand, ...(wrap !== undefined && { wrap }) },
+        hand: { called, tiles: hand },
         name: title,
     };
 }

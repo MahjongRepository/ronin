@@ -10,7 +10,6 @@ export interface TileRow {
     readonly drawn: TileFace | null;
     readonly groupSizes?: readonly number[];
     readonly tiles: readonly TileFace[];
-    readonly wrap?: number;
 }
 
 export interface TileDiscards {
@@ -58,28 +57,24 @@ function parseLine(notation: string): readonly (readonly TileFace[])[] | null {
 export function parseTileRow(notation: string): TileRow | null {
     const [own = "", calledNotation, ...moreCalled] = notation.split(" | ");
     const [held = "", drawnNotation, ...extra] = own.split(" + ");
-    const [first = "", rest, ...more] = held.split(" / ");
-    const start = parseLine(first);
-    const end = rest === undefined ? [] : parseLine(rest);
+    const groups = parseLine(held);
     const drawn = drawnNotation === undefined ? [] : parseTiles(drawnNotation);
     const called = calledNotation?.split(" ").map(parseCalledGroup) ?? [];
-    if (start === null || end === null || drawn === null || drawn.length > 1) {
+    if (groups === null || drawn === null || drawn.length > 1) {
         return null;
     }
     if (!called.every((group) => group !== null) || moreCalled.length > 0) {
         return null;
     }
-    const isGrouped = first.includes(" ") || rest?.includes(" ") === true;
-    if (extra.length > 0 || more.length > 0 || (isGrouped && drawn.length + called.length > 0)) {
+    const isGrouped = groups.length > 1;
+    if (extra.length > 0 || (isGrouped && drawn.length + called.length > 0)) {
         return null;
     }
-    const groups = [...start, ...end];
     return {
         called,
         drawn: drawn[0] ?? null,
         tiles: groups.flat(),
         ...(isGrouped && { groupSizes: groups.map(({ length }) => length) }),
-        ...(rest !== undefined && { wrap: start.flat().length }),
     };
 }
 

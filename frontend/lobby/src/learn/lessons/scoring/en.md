@@ -27,7 +27,7 @@ Each dora in a winning hand adds 1 han. Every round one tile lies face up, the d
 
 `shown 4s` Dora indicator
 
-`tap 222567m67p / 34588s`
+`tap 222567m67p34588s`
 
 - [ ] 22267m67p: The indicator is bamboo, so the dora is bamboo too.
 - [ ] 5m: The number is right, but the suit is not. The indicator is bamboo, so the dora is bamboo too.
@@ -98,7 +98,7 @@ The player in the East seat is the dealer. The dealer wins about 1.5 times as ma
 
 If the tiles run out before anyone wins, the round is a draw. Players not in tenpai pay those who are, 3,000 points in all. Nobody but you is in tenpai. What do you get?
 
-`hand 234m 678m 11p / 789p 46s`
+`hand 234m 678m 11p 789p 46s`
 
 - [ ] Nothing: Points stay where they are only when nobody is in tenpai, or everybody is.
 - [ ] 1,000 points: 1,000 is what each of the other three pays. All of it goes to you.
@@ -157,7 +157,7 @@ You drew North. Two different discards keep you in tenpai. Which one leaves the 
 
 `shown 2z` Dora indicator
 
-`tap 234567m67p / 8p456s3z + 4z`
+`tap 234567m67p8p456s3z + 4z`
 
 - [ ] 234567m678p456s: These are your four finished groups. Without any one of these tiles the hand is not in tenpai.
 - [ ] 3z: You would stay in tenpai, but West comes after South, so it is the dora. A pair of West adds 2 han.

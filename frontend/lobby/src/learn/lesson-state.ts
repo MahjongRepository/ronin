@@ -59,7 +59,6 @@ export interface HeldTiles {
     readonly called: readonly CalledGroup[];
     readonly groupSizes?: readonly number[];
     readonly tiles: readonly TileFace[];
-    readonly wrap?: number;
 }
 
 export interface ChooseOption {
@@ -71,9 +70,7 @@ export interface PickStep extends TaskTexts {
     readonly called: readonly CalledGroup[];
     readonly faces: readonly TileFace[];
     readonly hand?: readonly TileFace[];
-    readonly facesWrap?: number;
     readonly groupSizes?: readonly number[];
-    readonly handWrap?: number;
     readonly isLastDrawn?: boolean;
     readonly kind: "pick";
     readonly lastTile?: LastTile;

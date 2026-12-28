@@ -11,7 +11,7 @@ There are 34 different tiles, four of each. Three suits run from 1 to 9. Winds a
 
 Four players race to win. You hold a hand of 13 tiles. Each turn you draw one and, unless you win, discard one. Tap the drawn tile, set apart on the right.
 
-`tap 258m13477p / 26s146z + 9m`
+`tap 258m13477p26s146z + 9m`
 
 - [ ] 258m13477p26s146z: These 13 tiles are your hand. The drawn tile lies a little apart, on the right.
 - [x] 9m: Right. You now have 14 tiles. If they do not win, discard one to return to 13.
@@ -31,7 +31,7 @@ A pair is two identical tiles. Tap the two tiles that make one.
 
 A triplet is three identical tiles. Tap the three tiles that make one.
 
-`tap 44m567p / 56777z`
+`tap 44m567p56777z`
 
 - [ ] 44m: This is a pair. A triplet needs a third 4m.
 - [ ] 567p: These are three different tiles. A triplet needs the same tile three times.
@@ -42,7 +42,7 @@ A triplet is three identical tiles. Tap the three tiles that make one.
 
 A sequence is three numbers in a row, all in one suit. Tap the three tiles that make one.
 
-`tap 189m456p / 6s123z`
+`tap 189m456p6s123z`
 
 - [ ] 189m: Numbers do not wrap around. 1 never follows 9, so 8m 9m 1m is not a sequence.
 - [x] 456p: Right. 4p 5p 6p are three circles in a row.
@@ -53,7 +53,7 @@ A sequence is three numbers in a row, all in one suit. Tap the three tiles that 
 
 Sequences and triplets are groups. Most winning hands are four groups and a pair, 14 tiles in all. Tap the pair that leaves four groups.
 
-`tap 345m 88m 567p / 234s 777z`
+`tap 345m 88m 567p 234s 777z`
 
 - [ ] 345m: This is one of the four groups, a sequence.
 - [x] 88m: Right. 8m 8m is the pair. The other 12 tiles are the four groups: three sequences and a triplet.
@@ -65,7 +65,7 @@ Sequences and triplets are groups. Most winning hands are four groups and a pair
 
 The shape alone does not win. You also need a yaku, a special pattern or condition. Here it is the triplet of dragons. Tap it.
 
-`tap 34588m567p / 234s777z`
+`tap 34588m567p234s777z`
 
 - [ ] 345m: This sequence completes the shape, but it is not a yaku.
 - [ ] 88m: The pair completes the shape, but it is not a yaku.
@@ -77,7 +77,7 @@ The shape alone does not win. You also need a yaku, a special pattern or conditi
 
 Take out 2s. The hand is now one tile short of a complete shape. That is tenpai. Two different tiles would each complete it. Tap both.
 
-`hand 345m 88m 567p / 34s 777z`
+`hand 345m 88m 567p 34s 777z`
 
 - [ ] 8m: Three 8m would make a triplet, but the hand would have no pair, and 3s 4s would still be unfinished.
 - [ ] 8p: You could make 6p 7p 8p, but then 5p is left over, and 3s 4s is still unfinished.
@@ -88,7 +88,7 @@ Take out 2s. The hand is now one tile short of a complete shape. That is tenpai.
 
 You drew 1p, and it does not win. You may discard any of the 14 tiles. Which discard keeps you in tenpai?
 
-`tap 34588m567p / 34s777z + 1p`
+`tap 34588m567p34s777z + 1p`
 
 - [ ] 345m: This is a finished group. Keep it.
 - [ ] 88m: This is your only pair. Without it the hand is not in tenpai.
@@ -101,7 +101,7 @@ You drew 1p, and it does not win. You may discard any of the 14 tiles. Which dis
 
 Call ron to win on another player's discard, tsumo to win on a tile you draw yourself. Another player discards 5s. Which call wins?
 
-`hand 34588m567p / 34s777z + 5s` Discarded by another player
+`hand 34588m567p34s777z + 5s` Discarded by another player
 
 - [x] Ron: Right. The discard completes 3s 4s 5s, so you win by ron.
 - [ ] Tsumo: Tsumo is for a winning tile you draw yourself. This one is another player's discard.
@@ -110,7 +110,7 @@ Call ron to win on another player's discard, tsumo to win on a tile you draw you
 
 Which tile completes this hand?
 
-`hand 234567m678p / 9s555z`
+`hand 234567m678p9s555z`
 
 - [ ] 78s: The four groups are ready. You need a second 9s for the pair.
 - [x] 9s: Right. The four groups are ready, and a second 9s makes the pair.
@@ -119,7 +119,7 @@ Which tile completes this hand?
 
 You were not in tenpai before you drew 8s. Which discard leaves you in tenpai?
 
-`tap 234m44678p / 7s4666z + 8s`
+`tap 234m44678p7s4666z + 8s`
 
 - [ ] 234m: This is a finished group. Keep it.
 - [ ] 44p: This is your only pair. Keep it.
@@ -132,7 +132,7 @@ You were not in tenpai before you drew 8s. Which discard leaves you in tenpai?
 
 On your next turn you draw 9s. What do you call?
 
-`hand 234m44678p / 78s666z + 9s` You drew it
+`hand 234m44678p78s666z + 9s` You drew it
 
 - [ ] Ron: Ron is for another player's discard. You drew this tile yourself.
 - [x] Tsumo: Right. 9s completes the hand, and you drew it yourself, so it is tsumo.
