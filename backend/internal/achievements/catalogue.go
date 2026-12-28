@@ -45,12 +45,10 @@ const (
 	LessonRiichi   = "riichi"
 	LessonCalls    = "calls"
 	LessonFuriten  = "furiten"
+	LessonDefense  = "defense"
 )
 
-const (
-	LessonScoring = "scoring"
-	LessonDefense = "defense"
-)
+const LessonScoring = "scoring"
 
 func Catalogue() []Group {
 	return catalogue
