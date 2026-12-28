@@ -442,7 +442,8 @@ seat's river.
   opening does not move the focus.
 - Decision: a finger discards in two taps, since a phone's tiles sit close enough for a wrong one to be tapped and a
   discard cannot be taken back. The first tap lifts the tile as a hover does, a second on it sends it, one on another
-  tile moves the lift, one elsewhere drops it. A riichi declaration's pick takes the same two taps.
+  tile moves the lift, one elsewhere drops it. A riichi declaration's pick takes the same two taps. A sent answer drops
+  the lift, so a refused one takes both taps again.
 - Decision: while no decision plays a tile (another seat's turn, a call offer), a finger's tap lifts it all the same, to
   show its kind on the table; a second tap on it or one elsewhere puts it down. The lift stays through
   every draw and discard until its tile is played or the round ends, and it counts as the first of a discard's two

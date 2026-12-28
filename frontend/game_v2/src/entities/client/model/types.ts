@@ -64,7 +64,6 @@ interface DecisionBase {
     readonly openedAt: number;
     /** When the decision's free base time ends, in logical time; null without a timed opening. */
     readonly baseDeadline: number | null;
-    /** The estimated server deadline for display only; null without timer settings or an opening bank. */
     readonly deadline: number | null;
     readonly status: DecisionStatus;
 }

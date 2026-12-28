@@ -88,18 +88,12 @@ export interface DecisionContext {
     readonly melds: PlayerState["melds"];
 }
 
-/** When a wait's server timer runs out: `seconds` from its opening, less what a re-sent wait says has run. */
 function deadlineAfter(at: number, seconds: number, elapsedSeconds: number | null): number {
     return at + Math.max(0, seconds - (elapsedSeconds ?? 0)) * MS_PER_SECOND;
 }
 
 const UNTIMED_DECISION = { baseDeadline: null, deadline: null } as const;
 
-/**
- * A decision runs its base time, then the bank its opening message names, which drains only once the base ran out; a
- * re-sent wait's elapsed time comes off the base first. The client keeps no bank of its own, so an opening message without
- * one gets no deadline rather than a guess.
- */
 function decisionDeadlines(
     timer: TimerSettings | null,
     at: number,

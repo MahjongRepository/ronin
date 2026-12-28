@@ -169,6 +169,16 @@ func TestParseClientMessage_WhenASessionMessageIsMalformedOrUnknown_ShouldRefuse
 	}
 }
 
+func TestParseClientMessage_WhenADecisionStepNamesItsWait_ShouldCarryTheWaitID(t *testing.T) {
+	got, err := messaging.ParseClientMessage(wire.Map{
+		{Key: wire.KeyEventType, Value: wire.Int(12)},
+		{Key: wire.KeyWaitID, Value: wire.Int(4)},
+	})
+	if want := (messaging.DecisionStepMessage{WaitID: 4}); err != nil || got != want {
+		t.Errorf("ParseClientMessage = %+v, %v; want %+v", got, err, want)
+	}
+}
+
 func stickerMessage(id wire.Value) wire.Map {
 	return wire.Map{
 		{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientSticker)},

@@ -18,7 +18,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   count from the opening's release by the arrival pacer, not its receipt, so after a stall they run late by its
   queue time. An expired decision still takes one
   answer; the server decides by wait id whether it counts. Turns and calls use the same base-plus-bank
-  countdown, reading the bank from each opening message or step reply rather than carrying a client-side reserve.
+  countdown, reading the bank from each opening message or step reply rather than carrying a client-side reserve; an
+  opening that names no bank gets no deadline rather than a guess.
 - Opening riichi's or a call's choice sends `start_decision_step`, which changes no state. The server alone decides
   whether the step counts, and only its reply (`decision_step`) moves the deadlines.
 - A refusal reopens a submitted decision only when it names the decision's wait id (`refusalOf`).

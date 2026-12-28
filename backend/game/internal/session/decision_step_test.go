@@ -44,6 +44,12 @@ func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t
 		sleep(1500 * time.Millisecond)
 		h.decisionStep(alice, waitID)
 		sleep(time.Second)
+		h.m.Resync(alice)
+		synctest.Wait()
+		if got, _ := lastOpening(t, alice).Get(wire.KeyWaitElapsed); got != wire.Float(1) {
+			t.Errorf("elapsed time re-sent 1 s after the second step = %v, want 1", got)
+		}
+
 		h.decisionStep(alice, waitID)
 		want := []wire.Map{decisionStepReply(waitID, 0)}
 		if diff := cmp.Diff(want, ofSession(alice.messages(), "decision_step")); diff != "" {
