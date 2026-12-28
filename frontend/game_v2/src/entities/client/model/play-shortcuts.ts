@@ -143,7 +143,7 @@ function backShortcut(
 
 function escapePassShortcut(state: LiveClient, overlay: PlayOverlay | null): PlayShortcut | null {
     const ronOffered = decisionOf(state)?.offers.some((offer) => offer.kind === "ron") === true;
-    return ronOffered || !leavesBoardKeys(overlay) ? null : passShortcut(state);
+    return ronOffered || overlay !== null ? null : passShortcut(state);
 }
 
 export function playShortcuts(

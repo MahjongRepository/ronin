@@ -812,6 +812,19 @@ describe("live board letter keys", () => {
         },
     );
 
+    it("passes no call on Escape while a rejoined game's opening screen still covers it", () => {
+        const { board, effects } = mountInput(
+            {
+                ...checkpointState("call_prompt_seat_1", "prompt"),
+                opening: { cause: "resume", kind: "showing", until: Number.POSITIVE_INFINITY },
+            },
+            NO_PLAY_UI,
+        );
+        passTime(2 * NOTICE_MS);
+        key(board, { key: "Escape" });
+        expect(messages(effects)).toEqual([]);
+    });
+
     it("never passes an offered ron on Escape", () => {
         const { board, effects } = mountInput(
             checkpointState("own_turn_seat_1", "ron prompt"),
