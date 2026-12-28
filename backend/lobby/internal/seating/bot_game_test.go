@@ -152,7 +152,7 @@ func TestBotGame_WhenAskedForThreeTsumogiri_ShouldStartWithNoBotStandingBy(t *te
 	alice := signedIn(t, lobby, "alice")
 
 	started := alice.PostJSON(botGamesPath, map[string]any{
-		"table": tableOn(standardRules(), map[string]any{"timer": "10+20", "live_delay_minutes": 5, "hints": true, "length": "hanchan"}),
+		"table": tableOn(standardRules(), map[string]any{"timer": "5+20", "live_delay_minutes": 5, "hints": true, "length": "hanchan"}),
 		"bots":  map[string]int{}, "tsumogiri": 3,
 	})
 	if started.Status != http.StatusCreated {

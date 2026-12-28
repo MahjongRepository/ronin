@@ -161,7 +161,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Jade Torii</span></span>
-                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
@@ -185,7 +185,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Silver Koi</span></span>
-                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name" title="dev3">dev3</span><span class="seat-name" title="dev4">dev4</span></span>
                     <span class="lobby-join-btn lobby-full-badge">Full</span>
@@ -193,7 +193,7 @@ function storybookTemplate(): TemplateResult {
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
                         <span class="lobby-room-title"><span class="lobby-table-name">Amber Crane</span></span>
-                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">10+20s</span></span></span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
@@ -294,7 +294,7 @@ function storybookTemplate(): TemplateResult {
                 </div>
                 <div class="room-action">
                     <div class="room-table-summary">
-                        <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">Hanchan</span><span class="room-table-summary-part">10+20s</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-warning"><span class="room-live-warning">Spectators see all hands live.</span></span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
+                        <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">Hanchan</span><span class="room-table-summary-part">5+20s</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-warning"><span class="room-live-warning">Spectators see all hands live.</span></span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
                     </div>
                     <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
                     <div class="room-action-notes">
@@ -320,7 +320,7 @@ function storybookTemplate(): TemplateResult {
                                 </div>
                                 <div class="settings__row">
                                     <span class="settings__name">Timer</span>
-                                    <span class="settings__value">10+20s</span>
+                                    <span class="settings__value">5+20s</span>
                                     <span class="settings__hint">Seconds per turn + time bank per round.</span>
                                 </div>
                                 <div class="settings__row">

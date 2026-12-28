@@ -108,7 +108,7 @@ function answerRoomConfig(): void {
     const config = {
         chat_max_length: 1000,
         room_name: "Jade Crane",
-        table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
+        table: { hints: true, live_delay_minutes: 5, timer: "5+20" },
         ws_url: "ws://room",
     };
     vi.stubGlobal(

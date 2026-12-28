@@ -79,7 +79,7 @@ func TestAgent_WhenItAnswersAnAITurn_ShouldPlayAnOfferedAnswerElseTheDefaultOrFa
 				<-ctx.Done()
 				return handDiscard(d), nil
 			},
-			after:        session.DefaultTiming().BaseTurn,
+			after:        harnessBaseTurn,
 			wantDiscards: 2, wantTsumogiri: true, wantFallback: true,
 		},
 		{

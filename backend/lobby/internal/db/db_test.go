@@ -91,7 +91,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
 			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
 			"0010_player_achievements", "0011_achievement_marks", "0012_player_emails", "0013_learn_progress",
-			"0014_player_stats_slices",
+			"0014_player_stats_slices", "0015_timer_5_20",
 		),
 		"SELECT id FROM registered_accounts ORDER BY id":        rowsOf(accountIDs...),
 		"SELECT id FROM registered_accounts WHERE NOT is_bot":   {{s.Human.UserID}},
@@ -155,6 +155,37 @@ func TestMigrate_WhenPlayersHaveCompletedGames_ShouldSeedTheirVisitDaysFromThem(
 	got := query(t, conn, "SELECT user_id, last_visit_day, visit_days, visit_streak, best_visit_streak, length(seen) FROM achievement_marks")
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("seeded visits (-want +got):\n%s", diff)
+	}
+}
+
+func TestMigrate_WhenATournamentStoresTheRemovedTimer_ShouldMoveItAndItsGamesToTheStandardOne(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "python.db")
+	loadSQL(t, path, filepath.Join("testdata", "python_lobby.sql"))
+	conn := open(t, path)
+	for _, statement := range []string{
+		`UPDATE tournaments SET table_settings = '{"timer":"10+20","hints":false}'`,
+		`UPDATE tournament_games SET table_settings = '{"timer":"10+20","hints":false}'`,
+		"INSERT INTO tournaments (id, name, owner_user_id, created_at, table_settings) " +
+			`SELECT 'quick', 'Quick', owner_user_id, created_at, '{"timer":"3+5"}' FROM tournaments`,
+		"INSERT INTO tournaments (id, name, owner_user_id, created_at) SELECT 'unset', 'Unset', owner_user_id, created_at FROM tournaments WHERE id != 'quick'",
+		"DELETE FROM schema_migrations WHERE name = '0015_timer_5_20'",
+	} {
+		if _, err := conn.ExecContext(t.Context(), statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	closeDB(t, conn)
+
+	conn = open(t, path)
+	defer closeDB(t, conn)
+
+	for q, want := range map[string][][]any{
+		"SELECT table_settings FROM tournaments ORDER BY table_settings": {{nil}, {`{"timer":"3+5"}`}, {`{"timer":"5+20","hints":false}`}},
+		"SELECT table_settings FROM tournament_games":                    {{`{"timer":"5+20","hints":false}`}},
+	} {
+		if diff := cmp.Diff(want, query(t, conn, q)); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", q, diff)
+		}
 	}
 }
 

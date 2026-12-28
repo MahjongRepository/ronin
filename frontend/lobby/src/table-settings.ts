@@ -20,7 +20,7 @@ import {
 
 const TURBO = "turbo";
 
-const TABLE_TIMERS = [TURBO, "3+5", "5+10", "10+20", "60+0", "600+0"] as const;
+const TABLE_TIMERS = [TURBO, "3+5", "5+10", "5+20", "60+0", "600+0"] as const;
 
 type TableTimer = (typeof TABLE_TIMERS)[number];
 
@@ -40,7 +40,7 @@ const STANDARD_TABLE: TableSettings = {
     hints: true,
     length: HANCHAN,
     live_delay_minutes: 5,
-    timer: "10+20",
+    timer: "5+20",
 };
 
 const TOURNAMENT_TABLE: TableSettings = {
@@ -67,6 +67,13 @@ function readTableSettings(data: unknown): TableSettings | null {
     return { ...rules, hints: data.hints, length, live_delay_minutes: liveDelay, timer };
 }
 
+function readStoredTable(stored: unknown): TableSettings | null {
+    const isOnTheOldStandardTimer = isRecord(stored) && stored.timer === "10+20";
+    return readTableSettings(
+        isOnTheOldStandardTimer ? { ...stored, timer: STANDARD_TABLE.timer } : stored,
+    );
+}
+
 function isSameTable(left: TableSettings, right: TableSettings): boolean {
     return (
         left.length === right.length &&
@@ -83,7 +90,7 @@ function withoutStandard(table: TableSettings | null): TableSettings | null {
 
 const savedTableStore = localStore<TableSettings | null>(
     "ronin.v2.table-settings",
-    (stored) => withoutStandard(readTableSettings(stored)),
+    (stored) => withoutStandard(readStoredTable(stored)),
     null,
 );
 
@@ -154,6 +161,7 @@ export {
     isSameTable,
     lengthLabel,
     liveDelayLabel,
+    readStoredTable,
     readTableSettings,
     savedTableStore,
     startingScoreLabel,

@@ -180,7 +180,7 @@ describe("createRoom", () => {
             chat_max_length: 1000,
             room_id: "r2",
             room_name: "Starry Bonsai",
-            table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
+            table: { hints: true, live_delay_minutes: 5, timer: "5+20" },
             ws_url: "ws://lobby/ws/rooms/r2",
         });
         await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());

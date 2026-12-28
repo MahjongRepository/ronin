@@ -12,7 +12,7 @@ Standard Japanese Riichi Mahjong for four players, and for three (sanma), as the
 
 Session timing, the same under every ruleset.
 
-- By default, turns and calls (including ron and chankan) each receive 10 seconds of free decision time, then draw from the same 20-second reserve. A custom table and a tournament can change both.
+- By default, turns and calls (including ron and chankan) each receive 5 seconds of free decision time, then draw from the same 20-second reserve. A custom table and a tournament can change both.
 - Every hand starts with the full reserve, including the first hand and seats temporarily played by AI. Unused time does not carry over.
 - A turn answered within 1 second gives 1 second back to the reserve, never above its full size. The server measures the time, the connection's delay included. A call, a pass on one included, gives nothing back.
 - Turbo is a timer a custom table and a tournament can choose, after Tenhou's 光速 (1+5, where the client acts a second after its count ends): 2 seconds of free decision time and a reserve of up to 5 seconds that starts every hand empty, so only quick turns fill it. From the second hand on, the dealer's first draw comes 2 seconds after the deal, and a round result waits up to 5 seconds.

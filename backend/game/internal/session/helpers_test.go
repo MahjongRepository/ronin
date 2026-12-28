@@ -159,6 +159,8 @@ func withSanmaWall(wall [tile.SanmaTileIDCount]tile.TileID) option {
 	}
 }
 
+const harnessBaseTurn = 10 * time.Second
+
 func newHarness(t *testing.T, options ...option) *harness {
 	t.Helper()
 	dir := t.TempDir()
@@ -169,8 +171,10 @@ func newHarness(t *testing.T, options ...option) *harness {
 		t.Fatalf("store.Open error = %v", err)
 	}
 
+	timing := session.DefaultTiming()
+	timing.BaseTurn = harnessBaseTurn
 	cfg := session.Config{
-		Timing:   session.DefaultTiming(),
+		Timing:   timing,
 		Capacity: 10,
 		DB:       db,
 		Replays:  replayfile.New(filepath.Join(dir, "replays")),

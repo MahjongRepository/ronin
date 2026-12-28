@@ -3,12 +3,7 @@ import { localStore } from "@ronin/shared/local-store";
 import { isCount, isRecord } from "@/api";
 import { BOT_LEVELS, FOUR_PLAYER, type GameMode, gameModeOfRoom } from "@/game-modes";
 import { type BotPicks } from "@/room/state";
-import {
-    STANDARD_TABLE,
-    type TableSettings,
-    isSameTable,
-    readTableSettings,
-} from "@/table-settings";
+import { STANDARD_TABLE, type TableSettings, isSameTable, readStoredTable } from "@/table-settings";
 
 interface LastTable extends BotPicks {
     readonly mode?: GameMode["roomMode"];
@@ -54,7 +49,7 @@ function readLastTable(data: unknown): LastTable | null {
     if (!isRecord(data) || !isCount(data.tsumogiri)) {
         return null;
     }
-    const table = readTableSettings(data.table);
+    const table = readStoredTable(data.table);
     const bots = readBots(data.bots);
     const mode = gameModeOfRoom(data.mode);
     if (table === null || bots === null || mode === null) {

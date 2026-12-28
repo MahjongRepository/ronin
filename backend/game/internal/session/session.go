@@ -26,11 +26,11 @@ type Timing struct {
 	AITurnDelay      time.Duration
 }
 
-// DefaultTiming returns the production pacing: 10 s turns over a 20 s bank, 15 s per round result, 30 s
+// DefaultTiming returns the production pacing: 5 s turns over a 20 s bank, 15 s per round result, 30 s
 // for a pending game, 10 s to confirm the start, and 1 s ahead of each AI turn.
 func DefaultTiming() Timing {
 	return Timing{
-		BaseTurn:         10 * time.Second,
+		BaseTurn:         5 * time.Second,
 		InitialBank:      20 * time.Second,
 		MaxBank:          20 * time.Second,
 		DealPause:        0,

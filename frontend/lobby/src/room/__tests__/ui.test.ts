@@ -537,7 +537,7 @@ describe("renderRoom table settings", () => {
         }
         const notice = t("room.hint.settings_changed");
 
-        receiveAsBob("room_joined", true, "10+20");
+        receiveAsBob("room_joined", true, "5+20");
         receiveAsBob("settings_changed", false, "3+5");
         expect(actionHint(container)).toBe(notice);
 
@@ -666,6 +666,20 @@ describe("renderRoom table settings", () => {
             ),
         ).toEqual([t("table_settings.presets.standard"), t("table_settings.presets.tournament")]);
         expect(savedTableStore.load()).toBeNull();
+    });
+
+    test("keeps a preset saved with the removed 10+20 timer, on the standard one", () => {
+        onTestFinished(() => localStorage.clear());
+        localStorage.setItem(
+            "ronin.v2.table-settings",
+            JSON.stringify({ ...TOURNAMENT_TABLE, hints: true, timer: "10+20" }),
+        );
+
+        expect(savedTableStore.load()).toEqual({
+            ...TOURNAMENT_TABLE,
+            hints: true,
+            timer: STANDARD_TABLE.timer,
+        });
     });
 
     test("tells the host their preset was not saved when the browser refuses to store it", () => {

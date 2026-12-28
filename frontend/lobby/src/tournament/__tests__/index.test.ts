@@ -24,7 +24,7 @@ const FINISHED_AT = 1_700_000_300;
 const SETTINGS = {
     name: "Spring Cup",
     players_can_chat: true,
-    table: { hints: true, live_delay_minutes: 5, timer: "10+20" },
+    table: { hints: true, live_delay_minutes: 5, timer: "5+20" },
 };
 
 const OPEN_CONFIG = {
@@ -421,7 +421,7 @@ describe("the owner's settings", () => {
         const applied = { ...elsewhere, table: { ...elsewhere.table, timer: "turbo" } };
         socket?.receive({ settings: applied, type: "settings_changed" });
         await answer(requestsTo(SETTINGS_PATH)[0], { settings: applied });
-        expect(pressedTimer()).toBe("10+20");
+        expect(pressedTimer()).toBe("5+20");
         expect(isHeld(".tournament-save-table")).toBe(false);
     });
 

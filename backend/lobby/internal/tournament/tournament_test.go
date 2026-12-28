@@ -304,7 +304,7 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 			t.Errorf("creation %d %+v, want the submitted seats fixed with no AI (-want +got):\n%s", i, created, diff)
 		}
 
-		standard := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan"), Rules: standardRules()}
+		standard := tableOptions{TurnSeconds: new(5), BankSeconds: new(20), ObserveDelaySeconds: new(300), Hints: new(true), Length: new("hanchan"), Rules: standardRules()}
 		if diff := cmp.Diff(standard, created.tableOptions); diff != "" {
 			t.Errorf("settings of creation %d in a tournament that never set any (-want +got):\n%s", i, diff)
 		}
@@ -530,7 +530,7 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 	want := map[string]any{
 		"name": "Spring Cup", "players_can_chat": false,
 		"table": standardRulesBut(map[string]any{
-			"timer": "10+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
+			"timer": "5+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
 		}),
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
@@ -552,7 +552,7 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	sent := tableOptions{TurnSeconds: new(10), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"starting_score": float64(28000), "tobi": false})}
+	sent := tableOptions{TurnSeconds: new(5), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"starting_score": float64(28000), "tobi": false})}
 	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
