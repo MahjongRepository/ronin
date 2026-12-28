@@ -622,7 +622,7 @@
     "table_settings.timer": "制限時間",
     "table_settings.timer_hint": "1手の秒数＋局ごとの持ち時間（秒）。",
     "table_settings.timer_turbo": "ターボ",
-    "table_settings.timer_turbo_hint": "1手2秒。持ち時間は各局0秒から始まり、1秒以内に打牌すると1秒増えます（最大5秒）。",
+    "table_settings.timer_turbo_hint": "1手2秒。持ち時間は各局0秒から始まり、1秒以内に行動すると1秒増えます（最大5秒）。",
     "table_settings.timer_value": "{timer}秒",
     "table_settings.title": "卓の設定",
     "table_settings.title_short": "設定",
