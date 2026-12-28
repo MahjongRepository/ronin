@@ -17,8 +17,7 @@ import {
 import { type MessageKey, formatDateTime, formatNumber, reportI18nError, t } from "@/i18n";
 import { lateLoadingLabel } from "@/list-loading";
 import { statsPathOfPlayer } from "@/stats/state";
-import { TURBO, timerLabel } from "@/table-settings";
-import { turboIcon } from "@/turbo-icon";
+import { turboBadge } from "@/turbo-badge";
 
 const END_REASON_COMPLETED = "completed";
 
@@ -92,12 +91,6 @@ function gameTypeLabel(game: HistoryGame, number: number): TemplateResult | type
     }
     return html`<span class="games-wind" aria-hidden="true">${game.wind ?? ""}</span>
         <span class="games-type" id="games-type-${number}">${t(nameKey)}</span>`;
-}
-
-function turboLabel(game: HistoryGame): TemplateResult | typeof nothing {
-    return game.isTurbo
-        ? html`<span class="games-turbo">${turboIcon()}${timerLabel(TURBO)}</span>`
-        : nothing;
 }
 
 function metaTemplate(game: HistoryGame, copyOutcome: CopyOutcome | null): TemplateResult {
@@ -208,7 +201,7 @@ function gameCard(
     const copyOutcome = copyStatus?.gameId === game.gameId ? copyStatus.outcome : null;
     return html`<article class="games-card">
         <header class="games-card-header">
-            <div class="games-card-label">${gameTypeLabel(game, number)}${turboLabel(game)}</div>
+            <div class="games-card-label">${gameTypeLabel(game, number)}${game.isTurbo ? turboBadge() : nothing}</div>
             <time
                 class="games-time"
                 id="games-time-${number}"

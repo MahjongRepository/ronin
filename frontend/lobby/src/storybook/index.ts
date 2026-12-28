@@ -4,6 +4,7 @@ import { type TemplateResult, html, render } from "lit-html";
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
 import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
+import { turboBadge } from "@/turbo-badge";
 
 const STORYBOOK_TITLE = "Lobby storybook";
 
@@ -184,8 +185,8 @@ function storybookTemplate(): TemplateResult {
                 </li>
                 <li class="lobby-room-row">
                     <span class="lobby-room-lead">
-                        <span class="lobby-room-title"><span class="lobby-table-name">Silver Koi</span></span>
-                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
+                        <span class="lobby-room-title"><span class="lobby-table-name">Silver Koi</span> ${turboBadge()}</span>
+                        <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">Custom rules</span></span></span>
                     </span>
                     <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name" title="dev3">dev3</span><span class="seat-name" title="dev4">dev4</span></span>
                     <span class="lobby-join-btn lobby-full-badge">Full</span>
@@ -377,6 +378,7 @@ function storybookTemplate(): TemplateResult {
                         <div class="games-card-label">
                             <span class="games-wind" aria-hidden="true">南</span>
                             <span class="games-type">Hanchan</span>
+                            ${turboBadge()}
                         </div>
                         <time class="games-time" datetime="2026-10-24T03:09:00+00:00">Oct 24, 03:09 UTC</time>
                     </header>

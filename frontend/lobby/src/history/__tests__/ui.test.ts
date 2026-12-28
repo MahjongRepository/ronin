@@ -162,7 +162,7 @@ describe("mountHistoryView", () => {
             [...host.querySelectorAll(".games-card")].map((card) => [
                 card.querySelector(".games-type")?.textContent.replace(/\s+/gu, " ").trim(),
                 card.querySelector(".games-copy-btn") !== null,
-                card.querySelector(".games-turbo") !== null,
+                card.querySelector(".turbo-badge") !== null,
             ]),
         ).toEqual([
             ["Hanchan", true, false],

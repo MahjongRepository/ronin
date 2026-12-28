@@ -131,6 +131,7 @@ func (g *game) startGame() error {
 		GameID:        g.id,
 		StartedAt:     g.start.StartedAt,
 		GameType:      g.start.GameType,
+		Turbo:         g.timer.Turbo,
 		NamesFromEast: namesFromEast(roster.Names, seed, g.ruleset),
 		ObserveDelay:  g.observeDelay,
 	}

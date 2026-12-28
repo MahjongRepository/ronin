@@ -176,6 +176,7 @@ type playingGameJSON struct {
 	GameID              string   `json:"game_id"`
 	StartedAt           float64  `json:"started_at"`
 	GameType            string   `json:"game_type"`
+	Turbo               bool     `json:"turbo"`
 	Players             []string `json:"players"`
 	ObserveDelaySeconds int      `json:"observe_delay_seconds"`
 }
@@ -194,6 +195,7 @@ func (s *Server) playingGames(w http.ResponseWriter, r *http.Request) {
 			GameID:              g.GameID,
 			StartedAt:           float64(g.StartedAt.UnixMicro()) / float64(time.Second/time.Microsecond),
 			GameType:            g.GameType,
+			Turbo:               g.Turbo,
 			Players:             g.NamesFromEast,
 			ObserveDelaySeconds: int(g.ObserveDelay / time.Second),
 		})

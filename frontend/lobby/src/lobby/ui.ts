@@ -23,8 +23,9 @@ import { type LastTable, lastTableMode } from "@/room/last-table";
 import { type SeatPick, TSUMOGIRI } from "@/room/state";
 import { seatNamesTemplate } from "@/seat-names";
 import { gameLoaderTemplate } from "@/session";
-import { tableLabelParts, tableSummaryParts } from "@/table-settings";
+import { TURBO, tableLabelPartsBesideTurboBadge, tableSummaryParts } from "@/table-settings";
 import { liveWarningText } from "@/table-settings-ui";
+import { turboBadge } from "@/turbo-badge";
 
 export interface LobbyActions {
     readonly createRoom: (mode: GameMode) => void;
@@ -322,12 +323,14 @@ function joinTemplate(
 
 function roomRow(room: LobbyRoom, myRoomId: string | null, playing: boolean): TemplateResult {
     const isMine = room.roomId === myRoomId;
+    const labelParts = tableLabelPartsBesideTurboBadge(room.table, room.mode);
     return html`<li class="lobby-room-row${isMine ? " lobby-room-row--mine" : ""}">
         <span class="lobby-room-lead">
             <span class="lobby-room-title">
                 <span class="lobby-table-name">${room.name}</span>
+                ${room.table.timer === TURBO ? turboBadge() : nothing}
             </span>
-            ${roomLabelTemplate(tableLabelParts(room.table, room.mode))}
+            ${labelParts.length === 0 ? nothing : roomLabelTemplate(labelParts)}
         </span>
         ${seatNamesTemplate(
             room.players.map((player) => (player.isBot ? null : player.name)),

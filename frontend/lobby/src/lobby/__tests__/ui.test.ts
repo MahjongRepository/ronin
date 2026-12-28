@@ -144,30 +144,38 @@ describe("renderLobby", () => {
         expect(host.querySelector("a.lobby-join-btn")).toBeNull();
     });
 
-    it("tags only a game without a delay as live, and a table with no delay and no hints as both", () => {
+    it("tags only a game without a delay as live and only a turbo one as turbo, and a table by its own settings", () => {
         const game = {
             gameId: "g1",
             gameType: "hanchan",
+            isTurbo: false,
             observeDelaySeconds: 0,
             players: ["A", "B", "C", "D"],
             startedAt: new Date(),
         };
         const state = lobbyStateOf(ACCOUNT);
-        state.games = [game, { ...game, gameId: "g2", observeDelaySeconds: 300 }];
-        state.rooms = { myRoomId: null, rooms: LISTED_ROOMS };
+        state.games = [game, { ...game, gameId: "g2", isTurbo: true, observeDelaySeconds: 300 }];
+        const turboRoom = {
+            ...listedRoom("r2"),
+            table: { ...STANDARD_TABLE, timer: "turbo" },
+        } as const;
+        state.rooms = { myRoomId: null, rooms: [...LISTED_ROOMS, turboRoom] };
         const host = document.createElement("main");
         renderLobby(host, state, NO_ACTIONS);
 
-        expect(
-            [...host.querySelectorAll(".current-game")].map(
-                (row) => row.querySelector(".current-game-live")?.textContent,
-            ),
-        ).toEqual(["Live", undefined]);
-        expect(
-            [...host.querySelectorAll(".lobby-room-label .lobby-label-part")].map(
-                (part) => part.textContent,
-            ),
-        ).toEqual(["Tonpuu", "600+0s", "Live", "Hints off"]);
+        function tagsOf(rows: string, tags: string): (string | undefined)[][] {
+            return [...host.querySelectorAll(rows)].map((row) =>
+                [...row.querySelectorAll(tags)].map((tag) => tag.textContent?.trim()),
+            );
+        }
+        expect(tagsOf(".current-game", ".current-game-live, .turbo-badge")).toEqual([
+            ["Live"],
+            ["Turbo"],
+        ]);
+        expect(tagsOf(".lobby-room-row", ".lobby-label-part, .turbo-badge")).toEqual([
+            ["Tonpuu", "600+0s", "Live", "Hints off"],
+            ["Turbo"],
+        ]);
     });
 
     it("keeps a focused Join on its own table when the table above it goes away", () => {
@@ -189,6 +197,7 @@ describe("renderLobby", () => {
         const games = ["a", "b", "c"].map((gameId) => ({
             gameId,
             gameType: "hanchan",
+            isTurbo: false,
             observeDelaySeconds: 0,
             players: ["A", "B", "C", "D"],
             startedAt: new Date(),

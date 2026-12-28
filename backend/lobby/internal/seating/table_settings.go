@@ -78,8 +78,12 @@ func (t TableSettings) ObserveDelaySeconds() int {
 	return t.LiveDelayMinutes * secondsPerMinute
 }
 
+func (t TableSettings) IsTurbo() bool {
+	return t.Timer == turboTimer
+}
+
 func (t TableSettings) applyTo(game *gameserver.NewGame) {
-	if t.Timer == turboTimer {
+	if t.IsTurbo() {
 		game.Turbo = true
 	} else {
 		timer := tableTimers[t.Timer]

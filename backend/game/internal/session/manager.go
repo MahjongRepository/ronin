@@ -89,6 +89,7 @@ type StartedGame struct {
 	GameID        string
 	StartedAt     time.Time
 	GameType      string
+	Turbo         bool
 	NamesFromEast []string
 	ObserveDelay  time.Duration
 }

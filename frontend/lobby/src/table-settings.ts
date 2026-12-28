@@ -140,10 +140,10 @@ function tableSummaryParts(table: TableSettings, mode: GameMode): string[] {
     ];
 }
 
-function tableLabelParts(table: TableSettings, mode: GameMode): string[] {
+function tableLabelPartsBesideTurboBadge(table: TableSettings, mode: GameMode): string[] {
     return [
         ...(table.length === TONPUSEN ? [lengthLabel(table.length)] : []),
-        timerLabel(table.timer),
+        ...(table.timer === TURBO ? [] : [timerLabel(table.timer)]),
         ...(table.live_delay_minutes === 0 ? [t("current_games.live")] : []),
         ...(table.hints ? [] : [t("table_settings.summary.hints_off")]),
         ...rulesLabelParts(table, mode),
@@ -166,7 +166,7 @@ export {
     savedTableStore,
     startingScoreLabel,
     switchLabel,
-    tableLabelParts,
+    tableLabelPartsBesideTurboBadge,
     tableSummaryParts,
     timerLabel,
     withoutStandard,

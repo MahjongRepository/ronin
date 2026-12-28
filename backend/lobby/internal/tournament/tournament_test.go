@@ -36,6 +36,7 @@ type createdGame struct {
 }
 
 type tableOptions struct {
+	Turbo               bool           `json:"turbo"`
 	TurnSeconds         *int           `json:"turn_seconds"`
 	BankSeconds         *int           `json:"bank_seconds"`
 	ObserveDelaySeconds *int           `json:"observe_delay_seconds"`
@@ -484,7 +485,7 @@ func TestCreateTournament_WhenAnAccountOrAGuestAsks_ShouldMakeOnlyTheAccountAnOw
 	}
 }
 
-func currentDelay(t *testing.T, joined map[string]any) any {
+func currentGame(t *testing.T, joined map[string]any) map[string]any {
 	t.Helper()
 	games, _ := joined["games"].([]any)
 	if len(games) != 1 {
@@ -492,7 +493,7 @@ func currentDelay(t *testing.T, joined map[string]any) any {
 	}
 
 	live, _ := games[0].(map[string]any)
-	return live["observe_delay_seconds"]
+	return live
 }
 
 func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEveryLaterGame(t *testing.T) {
@@ -511,7 +512,13 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 	players := []string{"alice", "bob", "carol", "dave"}
 	goOnline(t, lobby, tournamentID, players...)
 	guest := openPage(t, lobby, tournamentID, "alice")
-	readMessageOfType(t, guest, "joined")
+	storedSettings, _ := readMessageOfType(t, guest, "joined")["settings"].(map[string]any)
+	if diff := cmp.Diff(standardRulesBut(map[string]any{
+		"timer": "5+20", "live_delay_minutes": float64(5), "hints": false, "length": "hanchan",
+	}), storedSettings["table"]); diff != "" {
+		t.Errorf("settings stored before the others existed (-want +got):\n%s", diff)
+	}
+
 	stranger := signedIn(t, lobby, "mallory")
 
 	refused := changeSettings(t, stranger, tournamentID, map[string]any{"table": map[string]any{"timer": "60+0"}})
@@ -526,11 +533,11 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		}
 	}
 
-	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 0, "length": "tonpusen", "starting_score": 28000, "tobi": false}})
+	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"timer": "turbo", "live_delay_minutes": 0, "length": "tonpusen", "starting_score": 28000, "tobi": false}})
 	want := map[string]any{
 		"name": "Spring Cup", "players_can_chat": false,
 		"table": standardRulesBut(map[string]any{
-			"timer": "5+20", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
+			"timer": "turbo", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
 		}),
 	}
 	if diff := cmp.Diff(want, changed.JSON(t)["settings"]); diff != "" {
@@ -552,21 +559,21 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		t.Fatalf("start answered %s with %d creations, want 1", answer.Body, len(created))
 	}
 
-	sent := tableOptions{TurnSeconds: new(5), BankSeconds: new(20), ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"starting_score": float64(28000), "tobi": false})}
+	sent := tableOptions{Turbo: true, ObserveDelaySeconds: new(0), Hints: new(false), Length: new("tonpusen"), Rules: standardRulesBut(map[string]any{"starting_score": float64(28000), "tobi": false})}
 	if diff := cmp.Diff(sent, created[0].tableOptions); diff != "" {
 		t.Errorf("settings sent to the game server (-want +got):\n%s", diff)
 	}
 
-	if started := readMessageOfType(t, page, "game_started"); started["observe_delay_seconds"] != float64(0) || started["game_type"] != "tonpusen" {
-		t.Errorf("a tonpusen spectators watch live was announced as %v, want observe_delay_seconds 0 and its game_type", started)
+	if started := readMessageOfType(t, page, "game_started"); started["observe_delay_seconds"] != float64(0) || started["game_type"] != "tonpusen" || started["turbo"] != true {
+		t.Errorf("a turbo tonpusen spectators watch live was announced as %v, want observe_delay_seconds 0, turbo and its game_type", started)
 	}
 
-	changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"live_delay_minutes": 5}})
+	changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"timer": "5+20", "live_delay_minutes": 5}})
 	restarted := lobbytest.New(t, options)
 	for name, serving := range map[string]*lobbytest.Lobby{"running": lobby, "restarted": restarted} {
 		joined := readMessageOfType(t, openPage(t, serving, tournamentID, "owner"), "joined")
-		if delay := currentDelay(t, joined); delay != float64(0) {
-			t.Errorf("the %s lobby lists a live game with delay %v after the tournament's changed, want its own 0", name, delay)
+		if live := currentGame(t, joined); live["observe_delay_seconds"] != float64(0) || live["turbo"] != true {
+			t.Errorf("the %s lobby lists the game as %v after the tournament's settings changed, want its own turbo without a delay", name, live)
 		}
 	}
 }

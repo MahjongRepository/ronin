@@ -60,7 +60,8 @@ type gameStarted struct {
 
 type pageGameStarted struct {
 	gameStarted
-	ObserveDelaySeconds int `json:"observe_delay_seconds"`
+	ObserveDelaySeconds int  `json:"observe_delay_seconds"`
+	Turbo               bool `json:"turbo"`
 }
 
 func (t *Tournaments) apiOwnedTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) (*tournament, bool) {
@@ -314,7 +315,7 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	event := gameStarted{Type: "game_started", GameID: started.GameID, GameType: started.gameType(), Players: started.Players}
 	t.sendToSubscribersLocked(started.TournamentID, event)
 	t.sendToPlayersLocked(started.TournamentID, pageGameStarted{
-		gameStarted: event, ObserveDelaySeconds: started.Table.ObserveDelaySeconds(),
+		gameStarted: event, ObserveDelaySeconds: started.Table.ObserveDelaySeconds(), Turbo: started.Table.IsTurbo(),
 	}, nil)
 	t.publishLocked(started.TournamentID, t.presenceLocked(started.TournamentID), nil)
 	t.sayLocked(started.TournamentID, chatEntry{Type: "notice", Notice: "game_started", Players: started.Players})

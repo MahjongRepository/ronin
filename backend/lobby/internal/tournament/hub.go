@@ -65,7 +65,8 @@ type currentGame struct {
 	Players   []string `json:"players"`
 	StartedAt float64  `json:"started_at"`
 
-	ObserveDelaySeconds int `json:"observe_delay_seconds"`
+	ObserveDelaySeconds int  `json:"observe_delay_seconds"`
+	Turbo               bool `json:"turbo"`
 }
 
 func publicResult(standings []standing) []resultEntry {
@@ -151,7 +152,7 @@ func (t *Tournaments) currentGamesLocked(tournamentID string) []currentGame {
 		if g.TournamentID == tournamentID {
 			current = append(current, currentGame{
 				GameID: g.GameID, GameType: g.gameType(), Players: g.Players, StartedAt: g.CreatedAt,
-				ObserveDelaySeconds: g.Table.ObserveDelaySeconds(),
+				ObserveDelaySeconds: g.Table.ObserveDelaySeconds(), Turbo: g.Table.IsTurbo(),
 			})
 		}
 	}

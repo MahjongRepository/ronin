@@ -7,10 +7,12 @@ import { gameTypeNameKey, gameTypeWind } from "@/game-types";
 import { hintControl } from "@/hint";
 import { formatTime, t } from "@/i18n";
 import { seatNamesTemplate } from "@/seat-names";
+import { turboBadge } from "@/turbo-badge";
 
 export interface CurrentGame {
     readonly gameId: string;
     readonly gameType: string | null;
+    readonly isTurbo: boolean;
     readonly players: readonly string[];
     readonly startedAt: Date;
     readonly observeDelaySeconds: number | null;
@@ -38,6 +40,7 @@ export function readCurrentGame(message: Record<string, unknown>, at: Date): Cur
     return {
         gameId,
         gameType: readString(message, "game_type"),
+        isTurbo: message.turbo === true,
         observeDelaySeconds: typeof delay === "number" ? delay : null,
         players,
         startedAt: at,
@@ -87,18 +90,26 @@ export function redrawElapsedTimes(redraw: () => void): () => void {
     return () => clearInterval(timer);
 }
 
+function gameTagsTemplate(game: CurrentGame): TemplateResult | typeof nothing {
+    const isLive = game.observeDelaySeconds === 0;
+    if (!game.isTurbo && !isLive) {
+        return nothing;
+    }
+    return html`<span class="current-game-tags">
+        ${game.isTurbo ? turboBadge() : nothing}
+        ${isLive ? html`<span class="current-game-live">${t("current_games.live")}</span>` : nothing}
+    </span>`;
+}
+
 function gameRow(game: CurrentGame, now: Date): TemplateResult {
+    const tags = gameTagsTemplate(game);
+    const elapsed = html`<time datetime=${game.startedAt.toISOString()} title=${formatTime(game.startedAt)}
+        >${formatElapsed(game.startedAt, now)}</time
+    >`;
     return html`<li class="current-game">
-        <span class="current-game-meta">
+        <span class="current-game-meta${game.isTurbo ? " current-game-meta--turbo" : ""}">
             ${windTemplate(game.gameType)}
-            <time datetime=${game.startedAt.toISOString()} title=${formatTime(game.startedAt)}
-                >${formatElapsed(game.startedAt, now)}</time
-            >
-            ${
-                game.observeDelaySeconds === 0
-                    ? html`<span class="current-game-live">${t("current_games.live")}</span>`
-                    : nothing
-            }
+            ${game.isTurbo ? [tags, elapsed] : [elapsed, tags]}
         </span>
         ${seatNamesTemplate(game.players, gameModeOfType(game.gameType))}
         <a

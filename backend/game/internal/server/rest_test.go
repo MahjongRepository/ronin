@@ -203,6 +203,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 		"game_type":             "hanchan",
 		"players":               []any{"alice", "ai-tsumogiri-1", "ai-tsumogiri-2", "ai-tsumogiri-3"},
 		"observe_delay_seconds": 0.0,
+		"turbo":                 false,
 	}}
 	if listed.status != http.StatusOK || !cmp.Equal(games, want) {
 		t.Errorf("GET /games = %d %v, want 200 %v", listed.status, listed.body, want)
@@ -261,8 +262,8 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 		t.Fatalf("GET /games = %v, want the one started game", games)
 	}
 	listed, _ := games[0].(map[string]any)
-	if listed["game_type"] != "sanma_tonpusen" || !cmp.Equal(listed["players"], any(names)) {
-		t.Errorf("GET /games = %v, want sanma_tonpusen with %v", listed, names)
+	if listed["game_type"] != "sanma_tonpusen" || listed["turbo"] != true || !cmp.Equal(listed["players"], any(names)) {
+		t.Errorf("GET /games = %v, want a turbo sanma_tonpusen with %v", listed, names)
 	}
 
 	seen := readObserved(t, h.dial(testGameID+"/observe"))
