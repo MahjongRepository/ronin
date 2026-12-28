@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"encoding/json"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
+	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
@@ -129,6 +131,18 @@ func TestBank_WhenATurnIsAnsweredWithinASecond_ShouldGainASecondUpToFull(t *test
 	})
 }
 
+func (h *harness) requireSavedTimer(t *testing.T, want store.Timer) {
+	t.Helper()
+	_, data := h.playedGame(t)
+	var row struct {
+		Timer store.Timer `json:"timer"`
+	}
+	err := json.Unmarshal([]byte(data), &row)
+	if err != nil || row.Timer != want {
+		t.Errorf("timer of the game's row = %+v, %v, want %+v", row.Timer, err, want)
+	}
+}
+
 func startTurbo(t *testing.T, h *harness, names ...string) []*fakeConn {
 	t.Helper()
 	err := h.m.CreatePendingGame(testGameID, specs(names...), session.SeatingShuffled, play.RulesetRonin4P,
@@ -163,6 +177,8 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		if settings := h.reconnectedTimer(t, bob); settings != [2]wire.Value{wire.Float(1), wire.Float(5)} {
 			t.Errorf("bob's bank and its most after a quick turn = %v, want 1 of 5", settings)
 		}
+
+		h.requireSavedTimer(t, store.Timer{Turbo: true, TurnSeconds: 2, MaxBankSeconds: 5})
 	})
 
 	synctest.Test(t, func(t *testing.T) {
@@ -273,15 +289,17 @@ func TestAITurns_WhenAIPlayersFollowAHuman_ShouldPlayOneTurnPerDelay(t *testing.
 
 func TestRoundAdvancePause_WhenADoubleRonEndsTheRound_ShouldWaitOncePerWinner(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
-		settings session.GameSettings
-		want     time.Duration
+		name      string
+		settings  session.GameSettings
+		want      time.Duration
+		wantTimer store.Timer
 	}{
-		{name: "standard table", want: 30 * time.Second},
+		{name: "standard table", want: 30 * time.Second, wantTimer: store.Timer{TurnSeconds: 10, MaxBankSeconds: 20}},
 		{
-			name:     "table with a turn longer than the round advance",
-			settings: session.GameSettings{BaseTurn: play.Some(time.Minute), Bank: play.Some(time.Duration(0))},
-			want:     2 * time.Minute,
+			name:      "table with a turn longer than the round advance",
+			settings:  session.GameSettings{BaseTurn: play.Some(time.Minute), Bank: play.Some(time.Duration(0))},
+			want:      2 * time.Minute,
+			wantTimer: store.Timer{TurnSeconds: 60},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -294,6 +312,7 @@ func TestRoundAdvancePause_WhenADoubleRonEndsTheRound_ShouldWaitOncePerWinner(t 
 				}
 
 				alice, bob, carol := h.join("Alice"), h.join("Bob"), h.join("Carol")
+				h.requireSavedTimer(t, tc.wantTimer)
 				draw := lastDraw(t, alice)
 				h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 				h.act(bob, answer(intOf(t, callPrompt(t, bob), wire.KeyWaitID), play.RonAction()))

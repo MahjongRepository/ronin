@@ -60,13 +60,6 @@
         }
     }
 
-    .turbo-icon {
-        width: 0.8em;
-        height: 0.8em;
-        margin-inline-end: 0.25em;
-        vertical-align: -0.02em;
-    }
-
     .table-score-field {
         flex: 1 1 5.5rem;
         width: 5.5rem;
@@ -321,4 +314,11 @@
             grid-template-columns: repeat(3, 1fr);
         }
     }
+}
+
+.turbo-icon {
+    width: 0.8em;
+    height: 0.8em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.02em;
 }

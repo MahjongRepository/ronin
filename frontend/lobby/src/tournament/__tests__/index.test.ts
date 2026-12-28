@@ -59,6 +59,7 @@ function pastGame(gameId: string, endReason = "completed"): Record<string, unkno
         })),
         started_at: "2026-12-18T09:00:00Z",
         tournament: { name: "Spring Cup", url: "/tournaments/cup" },
+        turbo: false,
         viewer_replay_url: `/play/history/${gameId}`,
         wind: "南",
     };

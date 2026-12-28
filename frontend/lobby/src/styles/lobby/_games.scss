@@ -185,6 +185,8 @@
 }
 
 .games-card-header {
+    flex-wrap: wrap;
+    row-gap: 0;
     border-bottom: 1px solid var(--ronin-border-subtle);
 }
 
@@ -246,6 +248,12 @@
 .games-type {
     font-size: 0.85rem;
     color: var(--ronin-text-secondary);
+}
+
+.games-turbo {
+    font-size: 0.85rem;
+    color: var(--ronin-text-secondary);
+    white-space: nowrap;
 }
 
 .games-time {

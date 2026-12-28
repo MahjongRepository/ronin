@@ -18,7 +18,14 @@ type GameStart struct {
 	GameID    string
 	StartedAt time.Time
 	GameType  string
+	Timer     Timer
 	Seats     []Player
+}
+
+type Timer struct {
+	Turbo          bool    `json:"turbo"`
+	TurnSeconds    float64 `json:"turn_seconds"`
+	MaxBankSeconds float64 `json:"max_bank_seconds"`
 }
 
 // Player is the one who sits at a seat; an AI seat has no UserID.
@@ -75,6 +82,7 @@ type playedGameJSON struct {
 	EndedAt        *string        `json:"ended_at"`
 	EndReason      *endReason     `json:"end_reason"`
 	GameType       string         `json:"game_type"`
+	Timer          Timer          `json:"timer,omitzero"`
 	RoundsPlayed   *int           `json:"num_rounds_played"`
 	Standings      []standingJSON `json:"standings"`
 	FinalScoreUnit string         `json:"final_score_unit,omitempty"`
@@ -324,6 +332,7 @@ func playedGameData(start GameStart, end *finish, roundsPlayed *int, standings [
 		GameID:         start.GameID,
 		StartedAt:      jsonTime(start.StartedAt),
 		GameType:       start.GameType,
+		Timer:          start.Timer,
 		RoundsPlayed:   roundsPlayed,
 		Standings:      standings,
 		FinalScoreUnit: FinalScoreUnit,

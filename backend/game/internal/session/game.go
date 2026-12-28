@@ -93,6 +93,7 @@ type game struct {
 	ruleset       play.Ruleset
 	options       messaging.GameOptions
 	observeDelay  time.Duration
+	timer         store.Timer
 	participants  []*participant
 	engine        engine.Game
 	published     engine.Game
@@ -128,6 +129,11 @@ func newGame(m *Manager, id string, players []PlayerSpec, seating Seating, rules
 		ruleset:      ruleset,
 		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true)},
 		observeDelay: settingOr(settings.ObserveDelay, m.cfg.ObserveDelay),
+		timer: store.Timer{
+			Turbo:          settings.Turbo,
+			TurnSeconds:    timing.BaseTurn.Seconds(),
+			MaxBankSeconds: timing.MaxBank.Seconds(),
+		},
 	}
 	for _, spec := range players {
 		g.participants = append(g.participants, &participant{

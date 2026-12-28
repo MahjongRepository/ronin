@@ -287,6 +287,7 @@ formats the lobby reads.
 
 * The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats` and `player_achievements`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
+  Its `timer` is the one the game was played under; rows older than the key have none, so their timer is unknown.
   It reads the lobby's data for two things, through the lobby's views: which seats are accounts,
   human or bot (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
   belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and

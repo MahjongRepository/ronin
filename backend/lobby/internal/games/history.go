@@ -57,8 +57,13 @@ type playedGame struct {
 	EndedAt      *string    `json:"ended_at"`
 	EndReason    string     `json:"end_reason"`
 	GameType     string     `json:"game_type"`
+	Timer        gameTimer  `json:"timer"`
 	RoundsPlayed *int       `json:"num_rounds_played"`
 	Standings    []standing `json:"standings"`
+}
+
+type gameTimer struct {
+	Turbo bool `json:"turbo"`
 }
 
 type standing struct {
@@ -263,6 +268,7 @@ type historyEntry struct {
 	RoundsPlayed    *int               `json:"num_rounds_played"`
 	DurationSeconds *float64           `json:"duration_seconds"`
 	GameType        string             `json:"game_type"`
+	Turbo           bool               `json:"turbo"`
 	Wind            *string            `json:"wind"`
 	Players         []historyPlayer    `json:"players"`
 	ReplayURL       string             `json:"replay_url"`
@@ -357,6 +363,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		EndReason:    game.EndReason,
 		RoundsPlayed: game.RoundsPlayed,
 		GameType:     game.GameType,
+		Turbo:        game.Timer.Turbo,
 		Players:      make([]historyPlayer, 0, len(game.Standings)),
 		ReplayURL:    replayPageURL(game.GameID, nil),
 		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",

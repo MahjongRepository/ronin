@@ -116,7 +116,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 
 	wantEntry := historyEntry{
 		GameID: "game-sanma", StartedAt: "2026-11-19T10:00:00.123456Z", EndReason: "completed", RoundsPlayed: new(7), DurationSeconds: new(2526.876549),
-		GameType: "sanma_hanchan", Wind: new("南"),
+		GameType: "sanma_hanchan", Turbo: true, Wind: new("南"),
 		Players: []historyPlayer{
 			{Name: "alice", Place: 1, Score: new(52300), FinalScore: new(473), IsWinner: true, IsViewer: true},
 			{Name: "Алиса <&>", Place: 2, Score: new(34700), FinalScore: new(-53)},

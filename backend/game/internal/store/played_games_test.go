@@ -249,6 +249,7 @@ func recordSanmaGame(t *testing.T, db *store.DB) {
 	t.Helper()
 	start := fixtureStart("game-sanma", fixtureStartedAt)
 	start.GameType, start.Seats = store.GameTypeSanmaHanchan, fixtureSeats[:3]
+	start.Timer = store.Timer{Turbo: true, TurnSeconds: 2, MaxBankSeconds: 5}
 	result := store.Result{
 		RoundsPlayed: 7,
 		Placements: []store.Placement{

@@ -31,6 +31,7 @@ export interface HistoryGame {
     readonly endReason: string;
     readonly gameId: string;
     readonly gameType: string;
+    readonly isTurbo: boolean;
     readonly numRoundsPlayed: number | null;
     readonly players: readonly HistoryPlayer[];
     readonly startedAt: Date;
@@ -257,6 +258,7 @@ function parseGame(value: unknown): HistoryGame | null {
         game_id: gameId,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
+        turbo: isTurbo,
         viewer_replay_url: viewerReplayUrl,
         wind,
     } = value;
@@ -269,6 +271,7 @@ function parseGame(value: unknown): HistoryGame | null {
         typeof endReason !== "string" ||
         typeof gameId !== "string" ||
         typeof gameType !== "string" ||
+        typeof isTurbo !== "boolean" ||
         !isStringOrNull(wind) ||
         !isNumberOrNull(numRoundsPlayed) ||
         !isNumberOrNull(durationSeconds) ||
@@ -284,6 +287,7 @@ function parseGame(value: unknown): HistoryGame | null {
         endReason,
         gameId,
         gameType,
+        isTurbo,
         numRoundsPlayed,
         players: players.filter((player) => player !== null),
         startedAt,

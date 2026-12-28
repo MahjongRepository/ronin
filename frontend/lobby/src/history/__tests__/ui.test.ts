@@ -30,6 +30,7 @@ const VIEWER_GAME = {
     replay_url: "/play/history/g1",
     started_at: "2026-10-24T03:09:00+00:00",
     tournament: null,
+    turbo: false,
     viewer_replay_url: "/play/history/g1?seat=1",
     wind: "南",
 };
@@ -39,6 +40,7 @@ const SANMA_GAME = {
     ai_review_url: "/api/replays/g3/tenhou.json",
     game_id: "g3",
     game_type: "sanma_hanchan",
+    turbo: true,
 };
 
 function mountHistory(address: string, navigate: (url: string) => void = () => {}): HTMLElement {
@@ -145,7 +147,7 @@ describe("mountHistoryView", () => {
         );
     });
 
-    it("shows a four-player and a sanma game together, both with the AI review", async () => {
+    it("shows a four-player and a turbo sanma game together, both with the AI review and only the turbo one marked", async () => {
         answerHistory({
             games: [VIEWER_GAME, SANMA_GAME],
             next_before: null,
@@ -160,10 +162,11 @@ describe("mountHistoryView", () => {
             [...host.querySelectorAll(".games-card")].map((card) => [
                 card.querySelector(".games-type")?.textContent.replace(/\s+/gu, " ").trim(),
                 card.querySelector(".games-copy-btn") !== null,
+                card.querySelector(".games-turbo") !== null,
             ]),
         ).toEqual([
-            ["Hanchan", true],
-            ["Hanchan", true],
+            ["Hanchan", true, false],
+            ["Hanchan", true, true],
         ]);
     });
 

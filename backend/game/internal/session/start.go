@@ -153,7 +153,13 @@ func (g *game) recordStart() error {
 		seats[p.seat.Index()].UserID = p.spec.UserID
 	}
 
-	g.start = store.GameStart{GameID: g.id, StartedAt: g.clock.Now(), GameType: gameTypeOf(g.ruleset), Seats: seats}
+	g.start = store.GameStart{
+		GameID:    g.id,
+		StartedAt: g.clock.Now(),
+		GameType:  gameTypeOf(g.ruleset),
+		Timer:     g.timer,
+		Seats:     seats,
+	}
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)
 }
 
