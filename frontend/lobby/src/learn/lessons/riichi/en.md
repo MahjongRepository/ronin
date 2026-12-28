@@ -81,7 +81,7 @@ On the table your riichi discard lies sideways, so all players see that you decl
 
 ## Ippatsu
 
-Win after riichi but before your next discard, and you also get Ippatsu, one more yaku. Once any player takes a discard to make a group, or makes a kan, a group of four identical tiles, the chance is gone. When does ron on 7p give you Ippatsu?
+Win after riichi but before your next discard, and you also get Ippatsu, one more yaku. The chance is gone once any player takes a discard to make a group or makes a kan, which is a group of four identical tiles. When does ron on 7p give you Ippatsu?
 
 `hand 123m5699p222678s + 7p` Discarded by another player
 
