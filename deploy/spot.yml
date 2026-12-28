@@ -180,6 +180,9 @@ tasks:
       - name: upload server makefile
         copy: {src: "Makefile.server", dst: "/opt/ronin/Makefile"}
 
+      - name: create the server-run bots directory
+        script: mkdir -p /opt/ronin/bots
+
       - name: upload docker-compose
         copy: {src: "docker-compose.yml", dst: "/opt/ronin/docker-compose.yml"}
 

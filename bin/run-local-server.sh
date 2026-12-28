@@ -117,7 +117,15 @@ trap cleanup EXIT INT TERM
 # Set lobby settings for template rendering
 export LOBBY_GAME_CLIENT_URL="/play"
 
+offer_server_run_bots_when_built() {
+    local built="${BOT_ROOT:-$HOME/work/mahjong-bot}/rust/target/release/ronin-bots"
+    if [ -z "${GAME_BOT_BINARY+set}" ] && [ -x "$built" ]; then
+        export GAME_BOT_BINARY="$built"
+    fi
+}
+
 start_game_server() {
+    offer_server_run_bots_when_built
     echo "Building the Go game server..."
     GAME_BUILD_DIR=$(mktemp -d)
     go build -C backend -o "$GAME_BUILD_DIR/gameserver" ./game/cmd/gameserver

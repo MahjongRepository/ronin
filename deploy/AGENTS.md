@@ -82,6 +82,9 @@ the user's request.
   setting needs the new image and the new compose together: ship it with `spot-deploy`, which uploads
   compose and pulls in one task, never `spot-update` or the box's `make update`, which pull the new
   image under the old compose. Rolling such a release back needs the old compose too.
+* **The server-run bots' binary is private and copied by hand** to `/opt/ronin/bots/ronin-bots`
+  (`README.md`, Server-run bots). Deploy only creates the directory: never add the file to the repo, the
+  image or the playbook, and never write or delete anything in that directory from a task.
 * **One cgroup slice per service.** Each compose service sets its own `cgroup_parent`
   (`ronin-<service>.slice`), so the host collector finds every container's CPU, memory and OOM
   numbers at `/sys/fs/cgroup/ronin.slice/ronin-<service>.slice/` (systemd reads `-` in a slice name

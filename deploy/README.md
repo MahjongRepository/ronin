@@ -86,6 +86,37 @@ Health checks verify lobby (:8710), game (:8711), and traefik are running.
 
 If a deploy changes service names or port bindings, run `docker compose down` on the server manually first.
 
+## Server-run bots
+
+The game server runs the easy and medium bots itself, from a private binary that is not in this repo, the image or the deploy. You copy it to `/opt/ronin/bots/ronin-bots` by hand; `spot-deploy` creates the directory and never touches what is in it. Without the file the game server runs normally, offers neither level and logs one `server-run bots are off` warning each time it starts.
+
+`/opt/ronin-bots` is a different directory: it belongs to the standby bots.
+
+To install or replace the binary:
+
+1. In the private bot repo, run `make release-ronin-bots`. It builds `rust/target/x86_64-unknown-linux-musl/deploy/ronin-bots`, a static x86-64 file of about 9 MB.
+2. Copy it under a temporary name, make it executable for the container's user (uid 1000), then rename it into place, so the game server never starts a half-copied file:
+
+   ```
+   scp rust/target/x86_64-unknown-linux-musl/deploy/ronin-bots root@<server>:/opt/ronin/bots/ronin-bots.new
+   ssh root@<server> 'cd /opt/ronin/bots && chmod 755 ronin-bots.new && mv ronin-bots.new ronin-bots'
+   ```
+
+3. Restart the game server, which looks for the levels only when it starts. **A restart drops every live game**, so first check that `active_games` and `pending_games` are both 0:
+
+   ```
+   curl -s http://localhost:8711/status
+   cd /opt/ronin && docker compose restart game
+   ```
+
+4. Confirm the levels: the newest line must be `server-run bots are ready` with `"levels":["easy","medium"]`. `server-run bots are off` carries the reason in `error`.
+
+   ```
+   journalctl --namespace=ronin -t ronin-game-1 --since "10 minutes ago" -o cat -g 'server-run bots'
+   ```
+
+To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game server the same way.
+
 ## Backups
 
 Restic backs up SQLite databases and game replays to a local repository at `/opt/ronin/backups`.

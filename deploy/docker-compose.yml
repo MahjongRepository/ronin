@@ -107,12 +107,14 @@ services:
       AUTH_DATABASE_PATH: /app/data/db/ronin.db
       GAME_REPLAY_DIR: /app/data/replays
       GAME_CORS_ORIGINS: https://%%DOMAIN%%
+      GAME_BOT_BINARY: /app/bots/ronin-bots
       LOG_FORMAT: json
       COMMAND_LOG_FILE: /proc/1/fd/1
       LOG_LEVEL: ${LOG_LEVEL:-info}
     volumes:
       - ./data/db:/app/data/db
       - ./data/replays:/app/data/replays
+      - ./bots:/app/bots:ro
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8711/health"]
