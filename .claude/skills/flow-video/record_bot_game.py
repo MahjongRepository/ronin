@@ -51,7 +51,6 @@ from Xlib.display import Display
 
 FPS = 60
 BOT_NAMES = ("ai-akagi", "ai-tetsuya", "ai-ichihime", "ai-miki")
-BOT_SETTINGS = "all_kept"
 STANDARD_TABLE = {"turn_seconds": 10, "bank_seconds": 20, "hints": True}
 FULLSCREEN_NOTICE_S = 9
 DISPLAY_DEADLINE_S = 15
@@ -375,7 +374,7 @@ def start_bot(owned: list[Child], bot: Path, *, name: str, game_id: str, ticket:
     return start_child(
         owned,
         name,
-        [str(bot), "--mode", "human", "--settings", BOT_SETTINGS, "--log-name", name, *direct_join],
+        [str(bot), "--mode", "human", "--log-name", name, *direct_join],
         cwd=logs,
         env=dict(os.environ),
         log=logs / f"{name}.out",
