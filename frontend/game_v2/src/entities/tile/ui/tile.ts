@@ -58,7 +58,7 @@ function TileBack(layout: TileLayout = {}) {
     const body = bodyOf("back", layout);
     const width = inBodyUnits(body.across);
     const height = inBodyUnits(body.top + body.edge);
-    return html`<span class="tile tile-back" style=${bodyStyle(body, layout)} aria-label=${t("tile.hidden")}>${svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${BodyUses(body)}</svg>`}</span>`;
+    return html`<span class="${tileClass(layout)} tile-back" style=${bodyStyle(body, layout)} aria-label=${t("tile.hidden")}>${svg`<svg class="tile__body" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${BodyUses(body)}</svg>`}</span>`;
 }
 
 /**
@@ -75,8 +75,7 @@ function Tile(face: TileFace, show: "face" | "back", options: TileOptions = {}) 
     }
     const body = bodyOf("face", options);
     const labels = options.labels === undefined ? pageTileLabels() : options.labels;
-    const tileClass = options.unevenTurnDegrees === undefined ? "tile" : "tile tile--thrown";
-    return html`<span class=${tileClass} style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${FaceBody(face, body, labels)}</span>`;
+    return html`<span class=${tileClass(options)} style=${bodyStyle(body, options)} data-tile-kind=${plainFace(face)} ?data-aka=${isRedFive(face)}>${FaceBody(face, body, labels)}</span>`;
 }
 
 function FaceBody(face: TileFace, body: TileBody, labels: WindScript | null) {
@@ -155,6 +154,10 @@ function bodyOf(material: "back" | "face", layout: TileLayout): TileBody {
 }
 
 const UPENDED: Readonly<Record<SeatTurn, SeatTurn>> = { 0: 180, 180: 0, 270: 90, 90: 270 };
+
+function tileClass({ unevenTurnDegrees }: TileLayout): string {
+    return unevenTurnDegrees === undefined ? "tile" : "tile tile--thrown";
+}
 
 function bodyStyle(body: TileBody, layout: TileLayout): string {
     return [

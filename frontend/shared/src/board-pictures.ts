@@ -49,7 +49,7 @@ export function KitaByPlatePicture(byPlate: boolean): TemplateResult {
     </svg>`;
 }
 
-export function UnevenDiscardsPicture(uneven: boolean): TemplateResult {
+export function UnevenTilesPicture(uneven: boolean): TemplateResult {
     return html`<svg class="board-picture" viewBox="0 0 64 40" aria-hidden="true">
         <rect class="board-picture__felt" width="64" height="40" rx="3" />
         ${RIVER_TURNS.map((turn, index) => {

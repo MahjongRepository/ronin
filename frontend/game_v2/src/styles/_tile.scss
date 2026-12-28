@@ -61,7 +61,7 @@ $cast-reach: 60%;
         scale(var(--laid-scale, 1));
 }
 
-:root[data-uneven-discards] .tile--thrown {
+:root[data-uneven-tiles] .tile--thrown {
     --laid-turn: var(--uneven-turn);
     --laid-scale: #{$uneven-scale};
 

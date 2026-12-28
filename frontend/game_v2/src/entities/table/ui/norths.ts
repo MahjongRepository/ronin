@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type NorthTile, SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
-import { Tile } from "@/entities/tile";
+import { Tile, unevenMeldTurn } from "@/entities/tile";
 
 /**
  * A seat's set-aside Norths: one tile's place at the far end of its melds, kept from the round's start, every North laid
@@ -13,10 +13,11 @@ function Norths(
     sourceNorth: number | undefined,
 ): TemplateResult {
     const turn = SEAT_TURNS[seat];
+    const pileTurn = unevenMeldTurn(0, turn);
     return html`<div class="board-norths board-norths--${seat}" data-area="${seat}-norths">
         <div class="norths">${norths.map(({ face, tileId }) => {
             const isSource = tileId !== undefined && tileId === sourceNorth;
-            return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" data-tile-id=${tileId ?? ""}>${Tile(face, "face", { turn })}</span>`;
+            return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" data-tile-id=${tileId ?? ""}>${Tile(face, "face", { turn, unevenTurnDegrees: pileTurn })}</span>`;
         })}</div>
         ${norths.length > 1 ? html`<span class="board-norths__count" aria-hidden="true">×${norths.length}</span>` : nothing}
     </div>`;
@@ -56,7 +57,7 @@ function NorthRack(
                 const beside = seat === "right" && index > 0;
                 const paint = rackPaintOrder(seat, index, norths.length);
                 const isSource = tileId !== undefined && tileId === sourceNorth;
-                return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { beside, joined, turn })}</span>`;
+                return html`<span class="norths__tile${isSource ? " norths__tile--source" : ""}" style=${paint} data-tile-id=${tileId ?? ""}>${Tile(face, "face", { beside, joined, turn, unevenTurnDegrees: unevenMeldTurn(tileId ?? 0, index) })}</span>`;
             },
         )}</div></div>
     </div>`;

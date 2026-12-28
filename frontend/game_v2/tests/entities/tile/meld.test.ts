@@ -302,3 +302,41 @@ describe("Meld - open and added kans", () => {
         ]);
     });
 });
+
+describe("Meld uneven turns", () => {
+    const pon: MeldInput = {
+        calledTileId: 2,
+        callerSeat: 0,
+        fromSeat: 2,
+        meldType: "pon",
+        tileIds: [0, 1, 2],
+    };
+
+    function turnsById(input: MeldInput, onTable: boolean): Map<string | undefined, string> {
+        const el = renderTo(Meld(meldTiles(input), { onTable }));
+        return new Map(
+            [...el.querySelectorAll<HTMLElement>("[data-tile-id]")].map((slot) => [
+                slot.dataset.tileId,
+                slot.querySelector<HTMLElement>(".tile")!.style.getPropertyValue("--uneven-turn"),
+            ]),
+        );
+    }
+
+    test("keeps a pon's tiles at their turns when the fourth tile makes it a kan", () => {
+        const before = turnsById(pon, true);
+        const after = turnsById(
+            { ...pon, addedTileId: 3, meldType: "added_kan", tileIds: [0, 1, 2, 3] },
+            true,
+        );
+
+        expect(before.size).toBe(3);
+        for (const [tileId, turn] of before) {
+            expect(turn).not.toBe("");
+            expect(after.get(tileId)).toBe(turn);
+        }
+    });
+
+    test("lies straight off the table, as in the result panel", () => {
+        expect(new Set(turnsById(pon, false).values())).toEqual(new Set([""]));
+    });
+});

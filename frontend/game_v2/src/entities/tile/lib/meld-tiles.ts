@@ -49,7 +49,7 @@ interface SidewaysSource {
 }
 
 /** The slots every meld lies in, so all of them are one length. */
-const MELD_SLOTS = 3;
+export const MELD_SLOTS = 3;
 
 function sidewaysPosition({ callerSeat, fromSeat, seating }: SidewaysSource): number {
     return MELD_SLOTS - sidesApart(seating, callerSeat, fromSeat);

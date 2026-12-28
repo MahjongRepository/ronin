@@ -1,18 +1,24 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { type MeldTile } from "@/entities/tile/lib/meld-tiles";
+import { MELD_SLOTS, type MeldTile } from "@/entities/tile/lib/meld-tiles";
 import { type SeatTurn } from "@/entities/tile/lib/tile-body";
+import { unevenMeldTurn } from "@/entities/tile/lib/uneven-turn";
 
 import { Tile, type TileLayout, lyingSlotStyle } from "./tile";
 
 interface MeldLayout {
     readonly turn?: SeatTurn;
+    readonly onTable?: boolean;
     /** The meld is an open offer's source, which nothing marks. */
     readonly source?: boolean;
 }
 
 function tileLayout({ turn }: MeldLayout, sideways: boolean, joined = false): TileLayout {
     return { joined, lay: "lying", sideways, turn };
+}
+
+function unevenLay({ onTable }: MeldLayout, tileId: number | undefined, place: number): TileLayout {
+    return onTable === true ? { unevenTurnDegrees: unevenMeldTurn(tileId ?? 0, place) } : {};
 }
 
 function slotWrapperStyle(layout: MeldLayout, paint: string | typeof nothing): string {
@@ -26,6 +32,7 @@ function slotWrapperStyle(layout: MeldLayout, paint: string | typeof nothing): s
  * last.
  */
 interface MeldSlot {
+    readonly index: number;
     readonly beside: boolean;
     readonly joined: boolean;
     readonly paint: string | typeof nothing;
@@ -34,7 +41,7 @@ interface MeldSlot {
 function StackedTile(
     tile: Extract<MeldTile, { kind: "stacked" }>,
     layout: MeldLayout,
-    { beside, joined, paint }: MeldSlot,
+    { beside, index, joined, paint }: MeldSlot,
 ): TemplateResult {
     const across = layout.turn === 90 || layout.turn === 270;
     const lower = layout.turn === 180 ? "top" : "bottom";
@@ -45,6 +52,9 @@ function StackedTile(
         return {
             ...tileLayout(layout, true, joinedPart(part)),
             beside: beside && !across && part !== lower,
+            ...(part === "bottom"
+                ? unevenLay(layout, tile.bottomId, index)
+                : unevenLay(layout, tile.topId, index + MELD_SLOTS)),
         };
     }
     const bottom = html`<span class="meld-tile-stacked-bottom meld-tile-sideways" data-tile-id=${tile.bottomId ?? ""}>${Tile(tile.bottom, "face", partLayout("bottom"))}</span>`;
@@ -55,19 +65,20 @@ function StackedTile(
 }
 
 function MeldTileView(tile: MeldTile, layout: MeldLayout, slot: MeldSlot): TemplateResult {
-    const { beside, joined, paint } = slot;
+    const { beside, index, joined, paint } = slot;
+    if (tile.kind === "stacked") {
+        return StackedTile(tile, layout, slot);
+    }
+    const uneven = unevenLay(layout, tile.tileId, index);
     switch (tile.kind) {
         case "upright": {
-            return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", tileLayout(layout, false, joined))}</span>`;
+            return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", { ...tileLayout(layout, false, joined), ...uneven })}</span>`;
         }
         case "sideways": {
-            return html`<span class="meld-tile meld-tile-sideways" style=${slotWrapperStyle(layout, paint)} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", { ...tileLayout(layout, true, joined), beside: beside && layout.turn === 180 })}</span>`;
+            return html`<span class="meld-tile meld-tile-sideways" style=${slotWrapperStyle(layout, paint)} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "face", { ...tileLayout(layout, true, joined), beside: beside && layout.turn === 180, ...uneven })}</span>`;
         }
         case "facedown": {
-            return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "back", tileLayout(layout, false, joined))}</span>`;
-        }
-        case "stacked": {
-            return StackedTile(tile, layout, slot);
+            return html`<span class="meld-tile" style=${paint} data-tile-id=${tile.tileId ?? ""}>${Tile(tile.face, "back", { ...tileLayout(layout, false, joined), ...uneven })}</span>`;
         }
     }
 }
@@ -95,6 +106,7 @@ function Meld(tiles: readonly MeldTile[], layout: MeldLayout = {}): TemplateResu
         >${tiles.map((tile, index) =>
             MeldTileView(tile, layout, {
                 beside: hasTileOnScreenLeft(layout, index, tiles.length),
+                index,
                 joined: joinedInMeld(layout, index, tiles.length),
                 paint: paintOrder(layout, index, tiles.length),
             }),

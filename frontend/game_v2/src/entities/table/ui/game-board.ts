@@ -174,7 +174,11 @@ function MeldsArea(seat: SeatPosition, player: BoardPlayerDisplay | null): Templ
     return html`<div class="board-area board-melds board-area--${seat}-melds" data-area="${seat}-melds">
         ${melds
             .map((tiles, index) =>
-                Meld(tiles, { source: index === player?.sourceMeld, turn: SEAT_TURNS[seat] }),
+                Meld(tiles, {
+                    onTable: true,
+                    source: index === player?.sourceMeld,
+                    turn: SEAT_TURNS[seat],
+                }),
             )
             .toReversed()}
     </div>`;

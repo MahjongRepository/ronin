@@ -1,11 +1,7 @@
 import { localStore } from "./local-store";
 import { applyTileLabels, restoreTileLabels } from "./tile-labels";
 
-export type BoardAppearanceSetting =
-    | "compassDora"
-    | "kitaByPlate"
-    | "tileLabels"
-    | "unevenDiscards";
+export type BoardAppearanceSetting = "compassDora" | "kitaByPlate" | "tileLabels" | "unevenTiles";
 
 export const COMPASS_DORA_KEY = "ronin.v2.compass-dora";
 const compassDoraStore = localStore(COMPASS_DORA_KEY, (stored) => stored !== false, true);
@@ -13,8 +9,8 @@ const compassDoraStore = localStore(COMPASS_DORA_KEY, (stored) => stored !== fal
 export const KITA_BY_PLATE_KEY = "ronin.v2.kita-by-plate";
 const kitaByPlateStore = localStore(KITA_BY_PLATE_KEY, (stored) => stored !== false, true);
 
-export const UNEVEN_DISCARDS_KEY = "ronin.v2.uneven-discards";
-const unevenDiscardsStore = localStore(UNEVEN_DISCARDS_KEY, (stored) => stored === true, false);
+export const UNEVEN_TILES_KEY = "ronin.v2.uneven-tiles";
+const unevenTilesStore = localStore(UNEVEN_TILES_KEY, (stored) => stored === true, false);
 
 export function pageCompassDora(): boolean {
     return document.documentElement.hasAttribute("data-compass-dora");
@@ -24,8 +20,8 @@ export function pageKitaByPlate(): boolean {
     return document.documentElement.hasAttribute("data-kita-by-plate");
 }
 
-export function pageUnevenDiscards(): boolean {
-    return document.documentElement.hasAttribute("data-uneven-discards");
+export function pageUnevenTiles(): boolean {
+    return document.documentElement.hasAttribute("data-uneven-tiles");
 }
 
 export function applyBoardAppearance(setting: BoardAppearanceSetting, on: boolean): void {
@@ -44,9 +40,9 @@ export function applyBoardAppearance(setting: BoardAppearanceSetting, on: boolea
             compassDoraStore.save(on);
             return;
         }
-        case "unevenDiscards": {
-            document.documentElement.toggleAttribute("data-uneven-discards", on);
-            unevenDiscardsStore.save(on);
+        case "unevenTiles": {
+            document.documentElement.toggleAttribute("data-uneven-tiles", on);
+            unevenTilesStore.save(on);
             return;
         }
         default: {
@@ -59,5 +55,5 @@ export function restoreBoardAppearance(): void {
     restoreTileLabels();
     document.documentElement.toggleAttribute("data-compass-dora", compassDoraStore.load());
     document.documentElement.toggleAttribute("data-kita-by-plate", kitaByPlateStore.load());
-    document.documentElement.toggleAttribute("data-uneven-discards", unevenDiscardsStore.load());
+    document.documentElement.toggleAttribute("data-uneven-tiles", unevenTilesStore.load());
 }

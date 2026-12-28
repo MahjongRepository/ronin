@@ -31,6 +31,7 @@ export type { MeldInput, MeldTile } from "./lib/meld-tiles";
 export { Discards } from "./ui/discards";
 export type { DiscardTile } from "./ui/discards";
 export { RIVER_ROWS, RIVER_ROW_SIZE } from "./lib/river-shape";
+export { unevenMeldTurn } from "./lib/uneven-turn";
 export type { RiverOverflow } from "./lib/river-shape";
 export { acceptedKinds, countKinds, isKokushiTenpai, shanten, waits } from "./lib/shanten";
 export {
