@@ -55,10 +55,13 @@ $cast-reach: 60%;
     height: calc(var(--tile-w) * var(--body-down));
     margin-left: calc(var(--tile-w) * var(--body-across) / -2);
     margin-top: calc(var(--tile-w) * var(--body-top) / -2);
-    overflow: visible;
     transform-origin: 50% calc(var(--tile-w) * var(--body-top) / 2);
     transform: rotate(calc(var(--body-turn, 0deg) + var(--laid-turn, 0deg)))
         scale(var(--laid-scale, 1));
+}
+
+.tile > .tile__body {
+    overflow: visible;
 }
 
 :root[data-uneven-tiles] .tile--thrown {

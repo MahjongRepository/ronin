@@ -117,6 +117,8 @@ below).
   box of a fractional size paints off its layout box, below its row's baseline.
   Under `data-uneven-tiles` a river, meld or set-aside North tile (`tile--thrown`) also takes `--laid-turn` and
   `--laid-scale` on its body and its cast shadow, never on the slot, so geometry and motion measure the same with it on.
+  Neither the body's `<svg>` nor its symbols may clip (`overflow: visible`, which has to outrank Pico's
+  `svg:not(:root)`): WebKit cuts a square clip on a turned tile into steps, and only the rounded outline is smoothed.
 - **A face-up tile's tint is `--tile-tint`**, read by `.tile__tint`, a rectangle multiplied over the tile's body and
   face inside the one group that clips all three to the body's outline; clipped apart from the body, it leaves a light
   fringe on the tile's antialiased edge. The dora shine (`.tile__shine`) is in the same group, clipped to the face's surface and

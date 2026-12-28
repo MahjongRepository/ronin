@@ -155,7 +155,7 @@ function renderSymbol(symbol: BodySymbol): string {
     const width = formatNumber(size.width);
     const height = formatNumber(size.height);
     return [
-        `<symbol id="${id}" viewBox="0 0 ${width} ${height}">`,
+        `<symbol id="${id}" viewBox="0 0 ${width} ${height}" style="overflow: visible">`,
         "<defs>",
         renderOutline(symbol),
         ...clips,
