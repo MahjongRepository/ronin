@@ -73,6 +73,7 @@ export {
     buildFreezeMessage,
     buildResyncMessage,
     buildStickerMessage,
+    buildDecisionStepMessage,
     buildDiscardAction,
     buildRiichiAction,
     buildTsumoAction,

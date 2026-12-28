@@ -407,14 +407,17 @@ seat's river.
   stands over the drawn tile, which on a phone keeps Pass nearest the right thumb.
 - **Call picker.** Each of chi, pon and kan has one labelled button. With one legal offer a press sends it. With several
   it opens a tile picker in the same band, each choice a button of the same size showing its hand tiles, red fives kept,
-  plain fives first. Back, Escape and right-click return to the calls; the timer runs on.
+  plain fives first. Back, Escape and right-click return to the calls. Opening it gives the base time once more
+  per decision, and going back does not take it away.
 - **Kita.** One button sets a North aside on one press, whichever Norths the hand holds, since they are all equal. The
   offer holds the turn for the player as a kan's does, also in riichi.
 - **Riichi** is a toggle: on, it marks the discards that declare it and greys the rest, and can be undone until the
-  discard is sent.
+  discard is sent. Turning it on gives the base time once more per decision; undoing it sends nothing and does not take
+  the time away.
 - **When they show.** The controls and the timer come up with the tile they are about: a turn's as its draw shows, a
   call's as the discard, North or kan tile it claims lands. With animations off they show at once. The time runs from
-  the server's opening either way. A right-click answers nothing until they show, so no offer is passed unseen.
+  the server's opening, or from the step that restarted it, either way. A right-click answers nothing until they show,
+  so no offer is passed unseen.
 - Every control keeps visible space around its label. The controls show exactly the offer the server made and vanish as
   soon as the player or a play switch answers it. An expired decision stays visible and looks different from an open
   one: expiry is the client's estimate. After a reconnect the open decision resumes with its remaining time and no stale

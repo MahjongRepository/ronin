@@ -308,15 +308,11 @@ function keyPickedUi(
     };
 }
 
-/**
- * An intent ends an armed tile, so a refused answer asks for both taps again, but a sticker, which answers nothing,
- * only closes its picker, and hiding a seat's stickers changes nothing here.
- */
 function uiAfterIntent(ui: PlayUi, intent: LocalIntent): PlayUi {
     if (intent.type === "send_sticker") {
         return { ...ui, stickersOpen: false };
     }
-    if (intent.type === "toggle_sticker_mute") {
+    if (intent.type === "toggle_sticker_mute" || intent.type === "start_decision_step") {
         return ui;
     }
     return { ...ui, armedTile: null, keyAction: null };

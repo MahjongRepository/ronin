@@ -44,6 +44,7 @@ import {
     decisionIntentStep,
     sendHeldAnswerStep,
     settleAutomaticAnswer,
+    startDecisionStep,
     toggleKeepAutoWinStep,
     toggleSwitchStep,
 } from "./intents";
@@ -127,6 +128,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         }
         case "achievements_unlocked":
         case "call_closed":
+        case "decision_step":
         case "sticker":
         case "turn":
         case "furiten":
@@ -212,12 +214,16 @@ function decisionContext(state: LiveClient): DecisionContext {
 }
 
 /** What the seat owed before a message, as the message leaves it when it opens nothing. */
-function followedPending(pending: Pending | null, message: ParsedServerMessage): Pending | null {
+function followedPending(
+    pending: Pending | null,
+    message: ParsedServerMessage,
+    context: Pick<DecisionContext, "at" | "timer">,
+): Pending | null {
     if (pending === null) {
         return null;
     }
     if (pending.kind === "decision") {
-        const decision = followDecision(pending.decision, message);
+        const decision = followDecision(pending.decision, message, context);
         return decision === null ? null : { decision, kind: "decision" };
     }
     const confirm = followRoundConfirm(pending.confirm, message);
@@ -240,7 +246,8 @@ function withPendingAfter(state: LiveClient, message: ParsedServerMessage): Live
     if (decision !== null && isAnsweredWait(decision, message)) {
         return state;
     }
-    const opened = openDecision(message, decisionContext(state));
+    const context = decisionContext(state);
+    const opened = openDecision(message, context);
     if (opened !== null) {
         return withOpenedDecision(state, opened);
     }
@@ -248,7 +255,7 @@ function withPendingAfter(state: LiveClient, message: ParsedServerMessage): Live
     if (confirm.kind === "replaced") {
         return replaceRoundConfirm(state, confirm.confirm);
     }
-    return withPending(state, followedPending(pendingOf(state), message));
+    return withPending(state, followedPending(pendingOf(state), message, context));
 }
 
 function applyMessageTable(state: LiveClient, message: ParsedServerMessage): LiveClient {
@@ -414,6 +421,9 @@ function onIntent(state: LiveClient, intent: LocalIntent): ClientStep<LiveClient
         case "choose":
         case "pass": {
             return decisionIntentStep(state, intent, null);
+        }
+        case "start_decision_step": {
+            return startDecisionStep(state);
         }
         case "toggle_switch": {
             return toggleSwitchStep(state, intent.playSwitch) ?? { effects: [], state };

@@ -27,6 +27,7 @@ import {
     WIRE_KEY,
     buildChiAction,
     buildConfirmRoundAction,
+    buildDecisionStepMessage,
     buildDiscardAction,
     buildPassAction,
 } from "@/shared/protocol";
@@ -415,7 +416,7 @@ describe("mountGameView board", () => {
         expect(connections[0].sent).toEqual([JOIN, buildPassAction(PROMPT_WAIT_ID)]);
     });
 
-    it("sends the selected chi once and stays quiet while the meld is pending", () => {
+    it("sends the picker's step, then the selected chi once, and stays quiet while the meld is pending", () => {
         const { connections, host, sound } = mountInDocumentAtCallPrompt();
         press(host, '.decision-controls__action[aria-label="Chii"]');
         press(host, '.decision-controls__action[aria-label="Chii 2-man and 4-man"]');
@@ -423,6 +424,25 @@ describe("mountGameView board", () => {
         expect(host.querySelector(".board-callout")).toBeNull();
         expect(sound.played.filter((cue) => cue.endsWith(".chi"))).toEqual([]);
 
-        expect(connections[0].sent).toEqual([JOIN, buildChiAction(8, [4, 12], PROMPT_WAIT_ID)]);
+        expect(connections[0].sent).toEqual([
+            JOIN,
+            buildDecisionStepMessage(PROMPT_WAIT_ID),
+            buildChiAction(8, [4, 12], PROMPT_WAIT_ID),
+        ]);
+    });
+
+    it("sends riichi's step when its pick opens, and nothing when it is undone", () => {
+        const { connections, host } = mountWithFakes();
+        const [socket] = connections;
+        const { transcript } = loadSeatScenario("own_turn_seat_1");
+        socket.handlers.onOpen();
+        socket.receiveAtServerPace(receivedThrough(transcript, "rinshan"));
+        const sentBefore = socket.sent.length;
+
+        press(host, '[data-focus-key~="riichi-pick"]');
+        press(host, '[data-focus-key~="riichi-pick"]');
+
+        const waitId = Number(receivedPayload(transcript, "rinshan")[WIRE_KEY.WAIT_ID]);
+        expect(socket.sent.slice(sentBefore)).toEqual([buildDecisionStepMessage(waitId)]);
     });
 });

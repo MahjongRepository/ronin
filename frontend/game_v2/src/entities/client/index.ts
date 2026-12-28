@@ -70,6 +70,7 @@ export type {
     DecisionAction,
     DecisionStanding,
 } from "./model/decision-controls";
+export { startsDecisionStep } from "./model/decision-controls";
 export type { ResultControls } from "./model/result-controls";
 export type { NoticeSheetDisplay, PlayNotice } from "./model/board-notices";
 export type { LeaveControls } from "./model/session-end";

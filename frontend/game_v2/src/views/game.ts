@@ -34,6 +34,7 @@ import {
     soundCues,
     staleSounds,
     startGameClient,
+    startsDecisionStep,
     stepPlayUi,
     stepPreviewedClient,
     takesArrivalBeat,
@@ -330,11 +331,6 @@ class GameViewController {
         render(nothing, this.host);
     }
 
-    /**
-     * A page control: an intent goes to the dispatcher, a reload to the page; picking riichi's discard, a result page,
-     * the settings menu or asking to leave only changes the view's `ui`, and the sound switch also keeps its setting
-     * in this browser. Staying returns the focus to the control that asked.
-     */
     private readonly command = (command: PlayCommand): void => {
         if (command.kind === "intent") {
             this.dispatch({ at: this.deps.clock.now(), intent: command.intent, kind: "intent" });
@@ -429,6 +425,13 @@ class GameViewController {
         this.saveSetting(command);
         this.draw();
         this.focusAfterCommand(command, previousPick, fromControl);
+        if (startsDecisionStep(this.state, this.ui, command)) {
+            this.dispatch({
+                at: this.deps.clock.now(),
+                intent: { type: "start_decision_step" },
+                kind: "intent",
+            });
+        }
     }
 
     private focusAfterCommand(

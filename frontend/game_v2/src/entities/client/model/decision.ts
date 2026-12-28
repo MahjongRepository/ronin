@@ -51,6 +51,7 @@ const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "ke
     ai_replacement: "keep",
     call_closed: "close",
     call_prompt: "close",
+    decision_step: "keep",
     discard: "close",
     dora_revealed: "keep",
     draw: "close",
@@ -102,7 +103,7 @@ const UNTIMED_DECISION = { baseDeadline: null, deadline: null } as const;
 function decisionDeadlines(
     timer: TimerSettings | null,
     at: number,
-    event: DrawEvent | TurnEvent | CallPromptEvent,
+    event: Pick<DrawEvent, "bankSeconds" | "elapsedSeconds">,
 ): Pick<Decision, "baseDeadline" | "deadline"> {
     if (timer === null || event.bankSeconds === null) {
         return UNTIMED_DECISION;
@@ -301,14 +302,32 @@ export function isAnsweredWait(decision: Decision, message: ParsedServerMessage)
     return repeats && message.waitId === decision.waitId;
 }
 
-/**
- * The decision after a message that opens none: closed when the server moved on; reopened for another answer
- * when the server refused the submitted one by its wait id and still waits; otherwise as it was, so a refusal of an
- * older request, or of one it cannot name, reopens nothing.
- */
-export function followDecision(decision: Decision, message: ParsedServerMessage): Decision | null {
+function withStepTime(
+    decision: Decision,
+    { bankSeconds, waitId }: Extract<ParsedServerMessage, { type: "decision_step" }>,
+    { at, timer }: Pick<DecisionContext, "at" | "timer">,
+): Decision {
+    if (decision.status.kind === "submitted" || waitId !== decision.waitId) {
+        return decision;
+    }
+    return {
+        ...decision,
+        ...decisionDeadlines(timer, at, { bankSeconds, elapsedSeconds: null }),
+        openedAt: at,
+        status: OPEN,
+    };
+}
+
+export function followDecision(
+    decision: Decision,
+    message: ParsedServerMessage,
+    context: Pick<DecisionContext, "at" | "timer">,
+): Decision | null {
     if (DECISION_AFTER[message.type] === "close") {
         return null;
+    }
+    if (message.type === "decision_step") {
+        return withStepTime(decision, message, context);
     }
     const reopened =
         decision.status.kind === "submitted" && refusalOf(message)?.waitId === decision.waitId;

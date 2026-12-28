@@ -98,6 +98,13 @@ export function buildStickerMessage(sticker: number) {
     } as const;
 }
 
+export function buildDecisionStepMessage(waitId: number) {
+    return {
+        [WIRE_KEY.EVENT_TYPE]: CLIENT_MESSAGE_TYPE.DECISION_STEP,
+        [WIRE_KEY.WAIT_ID]: waitId,
+    } as const;
+}
+
 // --- Game action messages ---
 
 export function buildDiscardAction(tileId: number, waitId: number) {
@@ -209,6 +216,7 @@ export type ClientMessage = ReturnType<
     | typeof buildPingMessage
     | typeof buildFreezeMessage
     | typeof buildStickerMessage
+    | typeof buildDecisionStepMessage
     | typeof buildDiscardAction
     | typeof buildRiichiAction
     | typeof buildTsumoAction

@@ -539,7 +539,7 @@ describe("mountGameView connection", () => {
             [WIRE_KEY.TIMER_SETTINGS]: timer,
         });
 
-        expect(socket.silenceLimitMs).toBe(215_000);
+        expect(socket.silenceLimitMs).toBe(225_000);
     });
 
     it("stamps a close on running time after the wall clock stepped back an hour, so its retry comes due on time", () => {

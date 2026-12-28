@@ -12,6 +12,7 @@ import {
     type EscapeStep,
     type MeldPick,
     type PlayAction,
+    type PlayCommand,
     type PlayUi,
     RIICHI_PICK_STEP_BACK,
     intentCommand,
@@ -382,6 +383,13 @@ export function escapeStep(state: LiveClient, ui: PlayUi): EscapeStep | null {
         return { command: { kind: "step_back" }, focusKey: pick.meld };
     }
     return pickingRiichi(state, ui) ? RIICHI_PICK_STEP_BACK : null;
+}
+
+export function startsDecisionStep(state: LiveClient, ui: PlayUi, command: PlayCommand): boolean {
+    if (command.kind === "pick_meld") {
+        return pickedMeld(state, ui) !== null;
+    }
+    return command.kind === "toggle_riichi_pick" && pickingRiichi(state, ui);
 }
 
 export function decisionStanding(state: LiveClient): DecisionStanding | null {

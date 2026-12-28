@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { forbiddingIo } from "#tests/fixtures/scenario";
 import { discardAt, lastState, runClean, seatsAt, stateAt } from "#tests/fixtures/scenario-runs";
 import { branchAfter, loadSeatScenario, receivedPayload } from "#tests/fixtures/seat-transcripts";
+import { type WirePayload } from "#tests/fixtures/wire";
 import {
     type LiveClient,
     type ScenarioRun,
@@ -38,6 +39,14 @@ const PON_THREE_MAN_SENT = {
     message: buildPonAction(CALLED_THREE_MAN, [9, 10], 2),
     type: "send",
 } as const;
+
+function wireDecisionStep(waitId: number, bankSeconds: number): WirePayload {
+    return {
+        [WIRE_KEY.BANK_SECONDS]: bankSeconds,
+        [WIRE_KEY.SESSION_TYPE]: "decision_step",
+        [WIRE_KEY.WAIT_ID]: waitId,
+    };
+}
 
 describe("stepGameClient - generated call prompt", () => {
     const { scenario, transcript } = CALL_PROMPT;
@@ -90,6 +99,10 @@ describe("stepGameClient - generated call prompt", () => {
             type: "choose",
         } as const;
         const twice = branchAfter(scenario, "chi chosen", [
+            {
+                event: { at: 5000, kind: "server_message", raw: wireDecisionStep(2, 20) },
+                label: "late step",
+            },
             { event: { at: 5000, intent: chi, kind: "intent" }, label: "chi again" },
         ]);
         const run = runClean(twice);
@@ -103,6 +116,29 @@ describe("stepGameClient - generated call prompt", () => {
         expect(decisionOf(stateAt(twice, run, "chi chosen"))?.status).toEqual(submitted);
         expect(decisionOf(stateAt(twice, run, "chi again"))?.status).toEqual(submitted);
         expect(nextDeadline(stateAt(twice, run, "chi again"))).toBeNull();
+    });
+
+    it("restarts the prompt's time from the bank of its own step's reply, and leaves it for another wait's", () => {
+        const stepped = branchAfter(scenario, "prompt", [
+            {
+                event: { at: 7000, kind: "server_message", raw: wireDecisionStep(1, 20) },
+                label: "other wait's step",
+            },
+            {
+                event: { at: 7000, kind: "server_message", raw: wireDecisionStep(2, 20) },
+                label: "own step",
+            },
+        ]);
+        const run = runClean(stepped);
+        const prompted = decisionOf(stateAt(stepped, run, "prompt"));
+
+        expect(decisionOf(stateAt(stepped, run, "other wait's step"))).toEqual(prompted);
+        expect(decisionOf(stateAt(stepped, run, "own step"))).toEqual({
+            ...prompted,
+            baseDeadline: 12_000,
+            deadline: 32_000,
+            openedAt: 7000,
+        });
     });
 
     it("opens the turn after the chi with the kuikae types the server named", () => {

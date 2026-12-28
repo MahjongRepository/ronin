@@ -61,6 +61,7 @@ export type GameType = (typeof GAME_TYPE)[keyof typeof GAME_TYPE];
 // --- Client message types (integer `t` field) ---
 
 export const CLIENT_MESSAGE_TYPE = {
+    DECISION_STEP: 12,
     FREEZE: 11,
     GAME_ACTION: 3,
     JOIN_GAME: 7,
@@ -121,6 +122,7 @@ export type GameAction = (typeof GAME_ACTION)[keyof typeof GAME_ACTION];
 export const SESSION_MESSAGE_TYPE = {
     ACHIEVEMENTS_UNLOCKED: "achievements_unlocked",
     CALL_CLOSED: "call_closed",
+    DECISION_STEP: "decision_step",
     ERROR: "session_error",
     GAME_JOINED: "game_joined",
     GAME_RECONNECTED: "game_reconnected",

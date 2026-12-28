@@ -1,7 +1,7 @@
 import { hasEnded, holdsSeat } from "@/entities/session";
 import { DISCARD_LANDING_MS, DRAW_HOLD_MS, type PlayerState } from "@/entities/table";
 import { assertNever } from "@/shared/lib";
-import { type ClientMessage } from "@/shared/protocol";
+import { type ClientMessage, buildDecisionStepMessage } from "@/shared/protocol";
 
 import { isRiichiDiscard } from "./countdown";
 import { answerDecision } from "./decision";
@@ -104,6 +104,17 @@ export function decisionIntentStep(
     return {
         effects: [{ message, type: "send" }],
         state: replaceDecision(state, { ...decision, status }),
+    };
+}
+
+export function startDecisionStep(state: LiveClient): ClientStep<LiveClient> {
+    const decision = decisionOf(state);
+    if (decision === null || decision.status.kind === "submitted" || !canAnswer(state)) {
+        return { effects: [], state };
+    }
+    return {
+        effects: [{ message: buildDecisionStepMessage(decision.waitId), type: "send" }],
+        state,
     };
 }
 

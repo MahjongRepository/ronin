@@ -69,6 +69,19 @@ const callClosedSchema = z.pipe(
     z.transform(() => ({ type: "call_closed" as const })),
 );
 
+const decisionStepSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.BANK_SECONDS]: secondsSchema,
+        [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.DECISION_STEP),
+        [WIRE_KEY.WAIT_ID]: waitIdSchema,
+    }),
+    z.transform((raw) => ({
+        bankSeconds: raw[WIRE_KEY.BANK_SECONDS],
+        type: "decision_step" as const,
+        waitId: raw[WIRE_KEY.WAIT_ID],
+    })),
+);
+
 /**
  * A seated player's sticker, shown to every seat. A sticker id this client does not know still parses and shows as
  * nothing, so a newer server's added sticker of a known character never costs the client its step.
@@ -117,6 +130,7 @@ export type SessionErrorMessage = z.output<typeof sessionErrorSchema>;
 export type GameJoinedMessage = z.output<typeof gameJoinedSchema>;
 export type SeatControlMessage = z.output<typeof seatControlSchema>;
 export type CallClosedMessage = z.output<typeof callClosedSchema>;
+export type DecisionStepMessage = z.output<typeof decisionStepSchema>;
 export type StickerMessage = z.output<typeof stickerSchema>;
 export type AchievementsUnlockedMessage = z.output<typeof achievementsUnlockedSchema>;
 
@@ -125,6 +139,7 @@ export type SessionMessage =
     | GameJoinedMessage
     | SeatControlMessage
     | CallClosedMessage
+    | DecisionStepMessage
     | StickerMessage
     | AchievementsUnlockedMessage
     | UnknownSessionMessage;
@@ -161,6 +176,9 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         }
         case SESSION_MESSAGE_TYPE.CALL_CLOSED: {
             return callClosedSchema.parse(raw);
+        }
+        case SESSION_MESSAGE_TYPE.DECISION_STEP: {
+            return decisionStepSchema.parse(raw);
         }
         case SESSION_MESSAGE_TYPE.STICKER: {
             return stickerSchema.parse(raw);

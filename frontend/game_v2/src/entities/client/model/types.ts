@@ -93,12 +93,6 @@ export interface CallDecision extends DecisionBase {
 
 export type Decision = TurnDecision | CallDecision;
 
-/**
- * A local user intent: leave for the lobby, answer the open decision, confirm the round result read, press the
- * opening screen's OK (the start confirm the seat owes, else a close that sends nothing), turn a play switch on or
- * off, or change whether Auto win carries into the next round, either of which answers the open decision only when it
- * turns a switch on that answers it, or send a sticker of the seat's character's set, which answers nothing.
- */
 export type LocalIntent =
     | { readonly type: "leave" }
     | { readonly type: "confirm_opening" }
@@ -109,7 +103,8 @@ export type LocalIntent =
     | { readonly type: "toggle_switch"; readonly playSwitch: PlaySwitch }
     | { readonly type: "toggle_keep_auto_win" }
     | { readonly type: "send_sticker"; readonly sticker: number }
-    | { readonly type: "toggle_sticker_mute"; readonly seat: number };
+    | { readonly type: "toggle_sticker_mute"; readonly seat: number }
+    | { readonly type: "start_decision_step" };
 
 /** An intent that answers the open decision. */
 export type DecisionIntent = Exclude<
@@ -122,14 +117,21 @@ export type DecisionIntent = Exclude<
             | "toggle_switch"
             | "toggle_keep_auto_win"
             | "send_sticker"
-            | "toggle_sticker_mute";
+            | "toggle_sticker_mute"
+            | "start_decision_step";
     }
 >;
 
 /** An intent the board offers: an answer to the open decision, the round result's confirm, or a play switch. */
 export type PlayIntent = Exclude<
     LocalIntent,
-    { readonly type: "leave" | "toggle_keep_auto_win" | "toggle_sticker_mute" }
+    {
+        readonly type:
+            | "leave"
+            | "toggle_keep_auto_win"
+            | "toggle_sticker_mute"
+            | "start_decision_step";
+    }
 >;
 
 /**
