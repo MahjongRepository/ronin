@@ -193,8 +193,8 @@ order.
   the AI turn delay, so a human sees AI turns one at a time. The agent decides off the game's
   goroutine and its answer comes back as a step.
 * One agent, or one `Config.Bots`, serves every game and a dropped request's call may still run beside the next, so the
-  agent is called concurrently. Every engine call, a take-back of the asked seat and the end drop the
-  request, and an answer to a dropped one is ignored.
+  agent is called concurrently. A new wait, an answer that leaves the asked seat nothing to decide, a
+  take-back of that seat and the end drop the request, and an answer to a dropped one is ignored.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
