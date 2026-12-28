@@ -309,8 +309,8 @@ instead.
   action.
 - **Uneven tiles** (a Board setting, off by default) lay every tile a player puts down, in the rivers, the melds and the
   set-aside Norths, sideways and face-down ones included, a little turned either way, as if by hand: the rivers by up to
-  `UNEVEN_TURN_MOST`, the melds and Norths, which are pushed together, by much less (`UNEVEN_MELD_TURN_MOST`). The dora
-  row, the hands and the result panels stay straight, and Norths piled on one place share one turn. Each is drawn
+  `UNEVEN_TURN_MOST`, the melds and Norths, which are laid down with care, by much less (`UNEVEN_MELD_TURN_MOST`). The
+  dora row, the hands and the result panels stay straight, and Norths piled on one place share one turn. Each is drawn
   slightly smaller than its place, since cream tiles laid edge to edge hide their turns. The turn comes from the tile
   and its place alone, so every viewer, a replay and a reconnect show the same table, and no slot, size or motion
   changes. The latest discard keeps its gap and slides back into line still turned: without the gap it is lost among

@@ -13,7 +13,7 @@ function Norths(
     sourceNorth: number | undefined,
 ): TemplateResult {
     const turn = SEAT_TURNS[seat];
-    const pileTurn = unevenMeldTurn(0, turn);
+    const pileTurn = unevenMeldTurn(norths[0]?.tileId ?? 0, 0);
     return html`<div class="board-norths board-norths--${seat}" data-area="${seat}-norths">
         <div class="norths">${norths.map(({ face, tileId }) => {
             const isSource = tileId !== undefined && tileId === sourceNorth;
