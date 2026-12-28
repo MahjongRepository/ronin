@@ -116,7 +116,19 @@ Your first hand is usually far from tenpai. Keep pairs and tiles that can still 
 - [ ] 88m: This is a pair. It may stay your pair, or a third 8m would make it a triplet.
 - [ ] 2467p: 2p and 4p need 3p between them. 6p and 7p need 5p or 8p.
 - [ ] 3578s: 3s and 5s need 4s between them. 7s and 8s need 6s or 9s.
-- [x] 34z: Right. Honors never make a sequence, so a single West or North needs two more of the same. Single honors are usually the first to go.
+- [x] 34z: Right. Honors never make a sequence. You already have a pair, so a single West or North would need two more of the same for a triplet. Single honors are usually the first to go.
+
+## When no tile is alone
+
+Later every tile has a partner, and something still has to go. 3s 4s can be finished by 2s or 5s, but 2p 4p only by 3p. Tap the two tiles to give up.
+
+`tap 23488m24678p347s + 8s`
+
+- [ ] 234m: This is a finished group. Keep it.
+- [ ] 88m: This is your only pair. Keep it.
+- [x] 24p: Right. Only 3p fits between them, while 3s 4s and 7s 8s can each take two different tiles. Discard one now and the other on a later turn.
+- [ ] 678p: This is a finished group. Keep it.
+- [ ] 3478s: 3s 4s can take 2s or 5s, and 7s 8s can take 6s or 9s. Two chances are better than one. Keep all four.
 
 ## Question 1 of 3
 
@@ -155,5 +167,5 @@ On your next turn you draw 9s. What do you call?
 - Sequences and triplets are both groups.
 - Every win also needs a yaku.
 - One tile short of a complete shape is tenpai.
-- At the start, keep pairs and tiles close in number, and discard single honors first.
+- At the start, keep pairs and tiles close in number, and discard single honors first. Then give up pieces that only one tile can finish.
 - Ron wins on a discard, tsumo on a tile you draw.

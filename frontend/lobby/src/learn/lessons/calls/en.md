@@ -11,12 +11,12 @@ Call chii to take a discard and finish a sequence, but only from the player on y
 
 A called group cannot be taken apart until the round ends. You took a tile instead of drawing one, so now you discard. One of your honors is alone. Discard it.
 
-> Right after a call you cannot discard the tile you took. After chii, the tile that fits the other end is not allowed either: if you take 4s with 2s 3s, you cannot discard 1s.
+> Right after chii or pon you cannot discard another copy of the tile you took. After chii, the tile that fits the other end is not allowed either: if you take 4s with 2s 3s, you cannot discard 1s.
 
 `tap 22m145p4z55777z | 4'23s`
 
 - [ ] 22m: This is a pair, and the hand will need one. Keep it.
-- [ ] 1p: 1p is not an honor. It will go too, but North is even less useful: only two more Norths could help it.
+- [ ] 1p: 1p is not an honor. It will go later, but 2p or 3p could still join it. Only another North could join North.
 - [ ] 45p: 4p and 5p belong together: 3p or 6p would finish a group. Keep both.
 - [x] 4z: Right. North fits nothing. With the called group you are back to 13 tiles.
 - [ ] 55z: These two white dragons are a pair. A third one would make a triplet. Keep both.
@@ -26,7 +26,7 @@ A called group cannot be taken apart until the round ends. You took a tile inste
 
 Call pon to take a discard and finish a triplet. It can come from any player. The player on your right discards a white dragon. What do you do?
 
-> If several players want the same tile, ron comes first, then pon or kan, then chii.
+> If several players want the same tile, ron comes first, then pon or kan, then chii. Play goes on from the player who called, so others may miss a turn.
 
 `hand 22m145p55777z + 5z | 4'23s` From your right
 
@@ -86,7 +86,7 @@ On their next turn, the player on your left discards 6m. What do you do now?
 
 ## Kan
 
-If you hold three identical tiles, you can call kan on the fourth, from any player. This opens the hand too. You are in tenpai. Do you take this 8s?
+If you hold three identical tiles, you can call kan on the fourth, from any player. This opens the hand too. The four tiles count as one group, so you draw one more tile and then discard. You are in tenpai. Do you take this 8s?
 
 > If you called pon and later draw the fourth tile yourself, you can add it to that group. That is a kan too.
 
@@ -103,7 +103,7 @@ Now you draw the fourth 7m yourself. Four tiles of your own can make a closed ka
 
 `tap 777m23467p99p888s + 7m`
 
-- [x] 7777m: Right. A kan has four tiles but counts as one group, so you draw one more tile after it. Sometimes you can do this even in riichi, if your winning tiles stay the same.
+- [x] 7777m: Right. After this kan too you draw one more tile and then discard. Sometimes you can do this even in riichi, if your winning tiles stay the same.
 - [ ] 234p: This is a sequence. A kan is four identical tiles.
 - [ ] 67p: These are two different tiles. A kan is four identical tiles.
 - [ ] 99p: This is a pair. A kan needs all four.

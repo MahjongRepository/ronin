@@ -51,6 +51,8 @@ Tanyao is a yaku for the whole hand: every tile is a number from 2 to 8. One gro
 
 Choose a yaku early and keep the tiles that suit it. This is a hand from the start of a round, and it suits Tanyao. Tap all the tiles you will have to discard for it.
 
+> If no yaku stands out, keep the hand closed, aim for tenpai and declare riichi.
+
 `tap 34567m246p3589s4z + 6z`
 
 - [ ] 34567m: These are all from 2 to 8, and they already contain a sequence. Keep them.

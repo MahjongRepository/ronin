@@ -1,11 +1,12 @@
 ## The price of a discard
 
-You discard 7p, and a player in riichi calls ron on it with this hand, worth 8,000 points. This is called dealing in. Who pays?
+You discard 7p, and a player in riichi calls ron with this hand, worth 8,000 points. This is called dealing in, and you alone pay for it. Which other tile would have dealt in?
 
-`hand 234567m56p22567s + 7p` Your discard
+`hand 234567m56p22567s`
 
-- [x] Only you: Right. The other two players lose nothing. With a safer discard you would have kept your 8,000 points too.
-- [ ] All three: All three would pay after a tsumo. A ron is paid only by the player who discarded the winning tile.
+- [ ] 3p: 3p 5p 6p is not a sequence, so 3p does not complete this hand.
+- [x] 4p: Right. 5p 6p wait for 4p and 7p. During the round this hand is hidden, so you have to judge the danger from what lies on the table.
+- [ ] 8p: 5p 6p 8p is not a sequence, so 8p does not complete this hand.
 
 ## Signs of danger
 
@@ -23,7 +24,7 @@ To fold is to give up your win and discard only the safest tiles. A simple rule:
 
 `hand 2568m5679p34558s + 7m` You drew it
 
-- [ ] Go on: Three groups are ready, but the other tiles make neither a pair nor the start of a fourth group. You are not in tenpai, and any discard on the way there could deal in.
+- [ ] Go on: You can make three groups here, but a pair and a fourth group are still missing. You are not in tenpai, and any discard on the way there could deal in.
 - [x] Fold: Right. You are not in tenpai, and the riichi player already is. Now keep your points.
 
 ## Their own discards

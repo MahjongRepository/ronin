@@ -108,6 +108,8 @@ If the tiles run out before anyone wins, the round is a draw. Players not in ten
 
 The dealer stays the dealer if they win, or if they are in tenpai at a draw. If not, the player on their right is next. You were the dealer in this draw. Who is next?
 
+> While the dealer stays, the round keeps its name and is played again. When the dealer changes, East 1 becomes East 2, and everyone's seat wind changes.
+
 | You | Right | Across | Left |
 |---|---|---|---|
 | +1,500 | −1,500 | +1,500 | −1,500 |
@@ -131,7 +133,7 @@ A draw or a dealer's win adds 1 honba. The next winner gets 300 points for each 
 
 The game runs from East 1 to East 4, then from South 1 to South 4. If someone then has at least 30,000, the player with the most points wins. South 4 is over, and the dealer has changed. What now?
 
-> This is a hanchan. In a tonpuu, a short game, the same happens after East 4. Either ends at once if a player drops below 0.
+> This is a hanchan. In a tonpuu, a short game, the same happens after East 4. Either ends at once if a player drops below 0. If the South 4 dealer stays the dealer, South 4 is played again, unless they are first with at least 30,000.
 
 | You | Right | Across | Left |
 |---|---|---|---|
@@ -182,4 +184,4 @@ This is South 4. You are in second place and not the dealer. The leader discards
 - The discarder pays for a ron, all three other players for a tsumo.
 - After a draw, players who are not in tenpai pay those who are.
 - The dealer stays the dealer after winning, or if in tenpai at a draw.
-- The last round is South 4. If someone then has at least 30,000, the player with the most points wins the game.
+- The player with the most points at the end wins the game. If nobody has 30,000 after South 4, the game goes on.

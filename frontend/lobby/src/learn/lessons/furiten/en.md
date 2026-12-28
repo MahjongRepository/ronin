@@ -59,7 +59,7 @@ Back to the first hand. 8s is among your discards, so you are furiten. On your t
 
 `hand 12399m456p67s555z + 8s` You drew it
 
-- [x] Tsumo: Right. Furiten blocks only ron. If you draw a winning tile yourself, you win, even with a tile you discarded before.
+- [x] Tsumo: Right. Furiten blocks only ron. You drew 8s yourself, and the three white dragons are your yaku, so you win, even though you discarded 8s before.
 - [ ] Discard 8s: You would throw away a win. Furiten blocks only ron, and you drew this tile yourself.
 
 ## Getting out of furiten
@@ -80,7 +80,7 @@ Suppose you drew 4s instead. You can now change your winning tiles. Which discar
 
 ## Passing on a win
 
-Your winning tiles are 3p and 6p. A player discards 3p, but you press Pass instead of Ron. The next player discards 6p. Can you call ron?
+Your winning tiles are 3p and 6p. A player discards 3p, but you pass on it and do not call ron. The next player discards 6p. Can you call ron?
 
 > If a discard completes your hand but you have no yaku, that counts as passing too.
 
