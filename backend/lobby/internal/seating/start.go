@@ -127,6 +127,7 @@ func (s *Seating) startFailed(ctx context.Context, log *slog.Logger, gameID stri
 	case isRefusal:
 		log.Error("game server refused the game", "status", refused.Status, "error", refused.Code)
 		if refused.Status == http.StatusUnprocessableEntity {
+			s.forgetServerBots()
 			wake(s.pollGames)
 		}
 

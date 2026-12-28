@@ -28,6 +28,13 @@ func (s *Seating) areServerBotsKnown() bool {
 	return s.serverBotsKnown
 }
 
+func (s *Seating) forgetServerBots() {
+	s.mu.Lock()
+	defer s.unlock()
+
+	s.serverBotsKnown = false
+}
+
 func (s *Seating) learnServerBots(ctx context.Context) {
 	if s.areServerBotsKnown() {
 		return

@@ -319,7 +319,7 @@ export function ownStatsHref(mode: GameMode | null): string {
 
 const GUEST_NAME = /^Nanashi-\d+$/u;
 
-const BOT_WITHOUT_ACCOUNT = /^ai-(?:easy|medium|tsumogiri)-\d+$/u;
+const BOT_WITHOUT_ACCOUNT = /^ai-(?:easy|medium|tsumogiri)-[1-4]$/u;
 
 /** A known mode is always spelled out, since a card without one opens on the player's first mode with games. */
 export function statsPathOfPlayer(name: string, mode: GameMode | null): string | null {

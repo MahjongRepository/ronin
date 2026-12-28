@@ -258,7 +258,7 @@ such a leaf.
 * `claimPicksLocked` splits every start's picks: a level the game server runs goes into `bots` of `POST /games` and never
   claims a standby bot of that level, however many are idle; the rest claim standby bots. A level the game server refuses (422) fails the
   start as `bots_unavailable` and wakes the poll.
-* A bot game asked before any answer has come (a client that never opened the feed) asks `GET /games` once first, outside the
+* A bot game asked before any answer has come, or after a 422 and before the next one (a client that never opened the feed), asks `GET /games` once first, outside the
   seating lock.
 
 ## Rooms

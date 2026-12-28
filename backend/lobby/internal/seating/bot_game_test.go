@@ -91,7 +91,7 @@ func TestBotGame_WhenAskedForALevel_ShouldSeatTheUserWithThreeOfItsBotsAndHandEa
 
 func TestBotGame_WhenTheGameServerRunsTheLevel_ShouldStartWithNoneStandingByAndLeaveAnIdleOneAlone(t *testing.T) {
 	gameServer := newFakeGameServer()
-	gameServer.runBots("easy", "medium")
+	gameServer.runBots("medium")
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	alice := signedIn(t, lobby, "alice")
 	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium"))
@@ -99,19 +99,23 @@ func TestBotGame_WhenTheGameServerRunsTheLevel_ShouldStartWithNoneStandingByAndL
 	gameServer.nextCreateStatus = http.StatusUnprocessableEntity
 	gameServer.mu.Unlock()
 
-	ask := map[string]string{"level": "medium"}
-	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusConflict || got.JSON(t)["error"] != "bots_unavailable" {
+	got := alice.PostJSON(botGamesPath, map[string]string{"level": "medium"})
+	if got.Status != http.StatusConflict || got.JSON(t)["error"] != "bots_unavailable" {
 		t.Errorf("a level the game server no longer runs = %d %s, want 409 bots_unavailable", got.Status, got.Body)
 	}
-	if got := alice.PostJSON(botGamesPath, ask); got.Status != http.StatusCreated {
-		t.Fatalf("start = %d %s, want 201", got.Status, got.Body)
+
+	gameServer.runBots("easy")
+	if got = alice.PostJSON(botGamesPath, map[string]string{"level": "easy"}); got.Status != http.StatusCreated {
+		t.Fatalf("a level listed since the refusal, with nobody on the feed = %d %s, want 201", got.Status, got.Body)
 	}
 
 	gameServer.mu.Lock()
-	created := gameServer.created[1]
+	created := gameServer.created
 	gameServer.mu.Unlock()
-	if diff := cmp.Diff([]string{"medium", "medium", "medium"}, created.Bots); diff != "" || len(created.Players) != 1 {
-		t.Errorf("created with %d players, want alice alone; its bots (-want +got):\n%s", len(created.Players), diff)
+	for i, want := range [][]string{{"medium", "medium", "medium"}, {"easy", "easy", "easy"}} {
+		if diff := cmp.Diff(want, created[i].Bots); diff != "" || len(created[i].Players) != 1 {
+			t.Errorf("creation %d has %d players, want alice alone; its bots (-want +got):\n%s", i, len(created[i].Players), diff)
+		}
 	}
 	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotMedium: 1}); len(idle) != 1 {
 		t.Error("the idle medium bot was claimed for a level the game server runs")
