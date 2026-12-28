@@ -76,12 +76,12 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 
 ## Your seat wind
 
-The player who goes first in a round is East. The turn then passes to the right: South, West, North. You play right before East. What is your seat wind?
+The player who goes first in a round is East. The turn then passes to the right: South, West, North. You play just before East. What is your seat wind?
 
 `tap 1234z`
 
-- [ ] 1z: East goes first. Your turn comes right before East's.
-- [ ] 2z: South plays right after East, not right before.
+- [ ] 1z: East goes first. Your turn comes just before East's.
+- [ ] 2z: South plays just after East, not before.
 - [ ] 3z: After West comes North, and only then East again.
 - [x] 4z: Right. North is last, and then it is East's turn again. Seat winds change during the game, so check yours every round.
 
