@@ -150,7 +150,6 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
-		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 		h.act(bob, defaultAnswer(t, callPrompt(t, bob)))
 		h.act(carol, defaultAnswer(t, callPrompt(t, carol)))
@@ -171,14 +170,14 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits))
 		startTurbo(t, h, "Alice")
 
-		sleep(4*time.Second - time.Millisecond)
+		sleep(2*time.Second - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the first turn timed out before the deal's pause and its 2 s")
+			t.Fatal("the first turn timed out before its 2 s")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d after the deal's pause and 2 s, want 1", got)
+			t.Errorf("TurnTimeouts = %d after 2 s, want 1", got)
 		}
 	})
 }
@@ -189,7 +188,6 @@ func TestTurbo_WhenTheNextHandIsDealt_ShouldShowItTwoSecondsBeforeTheFirstDrawAn
 		h := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
-		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 		for _, caller := range []*fakeConn{bob, carol} {
 			h.act(caller, answer(intOf(t, callPrompt(t, caller), wire.KeyWaitID), play.RonAction()))

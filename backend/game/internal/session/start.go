@@ -221,7 +221,7 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 	}
 
 	g.engine = next
-	return g.followDeal(nil, events, actor)
+	return g.followEngine(events, actor)
 }
 
 func SeatPlayers(

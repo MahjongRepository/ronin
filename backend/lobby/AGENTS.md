@@ -273,7 +273,7 @@ such a leaf.
   a leave there only marks the seat departed for the game being created.
 * The table settings (length, timer, live delay, hints, the rules) belong to the room, set at its creation and sent in every room
   state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
-  the seconds `POST /games` takes; a bot game asked by level alone sends none. The rules' choices are `gameserver.Rules`
+  the seconds `POST /games` takes, or its `turbo` flag, whose timing the game server owns; a bot game asked by level alone sends none. The rules' choices are `gameserver.Rules`
   (`gameserver/rules.go`), sent as `rules` only for a mode that `TakesRules`. It is also the one model of a
   tournament's table settings (Tournaments), so a new setting is added there and reaches both. Only the owner changes them
   (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
