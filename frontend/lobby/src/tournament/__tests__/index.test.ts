@@ -147,7 +147,8 @@ function unreadLabel(): string | null | undefined {
 }
 
 function pressedTimer(): string | null | undefined {
-    return host.querySelector("[data-form='table'] [data-setting='timer'] [aria-pressed='true']")
+    return host
+        .querySelector("[data-form='table'] [data-setting='timer'] [aria-pressed='true']")
         ?.textContent.trim();
 }
 
