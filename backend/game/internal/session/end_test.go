@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -22,7 +21,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
-	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
 func playOneWallGame(t *testing.T, h *harness) *fakeConn {
@@ -121,7 +119,7 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 	})
 }
 
-func TestGameEnd_WhenASoloGameIsPlayedToTheEnd_ShouldCloseIt1000WithNoRowReplayOrStats(t *testing.T) {
+func TestGameEnd_WhenOnePlayerFacedOnlyAIPlayers_ShouldKeepItsRowReplayAndStats(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := oneWallHarness(t)
 		h.createHumanPlayers(t, "user-Alice")
@@ -130,21 +128,57 @@ func TestGameEnd_WhenASoloGameIsPlayedToTheEnd_ShouldCloseIt1000WithNoRowReplayO
 		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
 			t.Fatalf("alice close = %v, %v, want 1000", code, closed)
 		}
-		if got := len(ofEvent(alice.messages(), wire.EventGameEnd)); got != 1 {
-			t.Errorf("alice got %d game ends, want 1", got)
-		}
-		if h.hasPlayedGame(t) {
-			t.Error("the solo game kept its played_games row, want it discarded")
-		}
-		if got := h.playerStats(t); len(got) != 0 {
-			t.Errorf("player_stats = %v, want none from a solo game", got)
+
+		h.assertCompletedWithStats(t, "user-Alice")
+	})
+}
+
+func TestGameEnd_WhenEveryPlayerLeftAnAllHumanGame_ShouldKeepThemPlayingAndCompleteItWithItsReplayAndStats(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1, 2, 3)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0), shuffledWall(seed, 1)))
+		userIDs := []string{"user-Alice", "user-Bob", "user-Carol", "user-Dave"}
+		h.createHumanPlayers(t, userIDs...)
+		for _, conn := range h.start("Alice", "Bob", "Carol", "Dave") {
+			h.m.Disconnect(conn, session.DropClientClosed)
 		}
 
-		_, err := replayfile.New(h.replayDir).Read(testGameID)
-		if !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("Replays.Read error = %v, want no replay stored", err)
+		sleep(90 * time.Second)
+		for _, userID := range userIDs {
+			if _, playing := h.m.PlayingGame(userID); !playing {
+				t.Errorf("%s no longer plays the unfinished game they left", userID)
+			}
 		}
+
+		sleep(time.Hour)
+		if got := h.m.GameCounts(); got != (session.GameCounts{}) {
+			t.Fatalf("GameCounts = %+v, want none", got)
+		}
+		if got := len(ofEvent(h.replay(t), wire.EventRoundStarted)); got != 2 {
+			t.Errorf("rounds in the replay = %d, want 2", got)
+		}
+		h.assertCompletedWithStats(t, userIDs...)
 	})
+}
+
+func (h *harness) assertCompletedWithStats(t *testing.T, userIDsBySeat ...string) {
+	t.Helper()
+	if reason, _ := h.playedGame(t); reason.String != "completed" {
+		t.Errorf("end_reason = %q, want completed", reason.String)
+	}
+
+	folded, err := stats.Fold(h.replay(t)[1:])
+	if err != nil {
+		t.Fatalf("stats.Fold of the saved replay: %v", err)
+	}
+
+	want := map[string]playerstats.Stats{}
+	for seat, userID := range userIDsBySeat {
+		want[userID] = folded.Seats[seat]
+	}
+	if diff := cmp.Diff(want, h.playerStats(t)); diff != "" {
+		t.Errorf("player_stats differ from the saved replay's fold (-want +got):\n%s", diff)
+	}
 }
 
 func TestGameEnd_WhenTheReplayCannotBeSaved_ShouldEndAsAFailureAndClose1011(t *testing.T) {

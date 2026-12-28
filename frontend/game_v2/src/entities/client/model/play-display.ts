@@ -212,7 +212,6 @@ export interface PlayDisplay {
     readonly switchNames: boolean;
     /** The result panel's controls while the viewer has a round result to confirm or waits on one; else null. */
     readonly result: ResultControls | null;
-    readonly replayKept: boolean;
     /** What the finished game unlocked for the player; empty while they keep achievements hidden. */
     readonly unlocked: readonly GameEndAchievement[];
     /** The opening screen's controls while it shows; else null. */
@@ -749,11 +748,6 @@ function openWaitIdOf(state: LiveClient): number | null {
     return decision === null || decision.status.kind === "submitted" ? null : decision.waitId;
 }
 
-function keepsReplay(table: LiveClient["table"]): boolean {
-    const soloGameAiSeats = table.mode.seatCount - 1;
-    return table.players.filter((player) => player.isAiPlayer).length < soloGameAiSeats;
-}
-
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { table, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);
@@ -800,7 +794,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         overlay,
         owedCountdown: pendingCountdown(state),
         panelFade: panelFade((coveredPanel ?? overlay?.panel)?.kind, state.boardMotion.mode),
-        replayKept: keepsReplay(table),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         settingsTab: ui.settingsTab,

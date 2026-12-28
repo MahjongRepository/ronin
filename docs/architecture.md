@@ -229,7 +229,7 @@ flowchart LR
 | Game creation | `backend/game/internal/server/create.go`: the body's `mode` becomes a `play.Ruleset` |
 | Engine | the ruleset: `play.Ruleset.Table` says who sits and with which tiles, `rules.Ronin4P` and `rules.Ronin3P` the settings (`backend/game/AGENTS.md`, Rulesets) |
 | Wire and replays | `GameModeOf`, and `RulesSettings` for the rules a replay is verified under (`backend/game/internal/wire/replay.go`) |
-| Stored type | `gameTypeOf` in `backend/game/internal/session/start.go`, the seats of a stored game in `backend/game/internal/store/game_types.go`; the lobby lists the types it knows in `backend/lobby/internal/games/history.go` |
+| Stored type | `gameTypeOf` in `backend/game/internal/session/start.go`, its names in `backend/game/internal/store/game_types.go`; the lobby lists the types it knows in `backend/lobby/internal/games/history.go` |
 | Game client | the `GameMode` descriptor (`frontend/game_v2/src/shared/game-mode/`), read from `GAME_MODE` or, before an observed game's first record, from the stored type. `seating.ts` there maps seats to the four sides of the board, where the missing North's chair stays vacant |
 
 The game's length, a hanchan or a tonpusen, is a table setting beside the mode (Rooms), so rooms, bot games with their own settings
@@ -397,9 +397,9 @@ stateDiagram-v2
     PENDING --> PLAYING: pending timeout, someone connected (absent seats → AI)
     PENDING --> ENDING: pending timeout, nobody connected (abandoned)
     PENDING --> ENDING: server fault
-    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
+    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI, the last one too) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
-    PLAYING --> ENDING: last connected participant leaves (abandoned)
+    PLAYING --> ENDING: graceful stop (abandoned)
     PLAYING --> ENDING: server fault
     ENDING --> CLOSED: finalizer
     CLOSED --> [*]
@@ -411,10 +411,12 @@ clients rely on:
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.
-* Abandoned means no participant stayed connected, not that a player is at fault. While anyone stays
-  connected, human or bot account, a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or ron), and
-  the game plays on to its recorded end. Both hold before a game end is held: after it no seat is handed over and the game ends
-  completed, at once when the last participant leaves. A solo game (one participant, every other seat an AI player) leaves no replay, stats or row.
+* Every started game plays to its end and keeps its replay, row and stats, however many participants it had and even
+  with nobody connected: a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or
+  ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
+  completed, at once when the last participant leaves.
+* Abandoned means that nobody was connected when the game was due to start (it leaves no row), or that the server was
+  stopped during the game (its row says `abandoned`).
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
 * A JOIN_GAME or RECONNECT for a participant whose socket the server still holds replaces that socket, which
@@ -432,9 +434,8 @@ A graceful stop (SIGTERM) runs inside compose's 15 s grace period, on one deadli
 stops taking connections, `Server.Shutdown` closes every socket with 1012 and waits until each ran its
 disconnect, then `Manager.Shutdown` drains the finalizers and the store writes, and the database
 closes last. Timers and AI play keep running while the sockets drain. A playing game hands each
-leaving seat to an AI player and is abandoned at its last leave (no replay), unless AI play
-completes it first; a pending game only unbinds. A game still registered after the disconnects
-vanishes with no finish row, which for a pending game is right, since it never started. Past the
+leaving seat to an AI player, and `Manager.Shutdown` ends it as abandoned (no replay), or as completed
+when its game end was only held; a pending game vanishes with no row, since it never started. Past the
 deadline the sockets still open are dropped and the store's context is cancelled.
 
 ## Persistence
@@ -451,14 +452,14 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions | Lobby session answer, achievements API and the medals of the stats card |
 | `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn and the finished lessons | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute | Lobby admin monitoring page, read-only |
-| Replay files | Game server finalizer, completed and failed games (abandoned and solo ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
+| Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
 A replay file is the game's recorded events plus seat-control annotations (a seat's replacement with an AI
 player and its human's return). Its encoding, versions, rules profiles and limits are `docs/replay-format.md`.
 
 The finish record is built from the start record (`backend/game/internal/session/AGENTS.md`, The end,
 the rows and the replay). A crash leaves `ended_at` NULL until the game server starts again and ends every
-such row as `error`, deleting a solo game's instead, which is why "playing" is never derived from
+such row as `error`, which is why "playing" is never derived from
 this table and why only one game server may write a database (`backend/game/AGENTS.md`, Persistence and
 credentials).
 
@@ -504,7 +505,7 @@ honours this contract can replace it.
   16 s whatever else is heard. It opens another at once after losing a seat it had held for 5 s, before the seat's AI
   plays, and retries at most 5 s apart; it also retries at once when
   the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
-  could reach the server as the player leaving, and a game whose last connected player leaves is abandoned.
+  could reach the server as the player leaving, which hands the seat to an AI player.
 * **Freezes:** the client may send FREEZE for a time the game stood still for its player (`FREEZE_CAUSE` `network` or
   `page`, for a network one `FREEZE_LINK` `dead`, `one_way` or `slow`, `FREEZE_MS`, `FREEZE_OUTCOME` `recovered`
   or `reconnected`, `FREEZE_ENDED_AGO_MS`, `FREEZES_OMITTED`). The game server only logs it, as `client froze` with the game, seat, player, the connection that told it and when it began, and

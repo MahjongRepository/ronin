@@ -737,42 +737,6 @@ describe("renderRoom bot seats", () => {
         expect(sentStarts(send)).toHaveLength(1);
     });
 
-    test("warns that a table is only practice while its one player faces nothing but tsumogiri bots", () => {
-        const { confirmBots, container, draw, state } = mountOwnerWithThreeOpenSeats({
-            hard: 0,
-            medium: 1,
-        });
-        function warnsOfPractice(): boolean {
-            return container.textContent.includes(t("room.tsumogiri_practice"));
-        }
-
-        pickButtons(container, "tsumogiri")[0]?.click();
-        pickButtons(container, "tsumogiri")[0]?.click();
-        const withAnOpenSeat = warnsOfPractice();
-        pickButtons(container, "medium")[0]?.click();
-        const withAMediumBot = warnsOfPractice();
-        confirmBots();
-        [...container.querySelectorAll<HTMLElement>(".room-seat-remove-btn")].at(-1)?.click();
-        confirmBots();
-        pickButtons(container, "tsumogiri")[0]?.click();
-        const withOnlyTsumogiriBots = warnsOfPractice();
-        confirmBots();
-        const guest = { is_bot: false, is_owner: false, name: "bob", ready: true };
-        handleMessage(handlersFor(state, draw), {
-            can_start: true,
-            player_name: "bob",
-            players: state.players.with(3, guest),
-            type: "player_joined",
-        });
-
-        expect({ withAMediumBot, withAnOpenSeat, withOnlyTsumogiriBots }).toEqual({
-            withAMediumBot: false,
-            withAnOpenSeat: false,
-            withOnlyTsumogiriBots: true,
-        });
-        expect(warnsOfPractice()).toBe(false);
-    });
-
     test("shows a refused start until the host changes a bot, then starts with every seat filled", () => {
         const { confirmBots, container, draw, send, state } = mountOwnerWithThreeOpenSeats({
             hard: 3,

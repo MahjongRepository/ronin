@@ -65,7 +65,6 @@ func opensNewWait(previous, awaiting wait, actor play.Option[tile.Seat]) bool {
 var (
 	errNoDecision     = errors.New("an awaited seat has no decision")
 	errNoDefault      = errors.New("a timed out seat is not awaited")
-	errNoConnected    = errors.New("a round ended with no connected participant")
 	errNotAISeat      = errors.New("an AI answer for a seat a connected participant plays")
 	errGameOverNoEnd  = errors.New("the game is over with no game end")
 	errNoEngineAction = errors.New("a game action carries no engine action")
@@ -130,6 +129,10 @@ func (g *game) showUpdate(events []play.Emitted, actor play.Option[tile.Seat]) e
 	}
 
 	g.showObserversAll()
+	if g.wait.kind == waitRoundOver && g.pause == nil {
+		return g.dealNextRound(actor)
+	}
+
 	g.playAIPlayers()
 	return nil
 }
@@ -145,11 +148,9 @@ func (g *game) applyUpdate(events []play.Emitted, actor play.Option[tile.Seat]) 
 
 	var openings []messaging.Opening
 	if opened {
-		err := g.openWait(events, awaiting)
-		if err != nil {
-			return err
-		}
+		g.openWait(events, awaiting)
 
+		var err error
 		openings, err = g.openings(awaiting)
 		if err != nil {
 			return err
@@ -205,7 +206,7 @@ func closeCallOf(p *participant, waitID int, promptStaysUp bool) error {
 	return send(p.conn, messaging.CallClosed())
 }
 
-func (g *game) openWait(events []play.Emitted, awaiting wait) error {
+func (g *game) openWait(events []play.Emitted, awaiting wait) {
 	for _, p := range g.participants {
 		p.timer.stop()
 	}
@@ -214,10 +215,7 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) error {
 	g.resetBanksOnDeal(events)
 
 	if awaiting.kind == waitRoundOver {
-		err := g.openRoundOverPause(events)
-		if err != nil {
-			return err
-		}
+		g.openRoundOverPause(events)
 	}
 
 	for p := range g.connected() {
@@ -225,8 +223,6 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) error {
 			p.decisionID++
 		}
 	}
-
-	return nil
 }
 
 func (g *game) owesDecision(seat tile.Seat) bool {
@@ -254,14 +250,14 @@ func holdsDeal(events []play.Emitted) bool {
 	})
 }
 
-func (g *game) openRoundOverPause(events []play.Emitted) error {
+func (g *game) openRoundOverPause(events []play.Emitted) {
 	opened := pause{resultsShown: 1}
 	for p := range g.connected() {
 		opened.owing[p.seat.Index()] = true
 	}
 
 	if !opened.anyOwing() {
-		return errNoConnected
+		return
 	}
 
 	for _, e := range events {
@@ -273,7 +269,6 @@ func (g *game) openRoundOverPause(events []play.Emitted) error {
 	}
 
 	g.pause = &opened
-	return nil
 }
 
 func (g *game) openings(awaiting wait) ([]messaging.Opening, error) {

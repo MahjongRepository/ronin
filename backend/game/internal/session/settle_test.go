@@ -35,18 +35,15 @@ func TestSettle_WhenTheLastJoinStartsTheGame_ShouldReturnOnceTheDealWasSent(t *t
 }
 
 func TestSettle_WhenTheLastParticipantLeaves_ShouldReturnOnceTheFinalizerRecordedTheEnd(t *testing.T) {
-	h := newHarness(t, withStoppedClock())
+	h := oneWallHarness(t, withStoppedClock(), withTiming(noWaits))
 	h.create("Alice")
 	conn := h.connect()
 	h.m.Join(conn, "ticket-Alice", noClaim)
 	h.m.Settle()
-	if !h.hasPlayedGame(t) {
-		t.Fatal("the started solo game wrote no start row")
-	}
 
 	h.m.Disconnect(conn, session.DropClientClosed)
 	h.m.Settle()
-	if h.hasPlayedGame(t) {
-		t.Error("the solo game's row was still there when Settle returned, want it discarded")
+	if reason, _ := h.playedGame(t); reason.String != "completed" {
+		t.Errorf("end_reason once Settle returned = %q, want completed", reason.String)
 	}
 }

@@ -397,22 +397,19 @@ function OpeningControlsView(
   </div>`;
 }
 
-/** The game end's ways on: this game's replay when the server kept one, and the confirm, the primary one. */
 function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[] {
-    const actions: PanelAction[] = [];
-    if (display.replayKept) {
-        actions.push({ href: links.replay, kind: "link", label: t("game.end.replay") });
-    }
-    actions.push({
-        focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
-        href: links.confirm,
-        keyCap: display.input.keyHints ? keyCapLabel(SEND_CODE) : undefined,
-        kind: "link",
-        label: t("common.ok"),
-        primary: true,
-        takesFocus: true,
-    });
-    return actions;
+    return [
+        { href: links.replay, kind: "link", label: t("game.end.replay") },
+        {
+            focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
+            href: links.confirm,
+            keyCap: display.input.keyHints ? keyCapLabel(SEND_CODE) : undefined,
+            kind: "link",
+            label: t("common.ok"),
+            primary: true,
+            takesFocus: true,
+        },
+    ];
 }
 
 const CLOSE_NOTICE: PlayCommand = { kind: "close_notice" };

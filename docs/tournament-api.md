@@ -129,7 +129,7 @@ each fails alone, so the other tables still start:
 came online. `games` is oldest first, `players` East to North. `created_at` and
 `ended_at` are epoch seconds. `ended_at`, `end_reason` and `result` are `null` until the game has ended.
 
-- `end_reason` is `completed`, `abandoned` (no player stayed connected) or `error` (the game failed on a server
+- `end_reason` is `completed`, `abandoned` (the server was stopped during the game) or `error` (the game failed on a server
   error).
 - For a completed game, `result` is the final standings in placement order: `score` is the raw score, `final_score`
   the uma/oka-adjusted one in tenths of a point, unrounded (`510` is +51.0, `-215` is -21.5), and `place` the

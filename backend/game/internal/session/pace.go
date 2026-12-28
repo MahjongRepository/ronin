@@ -135,6 +135,10 @@ func (g *game) confirmPause(seat tile.Seat) error {
 		return g.begin(play.Some(seat))
 	}
 
+	return g.dealNextRound(play.Some(seat))
+}
+
+func (g *game) dealNextRound(actor play.Option[tile.Seat]) error {
 	next, deal, refusal := g.engine.DealNextRound()
 	if refusal.OK {
 		return errRefusedDeal
@@ -142,7 +146,7 @@ func (g *game) confirmPause(seat tile.Seat) error {
 
 	if _, dealt := next.Awaiting().(play.AwaitingDealt); !dealt {
 		g.engine = next
-		return g.followEngine(deal, play.Some(seat))
+		return g.followEngine(deal, actor)
 	}
 
 	next, firstDraw, refusal := next.Begin()
@@ -151,5 +155,5 @@ func (g *game) confirmPause(seat tile.Seat) error {
 	}
 
 	g.engine = next
-	return g.followDeal(deal, firstDraw, play.Some(seat))
+	return g.followDeal(deal, firstDraw, actor)
 }

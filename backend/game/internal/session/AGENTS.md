@@ -29,9 +29,9 @@ order.
   clients got or moves its clock on. Under it the agent must answer without waiting: an agent call
   waiting on anything, its ctx included, holds Settle, since the agent's deadline fires only when
   the harness moves the clock.
-* Shutdown ends no game. A graceful stop ends games only through the disconnect of each socket the
-  server closed; `Shutdown`, called after that, lets a still-registered game vanish with no finish
-  row and waits for the finalizers and store writes.
+* `Shutdown`, called once the sockets the server closed ran their disconnects, ends every game still registered: a
+  pending one vanishes with no row, a playing one shows a held game end and completes, or else ends as abandoned. It
+  then waits for the finalizers and store writes.
 
 ## Seed, roster and options
 
@@ -187,10 +187,9 @@ order.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   the default, with a warning; an agent panic, a refused offered answer or a refused default or
   timeout default is a server fault.
-* Before a game end is held (The discard hold), a game with no connected participant left is
-  abandoned, so a game is never all AI players. While any participant stays connected, human or
-  external bot account alike, the game plays on to its recorded end: no timer abandons a game whose
-  humans left, so a leave voids the result only when nobody else is connected.
+* A started game plays on to its recorded end with nobody connected too, all its players gone included, so leaving
+  never voids a result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
+  dealt in the same step, once the round's end was shown.
 * Every handover outside a held game end, either way, writes the replay's seat control record and sends seat_control to the
   connected participants ahead of the moves that follow.
 
@@ -211,12 +210,8 @@ order.
   control records: a seat with no connection at the start is `absent` between the deal and the
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none.
-* An abandoned game's replay is discarded; a failed replay save or a finish write failing every
+* Only a stop of the server abandons a started game, and its replay is discarded; a failed replay save or a finish write failing every
   attempt turns the end into a failure (1011).
-* A solo game, one participant with an AI player in every other seat (a room started alone with tsumogiri
-  seats), is practice: it saves no replay, adds no stats, and its end, a failure included, deletes
-  its start row instead of finishing it, so it never reaches the history or the monitoring counts; a
-  restart's close of unfinished rows deletes a solo game's too.
 
 ## Observer timeline
 

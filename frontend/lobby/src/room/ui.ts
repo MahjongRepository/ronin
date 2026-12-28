@@ -35,7 +35,6 @@ import {
     isConnectionLost,
     isMe,
     isSeated,
-    isTsumogiriPractice,
     isWaitingForSeat,
     mayRejoinWithinASecond,
     offersBots,
@@ -149,13 +148,6 @@ function noticeTemplate(state: RoomState): TemplateResult | typeof nothing {
             reloadLink(),
             backToLobbyLink(),
         ]);
-    }
-    if (isTsumogiriPractice(state)) {
-        return html`
-            <div class="lobby-alert warning">
-                <p>${t("room.tsumogiri_practice")}</p>
-            </div>
-        `;
     }
     return nothing;
 }
@@ -521,7 +513,6 @@ function actionBarTemplate(page: RoomPage): TemplateResult {
         <div class="room-action">
             ${tableSummaryTemplate(state.table, pageMode(page), summaryLink)}
             ${actionButtonTemplate(state, actions, hint)}
-            <span class="lobby-visually-hidden" role="status">${isTsumogiriPractice(state) ? t("room.tsumogiri_practice") : nothing}</span>
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
                 <p class="room-action-hint ${state.readyCleared ? "notice" : ""} ${isWaitingForSeat(state) ? "waiting" : ""} ${mayRejoinWithinASecond(state) ? "late" : ""}" id="room-action-hint" role="status">${hint ?? nothing}</p>

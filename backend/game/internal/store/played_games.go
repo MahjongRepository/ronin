@@ -191,8 +191,6 @@ func (db *DB) recordCompleted(
 	return unlocked, nil
 }
 
-// RecordAbandoned finishes the row of a game nobody connected stayed in, its standings kept in seat
-// order without scores.
 func (db *DB) RecordAbandoned(ctx context.Context, start GameStart, endedAt time.Time) error {
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endAbandoned}, nil, seatOrderStandings(start))
 }
@@ -226,19 +224,16 @@ func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (int, erro
 
 func (db *DB) closeUnfinished(ctx context.Context, row storedRow, endedAt time.Time) (bool, error) {
 	end := finish{endedAt: endedAt, reason: endError}
-	data, solo, err := finishedData(row.data, end)
+	data, err := finishedData(row.data, end)
 
 	var result sql.Result
 
-	switch {
-	case solo:
-		result, err = db.conn.ExecContext(ctx, deleteUnfinishedSQL, row.id)
-	case err != nil:
+	if err != nil {
 		db.logger.Warn("unfinished game holds unreadable data, closing only its end columns",
 			"game_id", row.id, "error", err)
 		result, err = db.conn.ExecContext(ctx, closeUnfinishedColumnsSQL,
 			columnTime(end.endedAt), string(end.reason), row.id)
-	default:
+	} else {
 		result, err = db.conn.ExecContext(ctx, closeUnfinishedSQL,
 			columnTime(end.endedAt), string(end.reason), data, row.id)
 	}
@@ -255,19 +250,14 @@ func (db *DB) closeUnfinished(ctx context.Context, row storedRow, endedAt time.T
 	return written > 0, nil
 }
 
-func finishedData(data string, end finish) (finished string, solo bool, err error) {
+func finishedData(data string, end finish) (string, error) {
 	game, err := decodeGame(data)
 	if err != nil {
-		return "", false, err
-	}
-
-	if isSolo(game) {
-		return "", true, nil
+		return "", err
 	}
 
 	game.EndedAt, game.EndReason, game.FinalScoreUnit = new(jsonTime(end.endedAt)), &end.reason, FinalScoreUnit
-	finished, err = encodeGame(game)
-	return finished, false, err
+	return encodeGame(game)
 }
 
 func (db *DB) recordFinish(

@@ -237,7 +237,7 @@ func readGameServer(ctx context.Context, envFile string) gameServerView {
 func describeState(row *gameRow, live liveGames) string {
 	switch {
 	case row == nil:
-		return "no played_games row (never started, withdrawn, or a solo game)"
+		return "no played_games row (never started or withdrawn)"
 	case row.ended:
 		return row.endReason
 	case !live.known:

@@ -1,16 +1,14 @@
 package session_test
 
 import (
-	"errors"
-	"io/fs"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
-	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
 func TestGameAction_WhenItEchoesAnOldWaitID_ShouldAnswerStaleActionAndChangeNothing(t *testing.T) {
@@ -61,28 +59,43 @@ func TestGameAction_WhenTheTileIsNotHeld_ShouldClose1008AndSeatAnAIPlayer(t *tes
 	})
 }
 
-func TestDisconnect_WhenTheLastConnectedParticipantLeaves_ShouldAbandonTheGameAndDiscardItsReplay(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h, alice, bob := twoHumans(t)
+func TestReconnect_WhenEveryoneLeftAtARoundsEnd_ShouldReturnToTheNextRound(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		options []option
+	}{
+		{name: "during the open pause"},
+		{name: "while the round's end is held", options: []option{withDiscardHold(2 * time.Second)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				seed := seedSeating(t, 0, 1, 2)
+				h := newHarness(t, append([]option{
+					withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noStartPause),
+				}, tc.options...)...)
+				conns := h.start("Alice", "Bob", "Carol")
+				discardDrawn(t, h, conns[0])
+				for _, caller := range conns[1:] {
+					h.act(caller, answer(intOf(t, callPrompt(t, caller), wire.KeyWaitID), play.RonAction()))
+				}
 
-		h.m.Disconnect(alice, session.DropClientClosed)
-		synctest.Wait()
-		if got := len(ofSession(bob.messages(), "seat_control")); got != 1 {
-			t.Errorf("bob got %d seat_control, want 1", got)
-		}
+				for _, conn := range conns {
+					h.m.Disconnect(conn, session.DropClientClosed)
+				}
+				sleep(time.Second)
+				back := h.reconnect("ticket-Alice")
 
-		h.m.Disconnect(bob, session.DropClientClosed)
-		synctest.Wait()
-		if got := h.m.GameCounts(); got != (session.GameCounts{}) {
-			t.Errorf("GameCounts = %+v, want none", got)
-		}
-		if reason, _ := h.playedGame(t); reason.String != "abandoned" {
-			t.Errorf("end_reason = %q, want abandoned", reason.String)
-		}
+				snapshot := reconnected(t, back)
+				if got := intOf(t, snapshot, wire.KeyRoundNumber); got != 1 {
+					t.Errorf("round number alice returned to = %d, want the next round 1", got)
+				}
 
-		_, err := replayfile.New(h.replayDir).Read(testGameID)
-		if !errors.Is(err, fs.ErrNotExist) {
-			t.Errorf("Replays.Read error = %v, want no replay stored", err)
-		}
-	})
+				sleep(10 * time.Second)
+				discardDrawn(t, h, back)
+				if errs := ofEvent(back.messages(), wire.EventError); len(errs) != 0 {
+					t.Errorf("alice's first turn back was refused: %v", errs)
+				}
+			})
+		})
+	}
 }

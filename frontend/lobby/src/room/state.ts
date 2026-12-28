@@ -292,10 +292,6 @@ function countUnpickedSeats(state: RoomState): number {
     return countOpenSeatsWith(state, null);
 }
 
-function isTsumogiriPractice(state: RoomState): boolean {
-    return countSeated(state) === 1 && countPicks(state, TSUMOGIRI) === state.players.length - 1;
-}
-
 /** The bots of the level still free for one more open seat: the idle ones not picked yet, never below 0. */
 function countFreeBots(state: RoomState, level: BotLevel): number {
     return Math.max(0, state.botsAvailable[level] - countPicks(state, level));
@@ -431,7 +427,6 @@ export {
     mayRejoinWithinASecond,
     isMe,
     isSeated,
-    isTsumogiriPractice,
     offersBots,
     offersKick,
     parseRoomConfig,

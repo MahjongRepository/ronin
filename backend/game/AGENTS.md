@@ -305,17 +305,17 @@ formats the lobby reads.
   Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`), a third of
   the size of named keys. Its counter slots are append-only: a new counter goes last and needs no migration, only `stats-rebuild` to
   count the past games, and a row with more slots than the reader knows is an error, not a silent loss.
-  A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart and says how many
-  standings the row holds, so a new mode takes its own type there; a type it does not name is a four-player one.
+  A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart, so a new
+  mode takes its own type there.
   `Places` is four long for every type, its last slot 0 where three play.
   `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
   `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
   in tenths.
 * A game's row is its id's durable claim: the start insert keeps an existing row and returns
   `store.ErrGameRecorded`, so once a game's start row is written its id is never played again. A
-  game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed), and a solo game, whose row its end deletes, leave no claim in the store.
+  game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed) leaves no claim in the store.
 * At startup, once its listener is bound, the server closes every row with no end as `error`, as
-  `RecordFailed` would, and deletes a solo game's: no game survives a restart, so such a row is a game a crash or a shutdown
+  `RecordFailed` would: no game survives a restart, so such a row is a game a crash or a stop past its deadline
   left unfinished. This holds only while exactly one game server writes a database
   (`AUTH_DATABASE_PATH`): a second server on another address would have its live games closed, and
   nothing guards that; the bind only stops a second launch on the same address before the sweep.

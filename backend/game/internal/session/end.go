@@ -67,7 +67,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 
 	g.showObserversAll()
 	g.end = ending{reason: reason, seats: seats, result: result, endedAt: g.clock.Now()}
-	if g.replay != nil && reason != endAbandoned && !g.solo() {
+	if g.replay != nil && reason != endAbandoned {
 		g.end.keepReplay, g.end.content = true, g.replay.Content()
 	}
 
@@ -89,11 +89,20 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	close(g.ended)
 }
 
-func (g *game) vanish() {
-	if !g.active() {
-		return
+func (g *game) stopForShutdown() error {
+	switch {
+	case g.lifecycle == lifecyclePending:
+		g.vanish()
+	case g.lifecycle == lifecyclePlaying && g.holdsGameEnd():
+		return g.showHeld()
+	default:
+		g.endGame(endAbandoned, play.Option[store.Result]{})
 	}
 
+	return nil
+}
+
+func (g *game) vanish() {
 	g.lifecycle = lifecycleClosed
 	for _, p := range g.participants {
 		p.timer.cancel()
@@ -128,7 +137,7 @@ func (g *game) finish() {
 	var unlocked store.SeatUnlocks
 	if g.startRecorded {
 		err := retryStoreWrite(g.m.storeCtx, g.clock, func() (recordErr error) {
-			unlocked, recordErr = g.recordEnd(reason, e)
+			unlocked, recordErr = g.recordFinish(reason, e)
 			return recordErr
 		})
 		if err != nil {
@@ -226,19 +235,6 @@ func (g *game) readAchievements(records []wire.Map) []achievements.Game {
 }
 
 var errNoResult = errors.New("a completed game has no result")
-
-func (g *game) solo() bool {
-	return len(g.participants) == 1
-}
-
-func (g *game) recordEnd(reason endReason, e ending) (store.SeatUnlocks, error) {
-	if g.solo() {
-		g.log.Info("solo game ended, discarding its row")
-		return nil, g.m.cfg.DB.DiscardGame(g.m.storeCtx, g.id)
-	}
-
-	return g.recordFinish(reason, e)
-}
 
 func (g *game) recordFinish(reason endReason, e ending) (store.SeatUnlocks, error) {
 	db, ctx := g.m.cfg.DB, g.m.storeCtx

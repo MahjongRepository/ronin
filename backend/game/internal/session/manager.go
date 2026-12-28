@@ -604,7 +604,7 @@ func (m *Manager) Settle() {
 
 func (m *Manager) Shutdown(ctx context.Context) error {
 	for _, g := range m.close() {
-		g.post(g.vanish)
+		g.post(func() { g.guard("shutdown failed", g.stopForShutdown) })
 	}
 
 	drained := make(chan struct{})
