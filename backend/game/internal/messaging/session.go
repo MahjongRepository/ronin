@@ -34,6 +34,7 @@ const (
 	seatControlType          = "seat_control"
 	stickerType              = "sticker"
 	callClosedType           = "call_closed"
+	decisionStepType         = "decision_step"
 	achievementsUnlockedType = "achievements_unlocked"
 	pongType                 = "pong"
 )
@@ -96,6 +97,14 @@ func Sticker(seat tile.Seat, characterID character.ID, sticker int) wire.Map {
 
 func CallClosed() wire.Map {
 	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(callClosedType)}}
+}
+
+func DecisionStep(waitID int, bank Seconds) wire.Map {
+	return wire.Map{
+		{Key: wire.KeySessionType, Value: wire.Str(decisionStepType)},
+		{Key: wire.KeyWaitID, Value: wire.Int(waitID)},
+		{Key: wire.KeyBankSeconds, Value: bank.value()},
+	}
 }
 
 // AchievementsUnlocked tells a player, after the game's end, what the game unlocked for them.

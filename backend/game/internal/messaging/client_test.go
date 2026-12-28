@@ -147,6 +147,7 @@ func TestParseClientMessage_WhenASessionMessageIsMalformedOrUnknown_ShouldRefuse
 		{"join with a mistyped seat claim", claimMessage(messaging.ClientJoinGame, wire.Str("0"), wire.Int(7))},
 		{"sticker with a string id", stickerMessage(wire.Str("3"))},
 		{"sticker with a zero id", stickerMessage(wire.Int(0))},
+		{"decision step without a wait id", wire.Map{{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientDecisionStep)}}},
 		{"freeze of an unknown cause", freezeMessage("tab", wire.Int(3000), "recovered", 0)},
 		{"freeze of an unknown outcome", freezeMessage("page", wire.Int(3000), "ended", 0)},
 		{"freeze of no time", freezeMessage("page", wire.Int(0), "recovered", 0)},

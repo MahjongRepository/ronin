@@ -61,6 +61,7 @@ type turnTimer struct {
 	startedAt time.Time
 	charging  bool
 	suspended play.Option[time.Time]
+	firstStep play.Option[time.Duration]
 }
 
 func newTurnTimer(timing *Timing, clock Clock) turnTimer {
@@ -73,11 +74,24 @@ func (t *turnTimer) resetBank() {
 
 func (t *turnTimer) startDecision(fire func(token uint64)) {
 	t.startedAt, t.charging = t.clock.Now(), true
+	t.firstStep = play.Option[time.Duration]{}
 	t.running.arm(t.clock, t.untilTimeout(), fire)
 }
 
 func (t *turnTimer) untilTimeout() time.Duration {
 	return t.timing.BaseTurn + t.bank + timeoutNetworkAllowance
+}
+
+func (t *turnTimer) startSecondStep(fire func(token uint64)) bool {
+	took := t.ran()
+	if !took.OK || !t.charging || t.firstStep.OK {
+		return false
+	}
+
+	t.stop()
+	t.startDecision(fire)
+	t.firstStep = took
+	return true
 }
 
 func (t *turnTimer) startFixed(after time.Duration, fire func(token uint64)) {
@@ -100,6 +114,15 @@ func (t *turnTimer) ran() play.Option[time.Duration] {
 	}
 
 	return play.Some(t.clock.Now().Sub(t.startedAt))
+}
+
+func (t *turnTimer) answerTime() play.Option[time.Duration] {
+	took := t.ran()
+	if took.OK && t.firstStep.OK {
+		took.Value += t.firstStep.Value
+	}
+
+	return took
 }
 
 func (t *turnTimer) refillAfter(took time.Duration) {

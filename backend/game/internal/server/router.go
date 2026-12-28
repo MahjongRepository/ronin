@@ -55,6 +55,8 @@ func (r *Router) Route(conn session.Connection, m wire.Map) {
 		r.session.Resync(conn)
 	case messaging.StickerMessage:
 		r.session.Sticker(conn, msg.Sticker)
+	case messaging.DecisionStepMessage:
+		r.session.DecisionStep(conn, msg.WaitID)
 	case messaging.FreezeMessage:
 		r.session.LogFreeze(conn, msg)
 	}

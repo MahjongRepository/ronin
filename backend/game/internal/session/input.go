@@ -49,7 +49,7 @@ func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) 
 
 	next, events, refusal := g.engine.Act(p.seat, action)
 	if !refusal.OK {
-		if took := p.timer.ran(); took.OK {
+		if took := p.timer.answerTime(); took.OK {
 			g.recordAnswer(p.seat, took.Value)
 			if g.wait.kind == waitTurn {
 				p.timer.refillAfter(took.Value)

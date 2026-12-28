@@ -13,13 +13,14 @@ import (
 type ClientMessageType uint8
 
 const (
-	ClientGameAction ClientMessageType = 3
-	ClientReconnect  ClientMessageType = 6
-	ClientJoinGame   ClientMessageType = 7
-	ClientResync     ClientMessageType = 8
-	ClientPing       ClientMessageType = 9
-	ClientSticker    ClientMessageType = 10
-	ClientFreeze     ClientMessageType = 11
+	ClientGameAction   ClientMessageType = 3
+	ClientReconnect    ClientMessageType = 6
+	ClientJoinGame     ClientMessageType = 7
+	ClientResync       ClientMessageType = 8
+	ClientPing         ClientMessageType = 9
+	ClientSticker      ClientMessageType = 10
+	ClientFreeze       ClientMessageType = 11
+	ClientDecisionStep ClientMessageType = 12
 )
 
 // A code is never renumbered or reused.
@@ -105,6 +106,10 @@ type StickerMessage struct {
 	Sticker int
 }
 
+type DecisionStepMessage struct {
+	WaitID int
+}
+
 // FreezeMessage is a freeze the client's player sat through, which ended EndedAgo before it was
 // sent, perhaps on an earlier socket. Link is a network freeze's; Omitted counts those not kept.
 type FreezeMessage struct {
@@ -116,12 +121,13 @@ type FreezeMessage struct {
 	Omitted  int
 }
 
-func (GameActionMessage) isClientMessage() {}
-func (ReconnectMessage) isClientMessage()  {}
-func (JoinGameMessage) isClientMessage()   {}
-func (ResyncMessage) isClientMessage()     {}
-func (StickerMessage) isClientMessage()    {}
-func (FreezeMessage) isClientMessage()     {}
+func (GameActionMessage) isClientMessage()   {}
+func (ReconnectMessage) isClientMessage()    {}
+func (JoinGameMessage) isClientMessage()     {}
+func (ResyncMessage) isClientMessage()       {}
+func (StickerMessage) isClientMessage()      {}
+func (FreezeMessage) isClientMessage()       {}
+func (DecisionStepMessage) isClientMessage() {}
 
 type InvalidMessageError struct {
 	Reason string
@@ -150,6 +156,8 @@ func ParseClientMessage(m wire.Map) (ClientMessage, error) {
 		return parseSticker(m)
 	case typ == int(ClientFreeze):
 		return parseFreeze(m)
+	case typ == int(ClientDecisionStep):
+		return parseDecisionStep(m)
 	}
 
 	return nil, InvalidMessageError{Reason: "unknown message type"}
@@ -233,6 +241,15 @@ func parseSticker(m wire.Map) (ClientMessage, error) {
 	}
 
 	return StickerMessage{Sticker: sticker}, nil
+}
+
+func parseDecisionStep(m wire.Map) (ClientMessage, error) {
+	waitID, ok := m.Int(wire.KeyWaitID)
+	if !ok || waitID < 0 {
+		return nil, InvalidMessageError{Reason: "no wait id"}
+	}
+
+	return DecisionStepMessage{WaitID: waitID}, nil
 }
 
 func parseIdentity(m wire.Map) (string, play.Option[Claim], error) {

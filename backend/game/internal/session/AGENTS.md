@@ -124,10 +124,14 @@ order.
 * The server's clock starts before the client has the decision and an answer takes time to arrive, so both
   limits carry a network allowance (`timer.go`): the timeout fires that long after the base time and bank
   end, and a quick turn may take that much over its second. The allowances never go on the wire.
+* A decision's second step (picking riichi's tile, or a call's shape) restarts the base time once per decision, with the
+  bank left after the first step's overtime. The client says that the step began, and it counts only when the engine's
+  decision has such a step; one that does not count is dropped without an answer. The wait id stays, and the other seats'
+  timers and the hold are untouched. The quick-turn refill and the logged answer time count the whole decision.
 * A quick turn refills the bank up to `MaxBank`, a call never does, and only a connected player's own accepted answer counts:
   a timeout, a stand-in and a disconnect give nothing.
-* The end claim logs each participant's answer times (`answertimes.go`), from its decision timer's
-  start to its accepted answer; an AI player's moves are not timed.
+* The end claim logs each participant's answer times (`answertimes.go`), from the decision's opening
+  to its accepted answer; an AI player's moves are not timed.
   The client's play switches answer at once and the server cannot tell them apart, so the median
   says more than the mean.
 * Both pauses, the start confirm and the round advance, go on once every seat that owed its
