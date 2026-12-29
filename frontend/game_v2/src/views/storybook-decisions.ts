@@ -100,7 +100,10 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
         ? freshPageState(transcript, label)
         : checkpointState(transcript, label);
     const reached = withoutHints
-        ? { ...checkpoint, table: { ...checkpoint.table, options: { hints: false, testPlay: false } } }
+        ? {
+              ...checkpoint,
+              table: { ...checkpoint.table, options: { hints: false, testPlay: false } },
+          }
         : checkpoint;
     const state = (followUp?.(reached) ?? []).reduce(
         (current, event) => stepGameClient(current, event).state,

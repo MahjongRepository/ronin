@@ -21,7 +21,10 @@ describe("playDisplay - hints", () => {
         ["from a reconnect's snapshot", "seat_left_seat_3", "reconnected"],
     ] as const)("shows hints only in a game that gives them, %s", (_source, scenario, label) => {
         const state = checkpointState(scenario, label);
-        const withheld = { ...state, table: { ...state.table, options: { hints: false, testPlay: false } } };
+        const withheld = {
+            ...state,
+            table: { ...state.table, options: { hints: false, testPlay: false } },
+        };
 
         expect([state, withheld].map((shown) => playDisplay(shown, NO_PLAY_UI).hints)).toEqual([
             true,
@@ -46,7 +49,10 @@ function waitCounts({ waits }: PlayDisplay): string[] {
 describe("playDisplay - own waits", () => {
     it("shows a tenpai hand's waits by its plate on any seat's turn while the round plays, in a game that gives hints", () => {
         const ownTurn = checkpointState("own_turn_seat_1", "tsumo draw");
-        const withheld = { ...ownTurn, table: { ...ownTurn.table, options: { hints: false, testPlay: false } } };
+        const withheld = {
+            ...ownTurn,
+            table: { ...ownTurn.table, options: { hints: false, testPlay: false } },
+        };
         const shown = [
             ownTurn,
             checkpointState("own_turn_seat_1", "ron prompt"),
@@ -147,7 +153,10 @@ describe("playDisplay - pointed tile", () => {
     it("shows none for a discard that leaves no tenpai, a tile that cannot be discarded or a game without hints", () => {
         const turn = checkpointState("own_turn_seat_1", "rinshan");
         const riichiTurn = checkpointState("own_turn_seat_1", "tsumo draw");
-        const withheld = { ...turn, table: { ...turn.table, options: { hints: false, testPlay: false } } };
+        const withheld = {
+            ...turn,
+            table: { ...turn.table, options: { hints: false, testPlay: false } },
+        };
 
         expect(pointedWaits(turn, "4z")).toEqual(["6s 4", "9s 4"]);
         expect([
