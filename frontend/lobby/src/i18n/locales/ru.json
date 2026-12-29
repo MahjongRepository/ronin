@@ -672,7 +672,6 @@
     "table_rules.tobi": "Уход в минус",
     "table_rules.tobi_hint": "Партия сразу заканчивается, если у игрока стало меньше 0 очков.",
     "table_rules.tobi_off_bots_hint": "Партия продолжается и при счёте ниже 0, а риичи можно объявить при любом счёте. Боты могут играть странно: они не рассчитаны на такую настройку.",
-    "table_rules.tobi_off_hint": "Партия продолжается и при счёте ниже 0, а риичи можно объявить при любом счёте.",
     "table_rules.triple_ron_draw": "Ничья при тройном роне",
     "table_rules.triple_ron_draw_hint": "Если выключено, выигрывают все трое.",
     "table_rules.uma": "Ума",
@@ -777,7 +776,7 @@
     },
     "tournament.round.bots": "Пустые места",
     "tournament.round.manual": "По местам",
-    "tournament.round.manual_bots_hint": "Один стол в строке: до четырёх номеров из списка ниже, от востока к северу. Боты сядут вместо игроков не в сети и вместо недостающих номеров.",
+    "tournament.round.manual_bots_hint": "Один стол в строке: до четырёх номеров из списка ниже, от востока к северу. Боты сядут вместо игроков не в сети, на место 0 и вместо недостающих номеров.",
     "tournament.round.manual_hint": "Один стол в строке: четыре номера из списка ниже, от востока к северу.",
     "tournament.round.no_bots": "Без ботов",
     "tournament.round.offline": "Не в сети",
@@ -791,6 +790,7 @@
         "other": "Выбрано {count} игрока. Число игроков должно делиться на 4."
     },
     "tournament.round.problem.no_player": "Строка {line}: за столом нужен хотя бы один игрок с этой страницы.",
+    "tournament.round.problem.no_selection": "Выберите хотя бы одного игрока.",
     "tournament.round.problem.offline": "Сейчас не на этой странице: {players}",
     "tournament.round.problem.repeated": "{player} занимает два места.",
     "tournament.round.problem.too_many": {

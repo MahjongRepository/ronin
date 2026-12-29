@@ -67,7 +67,8 @@ A body with both `games` and a draw or `bots`, another `seating`, another level 
 
 Unlike `games`, a draw starts nothing unless every player can play. It is refused as a whole with a 409:
 `players_not_online` or `players_in_game`, with the names in `players`, `maintenance_mode`, or `bots_unavailable` when a
-seat needs a bot of a level the game server does not run. A 500 `internal_error` also starts nothing.
+seat needs a bot of a level the game server does not run. A 503 `game_server_unavailable` (a seat needs a bot and the game
+server does not answer) and a 500 `internal_error` also start nothing.
 
 Otherwise the answer is the one below, a result per drawn table. A failed one also carries `table`, its four players from
 East to North (an empty string is a bot's seat), since the request did not say who they were. The whole draw has 10 seconds; the tables left after that
@@ -135,8 +136,8 @@ each fails alone, so the other tables still start:
 came online. `games` is oldest first, `players` East to North. `created_at` and
 `ended_at` are epoch seconds. `ended_at`, `end_reason` and `result` are `null` until the game has ended.
 
-- `end_reason` is `completed`, `abandoned` (all its players left or lost their connection, or the server was stopped during the game) or `error` (the game failed on a server
-  error).
+- `end_reason` is `completed`, `abandoned` (nobody was left in a game without bots, or the server was stopped during the game) or `error` (the game failed on a server
+  error). A started game with bots plays on without its players to a normal end, and its result counts.
 - For a completed game, `result` is the final standings in placement order: `score` is the raw score, `final_score`
   the uma/oka-adjusted one in tenths of a point, unrounded (`510` is +51.0, `-215` is -21.5), and `place` the
   place from 1, which tied players share under a ruleset that splits ties (`1, 1, 3, 4`); it is `null` for a game

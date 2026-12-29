@@ -122,10 +122,7 @@ type Seating struct {
 	BotWinds []int
 }
 
-var (
-	SeatingShuffled = Seating{}
-	SeatingFixed    = Seating{IsFixed: true}
-)
+var SeatingShuffled = Seating{}
 
 type GameSettings struct {
 	Turbo        bool

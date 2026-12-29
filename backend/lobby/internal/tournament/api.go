@@ -27,10 +27,11 @@ const (
 	invalidGames      = "games must be 1 to 40 tables of 4 distinct non-empty usernames"
 	invalidDraw       = "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4, " +
 		"or of 1 to 160 with bots, easy or medium"
-	maintenanceMode  = "maintenance_mode"
-	playersNotOnline = "players_not_online"
-	playersInGame    = "players_in_game"
-	botsUnavailable  = "bots_unavailable"
+	maintenanceMode   = "maintenance_mode"
+	playersNotOnline  = "players_not_online"
+	playersInGame     = "players_in_game"
+	botsUnavailable   = "bots_unavailable"
+	serverUnavailable = "game_server_unavailable"
 )
 
 type snapshotAnswer struct {

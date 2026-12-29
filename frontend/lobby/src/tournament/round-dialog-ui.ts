@@ -91,6 +91,9 @@ function describeProblem(problem: RoundProblem, bots: RoundBots): string {
             return t("tournament.round.problem.no_player", { line: problem.line });
         }
         case "incomplete": {
+            if (bots !== null) {
+                return t("tournament.round.problem.no_selection");
+            }
             return t("tournament.round.problem.incomplete", { count: problem.count });
         }
         case "offline": {
@@ -239,7 +242,7 @@ function dialogTemplate(view: RoundView): TemplateResult {
         </div>
         <div class="round-bots">
             <span aria-hidden="true">${t("tournament.round.bots")}</span>
-            ${segmentsTemplate(botChoices, t("tournament.round.bots"))}
+            ${segmentsTemplate(botChoices, t("tournament.round.bots"), round.starting)}
         </div>
         ${statusTemplate(round, plan)}
         <div class="lobby-question__answers">

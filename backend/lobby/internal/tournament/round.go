@@ -81,11 +81,14 @@ type roundRefusal struct {
 }
 
 func (r *roundRefusal) status() int {
-	if r.Error == internalError {
+	switch r.Error {
+	case internalError:
 		return http.StatusInternalServerError
+	case serverUnavailable:
+		return http.StatusServiceUnavailable
+	default:
+		return http.StatusConflict
 	}
-
-	return http.StatusConflict
 }
 
 type roundResult struct {
@@ -202,10 +205,9 @@ func (t *Tournaments) playRound(ctx context.Context, playing *tournament, round 
 		return nil, &roundRefusal{Error: internalError}
 	}
 
-	needsBots := slices.ContainsFunc(tables, func(seats []string) bool { return slices.ContainsFunc(seats, isVacant) })
-	if needsBots && !t.seating.RunsServerBots(ctx, round.Bots) {
-		t.log.Warn("tournament round refused, no bots of the level", "tournament_id", playing.ID, "bots", round.Bots)
-		return nil, &roundRefusal{Error: botsUnavailable}
+	refusal = t.findBotsRefusal(ctx, playing.ID, round.Bots, tables)
+	if refusal != nil {
+		return nil, refusal
 	}
 
 	t.log.Info("tournament round starting", "tournament_id", playing.ID, "seating", string(round.Seating),
@@ -217,6 +219,26 @@ func (t *Tournaments) playRound(ctx context.Context, playing *tournament, round 
 	}
 
 	return results, nil
+}
+
+func (t *Tournaments) findBotsRefusal(
+	ctx context.Context, tournamentID string, level seating.BotLevel, tables [][]string,
+) *roundRefusal {
+	if !slices.ContainsFunc(slices.Concat(tables...), isVacant) {
+		return nil
+	}
+
+	runs, err := t.seating.RunsServerBots(ctx, level)
+	switch {
+	case err != nil:
+		t.log.Error("ask the game server for its bots", "tournament_id", tournamentID, "error", err)
+		return &roundRefusal{Error: serverUnavailable}
+	case !runs:
+		t.log.Warn("tournament round refused, no bots of the level", "tournament_id", tournamentID, "bots", level)
+		return &roundRefusal{Error: botsUnavailable}
+	}
+
+	return nil
 }
 
 func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, seats tableSeats) tableResult {

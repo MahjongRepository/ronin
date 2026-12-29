@@ -84,51 +84,36 @@ function timerValue(timer: TableTimer): TemplateResult | string {
     return timer === TURBO ? html`${turboIcon()}${timerLabel(timer)}` : timerLabel(timer);
 }
 
-interface TableSeating {
-    readonly mode: GameMode;
-    readonly takesBots: boolean;
-}
-
-function startingScoreHint(rules: TableRules | null, { takesBots }: TableSeating): HintVariant {
+function startingScoreHint(rules: TableRules | null): HintVariant {
     const isVaried = rules !== null && rules.starting_score !== STANDARD_RULES.starting_score;
-    return { shown: takesBots && isVaried, text: t("table_rules.starting_score_bots_hint") };
+    return { shown: isVaried, text: t("table_rules.starting_score_bots_hint") };
 }
 
-function startingScoreControlHints(
-    rules: TableRules,
-    seating: TableSeating,
-): readonly HintVariant[] {
-    const warning = startingScoreHint(rules, seating);
+function startingScoreControlHints(rules: TableRules): readonly HintVariant[] {
+    const warning = startingScoreHint(rules);
     const limits = t("table_rules.starting_score_limits", STARTING_SCORE_LIMITS);
     return [
         { shown: !warning.shown, text: limits },
-        ...(seating.takesBots ? [warning] : []),
+        warning,
         { error: { id: SCORE_LIMITS_ID }, shown: false, text: limits },
     ];
 }
 
-function tobiHint(rules: TableRules | null, seating: TableSeating): TemplateResult {
-    const offHint = seating.takesBots
-        ? t("table_rules.tobi_off_bots_hint")
-        : t("table_rules.tobi_off_hint");
+function tobiHint(rules: TableRules | null): TemplateResult {
     return hintVariantsTemplate([
         { shown: rules?.tobi === true, text: t("table_rules.tobi_hint") },
-        { shown: rules?.tobi === false, text: offHint },
+        { shown: rules?.tobi === false, text: t("table_rules.tobi_off_bots_hint") },
     ]);
 }
 
-function ruleHint(
-    rule: RuleSwitch,
-    rules: TableRules | null,
-    seating: TableSeating,
-): TemplateResult | string {
+function ruleHint(rule: RuleSwitch, rules: TableRules | null): TemplateResult | string {
     const points = targetScore((rules ?? STANDARD_RULES).starting_score);
     switch (rule) {
         case "oka": {
             return t("table_rules.oka_hint");
         }
         case "tobi": {
-            return tobiHint(rules, seating);
+            return tobiHint(rules);
         }
         case "agariyame": {
             return t("table_rules.agariyame_hint", { points });
@@ -157,11 +142,8 @@ function umaHint(table: TableSettings | null): TemplateResult {
     );
 }
 
-function ruleValuesTemplate(
-    table: TableSettings | null,
-    seating: TableSeating,
-): TemplateResult | typeof nothing {
-    const scoreHint = startingScoreHint(table, seating);
+function ruleValuesTemplate(table: TableSettings | null): TemplateResult | typeof nothing {
+    const scoreHint = startingScoreHint(table);
     return SettingsGroup(
         [
             ValueRow({
@@ -178,7 +160,7 @@ function ruleValuesTemplate(
             }),
             ...RULE_SWITCHES.map(({ name, rule }) =>
                 ValueRow({
-                    hint: ruleHint(rule, table, seating),
+                    hint: ruleHint(rule, table),
                     name: t(name),
                     setting: rule,
                     value: table === null ? UNKNOWN_VALUE : switchLabel(table[rule]),
@@ -189,7 +171,7 @@ function ruleValuesTemplate(
     );
 }
 
-function tableSettingsTemplate(table: TableSettings | null, seating: TableSeating): TemplateResult {
+function tableSettingsTemplate(table: TableSettings | null, mode: GameMode): TemplateResult {
     return html`
         <div class="settings table-settings">
             ${SettingsGroup([
@@ -219,7 +201,7 @@ function tableSettingsTemplate(table: TableSettings | null, seating: TableSeatin
                     value: table === null ? UNKNOWN_VALUE : hintsLabel(table.hints),
                 }),
             ])}
-            ${seating.mode.takesRules ? ruleValuesTemplate(table, seating) : nothing}
+            ${mode.takesRules ? ruleValuesTemplate(table) : nothing}
         </div>
     `;
 }
@@ -239,7 +221,7 @@ interface TableEditing {
     readonly change: (change: Partial<TableSettings>) => void;
     readonly enabled: boolean;
     readonly presets: TablePresets;
-    readonly seating: TableSeating;
+    readonly mode: GameMode;
 }
 
 interface TableOption {
@@ -292,7 +274,7 @@ function savePresetTemplate(
 function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateResult {
     const { saved, saving } = editing.presets;
     const presets = [{ label: t("table_settings.presets.standard"), set: STANDARD_TABLE }];
-    if (editing.seating.mode.takesRules) {
+    if (editing.mode.takesRules) {
         presets.push({ label: t("table_settings.presets.tournament"), set: TOURNAMENT_TABLE });
     }
     if (saved !== null) {
@@ -313,7 +295,7 @@ function presetsTemplate(table: TableSettings, editing: TableEditing): TemplateR
                     }),
                 )}
             </span>
-            ${saving === null ? nothing : savePresetTemplate(table, saved, saving, editing.seating.mode)}
+            ${saving === null ? nothing : savePresetTemplate(table, saved, saving, editing.mode)}
         </div>
     `;
 }
@@ -370,7 +352,6 @@ function ruleControlsTemplate(
     editing: TableEditing,
     field: ScoreField,
 ): TemplateResult | typeof nothing {
-    const { seating } = editing;
     const disabled = !editing.enabled;
     const commonScores = COMMON_STARTING_SCORES.map((score) =>
         optionTemplate(editing, {
@@ -379,7 +360,7 @@ function ruleControlsTemplate(
             selected: score === table.starting_score,
         }),
     );
-    const scoreHints = startingScoreControlHints(table, seating);
+    const scoreHints = startingScoreControlHints(table);
     return SettingsGroup(
         [
             ChoiceRow({
@@ -404,7 +385,7 @@ function ruleControlsTemplate(
             }),
             ...RULE_SWITCHES.map(({ name, rule }) =>
                 SwitchRow(
-                    { hint: ruleHint(rule, table, seating), name: t(name), setting: rule },
+                    { hint: ruleHint(rule, table), name: t(name), setting: rule },
                     {
                         disabled,
                         on: table[rule],
@@ -486,7 +467,7 @@ function tableControlsTemplate(table: TableSettings, given: TableEditing): Templ
                     },
                 ),
             ])}
-            ${editing.seating.mode.takesRules ? ruleControlsTemplate(table, editing, field) : nothing}
+            ${editing.mode.takesRules ? ruleControlsTemplate(table, editing, field) : nothing}
         </div>
     `;
 }

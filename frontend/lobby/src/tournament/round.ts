@@ -16,6 +16,8 @@ export type RoundBots = (typeof ROUND_BOTS)[number];
 /** A seat for a bot in a table's players, as the lobby's API writes it. */
 export const BOT_SEAT = "";
 
+const BOT_SEAT_POSITION = 0;
+
 export interface LadderRow {
     readonly finalScore: number | null;
     readonly name: string;
@@ -125,14 +127,12 @@ function planPicked(
 const FULL_TABLE_LINE = /^\d+(?:[\s,-]+\d+){3}$/u;
 const TABLE_LINE = /^\d+(?:[\s,-]+\d+){0,3}$/u;
 
-function findSeatingProblem(
-    players: readonly string[],
-    online: ReadonlySet<string>,
-): RoundProblem | null {
+function findRepeated(players: readonly string[]): RoundProblem | null {
     const repeated = players.find((name, index) => players.indexOf(name) !== index);
-    if (repeated !== undefined) {
-        return { kind: "repeated", player: repeated };
-    }
+    return repeated === undefined ? null : { kind: "repeated", player: repeated };
+}
+
+function findOffline(players: readonly string[], online: ReadonlySet<string>): RoundProblem | null {
     const offline = players.filter((name) => !online.has(name));
     return offline.length === 0 ? null : { kind: "offline", players: offline };
 }
@@ -150,40 +150,66 @@ function seatBots(
           });
 }
 
+interface TypedTable {
+    readonly names: readonly string[];
+    readonly problem: RoundProblem | null;
+    readonly seats: readonly string[];
+}
+
+function readTable(
+    table: string,
+    line: number,
+    {
+        bots,
+        ladder,
+        online,
+    }: Pick<RoundDraft, "bots"> & {
+        readonly ladder: readonly LadderRow[];
+        readonly online: ReadonlySet<string>;
+    },
+): TypedTable {
+    const tableLine = bots === null ? FULL_TABLE_LINE : TABLE_LINE;
+    if (!tableLine.test(table)) {
+        return { names: [], problem: { kind: "format", line }, seats: [] };
+    }
+    const positions = table.split(/[\s,-]+/u).map(Number);
+    const unknown = positions.find(
+        (position) =>
+            ladder[position - 1] === undefined && (bots === null || position !== BOT_SEAT_POSITION),
+    );
+    if (unknown !== undefined) {
+        return { names: [], problem: { kind: "unknown", position: unknown }, seats: [] };
+    }
+    const names = positions.map((position) => ladder[position - 1]?.name ?? BOT_SEAT);
+    const seats = seatBots(names, online, bots);
+    const hasPlayer = seats.some((name) => name !== BOT_SEAT);
+    return {
+        names: names.filter((name) => name !== BOT_SEAT),
+        problem: hasPlayer ? null : { kind: "no_player", line },
+        seats,
+    };
+}
+
 function planPositions(
-    { bots, positions: text }: RoundDraft,
+    { bots, positions }: RoundDraft,
     ladder: readonly LadderRow[],
     online: ReadonlySet<string>,
 ): RoundPlan {
-    const tableLine = bots === null ? FULL_TABLE_LINE : TABLE_LINE;
-    const typed: string[] = [];
-    const seats: string[] = [];
-    let problem: RoundProblem | null = null;
-    for (const [index, line] of text.split("\n").entries()) {
-        const table = line.trim();
-        if (table !== "" && !tableLine.test(table)) {
-            problem ??= { kind: "format", line: index + 1 };
-        } else if (table !== "") {
-            const positions = table.split(/[\s,-]+/u).map(Number);
-            const unknown = positions.find((position) => ladder[position - 1] === undefined);
-            if (unknown === undefined) {
-                const names = positions.map((position) => ladder[position - 1]?.name ?? "");
-                const seated = seatBots(names, online, bots);
-                typed.push(...names);
-                seats.push(...seated);
-                if (seated.every((name) => name === BOT_SEAT)) {
-                    problem ??= { kind: "no_player", line: index + 1 };
-                }
-            } else {
-                problem ??= { kind: "unknown", position: unknown };
-            }
-        }
-    }
-    const allowed = bots === null ? online : new Set(typed);
+    const tables = positions
+        .split("\n")
+        .map((text, index) => ({ line: index + 1, table: text.trim() }))
+        .filter(({ table }) => table !== "")
+        .map(({ line, table }) => readTable(table, line, { bots, ladder, online }));
+    const names = tables.flatMap((table) => table.names);
+    const seats = tables.flatMap((table) => table.seats);
+    const lineProblem = tables.find(({ problem }) => problem !== null)?.problem;
     return {
         botCount: seats.filter((name) => name === BOT_SEAT).length,
         players: seats,
-        problem: problem ?? findSeatingProblem(typed, allowed),
+        problem:
+            lineProblem ??
+            findRepeated(names) ??
+            (bots === null ? findOffline(names, online) : null),
         tableCount: seats.length / SEATS_PER_TABLE,
     };
 }

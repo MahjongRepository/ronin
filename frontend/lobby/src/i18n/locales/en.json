@@ -634,7 +634,6 @@
     "table_rules.tobi": "Busting",
     "table_rules.tobi_hint": "The game ends as soon as a player falls below 0 points.",
     "table_rules.tobi_off_bots_hint": "The game plays on below 0 points, and riichi is allowed at any score. Bots may play oddly: they aren't built for this setting.",
-    "table_rules.tobi_off_hint": "The game plays on below 0 points, and riichi is allowed at any score.",
     "table_rules.triple_ron_draw": "Draw on triple ron",
     "table_rules.triple_ron_draw_hint": "When off, all three players win.",
     "table_rules.uma": "Uma",
@@ -733,7 +732,7 @@
     },
     "tournament.round.bots": "Empty seats",
     "tournament.round.manual": "By place",
-    "tournament.round.manual_bots_hint": "One table per line, up to four numbers from the list below, East to North. Bots play for offline players and for numbers left out.",
+    "tournament.round.manual_bots_hint": "One table per line, up to four numbers from the list below, East to North. Bots play for offline players, for 0 and for numbers left out.",
     "tournament.round.manual_hint": "One table per line, four numbers from the list below, East to North.",
     "tournament.round.no_bots": "No bots",
     "tournament.round.offline": "Offline",
@@ -745,6 +744,7 @@
         "other": "{count} players selected. A round needs a multiple of 4."
     },
     "tournament.round.problem.no_player": "Line {line}: a table needs at least one player on this page.",
+    "tournament.round.problem.no_selection": "Select at least one player.",
     "tournament.round.problem.offline": "Not on this page now: {players}",
     "tournament.round.problem.repeated": "{player} has two seats.",
     "tournament.round.problem.too_many": {

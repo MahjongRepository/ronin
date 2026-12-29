@@ -227,7 +227,11 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 	}
 
 	var exchange struct {
-		Request json.RawMessage `json:"sanma_request"`
+		Request  json.RawMessage `json:"sanma_request"`
+		Response struct {
+			Status int            `json:"status"`
+			Body   map[string]any `json:"body"`
+		} `json:"sanma_response"`
 	}
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
@@ -235,8 +239,9 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 	}
 
 	h := newHarness(t)
-	if created := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer); created.status != http.StatusCreated {
-		t.Fatalf("POST /games with %s's sanma request = %d %v, want 201", createGamePath, created.status, created.body)
+	created := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer)
+	if created.status != exchange.Response.Status || !cmp.Equal(created.body, exchange.Response.Body) {
+		t.Fatalf("POST /games with %s's sanma request = %d %v, want its sanma response", createGamePath, created.status, created.body)
 	}
 
 	alice, bob := h.dial(testGameID), h.dial(testGameID)

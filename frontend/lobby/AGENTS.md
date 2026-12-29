@@ -141,7 +141,7 @@ server's. The history grows without end, so it stays last on the page, below the
 The owner starts games in a dialog (`tournament/round-dialog.ts`, its state and rules in `round.ts`). The ladder it
 numbers is the results in the server's order, then the players online without a result; it is loaded when the dialog
 opens and after a game's end, but only grows once a number is typed, so a typed number never changes its player.
-With bots chosen, a typed number of an offline player and a number left out of a line become a bot's seat, sent as an
+With bots chosen, a typed number of an offline player, a 0 and a number left out of a line become a bot's seat, sent as an
 empty name, and the dialog shows the tables it will start. Closing the dialog drops the typed numbers. Everyone online is
 picked at first, the owner too. The page sends names, never numbers.
 
@@ -226,7 +226,7 @@ The table settings' model, rows and summary (`table-settings.ts`, `table-setting
 tournament page, so a new setting is added there and shows on both. The
 tournament page offers the presets too, but only the room saves one. The rules a four-player table can change are in
 `table-rules.ts`, a list of switches beside the starting score, which the host may also type, and the uma. The
-rows warn that bots are not built for another starting score or for play below 0 only where a page seats bots (`takesBots`); a mode whose descriptor has no `takesRules` shows neither them nor the
+rows warn that bots are not built for another starting score or for play below 0; a mode whose descriptor has no `takesRules` shows neither them nor the
 Tournament preset.
 
 The host's one saved set of table settings lives in this browser (`savedTableStore`, `table-settings.ts`), since a

@@ -657,13 +657,14 @@ describe("starting the games", () => {
             t("tournament.round.problem.no_player", { line: 1 }),
         );
 
-        typePositions("1\n3-2-4");
+        typePositions("1\n0-2-4");
         await submit();
         expect(requestsTo(START_PATH)[0]?.body).toEqual({
             bots: "easy",
             players: ["Amy", "", "", "", "", "Bob", "Dan", ""],
             seating: "manual",
         });
+        chooseSegment("lobby.action.medium_bots");
 
         await answer(requestsTo(START_PATH)[0], {
             tables: [

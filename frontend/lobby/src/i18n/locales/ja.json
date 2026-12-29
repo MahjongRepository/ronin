@@ -615,7 +615,6 @@
     "table_rules.tobi": "トビ",
     "table_rules.tobi_hint": "持ち点が0点を下回ると、その時点で終局します。",
     "table_rules.tobi_off_bots_hint": "持ち点が0点を下回っても対局を続け、リーチは持ち点に関係なくできます。ボットはこの設定を想定していないため、不自然な打ち方をすることがあります。",
-    "table_rules.tobi_off_hint": "持ち点が0点を下回っても対局を続け、リーチは持ち点に関係なくできます。",
     "table_rules.triple_ron_draw": "三家和了で流局",
     "table_rules.triple_ron_draw_hint": "オフのときは三人とも和了になります。",
     "table_rules.uma": "ウマ",
@@ -711,7 +710,7 @@
     },
     "tournament.round.bots": "空席",
     "tournament.round.manual": "順位指定",
-    "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。オフラインの人の席と足りない席にはボットが入ります。",
+    "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。オフラインの人の席、0と入力した席、足りない席にはボットが入ります。",
     "tournament.round.manual_hint": "1行に1卓、下の一覧の番号を東から北の順に4つ入力します。",
     "tournament.round.no_bots": "ボットなし",
     "tournament.round.offline": "オフライン",
@@ -722,6 +721,7 @@
         "other": "{count}人を選択中です。人数は4の倍数にしてください。"
     },
     "tournament.round.problem.no_player": "{line}行目：このページにいるプレイヤーが1人以上必要です。",
+    "tournament.round.problem.no_selection": "プレイヤーを1人以上選択してください。",
     "tournament.round.problem.offline": "現在このページにいません：{players}",
     "tournament.round.problem.repeated": "{player}さんの席が重複しています。",
     "tournament.round.problem.too_many": {

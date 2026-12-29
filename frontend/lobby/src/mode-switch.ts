@@ -9,13 +9,18 @@ export interface Segment {
     readonly pressed: boolean;
 }
 
-export function segmentsTemplate(segments: readonly Segment[], label: string): TemplateResult {
+export function segmentsTemplate(
+    segments: readonly Segment[],
+    label: string,
+    disabled = false,
+): TemplateResult {
     return html`<div class="mode-switch" role="group" aria-label=${label}>
         ${segments.map(
             (segment) =>
                 html`<button
                     type="button"
                     aria-pressed=${segment.pressed ? "true" : "false"}
+                    ?disabled=${disabled}
                     @click=${segment.press}
                 >
                     ${segment.label}

@@ -39,34 +39,28 @@ func (s *Seating) learnServerBots(ctx context.Context) {
 		return
 	}
 
+	if _, err := s.askServerBots(ctx); err != nil {
+		s.log.Warn("server-run bot levels lookup failed, keeping the last known levels", "error", err)
+	}
+}
+
+func (s *Seating) askServerBots(ctx context.Context) ([]BotLevel, error) {
 	games, err := s.gameServer.PlayingGames(ctx)
 	if err != nil {
-		s.log.Warn("server-run bot levels lookup failed, keeping the last known levels", "error", err)
-		return
+		return nil, err
 	}
 
 	s.mu.Lock()
 	defer s.unlock()
 
 	s.setServerBotsLocked(games.BotLevels)
+	return games.BotLevels, nil
 }
 
-// RunsServerBots reports whether the game server runs bots of the level itself, asking it afresh before a no.
-func (s *Seating) RunsServerBots(ctx context.Context, level BotLevel) bool {
-	if s.hasServerBots(level) {
-		return true
-	}
-
-	s.forgetServerBots()
-	s.learnServerBots(ctx)
-	return s.hasServerBots(level)
-}
-
-func (s *Seating) hasServerBots(level BotLevel) bool {
-	s.mu.Lock()
-	defer s.unlock()
-
-	return slices.Contains(s.serverBots, level)
+// RunsServerBots asks the game server whether it runs bots of the level itself; an error means it did not answer.
+func (s *Seating) RunsServerBots(ctx context.Context, level BotLevel) (bool, error) {
+	levels, err := s.askServerBots(ctx)
+	return slices.Contains(levels, level), err
 }
 
 type pickedBots struct {

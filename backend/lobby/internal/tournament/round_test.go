@@ -112,7 +112,7 @@ func startRoundWithBots(client *lobbytest.Client, tournamentID, seating, bots st
 }
 
 func TestStartRound_WhenBotsTakeTheEmptySeats_ShouldSeatThemThereAndNameThemInTheGame(t *testing.T) {
-	gameServer := &fakeGameServer{}
+	gameServer := &fakeGameServer{botLevels: []string{"easy"}}
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	owner := signedIn(t, lobby, "owner")
 	tournamentID := newTournament(t, lobby)
@@ -147,16 +147,24 @@ func TestStartRound_WhenADrawLeavesSeatsOver_ShouldGiveEveryTableOneBotAtMost(t 
 	players := []string{"alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi", "ivan"}
 	goOnline(t, lobby, tournamentID, players...)
 
-	for bots, want := range map[string]string{
-		"medium": `409 {"error":"bots_unavailable"}`,
-		"hard":   `400 {"error":"invalid_body"}`,
+	for _, tc := range []struct {
+		levels []string
+		bots   string
+		want   string
+	}{
+		{[]string{"hard"}, "hard", `400 {"error":"invalid_body"}`},
+		{nil, "easy", `503 {"error":"game_server_unavailable"}`},
+		{[]string{"easy"}, "medium", `409 {"error":"bots_unavailable"}`},
+		{[]string{"medium"}, "easy", `409 {"error":"bots_unavailable"}`},
 	} {
-		refused := startRoundWithBots(owner, tournamentID, "swiss", bots, players...)
-		if got := fmt.Sprintf("%d %s", refused.Status, refused.Body); got != want {
-			t.Errorf("start with %s bots answered %s, want %s", bots, got, want)
+		gameServer.botLevels = tc.levels
+		refused := startRoundWithBots(owner, tournamentID, "swiss", tc.bots, players...)
+		if got := fmt.Sprintf("%d %s", refused.Status, refused.Body); got != tc.want {
+			t.Errorf("start with %s bots of a server running %v answered %s, want %s", tc.bots, tc.levels, got, tc.want)
 		}
 	}
 
+	gameServer.botLevels = []string{"easy"}
 	answer := startRoundWithBots(owner, tournamentID, "swiss", "easy", players...)
 
 	tables := createdTables(gameServer)

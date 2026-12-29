@@ -66,6 +66,7 @@ type fakeGameServer struct {
 	onCreate    func()
 	busyUserID  string
 	isFull      bool
+	botLevels   []string
 }
 
 func (f *fakeGameServer) handler() http.Handler {
@@ -110,7 +111,12 @@ func (f *fakeGameServer) handler() http.Handler {
 		lobbytest.AnswerCreated(w, game.Bots)
 	})
 	mux.HandleFunc("GET /games", func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{"games": []any{}, "playing_user_ids": []any{}, "bot_levels": []string{"easy"}})
+		if f.botLevels == nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+
+		_ = json.NewEncoder(w).Encode(map[string]any{"games": []any{}, "playing_user_ids": []any{}, "bot_levels": f.botLevels})
 	})
 	return mux
 }
