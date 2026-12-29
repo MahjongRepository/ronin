@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -322,25 +323,30 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	f.recordLive(t, played)
 
 	_, err := openConn(t, f.path).ExecContext(t.Context(),
-		"INSERT INTO players (id, username, account_type) VALUES ('bot-id', 'bot', 'bot')")
+		"INSERT INTO players (id, username, account_type, bot_level) VALUES ('bot-id', 'bot', 'bot', 'hard')")
 	if err != nil {
 		t.Fatalf("insert the bot account: %v", err)
 	}
 
-	for id, fourth := range map[string]string{"without-bots": "third-guest", "with-a-bot-account": "bot-id"} {
+	for id, others := range map[string][]store.Player{
+		"people":    {{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "third", UserID: "third-guest"}},
+		"mixed":     {{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "bot", UserID: "bot-id"}},
+		"easy-bots": {{Name: "ai-easy-1"}, {Name: "ai-easy-2"}, {Name: "ai-easy-3"}},
+		"hard-bots": {{Name: "ai-hard-1"}, {Name: "ai-hard-2"}, {Name: "bot", UserID: "bot-id"}},
+	} {
 		replay := played.withGameID(t, id)
 		f.saveReplay(t, replay)
-		f.recordLiveWith(t, store.GameTypeHanchan, replay, []store.Player{
-			{Name: "human", UserID: humanID},
-			{Name: "guest", UserID: "guest-id"},
-			{Name: "other guest", UserID: "other-guest"},
-			{Name: "fourth", UserID: fourth},
-		}, firstStart)
+		seats := append([]store.Player{{Name: "human", UserID: humanID}}, others...)
+		f.recordLiveWith(t, store.GameTypeHanchan, replay, seats, firstStart)
 	}
 
 	live, liveTournament := f.playerStatsRows(t), f.tournamentStatsRows(t)
-	if len(live) != 3 || len(live[humanKey]) <= len("{}") || len(live[humanID+" hanchan vs people"]) <= len("{}") {
-		t.Fatalf("live player_stats = %v, want both slices of the human's games and the bot's row", live)
+	wantRows := []string{
+		"bot-id hanchan vs mixed", "bot-id hanchan vs people", humanID + " hanchan vs easy", humanID + " hanchan vs hard",
+		humanID + " hanchan vs mixed", humanID + " hanchan vs people",
+	}
+	if diff := cmp.Diff(wantRows, slices.Sorted(maps.Keys(live))); diff != "" {
+		t.Fatalf("live player_stats rows mismatch (-want +got):\n%s", diff)
 	}
 	if len(liveTournament) != 1 {
 		t.Fatalf("live tournament_player_stats = %v, want one row", liveTournament)

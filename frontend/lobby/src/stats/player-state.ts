@@ -30,7 +30,7 @@ export interface PlayerCategory extends StatsCategory, StatsSlice {
 
 const OPPONENTS_PARAM = "opponents";
 
-export function opponentsParam(params: URLSearchParams): Opponents | null {
+function opponentsParam(params: URLSearchParams): Opponents | null {
     const asked = params.get(OPPONENTS_PARAM);
     return OPPONENTS.find((opponents) => opponents === asked) ?? null;
 }
@@ -74,13 +74,13 @@ function parseByOpponents(value: unknown): ReadonlyMap<Opponents, StatsSlice> | 
     return slices;
 }
 
-export function parsePlayerCategory(value: unknown): PlayerCategory | null {
+function parsePlayerCategory(value: unknown): PlayerCategory | null {
     const category = parseCategory(value);
-    const slice = parseSlice(value);
+    const recent = isRecord(value) ? parseRecent(value.recent) : null;
     const byOpponents = isRecord(value) ? parseByOpponents(value.by_opponents) : null;
-    return category === null || slice === null || byOpponents === null
+    return category === null || recent === null || byOpponents === null
         ? null
-        : { ...category, byOpponents, recent: slice.recent };
+        : { ...category, byOpponents, recent };
 }
 
 function parseCategories(data: unknown): readonly PlayerCategory[] | null {

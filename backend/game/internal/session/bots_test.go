@@ -53,13 +53,12 @@ func (f *fakeBots) askedAndReleased() (map[tile.Seat]bots.Level, []string) {
 func firstLegal(play.Decision) (int, error) { return 0, nil }
 
 func aliceAgainstBots(
-	t *testing.T, answer func(play.Decision) (int, error),
+	t *testing.T, answer func(play.Decision) (int, error), levels ...bots.Level,
 ) (h *harness, alice *fakeConn, provider *fakeBots, botSeats []tile.Seat) {
 	t.Helper()
 	provider = &fakeBots{answer: answer, asked: map[tile.Seat]bots.Level{}}
 	h = oneWallHarness(t, func(c *session.Config) { c.Bots = provider })
 	h.createHumanPlayers(t, "user-Alice")
-	levels := []bots.Level{bots.Easy, bots.Medium, bots.Easy}
 	err := h.m.CreatePendingGame(testGameID, specs("Alice"), levels, session.SeatingShuffled, play.RulesetRonin4P,
 		session.GameSettings{})
 	if err != nil {
@@ -71,9 +70,9 @@ func aliceAgainstBots(
 	return h, h.join("Alice"), provider, botSeats
 }
 
-func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountItsStatsAsMixedAndReleaseThem(t *testing.T) {
+func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountItsStatsAndReleaseThem(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal)
+		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal, bots.Easy, bots.Medium, bots.Easy)
 		if _, released := provider.askedAndReleased(); len(released) != 0 {
 			t.Errorf("released before the game ended: %v", released)
 		}
@@ -135,18 +134,26 @@ func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountI
 		}
 
 		h.assertCompletedWithStats(t, "user-Alice")
+	})
+}
+
+func TestServerBots_WhenAllAreOfOneLevel_ShouldCountTheGameAgainstThatLevel(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, _, _, _ := aliceAgainstBots(t, firstLegal, bots.Easy, bots.Easy, bots.Easy)
+		sleep(3 * time.Hour)
+
 		var category string
-		err = h.openDB(t).QueryRowContext(t.Context(),
+		err := h.openDB(t).QueryRowContext(t.Context(),
 			"SELECT group_concat(user_id || ' ' || opponents) FROM player_stats").Scan(&category)
-		if err != nil || category != "user-Alice mixed" {
-			t.Errorf("player_stats categories = %q (%v), want user-Alice's game against bots of two levels alone", category, err)
+		if err != nil || category != "user-Alice easy" {
+			t.Errorf("player_stats categories = %q (%v), want user-Alice's game against easy bots alone", category, err)
 		}
 	})
 }
 
 func TestServerBots_WhenTheHumanLeaves_ShouldNotBeAskedForTheirSeat(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal)
+		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal, bots.Easy, bots.Medium, bots.Easy)
 
 		h.m.Disconnect(alice, session.DropClientClosed)
 		sleep(3 * time.Hour)
@@ -169,7 +176,7 @@ func TestServerBots_WhenTheProviderFails_ShouldPlayOnToTheEnd(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
-				h, _, _, _ := aliceAgainstBots(t, answer)
+				h, _, _, _ := aliceAgainstBots(t, answer, bots.Easy, bots.Medium, bots.Easy)
 
 				sleep(3 * time.Hour)
 

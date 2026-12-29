@@ -192,7 +192,8 @@ order.
 * `CreatePendingGame` takes the bots as a list of levels, which with the players must fill the table, and refuses a level
   that `Config.Bots` does not list; with no `Config.Bots` there are none. `bots.Defaults` plays every decision's default, for
   tests and tools that need the other seats filled. `SeatPlayers` seats them behind the players in the same permutation, as AI seats with no
-  user id, so a game with one counts among its players' games with bots.
+  user id, named `ai-<level>-N`; the store reads the level from that name to tell what opponents the players' stats count the game
+  against (`backend/game/AGENTS.md`, Persistence and credentials).
 * A test game (`GameSettings.TestPlay`) takes one player and no levels, and fills the other seats with `bots.Tsumogiri`, played by
   `bots.Defaults` whatever `Config.Bots` runs. It writes no start row, so no finish or stats either, and saves no replay.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,

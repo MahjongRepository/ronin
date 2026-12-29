@@ -37,7 +37,7 @@
 .stats-opponents {
     margin-bottom: 1.25rem;
 
-    @media (width <= breakpoints.$tablet) {
+    @media (width <= breakpoints.$laptop) {
         .mode-switch {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -526,7 +526,7 @@
         margin-bottom: 1.25rem;
         border-radius: var(--ronin-corner-panel);
 
-        @media (width <= breakpoints.$tablet) {
+        @media (width <= breakpoints.$laptop) {
             height: 6.375rem;
         }
     }

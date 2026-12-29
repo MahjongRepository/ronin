@@ -61,11 +61,6 @@ func (s *Seating) standby(w http.ResponseWriter, r *http.Request, p *account.Pri
 			return
 		}
 
-		err := account.SaveBotLevel(r.Context(), s.db, p.UserID, string(level))
-		if err != nil {
-			s.log.Error("save a bot's level, its games count by its last saved one", "username", p.Username, "error", err)
-		}
-
 		if s.standBy(r, idleBot{conn: c, mode: mode, level: level}) {
 			discardUntilGone(c)
 		}
@@ -114,6 +109,11 @@ func (s *Seating) standBy(r *http.Request, bot idleBot) bool {
 		s.log.Info("standby refused", "username", c.Principal.Username, "reason", refusal)
 		refuseJoin(c, refusal, seatedRoomID)
 		return false
+	}
+
+	err := account.SaveBotLevel(r.Context(), s.db, userID, string(bot.level))
+	if err != nil {
+		s.log.Error("save a bot's level, its games count by its last saved one", "username", c.Principal.Username, "error", err)
 	}
 
 	c.SendJSON(standbyJoined{Type: "standby_joined", Mode: bot.mode})
