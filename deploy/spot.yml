@@ -480,7 +480,7 @@ tasks:
           . /opt/ronin/.env.system
           set +a
           export RESTIC_REPOSITORY=/opt/ronin/backups
-          restic snapshots
+          flock /run/ronin-backup.lock restic snapshots
 
       - name: restore snapshot
         script: /opt/ronin/scripts/restore.sh ${SNAPSHOT:-latest}
@@ -526,6 +526,6 @@ tasks:
           . /opt/ronin/.env.system
           set +a
           export RESTIC_REPOSITORY=/opt/ronin/backups
-          restic snapshots
+          flock /run/ronin-backup.lock restic snapshots
           echo ""
-          restic stats --mode raw-data
+          flock /run/ronin-backup.lock restic stats --mode raw-data

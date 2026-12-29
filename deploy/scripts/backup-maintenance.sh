@@ -10,6 +10,7 @@ export RESTIC_REPOSITORY="${RONIN_DIR}/backups"
 
 exec 9>/run/ronin-backup.lock
 flock 9
+restic unlock
 
 restic forget \
   --keep-within 7d \

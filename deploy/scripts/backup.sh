@@ -14,6 +14,7 @@ export RESTIC_REPOSITORY="${REPO}"
 
 exec 9>/run/ronin-backup.lock
 flock 9
+restic unlock
 
 cleanup() { rm -rf "${STAGING}"; }
 trap cleanup EXIT

@@ -196,7 +196,9 @@ the user's request.
   directory.
 * **One lock for the repository** (`/run/ronin-backup.lock`): `backup.sh`, `backup-maintenance.sh`,
   `restore.sh` and the Dropbox sync hold it for their whole run, so no backup reads a half-restored
-  database or replay directory. A new script that touches the repository takes it too.
+  database or replay directory. Anything else that touches the repository takes it too. restic's own lock
+  file outlives a killed run and blocks every later one, so each script clears stale ones with
+  `restic unlock` once it holds the lock.
 
 ## Stats rebuild
 
