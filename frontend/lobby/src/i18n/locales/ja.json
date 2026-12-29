@@ -706,14 +706,22 @@
     "tournament.results.points_hint": "各対局終了時の持ち点の合計",
     "tournament.results.result": "ポイント",
     "tournament.results.result_hint": "ウマ・オカを含む各対局のポイントの合計。順位はこの値で決まります。",
+    "tournament.round.bot_seats": {
+        "other": "{count}席にボットが入ります。"
+    },
+    "tournament.round.bots": "空席",
     "tournament.round.manual": "順位指定",
+    "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。オフラインの人の席と足りない席にはボットが入ります。",
     "tournament.round.manual_hint": "1行に1卓、下の一覧の番号を東から北の順に4つ入力します。",
+    "tournament.round.no_bots": "ボットなし",
     "tournament.round.offline": "オフライン",
     "tournament.round.players": "プレイヤー",
     "tournament.round.problem.format": "{line}行目：1-4-8-12のように番号を4つ入力してください。",
+    "tournament.round.problem.format_bots": "{line}行目：1-4-8のように番号を1つから4つ入力してください。",
     "tournament.round.problem.incomplete": {
         "other": "{count}人を選択中です。人数は4の倍数にしてください。"
     },
+    "tournament.round.problem.no_player": "{line}行目：このページにいるプレイヤーが1人以上必要です。",
     "tournament.round.problem.offline": "現在このページにいません：{players}",
     "tournament.round.problem.repeated": "{player}さんの席が重複しています。",
     "tournament.round.problem.too_many": {
@@ -722,6 +730,7 @@
     "tournament.round.problem.unknown": "一覧に{position}番はありません。",
     "tournament.round.random": "ランダム",
     "tournament.round.random_hint": "卓と席を抽選で決めます。",
+    "tournament.round.refused.bots_unavailable": "このボットは現在利用できません。別のボットを選ぶか、もう一度お試しください。",
     "tournament.round.refused.game_server_full": "ゲームサーバーが満員です。数分後にもう一度お試しください。",
     "tournament.round.refused.maintenance_mode": "ただいまメンテナンス中です。新しい対局はおよそ1時間後に再開予定です。",
     "tournament.round.refused.players_in_game": "対局は開始されていません。対局中：{players}",

@@ -141,7 +141,8 @@ server's. The history grows without end, so it stays last on the page, below the
 The owner starts games in a dialog (`tournament/round-dialog.ts`, its state and rules in `round.ts`). The ladder it
 numbers is the results in the server's order, then the players online without a result; it is loaded when the dialog
 opens and after a game's end, but only grows once a number is typed, so a typed number never changes its player.
-Closing the dialog drops the typed numbers. Everyone online is
+With bots chosen, a typed number of an offline player and a number left out of a line become a bot's seat, sent as an
+empty name, and the dialog shows the tables it will start. Closing the dialog drops the typed numbers. Everyone online is
 picked at first, the owner too. The page sends names, never numbers.
 
 A page that holds a lobby socket, and the lobby's feed, hold it through one `SocketSession` (`socket-session.ts`), which

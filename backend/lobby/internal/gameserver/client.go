@@ -142,6 +142,7 @@ type NewGame struct {
 	Mode       Mode            `json:"mode,omitzero"`
 	Players    []NewGamePlayer `json:"players"`
 	Bots       []BotLevel      `json:"bots,omitempty"`
+	BotWinds   []int           `json:"bot_winds,omitempty"`
 	FixedSeats bool            `json:"fixed_seats,omitzero"`
 	TestPlay   bool            `json:"test_play,omitzero"`
 
@@ -154,16 +155,16 @@ type NewGame struct {
 	Rules               *Rules      `json:"rules,omitempty"`
 }
 
-// CreateGame asks for a pending game: nil on 201, ErrSecretRefused on 401, a *RefusedError on another
-// answer, any other error when none came: the game may exist anyway, so the caller withdraws it.
-func (c *Client) CreateGame(ctx context.Context, game NewGame) error {
+// CreateGame asks for a pending game and answers its bots' names in Bots' order. It fails with ErrSecretRefused
+// on 401 and a *RefusedError on another refusal; after any other error the game may exist, so the caller withdraws it.
+func (c *Client) CreateGame(ctx context.Context, game NewGame) ([]string, error) {
 	a, err := c.call(ctx, createTimeout, http.MethodPost, "/games", nil, game)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if a.status == http.StatusCreated {
-		return nil
+		return botNamesOf(a, len(game.Bots))
 	}
 
 	var refusal struct {
@@ -173,7 +174,27 @@ func (c *Client) CreateGame(ctx context.Context, game NewGame) error {
 		refusal.Error = string(a.body)
 	}
 
-	return &RefusedError{Status: a.status, Code: refusal.Error}
+	return nil, &RefusedError{Status: a.status, Code: refusal.Error}
+}
+
+func botNamesOf(created answer, botCount int) ([]string, error) {
+	if botCount == 0 {
+		return nil, nil
+	}
+
+	var body struct {
+		BotNames []string `json:"bot_names"`
+	}
+	err := json.Unmarshal(created.body, &body)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrMalformed, err)
+	}
+
+	if len(body.BotNames) != botCount {
+		return nil, fmt.Errorf("%w: %d bot names for %d bots", ErrMalformed, len(body.BotNames), botCount)
+	}
+
+	return body.BotNames, nil
 }
 
 // WithdrawGame drops a game whose creation went unanswered, at best effort and even once ctx is done:

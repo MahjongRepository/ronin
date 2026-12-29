@@ -27,15 +27,15 @@ func totalResults(games []game, viewerID string) []playerTotal {
 	byPlayer := map[string]*playerTotal{}
 	for _, g := range games {
 		for _, s := range g.Result {
-			if s.Score == nil || s.FinalScore == nil {
+			isBot := s.UserID == ""
+			if isBot || s.Score == nil || s.FinalScore == nil {
 				continue
 			}
 
-			key := cmp.Or(s.UserID, s.Name)
-			total := byPlayer[key]
+			total := byPlayer[s.UserID]
 			if total == nil {
 				total = &playerTotal{IsViewer: s.UserID == viewerID}
-				byPlayer[key] = total
+				byPlayer[s.UserID] = total
 			}
 
 			total.Name = s.Name

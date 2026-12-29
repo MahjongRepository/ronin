@@ -769,17 +769,28 @@
     "tournament.results.points_hint": "Сумма очков на конец каждой игры",
     "tournament.results.result": "Итог",
     "tournament.results.result_hint": "Сумма итогов игр с учётом умы и оки. По ней определяется место.",
+    "tournament.round.bot_seats": {
+        "few": "Боты займут {count} места.",
+        "many": "Боты займут {count} мест.",
+        "one": "Бот займёт {count} место.",
+        "other": "Боты займут {count} места."
+    },
+    "tournament.round.bots": "Пустые места",
     "tournament.round.manual": "По местам",
+    "tournament.round.manual_bots_hint": "Один стол в строке: до четырёх номеров из списка ниже, от востока к северу. Боты сядут вместо игроков не в сети и вместо недостающих номеров.",
     "tournament.round.manual_hint": "Один стол в строке: четыре номера из списка ниже, от востока к северу.",
+    "tournament.round.no_bots": "Без ботов",
     "tournament.round.offline": "Не в сети",
     "tournament.round.players": "Игроки",
     "tournament.round.problem.format": "Строка {line}: введите четыре номера, например 1-4-8-12.",
+    "tournament.round.problem.format_bots": "Строка {line}: введите от одного до четырёх номеров, например 1-4-8.",
     "tournament.round.problem.incomplete": {
         "few": "Выбрано {count} игрока. Число игроков должно делиться на 4.",
         "many": "Выбрано {count} игроков. Число игроков должно делиться на 4.",
         "one": "Выбран {count} игрок. Число игроков должно делиться на 4.",
         "other": "Выбрано {count} игрока. Число игроков должно делиться на 4."
     },
+    "tournament.round.problem.no_player": "Строка {line}: за столом нужен хотя бы один игрок с этой страницы.",
     "tournament.round.problem.offline": "Сейчас не на этой странице: {players}",
     "tournament.round.problem.repeated": "{player} занимает два места.",
     "tournament.round.problem.too_many": {
@@ -791,6 +802,7 @@
     "tournament.round.problem.unknown": "В списке нет номера {position}.",
     "tournament.round.random": "Случайно",
     "tournament.round.random_hint": "Столы и места определяет жребий.",
+    "tournament.round.refused.bots_unavailable": "Эти боты сейчас недоступны. Выберите других или попробуйте ещё раз.",
     "tournament.round.refused.game_server_full": "Игровой сервер переполнен. Попробуйте через несколько минут.",
     "tournament.round.refused.maintenance_mode": "Сейчас небольшой технический перерыв. Новые игры вернутся примерно через час.",
     "tournament.round.refused.players_in_game": "Игры не начались. Уже играют: {players}",

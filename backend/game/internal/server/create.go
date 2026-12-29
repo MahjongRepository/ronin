@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 	"unicode/utf8"
@@ -41,8 +42,17 @@ type createGameRequest struct {
 	settings session.GameSettings
 }
 
+func (r createGameRequest) botNames() []string {
+	players := make([]string, len(r.players))
+	for i, p := range r.players {
+		players[i] = p.Name
+	}
+
+	return session.NameBots(players, r.bots)
+}
+
 func parseCreateGame(body []byte) (createGameRequest, bool) {
-	fields, ok := objectOf(body, "game_id", "players", "bots", "fixed_seats", "mode", "length",
+	fields, ok := objectOf(body, "game_id", "players", "bots", "bot_winds", "fixed_seats", "mode", "length",
 		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules", "test_play")
 	if !ok {
 		return createGameRequest{}, false
@@ -73,17 +83,20 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 		return createGameRequest{}, false
 	}
 
+	botWinds, ok := botWindsOf(fields, len(botLevels), ruleset.Table().SeatCount())
+	if !ok || (len(botWinds) > 0 && !fixed) {
+		return createGameRequest{}, false
+	}
+
 	settings, ok := settingsOf(fields)
 	if !ok {
 		return createGameRequest{}, false
 	}
 
-	request := createGameRequest{gameID: gameID, ruleset: ruleset, players: players, bots: botLevels, settings: settings}
-	if fixed {
-		request.seating = session.SeatingFixed
-	}
-
-	return request, true
+	return createGameRequest{
+		gameID: gameID, ruleset: ruleset, players: players, bots: botLevels, settings: settings,
+		seating: session.Seating{IsFixed: fixed, BotWinds: botWinds},
+	}, true
 }
 
 func settingsOf(fields map[string]json.RawMessage) (session.GameSettings, bool) {
@@ -300,6 +313,35 @@ func botsOf(fields map[string]json.RawMessage) ([]bots.Level, bool) {
 	}
 
 	return levels, true
+}
+
+func botWindsOf(fields map[string]json.RawMessage, botCount, seatCount int) ([]int, bool) {
+	raw, present := fields["bot_winds"]
+	if !present {
+		return nil, true
+	}
+
+	var items []json.RawMessage
+	err := json.Unmarshal(raw, &items)
+	if err != nil || len(items) != botCount {
+		return nil, false
+	}
+
+	winds := make([]int, 0, len(items))
+	for _, item := range items {
+		if !strictInteger.Match(item) {
+			return nil, false
+		}
+
+		wind, atoiErr := strconv.Atoi(string(item))
+		if atoiErr != nil || wind < 0 || wind >= seatCount || slices.Contains(winds, wind) {
+			return nil, false
+		}
+
+		winds = append(winds, wind)
+	}
+
+	return winds, true
 }
 
 func playersOf(raw json.RawMessage) ([]session.PlayerSpec, bool) {

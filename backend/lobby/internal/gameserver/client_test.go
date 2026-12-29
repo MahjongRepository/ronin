@@ -16,6 +16,11 @@ import (
 
 const createGamePath = "../../../internal/testdata/create_game.json"
 
+type committedAnswer struct {
+	Status int             `json:"status"`
+	Body   json.RawMessage `json:"body"`
+}
+
 func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAnswers(t *testing.T) {
 	content, err := os.ReadFile(createGamePath)
 	if err != nil {
@@ -27,11 +32,9 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 		SanmaRequest    json.RawMessage `json:"sanma_request"`
 		BotsRequest     json.RawMessage `json:"bots_request"`
 		TestPlayRequest json.RawMessage `json:"test_play_request"`
-		Response        struct {
-			Status int             `json:"status"`
-			Body   json.RawMessage `json:"body"`
-		} `json:"response"`
-		GameSession struct {
+		Response        committedAnswer `json:"response"`
+		SanmaResponse   committedAnswer `json:"sanma_response"`
+		GameSession     struct {
 			UserID string          `json:"user_id"`
 			Status int             `json:"status"`
 			Body   json.RawMessage `json:"body"`
@@ -43,6 +46,7 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	}
 
 	sent := make(chan []byte, 1)
+	answers := make(chan committedAnswer, 1)
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /players/{id}/game-session", func(w http.ResponseWriter, r *http.Request) {
 		if r.PathValue("id") != exchange.GameSession.UserID {
@@ -63,8 +67,9 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(exchange.Response.Status)
-		_, _ = w.Write(exchange.Response.Body)
+		created := <-answers
+		w.WriteHeader(created.Status)
+		_, _ = w.Write(created.Body)
 	})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer secret" {
@@ -78,16 +83,27 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	t.Cleanup(srv.Close)
 
 	client := gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler))
-	for _, request := range []json.RawMessage{exchange.Request, exchange.SanmaRequest, exchange.BotsRequest, exchange.TestPlayRequest} {
+	for _, creation := range []struct {
+		request  json.RawMessage
+		answer   committedAnswer
+		botNames []string
+	}{
+		{exchange.Request, exchange.Response, []string{"ai-easy-1", "ai-easy-2"}},
+		{exchange.SanmaRequest, exchange.SanmaResponse, []string{"ai-easy-1"}},
+		{exchange.BotsRequest, exchange.Response, []string{"ai-easy-1", "ai-easy-2"}},
+		{exchange.TestPlayRequest, exchange.Response, nil},
+	} {
+		request := creation.request
+		answers <- creation.answer
 		var game gameserver.NewGame
 		err = json.Unmarshal(request, &game)
 		if err != nil {
 			t.Fatalf("decode %s into NewGame: %v", request, err)
 		}
 
-		err = client.CreateGame(t.Context(), game)
-		if err != nil {
-			t.Fatalf("CreateGame answered with %s's response = %v, want nil", createGamePath, err)
+		names, createErr := client.CreateGame(t.Context(), game)
+		if createErr != nil || !cmp.Equal(names, creation.botNames) {
+			t.Fatalf("CreateGame answered with %s's response = %v, %v, want %v", createGamePath, names, createErr, creation.botNames)
 		}
 
 		if diff := cmp.Diff(decodeJSON(t, request), decodeJSON(t, <-sent)); diff != "" {

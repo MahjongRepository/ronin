@@ -727,15 +727,24 @@
     "tournament.results.points_hint": "Points at the end of each game, added up",
     "tournament.results.result": "Result",
     "tournament.results.result_hint": "Game results with uma and oka, added up. The place goes by this.",
+    "tournament.round.bot_seats": {
+        "one": "A bot takes {count} seat.",
+        "other": "Bots take {count} seats."
+    },
+    "tournament.round.bots": "Empty seats",
     "tournament.round.manual": "By place",
+    "tournament.round.manual_bots_hint": "One table per line, up to four numbers from the list below, East to North. Bots play for offline players and for numbers left out.",
     "tournament.round.manual_hint": "One table per line, four numbers from the list below, East to North.",
+    "tournament.round.no_bots": "No bots",
     "tournament.round.offline": "Offline",
     "tournament.round.players": "Players",
     "tournament.round.problem.format": "Line {line}: write four numbers, as in 1-4-8-12.",
+    "tournament.round.problem.format_bots": "Line {line}: write one to four numbers, as in 1-4-8.",
     "tournament.round.problem.incomplete": {
         "one": "{count} player selected. A round needs a multiple of 4.",
         "other": "{count} players selected. A round needs a multiple of 4."
     },
+    "tournament.round.problem.no_player": "Line {line}: a table needs at least one player on this page.",
     "tournament.round.problem.offline": "Not on this page now: {players}",
     "tournament.round.problem.repeated": "{player} has two seats.",
     "tournament.round.problem.too_many": {
@@ -745,6 +754,7 @@
     "tournament.round.problem.unknown": "There is no number {position} in the list.",
     "tournament.round.random": "Random",
     "tournament.round.random_hint": "Tables and winds are drawn by lot.",
+    "tournament.round.refused.bots_unavailable": "These bots aren't available right now. Choose other bots or try again.",
     "tournament.round.refused.game_server_full": "The game server is full. Try again in a few minutes.",
     "tournament.round.refused.maintenance_mode": "We're on a short maintenance break. New games will be back in about an hour.",
     "tournament.round.refused.players_in_game": "No game started. Already playing: {players}",

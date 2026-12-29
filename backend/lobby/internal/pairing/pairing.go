@@ -1,5 +1,5 @@
-// Package pairing draws the tables of a tournament round. It knows players only as ids, and every table it
-// answers lists its four players from East to North.
+// Package pairing draws the tables of a tournament round from player ids alone. A table lists its four seats from
+// East to North; players too few to fill the tables leave Vacant seats, spread over the last ones.
 package pairing
 
 import (
@@ -10,18 +10,47 @@ import (
 
 const (
 	TableSize = 4
+	Vacant    = ""
+
+	vacantSeat = -1
 
 	searchWorkLimit = 2_000_000
 )
 
-// Random seats the players, a multiple of TableSize, by chance alone.
+// Random seats the players by chance alone.
 func Random(players []string) [][]string {
 	drawn := slices.Clone(players)
-	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
-	return slices.Collect(slices.Chunk(drawn, TableSize))
+	shuffle(drawn)
+
+	var tables [][]string
+	for _, size := range playersPerTable(len(drawn)) {
+		table := append(slices.Clone(drawn[:size]), slices.Repeat([]string{Vacant}, TableSize-size)...)
+		shuffle(table)
+		tables = append(tables, table)
+		drawn = drawn[size:]
+	}
+
+	return tables
 }
 
-// Swiss seats the players, a multiple of TableSize ordered best first, with neighbours in that order who have met
+func shuffle[T any](items []T) {
+	rand.Shuffle(len(items), func(i, j int) { items[i], items[j] = items[j], items[i] })
+}
+
+func playersPerTable(playerCount int) []int {
+	sizes := make([]int, (playerCount+TableSize-1)/TableSize)
+	for i := range sizes {
+		sizes[i] = TableSize
+	}
+
+	for vacant := range len(sizes)*TableSize - playerCount {
+		sizes[len(sizes)-1-vacant%len(sizes)]--
+	}
+
+	return sizes
+}
+
+// Swiss seats the players, ordered best first, with neighbours in that order who have met
 // least in the earlier tables, each at the winds they had least; the first table is the leaders'.
 func Swiss(ranked []string, earlier [][]string) [][]string {
 	if len(ranked) == 0 {
@@ -29,15 +58,27 @@ func Swiss(ranked []string, earlier [][]string) [][]string {
 	}
 
 	past := newHistory(ranked, earlier)
-	s := search{met: past.met}
+	sizes := playersPerTable(len(ranked))
+	s := search{met: past.met, tableStart: tableStarts(sizes)}
 	s.fill(nil, indexes(len(ranked)), nil, 0)
 
 	var tables [][]string
-	for table := range slices.Chunk(s.best, TableSize) {
-		tables = append(tables, past.seatByWind(ranked, table))
+	left := s.best
+	for _, size := range sizes {
+		tables = append(tables, past.seatByWind(ranked, left[:size]))
+		left = left[size:]
 	}
 
 	return tables
+}
+
+func tableStarts(sizes []int) []int {
+	var starts []int
+	for _, size := range sizes {
+		starts = append(starts, slices.Repeat([]int{len(starts)}, size)...)
+	}
+
+	return starts
 }
 
 func indexes(n int) []int {
@@ -82,15 +123,17 @@ func newHistory(players []string, earlier [][]string) history {
 }
 
 func (h history) seatByWind(players []string, table []int) []string {
-	drawn := slices.Clone(table)
-	rand.Shuffle(len(drawn), func(i, j int) { drawn[i], drawn[j] = drawn[j], drawn[i] })
+	drawn := append(slices.Clone(table), slices.Repeat([]int{vacantSeat}, TableSize-len(table))...)
+	shuffle(drawn)
 
 	var best []int
 	bestCost := 0
 	forEachOrder(drawn, 0, func(order []int) {
 		cost := 0
 		for wind, player := range order {
-			cost += h.sat[player][wind]
+			if player != vacantSeat {
+				cost += h.sat[player][wind]
+			}
 		}
 
 		if best == nil || cost < bestCost {
@@ -100,7 +143,10 @@ func (h history) seatByWind(players []string, table []int) []string {
 
 	seated := make([]string, len(best))
 	for wind, player := range best {
-		seated[wind] = players[player]
+		seated[wind] = Vacant
+		if player != vacantSeat {
+			seated[wind] = players[player]
+		}
 	}
 
 	return seated
@@ -120,10 +166,11 @@ func forEachOrder(items []int, from int, visit func([]int)) {
 }
 
 type search struct {
-	met      [][]int
-	best     []int
-	bestCost int
-	work     int
+	met        [][]int
+	tableStart []int
+	best       []int
+	bestCost   int
+	work       int
 }
 
 // fill seats the next player after seated, table by table, and keeps the full seating of the lowest repeat
@@ -134,7 +181,7 @@ func (s *search) fill(seated, free, candidates []int, cost int) {
 		return
 	}
 
-	open := seated[len(seated)-len(seated)%TableSize:]
+	open := seated[s.tableStart[len(seated)]:]
 	if len(open) == 0 {
 		s.fill(append(seated, free[0]), free[1:], free[1:], cost)
 		return

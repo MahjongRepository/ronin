@@ -257,7 +257,7 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 		t.Errorf("alice, first in fixed order, sits at %d, want the first dealer's seat %d", seat, dealer)
 	}
 
-	names := []any{"alice", "bob", "ai-easy-1"}
+	names := []any{"alice", "ai-easy-1", "bob"}
 	games, _ := h.internal(http.MethodGet, "/games").body["games"].([]any)
 	if len(games) != 1 {
 		t.Fatalf("GET /games = %v, want the one started game", games)
@@ -268,7 +268,7 @@ func TestCreateGame_WhenTheModeIsSanmaAndTheLengthTonpusen_ShouldSeatThreeFromIt
 	}
 
 	seen := readObserved(t, h.dial(testGameID+"/observe"))
-	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("bob"), wire.Str("ai-easy-1")}
+	wantPlayers := wire.Array{wire.Str("alice"), wire.Str("ai-easy-1"), wire.Str("bob")}
 	if seen.gameType != "sanma_tonpusen" || !cmp.Equal(seen.players, wantPlayers) {
 		t.Errorf("observe = %v %v, want sanma_tonpusen with %v", seen.gameType, seen.players, wantPlayers)
 	}
@@ -336,6 +336,25 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 
 	if got := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer); got.status != http.StatusCreated {
 		t.Errorf("POST /games with %s's bots request = %d %v, want 201", createGamePath, got.status, got.body)
+	}
+}
+
+func TestCreateGame_WhenABotWindNamesNoSeatOfItsOwn_ShouldAnswer400(t *testing.T) {
+	h := newHarness(t)
+	for name, change := range map[string]map[string]any{
+		"seats drawn by the game": {"fixed_seats": false},
+		"a wind for one bot only": {"bot_winds": []int{0}},
+		"two bots at one wind":    {"bot_winds": []int{1, 1}},
+		"a fifth wind":            {"bot_winds": []int{1, 4}},
+	} {
+		body := map[string]any{
+			"game_id": testGameID, "players": gameBody(testGameID, "alice", "bob").Players,
+			"bots": []string{"easy", "easy"}, "bot_winds": []int{0, 1}, "fixed_seats": true,
+		}
+		maps.Copy(body, change)
+		if got := h.postGame(body); got.status != http.StatusBadRequest {
+			t.Errorf("%s: POST /games = %d %v, want 400", name, got.status, got.body)
+		}
 	}
 }
 

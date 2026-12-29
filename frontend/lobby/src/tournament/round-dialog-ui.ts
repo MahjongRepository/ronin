@@ -8,7 +8,10 @@ import { listLoadingTemplate, loadFailedTemplate } from "@/list-loading";
 import { segmentsTemplate } from "@/mode-switch";
 import { describeRoundRefusal, describeUnstartedReason } from "@/tournament/errors";
 import {
+    BOT_SEAT,
     type LadderRow,
+    ROUND_BOTS,
+    type RoundBots,
     type RoundDraft,
     type RoundFailure,
     type RoundPlan,
@@ -23,6 +26,7 @@ import { type TournamentState, isLive } from "@/tournament/state";
 
 export interface RoundActions {
     readonly cancel: () => void;
+    readonly chooseBots: (bots: RoundBots) => void;
     readonly chooseSeating: (seating: Seating) => void;
     readonly editPositions: (positions: string) => void;
     readonly pick: (name: string, picked: boolean) => void;
@@ -51,10 +55,40 @@ const SEATING_HINTS: Record<Seating, MessageKey> = {
     swiss: "tournament.round.swiss_hint",
 };
 
-function describeProblem(problem: RoundProblem): string {
+function describeBots(bots: RoundBots): string {
+    switch (bots) {
+        case null: {
+            return t("tournament.round.no_bots");
+        }
+        case "easy": {
+            return t("lobby.action.easy_bots");
+        }
+        case "medium": {
+            return t("lobby.action.medium_bots");
+        }
+    }
+}
+
+function formatTable(players: readonly string[], bots: RoundBots): string {
+    const bot = t(bots === "medium" ? "room.seat.medium_bot" : "room.seat.easy_bot");
+    return formatList(players.map((name) => (name === BOT_SEAT ? bot : name)));
+}
+
+function describeSeatingHint({ bots, seating }: RoundDraft): string {
+    return seating === "manual" && bots !== null
+        ? t("tournament.round.manual_bots_hint")
+        : t(SEATING_HINTS[seating]);
+}
+
+function describeProblem(problem: RoundProblem, bots: RoundBots): string {
     switch (problem.kind) {
         case "format": {
-            return t("tournament.round.problem.format", { line: problem.line });
+            return bots === null
+                ? t("tournament.round.problem.format", { line: problem.line })
+                : t("tournament.round.problem.format_bots", { line: problem.line });
+        }
+        case "no_player": {
+            return t("tournament.round.problem.no_player", { line: problem.line });
         }
         case "incomplete": {
             return t("tournament.round.problem.incomplete", { count: problem.count });
@@ -74,11 +108,11 @@ function describeProblem(problem: RoundProblem): string {
     }
 }
 
-function describeFailure(failure: RoundFailure): string {
+function describeFailure(failure: RoundFailure, bots: RoundBots): string {
     if (failure.kind === "refused") {
         return describeRoundRefusal(failure.code, failure.players);
     }
-    const tables = failure.tables.map(({ players }) => formatList(players)).join(" / ");
+    const tables = failure.tables.map(({ players }) => formatTable(players, bots)).join(" / ");
     return `${t("tournament.round.unstarted", { tables })} ${describeUnstartedReason(failure.tables[0]?.code)}`;
 }
 
@@ -149,19 +183,26 @@ function positionsTemplate({ actions, state }: RoundView, plan: RoundPlan): Temp
             plan.players.length === 0
                 ? nothing
                 : html`<ol class="round-tables">
-                      ${tablesOf(plan.players).map((table) => html`<li>${formatList(table)}</li>`)}
+                      ${tablesOf(plan.players).map((table) => html`<li>${formatTable(table, state.round.bots)}</li>`)}
                   </ol>`
         }
     `;
 }
 
+function describePlan({ botCount, problem }: RoundPlan, bots: RoundBots): string {
+    if (problem !== null) {
+        return describeProblem(problem, bots);
+    }
+    return botCount === 0 ? "" : t("tournament.round.bot_seats", { count: botCount });
+}
+
 function statusTemplate(draft: RoundDraft, plan: RoundPlan): TemplateResult {
     const isBlank = draft.seating === "manual" && draft.positions.trim() === "";
     if (draft.failure !== null) {
-        return html`<p class="round-failure" role="alert">${describeFailure(draft.failure)}</p>`;
+        return html`<p class="round-failure" role="alert">${describeFailure(draft.failure, draft.bots)}</p>`;
     }
-    const problem = draft.starting || draft.ladder === null || isBlank ? null : plan.problem;
-    return html`<p class="round-status" role="status">${problem === null ? nothing : describeProblem(problem)}</p>`;
+    const isPlanned = !draft.starting && draft.ladder !== null && !isBlank;
+    return html`<p class="round-status" role="status">${isPlanned ? describePlan(plan, draft.bots) : nothing}</p>`;
 }
 
 function dialogTemplate(view: RoundView): TemplateResult {
@@ -183,13 +224,22 @@ function dialogTemplate(view: RoundView): TemplateResult {
         press: () => actions.chooseSeating(seating),
         pressed: seating === round.seating,
     }));
+    const botChoices = ROUND_BOTS.map((bots) => ({
+        label: describeBots(bots),
+        press: () => actions.chooseBots(bots),
+        pressed: bots === round.bots,
+    }));
     return html`<form class="lobby-dialog__panel tournament-round" @submit=${submit}>
         <h2 id=${TITLE_ID}>${t("tournament.owner.start_games")}</h2>
         ${segmentsTemplate(seatings, t("tournament.round.seating"))}
         <div class="round-body">
-            <p class="round-hint" id=${HINT_ID}>${t(SEATING_HINTS[round.seating])}</p>
+            <p class="round-hint" id=${HINT_ID}>${describeSeatingHint(round)}</p>
             ${round.seating === "manual" ? positionsTemplate(view, plan) : nothing}
             ${ladderTemplate(view)}
+        </div>
+        <div class="round-bots">
+            <span aria-hidden="true">${t("tournament.round.bots")}</span>
+            ${segmentsTemplate(botChoices, t("tournament.round.bots"))}
         </div>
         ${statusTemplate(round, plan)}
         <div class="lobby-question__answers">

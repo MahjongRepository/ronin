@@ -321,6 +321,8 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
   same playing lookup a room join makes, and is recorded in `tournament_games`.
 * The owner can also start games from the tournament's page, seated at random, by a Swiss draw or by ladder numbers
   they type (`POST /api/lobby/tournaments/{id}/games`). It takes the same path from there on.
+* A round's request may name a level of server-run bots, easy or medium, for the seats without a player: those a draw leaves over, and
+  those a typed table leaves empty, an absent player's included. Such a bot plays under its own name, never the absent player's.
 * A tournament stores the same table settings a room holds, the standard set until its owner changes them, beside its
   name and whether players may write in its page's chat. A change reaches everyone on the page as `settings_changed` (a join's `joined`
   carries the set too), and the games of the next start request play on it.
@@ -362,7 +364,7 @@ sequenceDiagram
     C->>T: StartGame(players, options: mode, bot levels, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, fixed_seats?, test_play?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, bot_winds?, fixed_seats?, test_play?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
     GS->>GS: bind tickets, refuse user already playing (409), a bot level it does not run (422), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
@@ -419,7 +421,8 @@ clients rely on:
 * `POST /games` may name bots the game server runs itself in `bots`, a list of levels, one per seat they take. The players, at
   least one, and the bots must fill the table. `GET /games` lists
   the levels it runs in `bot_levels`, always a list, empty without the private bot binary, and a level outside it answers 422.
-  Such a bot is named `ai-<level>-<number>` and has no account.
+  Such a bot is named `ai-<level>-<number>` and has no account; the 201 answers the names in the levels' order (`bot_names`). With `fixed_seats`,
+  `bot_winds` gives each bot its place counted from East, and the players take the others in order.
 * `test_play` creates a game of one player and no `bots`: the server seats tsumogiri bots in the rest (`ai-tsumogiri-<number>`), needing no bot
   binary. It keeps no row, replay, stats or achievements, ends as soon as its player leaves or loses the connection, and tells
   the client so in `GAME_OPTIONS`, which then offers no replay at the end.

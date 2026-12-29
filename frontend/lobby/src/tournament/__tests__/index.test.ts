@@ -554,7 +554,7 @@ function dialogPart(selector: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`.lobby-dialog ${selector}`);
 }
 
-function chooseSeating(name: MessageKey): void {
+function chooseSegment(name: MessageKey): void {
     [...document.querySelectorAll<HTMLButtonElement>(".lobby-dialog .mode-switch button")]
         .find((button) => button.textContent.trim() === t(name))
         ?.click();
@@ -589,7 +589,7 @@ async function submit(): Promise<void> {
 describe("starting the games", () => {
     it("seats the typed ladder numbers, which keep their players as others come and go", async () => {
         const socket = await openDialog(["Dan", "Amy", "Bob"], ["Amy", "Bob", "Cid"]);
-        chooseSeating("tournament.round.manual");
+        chooseSegment("tournament.round.manual");
         typePositions("4-2-3-1");
         expect(dialogPart(".round-status")?.textContent).toBe(
             t("tournament.round.problem.offline", { players: "Cid" }),
@@ -610,7 +610,7 @@ describe("starting the games", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const names = ["Amy", "Bob", "Cid", "Dan", "Eve", "Fay", "Gus", "Hal"];
         const socket = await openDialog(names, names);
-        chooseSeating("tournament.round.manual");
+        chooseSegment("tournament.round.manual");
         typePositions("1-2-3-4\n8-7-6-5");
         await submit();
         socket?.receive({ players: names.slice(4), type: "presence" });
@@ -626,10 +626,63 @@ describe("starting the games", () => {
         expect(requestsTo(START_PATH)[1]?.body).toEqual({ players: unstarted, seating: "manual" });
     });
 
+    it("puts bots on the seats the picked players leave over, once the owner chooses them", async () => {
+        const players = ["Amy", "Bob", "Cid", "Dan", "Eve"];
+        await openDialog(players, []);
+        await submit();
+        expect(requestsTo(START_PATH)).toHaveLength(0);
+
+        chooseSegment("lobby.action.medium_bots");
+        expect(dialogPart(".round-status")?.textContent).toBe(
+            t("tournament.round.bot_seats", { count: 3 }),
+        );
+        await submit();
+
+        expect(requestsTo(START_PATH)[0]?.body).toEqual({
+            bots: "medium",
+            players,
+            seating: "random",
+        });
+    });
+
+    it("puts bots on the typed seats of offline players and on the missing ones, and keeps a failed line as typed", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await openDialog(["Amy", "Bob", "Dan"], ["Amy", "Bob", "Cid", "Dan"]);
+        chooseSegment("tournament.round.manual");
+        chooseSegment("lobby.action.easy_bots");
+        typePositions("3");
+        await submit();
+        expect(requestsTo(START_PATH)).toHaveLength(0);
+        expect(dialogPart(".round-status")?.textContent).toBe(
+            t("tournament.round.problem.no_player", { line: 1 }),
+        );
+
+        typePositions("1\n3-2-4");
+        await submit();
+        expect(requestsTo(START_PATH)[0]?.body).toEqual({
+            bots: "easy",
+            players: ["Amy", "", "", "", "", "Bob", "Dan", ""],
+            seating: "manual",
+        });
+
+        await answer(requestsTo(START_PATH)[0], {
+            tables: [
+                { game_id: "g1", players: ["Amy", "", "", ""] },
+                { error: "game_server_full", players: ["", "Bob", "Dan", ""] },
+            ],
+        });
+        await submit();
+        expect(requestsTo(START_PATH)[1]?.body).toEqual({
+            bots: "easy",
+            players: ["", "Bob", "Dan", ""],
+            seating: "manual",
+        });
+    });
+
     it("follows a game's end until a number is typed", async () => {
         const online = ["Amy", "Bob", "Cid", "Dan"];
         const socket = await openDialog(online, online);
-        chooseSeating("tournament.round.manual");
+        chooseSegment("tournament.round.manual");
         socket?.receive({ game_id: "g1", type: "game_ended" });
         await answer(requestsTo(RESULTS_PATH)[1], {
             results: ["Dan", "Amy", "Bob", "Cid"].map((name, index) => rankedPlayer(name, index)),

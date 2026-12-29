@@ -41,6 +41,7 @@ func (e *StartError) Error() string {
 type StartOptions struct {
 	Mode       gameserver.Mode
 	Bots       []BotLevel
+	BotWinds   []int
 	FixedSeats bool
 	TestPlay   bool
 	Table      *TableSettings
@@ -48,29 +49,36 @@ type StartOptions struct {
 	standby []idleBot
 }
 
-// StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
-// close, and answers the id; any outcome invalidates their open joins first, and a failure is a *StartError.
-func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, options StartOptions) (string, error) {
+// StartedGame is a game the game server confirmed; BotNames follow the order of StartOptions.Bots.
+type StartedGame struct {
+	ID       string
+	BotNames []string
+	handoffs []gameserver.Handoff
+}
+
+// StartGame creates a game for the players under a fresh id and tickets and sends each game_starting and a 1000
+// close; any outcome invalidates their open joins first, and a failure is a *StartError.
+func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, options StartOptions) (StartedGame, error) {
 	principals := make([]*account.Principal, len(players))
 	for i, p := range players {
 		principals[i] = p.Principal
 	}
 
-	gameID, handoffs, err := s.createGame(ctx, principals, options)
+	started, err := s.createGame(ctx, principals, options)
 	if err != nil {
-		return "", err
+		return StartedGame{}, err
 	}
 
 	for i, p := range players {
-		handOff(p, handoffs[i])
+		handOff(p, started.handoffs[i])
 	}
 
-	return gameID, nil
+	return started, nil
 }
 
 func (s *Seating) createGame(
 	ctx context.Context, players []*account.Principal, options StartOptions,
-) (string, []gameserver.Handoff, error) {
+) (StartedGame, error) {
 	gameID := uuid.New().String()
 	seated := slices.Clone(players)
 	for _, bot := range options.standby {
@@ -89,12 +97,12 @@ func (s *Seating) createGame(
 	if err != nil {
 		s.handToGame(userIDs)
 		log.Error("read the players' characters", "error", err)
-		return "", nil, &StartError{Reason: internalError}
+		return StartedGame{}, &StartError{Reason: internalError}
 	}
 
 	game := gameserver.NewGame{
 		GameID: gameID, Mode: options.Mode, Bots: options.Bots,
-		FixedSeats: options.FixedSeats, TestPlay: options.TestPlay,
+		BotWinds: options.BotWinds, FixedSeats: options.FixedSeats, TestPlay: options.TestPlay,
 	}
 	if options.Table != nil {
 		options.Table.applyTo(&game)
@@ -111,10 +119,10 @@ func (s *Seating) createGame(
 		game.Players = append(game.Players, entry)
 	}
 
-	err = s.gameServer.CreateGame(ctx, game)
+	botNames, err := s.gameServer.CreateGame(ctx, game)
 	s.handToGame(userIDs)
 	if err != nil {
-		return "", nil, s.startFailed(ctx, log, gameID, err)
+		return StartedGame{}, s.startFailed(ctx, log, gameID, err)
 	}
 
 	handoffs := make([]gameserver.Handoff, len(seated))
@@ -128,7 +136,7 @@ func (s *Seating) createGame(
 	}
 
 	log.Info("game transition complete")
-	return gameID, handoffs[:len(players)], nil
+	return StartedGame{ID: gameID, BotNames: botNames, handoffs: handoffs[:len(players)]}, nil
 }
 
 func levelNames(bots []idleBot, taken []string) []string {

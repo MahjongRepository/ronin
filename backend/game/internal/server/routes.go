@@ -336,9 +336,10 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.writeJSON(w, http.StatusCreated, struct {
-		GameID string `json:"game_id"`
-		Status string `json:"status"`
-	}{GameID: request.gameID, Status: statusPending})
+		GameID   string   `json:"game_id"`
+		Status   string   `json:"status"`
+		BotNames []string `json:"bot_names"`
+	}{GameID: request.gameID, Status: statusPending, BotNames: request.botNames()})
 }
 
 func creationRefusal(err error) (int, string) {

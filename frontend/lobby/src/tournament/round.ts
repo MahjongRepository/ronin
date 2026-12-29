@@ -1,3 +1,4 @@
+import { type BotLevel } from "@/game-modes";
 import { type PlayerResult } from "@/tournament/results";
 
 const SEATS_PER_TABLE = 4;
@@ -7,6 +8,14 @@ export const SEATINGS = ["random", "swiss", "manual"] as const;
 
 export type Seating = (typeof SEATINGS)[number];
 
+/** The bots the owner may put on empty seats; the lobby takes no other level for a tournament. */
+export const ROUND_BOTS = [null, "easy", "medium"] as const satisfies readonly (BotLevel | null)[];
+
+export type RoundBots = (typeof ROUND_BOTS)[number];
+
+/** A seat for a bot in a table's players, as the lobby's API writes it. */
+export const BOT_SEAT = "";
+
 export interface LadderRow {
     readonly finalScore: number | null;
     readonly name: string;
@@ -15,6 +24,7 @@ export interface LadderRow {
 
 export interface UnstartedTable {
     readonly code: string;
+    readonly index: number;
     readonly players: readonly string[];
 }
 
@@ -24,6 +34,7 @@ export type RoundFailure =
 
 /** The owner's choices for the next games; `ladder` keeps its numbers while the dialog is open, so typed ones never change their player. */
 export interface RoundDraft {
+    readonly bots: RoundBots;
     readonly failure: RoundFailure | null;
     readonly ladder: readonly LadderRow[] | null;
     readonly ladderFailed: boolean;
@@ -36,18 +47,21 @@ export interface RoundDraft {
 export type RoundProblem =
     | { readonly kind: "format"; readonly line: number }
     | { readonly kind: "incomplete"; readonly count: number }
+    | { readonly kind: "no_player"; readonly line: number }
     | { readonly kind: "offline"; readonly players: readonly string[] }
     | { readonly kind: "repeated"; readonly player: string }
     | { readonly kind: "too_many"; readonly count: number }
     | { readonly kind: "unknown"; readonly position: number };
 
 export interface RoundPlan {
+    readonly botCount: number;
     readonly players: readonly string[];
     readonly problem: RoundProblem | null;
     readonly tableCount: number;
 }
 
 export const NO_ROUND: RoundDraft = {
+    bots: null,
     failure: null,
     ladder: null,
     ladderFailed: false,
@@ -97,15 +111,19 @@ function planPicked(
     const players = ladder
         .filter((row) => online.has(row.name) && isPicked(draft, row))
         .map((row) => row.name);
-    const isComplete = players.length > 0 && players.length % SEATS_PER_TABLE === 0;
+    const tableCount = Math.ceil(players.length / SEATS_PER_TABLE);
+    const emptySeats = tableCount * SEATS_PER_TABLE - players.length;
+    const isComplete = players.length > 0 && (emptySeats === 0 || draft.bots !== null);
     return {
+        botCount: emptySeats,
         players,
         problem: isComplete ? null : { count: players.length, kind: "incomplete" },
-        tableCount: Math.floor(players.length / SEATS_PER_TABLE),
+        tableCount,
     };
 }
 
-const TABLE_LINE = /^\d+(?:[\s,-]+\d+){3}$/u;
+const FULL_TABLE_LINE = /^\d+(?:[\s,-]+\d+){3}$/u;
+const TABLE_LINE = /^\d+(?:[\s,-]+\d+){0,3}$/u;
 
 function findSeatingProblem(
     players: readonly string[],
@@ -119,31 +137,54 @@ function findSeatingProblem(
     return offline.length === 0 ? null : { kind: "offline", players: offline };
 }
 
+function seatBots(
+    table: readonly string[],
+    online: ReadonlySet<string>,
+    bots: RoundBots,
+): readonly string[] {
+    return bots === null
+        ? table
+        : Array.from({ length: SEATS_PER_TABLE }, (_seat, wind) => {
+              const name = table[wind];
+              return name !== undefined && online.has(name) ? name : BOT_SEAT;
+          });
+}
+
 function planPositions(
-    text: string,
+    { bots, positions: text }: RoundDraft,
     ladder: readonly LadderRow[],
     online: ReadonlySet<string>,
 ): RoundPlan {
-    const players: string[] = [];
+    const tableLine = bots === null ? FULL_TABLE_LINE : TABLE_LINE;
+    const typed: string[] = [];
+    const seats: string[] = [];
     let problem: RoundProblem | null = null;
     for (const [index, line] of text.split("\n").entries()) {
         const table = line.trim();
-        if (table !== "" && !TABLE_LINE.test(table)) {
+        if (table !== "" && !tableLine.test(table)) {
             problem ??= { kind: "format", line: index + 1 };
         } else if (table !== "") {
             const positions = table.split(/[\s,-]+/u).map(Number);
             const unknown = positions.find((position) => ladder[position - 1] === undefined);
             if (unknown === undefined) {
-                players.push(...positions.map((position) => ladder[position - 1]?.name ?? ""));
+                const names = positions.map((position) => ladder[position - 1]?.name ?? "");
+                const seated = seatBots(names, online, bots);
+                typed.push(...names);
+                seats.push(...seated);
+                if (seated.every((name) => name === BOT_SEAT)) {
+                    problem ??= { kind: "no_player", line: index + 1 };
+                }
             } else {
                 problem ??= { kind: "unknown", position: unknown };
             }
         }
     }
+    const allowed = bots === null ? online : new Set(typed);
     return {
-        players,
-        problem: problem ?? findSeatingProblem(players, online),
-        tableCount: players.length / SEATS_PER_TABLE,
+        botCount: seats.filter((name) => name === BOT_SEAT).length,
+        players: seats,
+        problem: problem ?? findSeatingProblem(typed, allowed),
+        tableCount: seats.length / SEATS_PER_TABLE,
     };
 }
 
@@ -152,7 +193,7 @@ export function planRound(draft: RoundDraft, online: readonly string[]): RoundPl
     const onlineNames = new Set(online);
     const plan =
         draft.seating === "manual"
-            ? planPositions(draft.positions, ladder, onlineNames)
+            ? planPositions(draft, ladder, onlineNames)
             : planPicked(draft, ladder, onlineNames);
     return plan.problem === null && plan.tableCount > MAX_TABLES
         ? { ...plan, problem: { count: MAX_TABLES, kind: "too_many" } }
@@ -169,12 +210,7 @@ export function hasTypedPositions({ positions }: RoundDraft): boolean {
     return positions.trim() !== "";
 }
 
-export function positionsOf(
-    ladder: readonly LadderRow[],
-    tables: readonly UnstartedTable[],
-): string {
-    const positions = new Map(ladder.map(({ name, position }) => [name, position]));
-    return tables
-        .map(({ players }) => players.map((name) => positions.get(name) ?? "").join("-"))
-        .join("\n");
+export function keepTables(positions: string, tables: readonly UnstartedTable[]): string {
+    const lines = positions.split("\n").filter((line) => line.trim() !== "");
+    return tables.map(({ index }) => lines[index] ?? "").join("\n");
 }

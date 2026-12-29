@@ -414,7 +414,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 	}
 
 	r, settings := start.room, start.settings
-	gameID, err := s.StartGame(ctx, start.players, StartOptions{
+	started, err := s.StartGame(ctx, start.players, StartOptions{
 		Mode: r.mode, Bots: start.bots.server, TestPlay: testPlay, Table: &settings.table, standby: start.bots.standby,
 	})
 	standby := connsOf(start.bots.standby)
@@ -428,9 +428,9 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 		return false
 	}
 
-	s.rememberGameLocked(gameID, r, settings)
+	s.rememberGameLocked(started.ID, r, settings)
 	s.removeRoomLocked(r)
-	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "standby_bots", socket.Usernames(standby))
+	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", started.ID, "standby_bots", socket.Usernames(standby))
 	return true
 }
 

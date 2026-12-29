@@ -31,6 +31,7 @@ type createdGame struct {
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
 	Bots       []string `json:"bots"`
+	BotWinds   []int    `json:"bot_winds"`
 	FixedSeats bool     `json:"fixed_seats"`
 	tableOptions
 }
@@ -106,7 +107,10 @@ func (f *fakeGameServer) handler() http.Handler {
 			f.onCreate()
 		}
 
-		w.WriteHeader(http.StatusCreated)
+		lobbytest.AnswerCreated(w, game.Bots)
+	})
+	mux.HandleFunc("GET /games", func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"games": []any{}, "playing_user_ids": []any{}, "bot_levels": []string{"easy"}})
 	})
 	return mux
 }
@@ -240,6 +244,7 @@ func TestTournamentAPI_WhenUnauthorizedOrABatchIsInvalid_ShouldDiscloseNothingAn
 		"tables and a draw": map[string]any{"games": [][]string{table}, "seating": "swiss", "players": table},
 		"players undrawn":   map[string]any{"players": table},
 		"a manual seating":  map[string]any{"seating": "manual", "players": table},
+		"tables and bots":   map[string]any{"games": [][]string{table}, "bots": "easy"},
 	}
 	for name, batch := range batches {
 		answer := startTables(t, lobby, tournamentID, ownerKey, batch)
@@ -703,7 +708,7 @@ func toNumber(value any) any {
 	return value
 }
 
-func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalOnlyTheCompletedOnesAndShareATiedPlace(t *testing.T) {
+func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalThePlayersOfTheCompletedOnesAndShareATiedPlace(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	alice := signedIn(t, lobby, "alice")
 	aliceID := lobby.UserID(t, "alice")
@@ -723,6 +728,9 @@ func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalOnlyTheCompletedOnesAnd
 		}},
 		{tournamentID, "completed", []map[string]any{
 			seat("alice", aliceID, 45000, 555), seat("carol", "c", 25000, 355), seat("erin", "e", 20000, -455), seat("frank", "f", 10000, -455),
+		}},
+		{tournamentID, "completed", []map[string]any{
+			seat("ai-easy-1", "", 45000, 555), seat("alice", aliceID, 25000, 5), seat("bob", "b", 20000, -5), seat("ai-easy-2", "", 10000, -555),
 		}},
 		{tournamentID, "abandoned", []map[string]any{
 			seat("alice", aliceID, nil, nil), seat("bob", "b", nil, nil), seat("carol", "c", nil, nil), seat("dave", "d", nil, nil),
@@ -749,7 +757,7 @@ func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalOnlyTheCompletedOnesAnd
 		}
 	}
 	want := map[string]any{"results": []any{
-		row("alice", 1, 2, 75000, 655), row("bob", 2, 1, 40000, 500), row("carol", 3, 2, 45000, 155),
+		row("alice", 1, 3, 100000, 660), row("bob", 2, 2, 60000, 495), row("carol", 3, 2, 45000, 155),
 		row("erin", 4, 1, 20000, -455), row("frank", 4, 1, 10000, -455), row("dave", 6, 1, 10000, -500),
 	}}
 	if diff := cmp.Diff(want, alice.Get("/api/lobby/tournaments/"+tournamentID+"/results", nil).JSON(t)); diff != "" {

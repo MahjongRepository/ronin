@@ -57,15 +57,20 @@ a multiple of 4, in any order:
   evens out the winds. It counts the tournament's completed games; a player without one has a result of 0, and equal
   results are ordered by lot. Start a round after the last one's `game_ended` events, or its games do not count.
 
-A body with both `games` and a draw, another `seating` or a wrong `players` list gets `400 {"error": "seating must be
-random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4"}`.
+With `"bots": "easy"` or `"bots": "medium"`, `players` may hold any 1 to 160 names, and bots of that level take the
+seats left over: at most three in all, spread over the last tables, so every table has a player. Without `bots` no seat
+goes to a bot. Exact tables (`games`) take no bots. A bot is named `ai-<level>-<number>`, numbered within its table, stands in every list of
+players at its seat, and has an empty `user_id` in `result`. The page's results table leaves bots out.
+
+A body with both `games` and a draw or `bots`, another `seating`, another level or a wrong `players` list gets
+`400 {"error": "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4, or of 1 to 160 with bots, easy or medium"}`.
 
 Unlike `games`, a draw starts nothing unless every player can play. It is refused as a whole with a 409:
-`players_not_online` or `players_in_game`, with the names in `players`, or `maintenance_mode`. A 500 `internal_error`
-also starts nothing.
+`players_not_online` or `players_in_game`, with the names in `players`, `maintenance_mode`, or `bots_unavailable` when a
+seat needs a bot of a level the game server does not run. A 500 `internal_error` also starts nothing.
 
 Otherwise the answer is the one below, a result per drawn table. A failed one also carries `table`, its four players from
-East to North, since the request did not say who they were. The whole draw has 10 seconds; the tables left after that
+East to North (an empty string is a bot's seat), since the request did not say who they were. The whole draw has 10 seconds; the tables left after that
 fail with `start_timed_out`. It runs to its end even if the caller disconnects, so read the snapshot before retrying a
 request that got no answer.
 
@@ -93,6 +98,7 @@ each fails alone, so the other tables still start:
 | `players_not_online` | `players` lists the names not online on the tournament page, including a player a previous table of the same request just started. |
 | `players_in_game` | `players` lists the names already in a pending or playing game. |
 | `player_in_game` | The game server refused the table because a player is in a game (a race the check above missed); no names. |
+| `bots_unavailable` | Drawn tables only: the game server no longer runs bots of the asked level. |
 | `game_server_full` | The game server holds its capacity of games (100 pending plus playing); retry later. |
 | `start_timed_out` | Drawn tables only: the draw's 10 seconds ran out before this table's turn; retry it. |
 | `game_server_unavailable`, `game_server_error`, `internal_error` | The game could not be created; retry later. |

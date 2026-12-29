@@ -34,6 +34,8 @@ function describeTournamentError(code: unknown): string {
     return t("tournament.error.unknown");
 }
 
+const BOTS_UNAVAILABLE = "bots_unavailable";
+
 const ROUND_REFUSAL_CODES = ["maintenance_mode", "players_in_game", "players_not_online"] as const;
 
 type RoundRefusalCode = (typeof ROUND_REFUSAL_CODES)[number];
@@ -46,6 +48,9 @@ function describeRoundRefusal(code: string, players: readonly string[]): string 
     if (isTournamentErrorCode(code)) {
         return t(tournamentErrorKey(code));
     }
+    if (code === BOTS_UNAVAILABLE) {
+        return t("tournament.round.refused.bots_unavailable");
+    }
     if (!isRoundRefusalCode(code)) {
         return t("tournament.round.refused.unknown");
     }
@@ -57,6 +62,9 @@ function describeRoundRefusal(code: string, players: readonly string[]): string 
 function describeUnstartedReason(code: string | undefined): string {
     if (code === "maintenance_mode") {
         return t("tournament.round.refused.maintenance_mode");
+    }
+    if (code === BOTS_UNAVAILABLE) {
+        return t("tournament.round.refused.bots_unavailable");
     }
     return code === "game_server_full"
         ? t("tournament.round.refused.game_server_full")

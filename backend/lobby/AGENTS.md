@@ -260,6 +260,7 @@ such a leaf.
 * `claimPicksLocked` splits every start's picks: a level the game server runs goes into `bots` of `POST /games` and never
   claims a standby bot of that level, however many are idle; the rest claim standby bots. A level the game server refuses (422) fails the
   start as `bots_unavailable` and wakes the poll.
+* `Seating.RunsServerBots` asks the game server again before it says no, since the levels are polled only while somebody watches.
 * A bot game asked before any answer has come, or after a 422 and before the next one (a client that never opened the feed), asks `GET /games` once first, outside the
   seating lock.
 
@@ -367,6 +368,11 @@ such a leaf.
   nothing unless every named player is online and free; then each table starts through the same `startTable` and fails
   alone, which a `game_not_started` notice tells its players. It ignores the request's cancellation, since an owner who
   plays leaves the page at their own table's start, but keeps its own deadline within the shutdown drain.
+* A round's `bots` (easy or medium) seats server-run bots only, never standby ones, which are accounts. A draw leaves at most three
+  seats over, one a table from the last tables up (`pairing`), and a manual seating marks a bot's seat with an empty name; every
+  table keeps a player, because the game server needs one. A named player who is offline still refuses the round: only the owner's
+  request puts a bot in a seat, never a lost connection. The game server names the bots, and `tournament_games` lists them at their
+  winds. They have no `user_id`, so the results and the Swiss draw's history skip them.
 * The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
   over the tournament's completed games, and gives each the winds they had least. A pair costs the square of its past
   meetings, so a third meeting is worse than two second ones. Its search stops at a fixed amount of

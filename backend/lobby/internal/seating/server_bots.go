@@ -51,6 +51,24 @@ func (s *Seating) learnServerBots(ctx context.Context) {
 	s.setServerBotsLocked(games.BotLevels)
 }
 
+// RunsServerBots reports whether the game server runs bots of the level itself, asking it afresh before a no.
+func (s *Seating) RunsServerBots(ctx context.Context, level BotLevel) bool {
+	if s.hasServerBots(level) {
+		return true
+	}
+
+	s.forgetServerBots()
+	s.learnServerBots(ctx)
+	return s.hasServerBots(level)
+}
+
+func (s *Seating) hasServerBots(level BotLevel) bool {
+	s.mu.Lock()
+	defer s.unlock()
+
+	return slices.Contains(s.serverBots, level)
+}
+
 type pickedBots struct {
 	server  []BotLevel
 	standby []idleBot

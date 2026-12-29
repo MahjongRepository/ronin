@@ -161,7 +161,7 @@ func (f *fakeGameServer) handler() http.Handler {
 			f.setPlaying(p.UserID, p.GameTicket)
 		}
 
-		w.WriteHeader(http.StatusCreated)
+		lobbytest.AnswerCreated(w, game.Bots)
 	})
 	return mux
 }

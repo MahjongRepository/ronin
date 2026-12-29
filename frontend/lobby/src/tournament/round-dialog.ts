@@ -4,14 +4,15 @@ import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { tournamentApiPath } from "@/tournament/handlers";
 import { fetchResults } from "@/tournament/results-loader";
 import {
+    type RoundBots,
     type RoundDraft,
     type RoundFailure,
     type Seating,
     type UnstartedTable,
     buildLadder,
     hasTypedPositions,
+    keepTables,
     planRound,
-    positionsOf,
 } from "@/tournament/round";
 import { type RoundActions, drawRoundDialog } from "@/tournament/round-dialog-ui";
 import { type TournamentState, hasEnded, isLive } from "@/tournament/state";
@@ -41,13 +42,13 @@ function readUnstarted(data: unknown): readonly UnstartedTable[] | null {
         return null;
     }
     const tables: UnstartedTable[] = [];
-    for (const table of data.tables) {
+    for (const [index, table] of data.tables.entries()) {
         const players = isRecord(table) ? readNames(table) : null;
         if (!isRecord(table) || players === null) {
             return null;
         }
         if (typeof table.game_id !== "string") {
-            tables.push({ code: String(table.error), players });
+            tables.push({ code: String(table.error), index, players });
         }
     }
     return tables;
@@ -93,16 +94,17 @@ export function createRoundDialog({ state, tournamentId }: RoundDialogDeps): Rou
             return;
         }
         change({ failure: null, starting: true });
-        const { seating } = state.round;
+        const { bots, seating } = state.round;
         const failure = readFailure(
             await apiPost(`${tournamentApiPath(tournamentId)}/games`, {
+                ...(bots === null ? {} : { bots }),
                 players: plan.players,
                 seating,
             }),
         );
         change({ failure, starting: false });
         if (failure?.kind === "unstarted" && seating === "manual") {
-            change({ positions: positionsOf(state.round.ladder ?? [], failure.tables) });
+            change({ positions: keepTables(state.round.positions, failure.tables) });
         }
         if (failure === null) {
             dialog?.close();
@@ -123,6 +125,7 @@ export function createRoundDialog({ state, tournamentId }: RoundDialogDeps): Rou
 
     const actions: RoundActions = {
         cancel: () => dialog?.close(),
+        chooseBots: (bots: RoundBots) => change({ bots, failure: null }),
         chooseSeating,
         editPositions: (positions) => change({ failure: null, positions }),
         pick: (name, picked) =>

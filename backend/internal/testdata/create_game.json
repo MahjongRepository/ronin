@@ -50,6 +50,7 @@
       }
     ],
     "bots": ["easy"],
+    "bot_winds": [1],
     "fixed_seats": true,
     "turbo": true
   },
@@ -84,7 +85,16 @@
     "status": 201,
     "body": {
       "game_id": "game-0001",
-      "status": "pending"
+      "status": "pending",
+      "bot_names": ["ai-easy-1", "ai-easy-2"]
+    }
+  },
+  "sanma_response": {
+    "status": 201,
+    "body": {
+      "game_id": "game-0001",
+      "status": "pending",
+      "bot_names": ["ai-easy-1"]
     }
   },
   "game_session": {

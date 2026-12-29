@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -175,6 +176,20 @@ type Client struct {
 	base *url.URL
 	http *http.Client
 	jar  http.CookieJar
+}
+
+// AnswerCreated answers a creation as the game server does, naming each bot by its level.
+func AnswerCreated(w http.ResponseWriter, botLevels []string) {
+	names := make([]string, len(botLevels))
+	used := map[string]int{}
+	for i, level := range botLevels {
+		used[level]++
+		names[i] = fmt.Sprintf("ai-%s-%d", level, used[level])
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{"bot_names": names})
 }
 
 type Response struct {

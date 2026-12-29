@@ -34,7 +34,7 @@ func countRepeats(tables, earlier [][]string) int {
 		for _, past := range earlier {
 			shared := 0
 			for _, id := range table {
-				if slices.Contains(past, id) {
+				if id != pairing.Vacant && slices.Contains(past, id) {
 					shared++
 				}
 			}
@@ -154,6 +154,52 @@ func TestSwiss_WhenTheSamePlayersMeetFourTimes_ShouldGiveEachEveryWindOnce(t *te
 
 		if diff := cmp.Diff(players, slices.Sorted(slices.Values(seated))); diff != "" {
 			t.Errorf("players at wind %d over the four games (-want +got):\n%s", wind, diff)
+		}
+	}
+}
+
+func TestDraws_WhenPlayersDoNotFillTheTables_ShouldSpreadTheVacantSeatsOverTheLastOnes(t *testing.T) {
+	for count, want := range map[int][]int{1: {1}, 5: {3, 2}, 9: {3, 3, 3}, 10: {4, 3, 3}} {
+		players := rankedPlayers(count)
+		for name, tables := range map[string][][]string{"Random": pairing.Random(players), "Swiss": pairing.Swiss(players, nil)} {
+			var sizes []int
+			var seated []string
+			for _, table := range tables {
+				seatedHere := slices.DeleteFunc(slices.Clone(table), func(id string) bool { return id == pairing.Vacant })
+				if len(table) != pairing.TableSize {
+					t.Errorf("%s of %d players: table %v, want every seat listed", name, count, table)
+				}
+
+				sizes = append(sizes, len(seatedHere))
+				seated = append(seated, seatedHere...)
+			}
+
+			if diff := cmp.Diff(want, sizes); diff != "" {
+				t.Errorf("%s of %d players: players per table (-want +got):\n%s", name, count, diff)
+			}
+
+			if diff := cmp.Diff(players, slices.Sorted(slices.Values(seated))); diff != "" {
+				t.Errorf("%s of %d players: seated (-want +got):\n%s", name, count, diff)
+			}
+		}
+	}
+}
+
+func TestSwiss_WhenShortTablesMetBefore_ShouldStillAvoidRepeatsAndEvenOutTheWinds(t *testing.T) {
+	players := rankedPlayers(6)
+	earlier := [][]string{{"p001", "p002", "p003", pairing.Vacant}, {"p004", "p005", "p006", pairing.Vacant}}
+
+	tables := pairing.Swiss(players, earlier)
+
+	if repeats := countRepeats(tables, earlier); repeats != 2 {
+		t.Errorf("tables %v repeat %d meetings, want the 2 that two tables of three cannot avoid", tables, repeats)
+	}
+
+	for _, table := range tables {
+		for wind, id := range table {
+			if id != pairing.Vacant && (id == earlier[0][wind] || id == earlier[1][wind]) {
+				t.Errorf("%s sits at wind %d again in %v", id, wind, tables)
+			}
 		}
 	}
 }

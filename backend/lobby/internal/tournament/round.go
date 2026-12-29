@@ -11,6 +11,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/pairing"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
@@ -28,10 +29,50 @@ const (
 	seatingManual seatingMode = "manual"
 )
 
-// roundRequest names who plays; a manual seating lists them table by table, each from East to North.
+var roundBotLevels = []seating.BotLevel{seating.BotEasy, seating.BotMedium}
+
+// roundRequest names who plays; a manual seating lists them table by table, each from East to North. Bots is the
+// level that fills the seats a draw leaves over or a manual seating leaves empty; without it there are none.
 type roundRequest struct {
-	Seating seatingMode `json:"seating"`
-	Players []string    `json:"players"`
+	Seating seatingMode      `json:"seating"`
+	Players []string         `json:"players"`
+	Bots    seating.BotLevel `json:"bots"`
+}
+
+// tableSeats is one table from East to North, a pairing.Vacant name being a seat for a bot of the level.
+type tableSeats struct {
+	names []string
+	bots  seating.BotLevel
+}
+
+func isVacant(name string) bool {
+	return name == pairing.Vacant
+}
+
+func playersOf(seats []string) []string {
+	return slices.DeleteFunc(slices.Clone(seats), isVacant)
+}
+
+func vacantWinds(seats []string) []int {
+	var winds []int
+	for wind, name := range seats {
+		if isVacant(name) {
+			winds = append(winds, wind)
+		}
+	}
+
+	return winds
+}
+
+func spelledAsAccounts(seats []string, players []*socket.Conn) []string {
+	spelled := slices.Clone(seats)
+	for i, name := range seats {
+		if !isVacant(name) {
+			spelled[i], players = players[0].Principal.Username, players[1:]
+		}
+	}
+
+	return spelled
 }
 
 type roundRefusal struct {
@@ -69,11 +110,33 @@ func (r roundRequest) isValid() bool {
 		return false
 	}
 
-	if len(r.Players) == 0 || len(r.Players)%pairing.TableSize != 0 || len(r.Players) > maxTablesPerStart*pairing.TableSize {
+	takesBots := r.Bots != ""
+	if takesBots && !slices.Contains(roundBotLevels, r.Bots) {
 		return false
 	}
 
-	return areDistinctNames(r.Players)
+	players := playersOf(r.Players)
+	if len(players) == 0 || len(r.Players) > maxTablesPerStart*pairing.TableSize || !areDistinctNames(players) {
+		return false
+	}
+
+	areTablesFull := len(r.Players)%pairing.TableSize == 0
+	hasVacancies := len(players) < len(r.Players)
+	if r.Seating == seatingManual {
+		return areTablesFull && (takesBots || !hasVacancies) && hasPlayerAtEveryTable(r.Players)
+	}
+
+	return !hasVacancies && (takesBots || areTablesFull)
+}
+
+func hasPlayerAtEveryTable(seats []string) bool {
+	for table := range slices.Chunk(seats, pairing.TableSize) {
+		if len(playersOf(table)) == 0 {
+			return false
+		}
+	}
+
+	return true
 }
 
 // areDistinctNames compares names as the lookup of online players does, so no two of them find one player.
@@ -128,35 +191,43 @@ func (t *Tournaments) playRound(ctx context.Context, playing *tournament, round 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), roundTimeoutWithinShutdownDrain)
 	defer cancel()
 
-	players, refusal := t.findFreePlayers(ctx, playing.ID, round.Players)
+	players, refusal := t.findFreePlayers(ctx, playing.ID, playersOf(round.Players))
 	if refusal != nil {
 		return nil, refusal
 	}
 
-	tables, err := t.seatRound(ctx, playing.ID, round.Seating, players)
+	tables, err := t.seatRound(ctx, playing.ID, round, players)
 	if err != nil {
 		t.log.Error("seat a tournament round", "tournament_id", playing.ID, "error", err)
 		return nil, &roundRefusal{Error: internalError}
 	}
 
-	t.log.Info("tournament round starting", "tournament_id", playing.ID, "seating", string(round.Seating), "tables", len(tables))
+	needsBots := slices.ContainsFunc(tables, func(seats []string) bool { return slices.ContainsFunc(seats, isVacant) })
+	if needsBots && !t.seating.RunsServerBots(ctx, round.Bots) {
+		t.log.Warn("tournament round refused, no bots of the level", "tournament_id", playing.ID, "bots", round.Bots)
+		return nil, &roundRefusal{Error: botsUnavailable}
+	}
+
+	t.log.Info("tournament round starting", "tournament_id", playing.ID, "seating", string(round.Seating),
+		"tables", len(tables), "bots", round.Bots)
 	results := make([]roundResult, len(tables))
-	for i, seats := range tables {
-		results[i] = roundResult{tableResult: t.startRoundTable(ctx, playing, seats), seats: seats}
+	for i, names := range tables {
+		seats := tableSeats{names: names, bots: round.Bots}
+		results[i] = roundResult{tableResult: t.startRoundTable(ctx, playing, seats), seats: names}
 	}
 
 	return results, nil
 }
 
-func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, seats []string) tableResult {
+func (t *Tournaments) startRoundTable(ctx context.Context, playing *tournament, seats tableSeats) tableResult {
 	result := tableResult{Error: startTimedOut}
 	if ctx.Err() == nil {
 		result = t.startTable(ctx, playing, seats)
 	}
 
 	if result.Error != "" {
-		t.log.Warn("tournament round table not started", "tournament_id", playing.ID, "players", seats, "reason", result.Error)
-		t.say(playing.ID, chatEntry{Type: "notice", Notice: "game_not_started", Players: seats})
+		t.log.Warn("tournament round table not started", "tournament_id", playing.ID, "players", seats.names, "reason", result.Error)
+		t.say(playing.ID, chatEntry{Type: "notice", Notice: "game_not_started", Players: playersOf(seats.names)})
 	}
 
 	return result
@@ -180,12 +251,11 @@ func (t *Tournaments) findFreePlayers(ctx context.Context, tournamentID string, 
 }
 
 func (t *Tournaments) seatRound(
-	ctx context.Context, tournamentID string, mode seatingMode, players []*socket.Conn,
+	ctx context.Context, tournamentID string, round roundRequest, players []*socket.Conn,
 ) ([][]string, error) {
-	names := socket.Usernames(players)
-	switch mode {
+	switch round.Seating {
 	case seatingRandom:
-		return pairing.Random(names), nil
+		return pairing.Random(socket.Usernames(players)), nil
 	case seatingSwiss:
 		if err := t.PollOnce(ctx); err != nil {
 			t.log.Warn("poll the game ends before a Swiss draw", "tournament_id", tournamentID, "error", err)
@@ -200,7 +270,7 @@ func (t *Tournaments) seatRound(
 	case seatingManual:
 	}
 
-	return slices.Collect(slices.Chunk(names, pairing.TableSize)), nil
+	return slices.Collect(slices.Chunk(spelledAsAccounts(round.Players, players), pairing.TableSize)), nil
 }
 
 func seatSwiss(games []game, players []*socket.Conn) [][]string {

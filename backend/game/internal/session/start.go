@@ -243,18 +243,47 @@ func SeatPlayers(
 	gameID string, names []string, botLevels []bots.Level, seed engine.Seed, seating Seating, ruleset play.Ruleset,
 ) (roster messaging.Roster, playerSeats, botSeats []tile.Seat) {
 	seats := seatsInOrder(len(names)+len(botLevels), seed, seating, ruleset)
-	playerSeats, botSeats = seats[:len(names)], seats[len(names):]
+	playerSeats, botSeats = splitSeats(seats, len(names), seating.BotWinds)
 	roster = messaging.Roster{GameID: gameID}
 	for i, seat := range playerSeats {
 		roster.Names[seat.Index()] = names[i]
 	}
 
-	botNames := botNamer{players: names, used: map[string]int{}}
+	botNames := NameBots(names, botLevels)
 	for i, seat := range botSeats {
-		roster.Names[seat.Index()], roster.AI[seat.Index()] = botNames.next(botNamePrefix+string(botLevels[i])+"-"), true
+		roster.Names[seat.Index()], roster.AI[seat.Index()] = botNames[i], true
 	}
 
 	return roster, playerSeats, botSeats
+}
+
+func splitSeats(seats []tile.Seat, playerCount int, botWinds []int) (playerSeats, botSeats []tile.Seat) {
+	if len(botWinds) == 0 {
+		return seats[:playerCount], seats[playerCount:]
+	}
+
+	for wind, seat := range seats {
+		if !slices.Contains(botWinds, wind) {
+			playerSeats = append(playerSeats, seat)
+		}
+	}
+
+	for _, wind := range botWinds {
+		botSeats = append(botSeats, seats[wind])
+	}
+
+	return playerSeats, botSeats
+}
+
+// NameBots names the bots a game with these players seats, one per level in order.
+func NameBots(players []string, levels []bots.Level) []string {
+	namer := botNamer{players: players, used: map[string]int{}}
+	names := make([]string, len(levels))
+	for i, level := range levels {
+		names[i] = namer.next(botNamePrefix + string(level) + "-")
+	}
+
+	return names
 }
 
 type botNamer struct {
@@ -273,7 +302,7 @@ func (n botNamer) next(prefix string) string {
 }
 
 func seatsInOrder(count int, seed engine.Seed, seating Seating, ruleset play.Ruleset) []tile.Seat {
-	if seating == SeatingFixed {
+	if seating.IsFixed {
 		seat, _, _ := engine.FirstDealer(seed, ruleset)
 		seats := make([]tile.Seat, count)
 		for i := range seats {

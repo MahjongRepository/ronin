@@ -83,6 +83,7 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 		{"a player at two seats", owner, "manual", append(online[:7:7], "ALICE"), http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{"a player spelled two ways", owner, "swiss", []string{"grace", "GRACE", "alice", "bob"}, http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{"a player spelled with a long s", owner, "swiss", []string{"sam", "\u017fam", "alice", "bob"}, http.StatusBadRequest, `{"error":"invalid_body"}`},
+		{"an open seat without bots", owner, "manual", []string{"alice", "bob", "carol", ""}, http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{"an unknown seating", owner, "seeded", online[:4], http.StatusBadRequest, `{"error":"invalid_body"}`},
 		{
 			"a player who left", owner, "manual", append(online[:7:7], "heidi"), http.StatusConflict,
@@ -102,6 +103,71 @@ func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {
 
 	if created := gameServer.creations(); len(created) != 0 {
 		t.Errorf("game server got %d creations, want none", len(created))
+	}
+}
+
+func startRoundWithBots(client *lobbytest.Client, tournamentID, seating, bots string, players ...string) lobbytest.Response {
+	return client.PostJSON("/api/lobby/tournaments/"+tournamentID+"/games",
+		map[string]any{"seating": seating, "players": players, "bots": bots})
+}
+
+func TestStartRound_WhenBotsTakeTheEmptySeats_ShouldSeatThemThereAndNameThemInTheGame(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	owner := signedIn(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave", "erin")
+	page := openPage(t, lobby, tournamentID, "owner")
+
+	answer := startRoundWithBots(owner, tournamentID, "manual", "easy", "", "alice", "", "bob", "carol", "dave", "erin", "")
+
+	if diff := cmp.Diff([][]string{{"alice", "bob"}, {"carol", "dave", "erin"}}, createdTables(gameServer)); answer.Status != http.StatusOK || diff != "" {
+		t.Fatalf("start answered %d %s, created players (-want +got):\n%s", answer.Status, answer.Body, diff)
+	}
+
+	for i, winds := range [][]int{{0, 2}, {3}} {
+		created := gameServer.creations()[i]
+		if !created.FixedSeats || !slices.Equal(created.BotWinds, winds) || !slices.Equal(created.Bots, slices.Repeat([]string{"easy"}, len(winds))) {
+			t.Errorf("table %d created with %v at winds %v, want easy bots at %v", i, created.Bots, created.BotWinds, winds)
+		}
+	}
+
+	for _, want := range [][]string{{"ai-easy-1", "alice", "ai-easy-2", "bob"}, {"carol", "dave", "erin", "ai-easy-1"}} {
+		if diff := cmp.Diff(toAny(want), readMessageOfType(t, page, "game_started")["players"]); diff != "" {
+			t.Errorf("game_started players (-want +got):\n%s", diff)
+		}
+	}
+}
+
+func TestStartRound_WhenADrawLeavesSeatsOver_ShouldGiveEveryTableOneBotAtMost(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	owner := signedIn(t, lobby, "owner")
+	tournamentID := newTournament(t, lobby)
+	players := []string{"alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi", "ivan"}
+	goOnline(t, lobby, tournamentID, players...)
+
+	for bots, want := range map[string]string{
+		"medium": `409 {"error":"bots_unavailable"}`,
+		"hard":   `400 {"error":"invalid_body"}`,
+	} {
+		refused := startRoundWithBots(owner, tournamentID, "swiss", bots, players...)
+		if got := fmt.Sprintf("%d %s", refused.Status, refused.Body); got != want {
+			t.Errorf("start with %s bots answered %s, want %s", bots, got, want)
+		}
+	}
+
+	answer := startRoundWithBots(owner, tournamentID, "swiss", "easy", players...)
+
+	tables := createdTables(gameServer)
+	if diff := cmp.Diff(players, slices.Sorted(slices.Values(slices.Concat(tables...)))); answer.Status != http.StatusOK || diff != "" {
+		t.Fatalf("start answered %d %s, seated players (-want +got):\n%s", answer.Status, answer.Body, diff)
+	}
+
+	for i, table := range tables {
+		if bots := gameServer.creations()[i].Bots; len(table) != 3 || len(bots) != 1 {
+			t.Errorf("table %d has players %v and bots %v, want three and one", i, table, bots)
+		}
 	}
 }
 

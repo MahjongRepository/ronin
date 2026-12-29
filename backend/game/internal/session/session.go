@@ -115,11 +115,16 @@ type PlayerSpec struct {
 	Character play.Option[character.ID]
 }
 
-type Seating int
+// Seating says who sits where: shuffled by the seed, or fixed in order from the first dealer. BotWinds, only in
+// a fixed one, holds each bot's place counted from East; without it the bots sit after the players.
+type Seating struct {
+	IsFixed  bool
+	BotWinds []int
+}
 
-const (
-	SeatingShuffled Seating = iota
-	SeatingFixed
+var (
+	SeatingShuffled = Seating{}
+	SeatingFixed    = Seating{IsFixed: true}
 )
 
 type GameSettings struct {

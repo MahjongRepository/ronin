@@ -25,10 +25,12 @@ import (
 const (
 	maxTablesPerStart = 40
 	invalidGames      = "games must be 1 to 40 tables of 4 distinct non-empty usernames"
-	invalidDraw       = "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4"
-	maintenanceMode   = "maintenance_mode"
-	playersNotOnline  = "players_not_online"
-	playersInGame     = "players_in_game"
+	invalidDraw       = "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4, " +
+		"or of 1 to 160 with bots, easy or medium"
+	maintenanceMode  = "maintenance_mode"
+	playersNotOnline = "players_not_online"
+	playersInGame    = "players_in_game"
+	botsUnavailable  = "bots_unavailable"
 )
 
 type snapshotAnswer struct {
@@ -127,7 +129,7 @@ func parseStart(raw []byte) (startRequest, string) {
 }
 
 func (r startRequest) isDraw() bool {
-	return r.Seating != "" || r.Players != nil
+	return r.Seating != "" || r.Players != nil || r.Bots != ""
 }
 
 func areTables(tables [][]string) bool {
@@ -173,7 +175,7 @@ func (t *Tournaments) startGames(w http.ResponseWriter, r *http.Request, p *acco
 
 	results := make([]tableResult, len(start.Games))
 	for i, names := range start.Games {
-		results[i] = t.startTable(r.Context(), found, names)
+		results[i] = t.startTable(r.Context(), found, tableSeats{names: names})
 	}
 
 	web.JSON(w, http.StatusOK, map[string][]tableResult{"results": results})
@@ -211,15 +213,15 @@ func (t *Tournaments) isMaintenance(ctx context.Context, tournamentID string) (s
 	return "", false
 }
 
-// startTable starts one table's game, East to North in names' order, and announces it; maintenance is
+// startTable starts one table's game, East to North in the seats' order, and announces it; maintenance is
 // checked again right before the start, so a switch turned on during the playing lookups stops it.
-func (t *Tournaments) startTable(ctx context.Context, playing *tournament, names []string) tableResult {
+func (t *Tournaments) startTable(ctx context.Context, playing *tournament, seats tableSeats) tableResult {
 	tournamentID := playing.ID
 	if reason, refused := t.isMaintenance(ctx, tournamentID); refused {
 		return tableResult{Error: reason}
 	}
 
-	players, missing := t.findOnline(tournamentID, names)
+	players, missing := t.findOnline(tournamentID, playersOf(seats.names))
 	if len(missing) > 0 {
 		t.log.Info("tournament table refused, players not online", "tournament_id", tournamentID, "players", missing)
 		return tableResult{Error: playersNotOnline, Players: missing}
@@ -234,8 +236,10 @@ func (t *Tournaments) startTable(ctx context.Context, playing *tournament, names
 		return tableResult{Error: reason}
 	}
 
-	gameID, err := t.seating.StartGame(ctx, players, seating.StartOptions{
+	botWinds := vacantWinds(seats.names)
+	created, err := t.seating.StartGame(ctx, players, seating.StartOptions{
 		Mode: gameserver.FourPlayer, FixedSeats: true, Table: &playing.Table,
+		Bots: slices.Repeat([]seating.BotLevel{seats.bots}, len(botWinds)), BotWinds: botWinds,
 	})
 	if err != nil {
 		reason := internalError
@@ -247,9 +251,14 @@ func (t *Tournaments) startTable(ctx context.Context, playing *tournament, names
 		return tableResult{Error: reason}
 	}
 
+	gameID, names := created.ID, spelledAsAccounts(seats.names, players)
+	for i, wind := range botWinds {
+		names[wind] = created.BotNames[i]
+	}
+
 	started := game{
 		GameID: gameID, TournamentID: tournamentID, Table: playing.Table,
-		Players: socket.Usernames(players), CreatedAt: epochSeconds(time.Now()),
+		Players: names, CreatedAt: epochSeconds(time.Now()),
 	}
 	if err = addGame(context.WithoutCancel(ctx), t.db, started); err != nil {
 		t.log.Error("record a tournament game", "tournament_id", tournamentID, "game_id", gameID, "error", err)
@@ -304,7 +313,7 @@ func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 		t.disconnectLocked(started.TournamentID, c)
 	}
 
-	for _, name := range started.Players {
+	for _, name := range socket.Usernames(players) {
 		if c := t.findOnlineLocked(started.TournamentID, name); c != nil {
 			t.disconnectLocked(started.TournamentID, c)
 			c.Close(websocket.StatusTryAgainLater, "")

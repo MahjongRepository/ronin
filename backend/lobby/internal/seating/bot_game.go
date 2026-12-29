@@ -115,14 +115,14 @@ func (s *Seating) startBotGame(
 	defer s.releaseClaimed(p.UserID)
 	defer s.ReleaseBots(connsOf(bots.standby))
 
-	_, handoffs, err := s.createGame(ctx, []*account.Principal{p}, StartOptions{
+	started, err := s.createGame(ctx, []*account.Principal{p}, StartOptions{
 		Mode: game.mode, Bots: bots.server, Table: game.table, standby: bots.standby,
 	})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
 	}
 
-	return handoffs[0], ""
+	return started.handoffs[0], ""
 }
 
 func (s *Seating) releaseClaimed(userID string) {
