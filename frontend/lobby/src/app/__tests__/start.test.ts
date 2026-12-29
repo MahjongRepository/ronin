@@ -393,31 +393,36 @@ describe("startLobbyApp", () => {
         expect(canCreateTable(host)).toBe(true);
     });
 
-    it.each([
-        { page: "/games", place: "header", root: "[data-lobby-nav]" },
-        { page: "/learn", place: "footer", root: "[data-lobby-footer]" },
-    ])(
-        "asks a seated player before a $place link leaves the table, and follows it only on Leave",
-        async ({ page, root }) => {
-            await startSeatedRoom();
-            const entries = history.length;
-            const link = document.querySelector<HTMLElement>(`${root} a[href="${page}"]`);
+    it("asks a seated player before a header link leaves the table, and follows it only on Leave", async () => {
+        await startSeatedRoom();
+        const entries = history.length;
 
-            link?.click();
-            expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
-            answerLeaveQuestion("Stay");
-            expect(document.querySelector("dialog")).toBeNull();
-            expect(location.pathname).toBe("/rooms/room-1");
+        clickGamesInHeader();
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+        answerLeaveQuestion("Stay");
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(location.pathname).toBe("/rooms/room-1");
 
-            link?.click();
-            expect(location.pathname).toBe("/rooms/room-1");
-            answerLeaveQuestion("Leave table");
+        clickGamesInHeader();
+        expect(location.pathname).toBe("/rooms/room-1");
+        answerLeaveQuestion("Leave table");
 
-            expect(document.querySelector("dialog")).toBeNull();
-            expect(location.pathname).toBe(page);
-            expect(history.length).toBe(entries);
-        },
-    );
+        expect(document.querySelector("dialog")).toBeNull();
+        expect(location.pathname).toBe("/games");
+        expect(history.length).toBe(entries);
+    });
+
+    it("asks a seated player before a footer link leaves the table for a server page", async () => {
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        await startSeatedRoom();
+
+        document.querySelector<HTMLElement>('[data-lobby-footer] a[href="/man"]')?.click();
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+        expect(replace).not.toHaveBeenCalled();
+        answerLeaveQuestion("Leave table");
+
+        expect(replace).toHaveBeenCalledExactlyOnceWith(new URL("/man", location.href).href);
+    });
 
     it("drops the leave question when the game starts", async () => {
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});

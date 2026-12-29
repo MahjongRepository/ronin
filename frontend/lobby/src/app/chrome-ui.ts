@@ -537,20 +537,10 @@ function devLinksTemplate(meta: PageMeta): TemplateResult | typeof nothing {
     </nav>`;
 }
 
-function learnFooterLink(path: string): TemplateResult | typeof nothing {
-    if (!LEARN_SHOWN) {
-        return nothing;
-    }
-    return html`<a href=${LEARN_PATH} aria-current=${currentSection(path, LEARN_PATH)}
-        >${t("footer.learn")}</a
-    >`;
-}
-
 export function footerTemplate(meta: PageMeta, path: string): TemplateResult {
     return html`<div class="footer-content">
         <div class="footer-links">
             <a href="/man" aria-current=${currentPage(path, "/man")}>${t("footer.rules")}</a>
-            ${learnFooterLink(path)}
             <a href=${FEEDBACK_URLS[pageLocale()]} target="_blank" rel="noopener">${t("footer.feedback")}</a>
             <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
             <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>
