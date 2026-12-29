@@ -171,7 +171,7 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-room-title"><span class="lobby-table-name">Jade Torii</span></span>
                         <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
                     </span>
-                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
+                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
                 </li>
                 <li class="lobby-room-row">
@@ -179,7 +179,7 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-room-title"><span class="lobby-table-name">Misty Onsen</span></span>
                         <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">600+0s</span><span class="lobby-label-part">Live</span><span class="lobby-label-part">Hints off</span></span></span>
                     </span>
-                    <span class="seat-names"><span class="seat-name" title="a_very_long_username_for_tests">a_very_long_username_for_tests</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
+                    <span class="seat-names"><span class="seat-name" title="a_very_long_username_for_tests">a_very_long_username_for_tests</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
                 </li>
                 <li class="lobby-room-row lobby-room-row--mine">
@@ -187,7 +187,7 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-room-title"><span class="lobby-table-name">Crimson Origami</span></span>
                         <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">3+5s</span><span class="lobby-label-part">Live</span></span></span>
                     </span>
-                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span><span class="seat-name" title="dev3">dev3</span></span>
+                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span><span class="seat-name" title="dev3">dev3</span></span>
                     <a href="#" class="lobby-link-btn lobby-join-btn">Back to your table</a>
                 </li>
                 <li class="lobby-room-row">
@@ -203,7 +203,7 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-room-title"><span class="lobby-table-name">Amber Crane</span></span>
                         <span class="lobby-room-label"><span class="lobby-label-parts"><span class="lobby-label-part">5+20s</span></span></span>
                     </span>
-                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Free seat</span></span></span>
+                    <span class="seat-names"><span class="seat-name" title="dev">dev</span><span class="seat-name" title="dev2">dev2</span><span class="seat-name seat-name--free"><span class="lobby-visually-hidden">Open seat</span></span></span>
                     <button type="button" class="lobby-join-btn lobby-join-btn--ghost">Join</button>
                 </li>
             </ul>

@@ -230,7 +230,7 @@ describe("mountSettingsView", () => {
         expect(host.querySelector(".settings-email [role=alert]")).toBeNull();
     });
 
-    it("says so when the player comes back with another account signed in", async () => {
+    it("says so when the player comes back with another account logged in", async () => {
         answerByPath({
             [EMAIL_PATH]: [EMAIL, { ...EMAIL, email: null, link_sent: false, username: "other" }],
             [SESSION_PATH]: [ACCOUNT_SESSION],
@@ -240,7 +240,7 @@ describe("mountSettingsView", () => {
         await comeBack();
 
         expect(host.querySelector(".settings-email [role=alert]")?.textContent).toContain(
-            "Another account is signed in now",
+            "Another account is logged in now",
         );
     });
 
