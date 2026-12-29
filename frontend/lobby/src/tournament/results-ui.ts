@@ -43,13 +43,18 @@ function resultClass(finalScore: number): string {
     return `tournament-result tournament-result--${finalScore > 0 ? "positive" : "negative"}`;
 }
 
+function nameTemplate({ isBot, name }: PlayerResult): TemplateResult | string {
+    if (isBot) {
+        return html`${name} <small class="ranking-bot">${t("stats.player.bot")}</small>`;
+    }
+    const statsPath = statsPathOfPlayer(name, FOUR_PLAYER);
+    return statsPath === null ? name : html`<a href=${statsPath}>${name}</a>`;
+}
+
 function playerTemplate(player: PlayerResult): TemplateResult {
-    const statsPath = statsPathOfPlayer(player.name, FOUR_PLAYER);
     return html`<tr class=${player.isViewer ? "ranking-own" : ""}>
         <td class="ranking-place">${formatNumber(player.place)}</td>
-        <th scope="row" class="ranking-name">
-            ${statsPath === null ? player.name : html`<a href=${statsPath}>${player.name}</a>`}
-        </th>
+        <th scope="row" class="ranking-name">${nameTemplate(player)}</th>
         <td>${formatNumber(player.games)}</td>
         <td>${formatNumber(player.score)}</td>
         <td class=${resultClass(player.finalScore)}>${finalScoreText(player.finalScore)}</td>

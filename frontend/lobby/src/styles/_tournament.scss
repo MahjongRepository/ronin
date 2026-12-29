@@ -58,9 +58,21 @@
 .tournament-results {
     max-width: 48rem;
 
+    .ranking-bot {
+        margin-inline-start: 0.125rem;
+        color: var(--pico-muted-color);
+        font-size: 0.8em;
+        font-weight: 400;
+    }
+
     @media (width <= breakpoints.$phone) {
+        .ranking-bot {
+            display: block;
+            margin-inline-start: 0;
+        }
+
         .ranking :is(th, td) {
-            padding-inline: 0.3125rem;
+            padding-inline: 0.25rem;
             font-size: 0.8125rem;
         }
 
