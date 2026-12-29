@@ -19,6 +19,7 @@ import {
     rememberSession,
     watchLoadedSessions,
 } from "@/app/session";
+import { redrawConnectionNotice } from "@/connection-notice";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
@@ -100,6 +101,7 @@ function startShell(host: HTMLElement, mounts: ChromeMounts, meta: PageMeta): vo
             onLanguageSwitched: () => {
                 router.rerender();
                 settingsDialog.rerender();
+                redrawConnectionNotice();
             },
             openSettings: () => settingsDialog.open(),
         },

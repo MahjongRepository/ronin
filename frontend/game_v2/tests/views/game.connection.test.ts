@@ -242,6 +242,24 @@ describe("mountGameView round trip", () => {
         expect(roundTrip(host)).toBe("60 ms");
     });
 
+    it("says on the board that the link is slow from a second's round trip until it is well below it, for a new socket anew", () => {
+        const { clock, connections, host } = mountWithFakes();
+        seeFirstDeal(connections[0]);
+
+        const shown = [999, 1000, 800, 650, 1200].map((roundTripMs) => {
+            connections[0].handlers.onRoundTrip(roundTripMs);
+            return boardNotices(host);
+        });
+        const slow = ["Slow connection"];
+        expect(shown).toEqual([[], slow, slow, [], slow]);
+
+        connections[0].handlers.onClose(1006, "");
+        clock.advanceTo(1000);
+        connections[1].handlers.onOpen();
+        connections[1].handlers.onMessage(WIRE_GAME_RECONNECTED);
+        expect(boardNotices(host)).toEqual(["Reconnected"]);
+    });
+
     it("says on the board that the server stopped answering, with the menu's slow round trip kept and the cog's slow badge off, until it answers", () => {
         const { connections, host } = gameWithMenuOpen();
         connections[0].handlers.onRoundTrip(520);

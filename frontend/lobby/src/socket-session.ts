@@ -1,9 +1,12 @@
+import { showConnectionProblem } from "@/connection-notice";
 import { LobbySocket, type MessageHandler, type SocketStatus } from "@/lobby-socket";
 import { type PageBinding, bindToPageLifetime } from "@/page-lifetime";
 
 export const RECONNECT_FIRST_DELAY_MS = 1000;
 const RECONNECT_MAX_DELAY_MS = 15_000;
 export const MAX_RECONNECT_ATTEMPTS = 24;
+/** How long the page may be without a connection before it says so, so a quick reconnect shows nothing. */
+export const LOST_NOTICE_MS = 3000;
 
 export type SessionStatus = "connecting" | "connected" | "retrying" | "disconnected";
 export type ConnectionStatus = Exclude<SessionStatus, "retrying">;
@@ -18,6 +21,8 @@ export interface SocketPage {
 export class SocketSession {
     private attempts = 0;
     private joinRetryPending = false;
+    private lostNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+    private stalled = false;
     private retryTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly binding: PageBinding;
     private readonly page: SocketPage;
@@ -27,7 +32,11 @@ export class SocketSession {
     constructor(url: string, page: SocketPage) {
         this.url = url;
         this.page = page;
-        this.socket = new LobbySocket(page.onMessage, (status) => this.onSocketStatus(status));
+        this.socket = new LobbySocket(
+            page.onMessage,
+            (status) => this.onSocketStatus(status),
+            (stalled) => this.showStall(stalled),
+        );
         this.binding = bindToPageLifetime({
             release: () => this.release(),
             restore: page.restore,
@@ -65,6 +74,7 @@ export class SocketSession {
 
     release(): void {
         this.cancelRetry();
+        this.clearNotice();
         this.socket.disconnect();
     }
 
@@ -79,7 +89,30 @@ export class SocketSession {
         }
     }
 
+    private showStall(stalled: boolean): void {
+        this.stalled = stalled;
+        showConnectionProblem(stalled ? "interrupted" : null);
+    }
+
+    private clearNotice(): void {
+        if (this.lostNoticeTimer !== null) {
+            clearTimeout(this.lostNoticeTimer);
+            this.lostNoticeTimer = null;
+        }
+        this.stalled = false;
+        showConnectionProblem(null);
+    }
+
+    private noticeLoss(): void {
+        if (this.stalled) {
+            this.stalled = false;
+            showConnectionProblem("lost");
+        }
+        this.lostNoticeTimer ??= setTimeout(() => showConnectionProblem("lost"), LOST_NOTICE_MS);
+    }
+
     private openSocket(): void {
+        this.noticeLoss();
         this.page.onStatus("connecting", this.attempts);
         this.socket.connect(this.url);
     }
@@ -94,11 +127,17 @@ export class SocketSession {
 
     private onSocketStatus(status: SocketStatus): void {
         if (status === "connected") {
+            this.clearNotice();
             this.page.onStatus("connected", this.attempts);
             return;
         }
         if (!this.page.hasEnded() && this.retryTimer === null) {
             this.scheduleReconnect();
+        }
+        if (this.retryTimer === null || this.joinRetryPending) {
+            this.clearNotice();
+        } else {
+            this.noticeLoss();
         }
         this.page.onStatus(this.retryTimer === null ? "disconnected" : "retrying", this.attempts);
     }

@@ -18,6 +18,9 @@ const (
 	tooLarge       = "Message too large"
 	invalidJSON    = "Invalid JSON"
 
+	pingFrame = `{"type":"ping"}`
+	pongFrame = `{"type":"pong"}`
+
 	messageRate  = 5.0
 	messageBurst = 10.0
 )

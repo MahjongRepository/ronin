@@ -13,6 +13,7 @@ import {
     type PlayUiInput,
 } from "./play-ui";
 import { resultRound } from "./result-controls";
+import { isLinkSlow } from "./round-trip";
 import { stepSettingsMenu } from "./settings-menu";
 import { takesSticker } from "./stickers";
 import { type LiveClient, type LocalIntent } from "./types";
@@ -439,7 +440,9 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
             return ui.gameInfoOpen ? { ...ui, wallHashCopy: { hash, outcome } } : ui;
         }
         case "round_trip": {
-            return settledPlayUi(state, { ...ui, roundTripMs: input.roundTripMs });
+            const { roundTripMs } = input;
+            const linkSlow = isLinkSlow(roundTripMs, ui.linkSlow);
+            return settledPlayUi(state, { ...ui, linkSlow, roundTripMs });
         }
         case "server_stall": {
             return settledPlayUi(state, { ...ui, serverStalled: input.stalled });

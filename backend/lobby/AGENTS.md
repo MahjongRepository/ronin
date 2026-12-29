@@ -454,6 +454,8 @@ such a leaf.
   credential drops its sockets' queued frames and closes them with 4001 `credential_revoked`; one
   revoked during its accept is never served. Shutdown closes every socket with 1012. Inbound frames
   are JSON text of at most 4096 bytes; `socket.Conn.Receive` refuses binary and longer ones.
+* A page's own `ping` (`frontend/lobby/src/heartbeat.ts`) is answered `pong` in the socket's read loop, on every lobby
+  socket, and never reaches `Receive`, so it is matched byte for byte and spends a rate limit of its own, not the page's requests'.
 * Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
   production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A page's catalog keys are Go constants checked when the catalogs load, so a missing
   key stops the lobby from starting; templates reach them only through `pageData` methods.

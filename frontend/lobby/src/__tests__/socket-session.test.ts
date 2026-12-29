@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
+import { GIVE_UP_MS, PING_INTERVAL_MS, STALL_NOTICE_MS } from "@/heartbeat";
+import { CONNECT_TIMEOUT_MS } from "@/lobby-socket";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
-import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
+import { LOST_NOTICE_MS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -13,6 +15,85 @@ afterEach(() => {
     FakeWebSocket.latest = null;
     vi.useRealTimers();
     vi.unstubAllGlobals();
+});
+
+function openedSocket(): FakeWebSocket {
+    const ws = FakeWebSocket.latest;
+    if (ws === null) {
+        throw new Error("no socket was opened");
+    }
+    ws.open();
+    return ws;
+}
+
+function shownNotice(): string | null {
+    return document.querySelector(".connection-notice")?.textContent ?? null;
+}
+
+describe("SocketSession on a bad network", () => {
+    it("tells of a server that stops answering, then reconnects holding the seat, until it is back", () => {
+        buildSession().connect();
+        const hung = openedSocket();
+        hung.answersPings = false;
+
+        vi.advanceTimersByTime(PING_INTERVAL_MS + STALL_NOTICE_MS);
+        expect(shownNotice()).toBe("Connection interrupted");
+        expect(hung.close).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(GIVE_UP_MS - STALL_NOTICE_MS);
+        expect(hung.close).toHaveBeenCalledExactlyOnceWith(4100);
+        expect(shownNotice()).toBe("Connection lost. Reconnecting…");
+
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        expect(openedSocket()).not.toBe(hung);
+        expect(shownNotice()).toBeNull();
+    });
+
+    it("keeps a slow link that answers every ping late, its notice steady until an answer in time", () => {
+        buildSession().connect();
+        const slow = openedSocket();
+        slow.answersPings = false;
+        vi.advanceTimersByTime(PING_INTERVAL_MS + STALL_NOTICE_MS + 1);
+
+        const notices = Array.from({ length: 5 }, () => {
+            slow.receive({ type: "pong" });
+            vi.advanceTimersByTime(GIVE_UP_MS - 1);
+            return shownNotice();
+        });
+        expect(new Set(notices)).toEqual(new Set(["Connection interrupted"]));
+        expect(slow.close).not.toHaveBeenCalled();
+
+        slow.answersPings = true;
+        slow.receive({ type: "pong" });
+        expect(shownNotice()).toBeNull();
+    });
+
+    it("gives up a socket that never opens and tries another, saying so", () => {
+        buildSession().connect();
+        const stuck = FakeWebSocket.latest;
+
+        vi.advanceTimersByTime(LOST_NOTICE_MS);
+        expect(shownNotice()).toBe("Connection lost. Reconnecting…");
+
+        vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - LOST_NOTICE_MS + RECONNECT_FIRST_DELAY_MS);
+        expect(FakeWebSocket.latest).not.toBe(stuck);
+    });
+
+    it("shows nothing for a drop that is back at once, nor once the page is closed", () => {
+        const session = buildSession();
+        session.connect();
+        openedSocket();
+        loseConnection();
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        openedSocket();
+        vi.advanceTimersByTime(LOST_NOTICE_MS);
+        expect(shownNotice()).toBeNull();
+
+        loseConnection();
+        session.close();
+        vi.advanceTimersByTime(LOST_NOTICE_MS);
+        expect(shownNotice()).toBeNull();
+    });
 });
 
 describe("SocketSession", () => {

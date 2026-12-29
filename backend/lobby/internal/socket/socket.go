@@ -357,11 +357,20 @@ func (c *Conn) terminate() {
 func (c *Conn) read() {
 	defer close(c.received)
 
+	pings := NewRateLimit()
 	for {
 		typ, data, err := c.ws.Read(c.ctx)
 		if err != nil {
 			c.clientCloseStatus.Store(int32(websocket.CloseStatus(err)))
 			return
+		}
+
+		if typ == websocket.MessageText && string(data) == pingFrame {
+			if pings.Allow(time.Now()) {
+				c.Send([]byte(pongFrame))
+			}
+
+			continue
 		}
 
 		select {

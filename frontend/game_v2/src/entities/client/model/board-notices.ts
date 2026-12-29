@@ -92,6 +92,14 @@ function stallNotice(state: LiveClient, ui: PlayUi): PlayNotice | null {
     return { kind: "connection", text: t("game.notice.connection_interrupted"), tone: "warning" };
 }
 
+/** The seat held over a link whose every answer takes a second or more (`PlayUi.linkSlow`), so moves show late. */
+function slowLinkNotice(state: LiveClient, ui: PlayUi): PlayNotice | null {
+    if (!ui.linkSlow || !holdsSeat(state.session)) {
+        return null;
+    }
+    return { kind: "connection", text: t("game.status.word.slow"), tone: "warning" };
+}
+
 const REFUSAL_TEXTS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>([
     [SESSION_ERROR_CODE.RATE_LIMITED, "game.refusal.rate_limited"],
     [GAME_ERROR_CODE.NOT_YOUR_TURN, "game.refusal.not_your_turn"],
@@ -189,7 +197,9 @@ export function boardNotices(state: LiveClient, ui: PlayUi): PlayNotice[] {
         return [];
     }
     return [
-        connectionNotice(troubleOf(state, ui)) ?? stallNotice(state, ui),
+        connectionNotice(troubleOf(state, ui)) ??
+            stallNotice(state, ui) ??
+            slowLinkNotice(state, ui),
         unreadNotice(desyncOf(state)?.unreadMessages ?? 0),
         tileSpriteNotice(ui.tileSprite),
         browserBarsNotice(ui),

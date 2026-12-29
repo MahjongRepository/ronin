@@ -171,6 +171,8 @@ export interface PlayUi {
     readonly canEnterFullscreen: boolean;
     /** The current socket's round trip in milliseconds; null until its first pong. */
     readonly roundTripMs: number | null;
+    /** The round trip is long enough for the board to say so (`isLinkSlow`); false on a new socket. */
+    readonly linkSlow: boolean;
     /** The current socket's server stopped answering its ping (`GameSocket`'s stall); false on a new socket. */
     readonly serverStalled: boolean;
     readonly discardPreview: DiscardPreview | null;
@@ -193,6 +195,7 @@ export const NO_PLAY_UI: PlayUi = {
     hoveredTileId: null,
     input: DEFAULT_INPUT_SETTING,
     keyAction: null,
+    linkSlow: false,
     meldPick: null,
     noticeSheet: null,
     plateMenu: null,

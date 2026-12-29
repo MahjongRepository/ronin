@@ -163,6 +163,14 @@ to the page:
   backoff but leaves the room's join retry of a starting table alone, and does nothing once the page has ended.
 * The delays start over only when the page says so: the room and the tournament on their join, not on the socket's open,
   the feed on the open.
+* A dead link closes no socket and the browser hides the server's own pings, so the page asks for an answer itself
+  (`heartbeat.ts`: a `ping` frame, answered `pong`) and gives a socket time to open (`CONNECT_TIMEOUT_MS`). One given up closes
+  with the replacing code, which holds the seat. A timer that fires late ran over a sleep or a throttled tab, so it asks again
+  instead of judging.
+* It alone tells the player, for every page that holds one, through the one floating notice (`connection-notice.ts`): a late
+  answer shows it until one comes in time, and the time without a connection shows it only past `LOST_NOTICE_MS`, so a deploy's
+  quick reconnect does not. A late answer changes nothing else: the page stays usable. Once the retries are spent, the page's own alert
+  takes over. The join retry of a starting table is no connection problem and shows none.
 
 A page leaves for the game with `location.replace` (the bot shortcut aside, see Bot shortcut), and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin

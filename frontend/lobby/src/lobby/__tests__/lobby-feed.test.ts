@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type CurrentGame } from "@/current-games";
+import { CONNECT_TIMEOUT_MS } from "@/lobby-socket";
 import { watchLobbyFeed } from "@/lobby/lobby-feed";
 import { type LobbyRooms, type ModeBotCounts } from "@/lobby/state";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
+import { MAX_RECONNECT_ATTEMPTS } from "@/socket-session";
 import { STANDARD_TABLE } from "@/table-settings";
 
 class FakeWebSocket extends EventTarget {
     static instances: FakeWebSocket[] = [];
     close = vi.fn();
+    send = vi.fn(() => this.receive({ type: "pong" }));
     readonly url: string;
 
     constructor(url: string) {
@@ -97,7 +100,7 @@ function firstSocket(): FakeWebSocket {
 
 function loseConnection(ws: FakeWebSocket): FakeWebSocket {
     ws.dispatchEvent(new Event("close"));
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(CONNECT_TIMEOUT_MS);
     return FakeWebSocket.instances.at(-1) ?? ws;
 }
 
@@ -184,7 +187,7 @@ describe("watchLobbyFeed", () => {
     it("reports the games unavailable while its reconnects fail, then every list once it gives up, and a retry after a stopped navigation shows the games and keeps its socket", () => {
         const { retry, shown, stop, unavailable } = startWatching();
         let ws = firstSocket();
-        for (let failures = 0; failures < 30; failures += 1) {
+        for (let failures = 0; failures < 2 * MAX_RECONNECT_ATTEMPTS; failures += 1) {
             ws = loseConnection(ws);
         }
         const unavailableBeforeRetry = [...unavailable];

@@ -36,7 +36,7 @@ describe("LobbySocket", () => {
 
     test("keeps the error status when the close that follows an error arrives", () => {
         const statuses: string[] = [];
-        const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status));
+        const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status), vi.fn());
         socket.connect("ws://test");
         const ws = openedSocket();
 
@@ -47,7 +47,7 @@ describe("LobbySocket", () => {
     });
 
     test("reports whether a message was sent", () => {
-        const socket = new LobbySocket(vi.fn(), vi.fn());
+        const socket = new LobbySocket(vi.fn(), vi.fn(), vi.fn());
         expect(socket.send({ type: "chat" })).toBe(false);
 
         socket.connect("ws://test");
@@ -61,7 +61,7 @@ describe("LobbySocket", () => {
     });
 
     test("closes a socket it replaces with 4100, so the server holds the seat, and a left one with 1000", () => {
-        const socket = new LobbySocket(vi.fn(), vi.fn());
+        const socket = new LobbySocket(vi.fn(), vi.fn(), vi.fn());
         socket.connect("ws://test");
         socket.connect("ws://test");
         socket.disconnect();
@@ -73,7 +73,7 @@ describe("LobbySocket", () => {
     test.each(["not json", "[]", "1", "null"])("drops the frame %s", (data) => {
         vi.spyOn(console, "error").mockReturnValue();
         const onMessage = vi.fn();
-        const socket = new LobbySocket(onMessage, vi.fn());
+        const socket = new LobbySocket(onMessage, vi.fn(), vi.fn());
         socket.connect("ws://test");
         const ws = openedSocket();
 
@@ -85,10 +85,14 @@ describe("LobbySocket", () => {
     test("lets a handler's own error escape, without reporting it as a server message", () => {
         const failure = new Error("handler bug");
         const received: unknown[] = [];
-        const socket = new LobbySocket((message) => {
-            received.push(message);
-            throw failure;
-        }, vi.fn());
+        const socket = new LobbySocket(
+            (message) => {
+                received.push(message);
+                throw failure;
+            },
+            vi.fn(),
+            vi.fn(),
+        );
         socket.connect("ws://test");
         const ws = openedSocket();
 

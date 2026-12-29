@@ -1,0 +1,32 @@
+.connection-notice {
+    position: fixed;
+    z-index: 1001;
+    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--ronin-warning);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface-overlay);
+    box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 45%);
+    color: var(--ronin-warning);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.35;
+    pointer-events: none;
+
+    &::before {
+        content: "";
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: currentcolor;
+        animation: connection-status-pulse 1.2s ease-in-out infinite;
+    }
+}

@@ -520,7 +520,7 @@ switches never stand at the board's top.
 
 ### Notices
 
-Reconnecting, a lost seat, a server that stopped answering, a refused move, an unreadable message, tile faces that did
+Reconnecting, a lost seat, a server that stopped answering, a slow link, a refused move, an unreadable message, tile faces that did
 not load, a phone browser's bars taking room a swipe would give back. They are worded for a player, and a recoverable
 interruption looks different from an end.
 
@@ -530,6 +530,8 @@ interruption looks different from an end.
   it, so it stands steady on a slow link and does not flicker with each frame; a drop replaces it in place. It
   cannot tell where the delay occurred, so it names no cause, and its words carry no ticking seconds.
 
+- A round trip of a second or more shows "Slow connection" while the seat is held, since a move then looks stuck before it
+  lands; it stands until the round trip is well below that. A shorter lag gets only the cog's badge (Settings).
 - The connection's notices never break a word: one wider than its place on a small phone reaches past it, over the left
   strip and its plate.
 - A page that loads into an outage says the game is out of reach after three and a half seconds without a connection,

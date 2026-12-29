@@ -100,6 +100,27 @@ func send(t *testing.T, ws *websocket.Conn, message map[string]any) {
 	}
 }
 
+func TestRoomSocket_WhenThePagePings_ShouldAnswerWithoutChargingItsRequests(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	alice := signedIn(t, lobby, "alice")
+	owner := joinRoom(t, alice, createRoom(t, alice, struct{}{}))
+
+	for range 10 {
+		if err := owner.Write(t.Context(), websocket.MessageText, []byte(`{"type":"ping"}`)); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(map[string]any{"type": "pong"}, lobbytest.ReadJSON(t, owner)); diff != "" {
+			t.Fatalf("answer to a ping (-want +got):\n%s", diff)
+		}
+	}
+	for range 10 {
+		send(t, owner, map[string]any{"type": "chat", "text": "hi"})
+		if got := lobbytest.ReadJSON(t, owner); got["type"] != "chat" {
+			t.Fatalf("answer to a chat after the pings = %v, want its echo", got)
+		}
+	}
+}
+
 func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTicket(t *testing.T) {
 	gameServer := newFakeGameServer()
 	gameServer.runBots("easy")

@@ -32,7 +32,7 @@ function bindPage(lifetime: Partial<PageLifetime>): PageBinding {
 
 function openBoundSocket(statuses: string[]): FakeWebSocket {
     vi.stubGlobal("WebSocket", FakeWebSocket);
-    const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status));
+    const socket = new LobbySocket(vi.fn(), (status) => statuses.push(status), vi.fn());
     socket.connect("ws://test");
     bindPage({ release: () => socket.disconnect() });
     const [ws] = FakeWebSocket.instances;

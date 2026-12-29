@@ -28,6 +28,18 @@ export interface ConnectionDisplay {
 /** From it on the player feels the lag on every own discard, so the settings cog warns of it. */
 export const POOR_ROUND_TRIP_MS = 400;
 
+/** From it on a move looks stuck before it shows, so the board says why; it stops only well below, to stand steady. */
+export const SLOW_LINK_ROUND_TRIP_MS = 1000;
+const SLOW_LINK_OVER_MS = 700;
+
+/** Whether the board says that the link is slow, from the round trip and whether it said so before. */
+export function isLinkSlow(roundTripMs: number | null, before: boolean): boolean {
+    return (
+        roundTripMs !== null &&
+        roundTripMs >= (before ? SLOW_LINK_OVER_MS : SLOW_LINK_ROUND_TRIP_MS)
+    );
+}
+
 /**
  * The connection's display from the session's status and the socket's round trip: the round trip only while the
  * status reads connected, and the cog marked by the status while it has a word to say (a drop, an end), else by a slow
@@ -61,5 +73,5 @@ export function roundTripShowsAnew(state: LiveClient, before: PlayUi, after: Pla
         ({ roundTripMs, serverStalled }) =>
             connectionDisplay(status, roundTripMs, serverStalled).cogAlert?.tone,
     );
-    return after.settingsOpen || shown !== next;
+    return after.settingsOpen || shown !== next || before.linkSlow !== after.linkSlow;
 }

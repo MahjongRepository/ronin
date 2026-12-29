@@ -2,13 +2,25 @@ import { onTestFinished, vi } from "vitest";
 
 import { type SocketPage, SocketSession } from "@/socket-session";
 
+const PING = '{"type":"ping"}';
+
 export class FakeWebSocket extends EventTarget {
     static latest: FakeWebSocket | null = null;
+    answersPings = true;
     close = vi.fn();
+    send = vi.fn((data: string) => {
+        if (this.answersPings && data === PING) {
+            this.receive({ type: "pong" });
+        }
+    });
 
     constructor() {
         super();
         FakeWebSocket.latest = this;
+    }
+
+    open(): void {
+        this.dispatchEvent(new Event("open"));
     }
 
     receive(message: Record<string, unknown>): void {
