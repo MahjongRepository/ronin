@@ -128,6 +128,7 @@
     "common.unsupported_browser": "Ваш браузер устарел, и игра в нём отображается неправильно. Обновите его до Chrome или Edge 108, Firefox 128, Safari 16.4 или новее.",
     "connection.interrupted": "Связь прерывается",
     "connection.lost": "Соединение потеряно. Переподключение…",
+    "connection.slow": "Медленная связь",
     "current_games.count": {
         "few": "идёт: {count}",
         "many": "идёт: {count}",

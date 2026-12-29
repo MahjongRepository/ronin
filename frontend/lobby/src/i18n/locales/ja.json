@@ -116,6 +116,7 @@
     "common.unsupported_browser": "お使いのブラウザは古いため、ゲームを正しく表示できません。Chrome / Edge 108、Firefox 128、Safari 16.4 以降に更新してください。",
     "connection.interrupted": "通信が途切れています",
     "connection.lost": "接続が切れました。再接続しています…",
+    "connection.slow": "通信遅延",
     "current_games.count": {
         "other": "対局中 {count}"
     },

@@ -188,6 +188,7 @@ describe("watchLobbyFeed", () => {
         const { retry, shown, stop, unavailable } = startWatching();
         let ws = firstSocket();
         for (let failures = 0; failures < 2 * MAX_RECONNECT_ATTEMPTS; failures += 1) {
+            ws.dispatchEvent(new Event("open"));
             ws = loseConnection(ws);
         }
         const unavailableBeforeRetry = [...unavailable];

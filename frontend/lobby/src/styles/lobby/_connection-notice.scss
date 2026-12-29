@@ -1,7 +1,7 @@
 .connection-notice {
     position: fixed;
     z-index: 1001;
-    top: calc(0.75rem + env(safe-area-inset-top, 0px));
+    top: calc(4.5rem + env(safe-area-inset-top, 0px));
     left: 50%;
     translate: -50% 0;
     display: flex;
@@ -19,6 +19,11 @@
     font-weight: 600;
     line-height: 1.35;
     pointer-events: none;
+
+    .lobby-dialog > & {
+        top: auto;
+        bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    }
 
     &::before {
         content: "";

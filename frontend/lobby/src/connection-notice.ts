@@ -1,12 +1,18 @@
 import { type MessageKey, t } from "@/i18n";
 
-export type ConnectionProblem = "interrupted" | "lost";
+export type ConnectionProblem = "interrupted" | "lost" | "slow";
+
+/** How long a page may wait for the server's answer before the notice says that the connection is slow. */
+export const SLOW_REQUEST_MS = 5000;
 
 const TEXTS: Readonly<Record<ConnectionProblem, MessageKey>> = {
     interrupted: "connection.interrupted",
     lost: "connection.lost",
+    slow: "connection.slow",
 };
 
+let socketProblem: ConnectionProblem | null = null;
+let slowRequests = 0;
 let shown: { readonly element: HTMLElement; readonly problem: ConnectionProblem } | null = null;
 
 /** Put the notice where the player can read it: in the open dialog, which makes the rest of the page inert, else on the page. */
@@ -27,7 +33,8 @@ export function redrawConnectionNotice(): void {
 }
 
 /** Float the one notice of the page's connection over it, or take it away; it reserves no room, so nothing moves. */
-export function showConnectionProblem(problem: ConnectionProblem | null): void {
+function drawNotice(): void {
+    const problem = socketProblem ?? (slowRequests > 0 ? "slow" : null);
     if (problem === (shown?.problem ?? null)) {
         return;
     }
@@ -44,4 +51,28 @@ export function showConnectionProblem(problem: ConnectionProblem | null): void {
         placeConnectionNotice();
     }
     redrawConnectionNotice();
+}
+
+export function showConnectionProblem(problem: ConnectionProblem | null): void {
+    socketProblem = problem;
+    drawNotice();
+}
+
+/** Tell the player while `answer` takes long, since a page still loading has no socket to notice a dead link by. */
+export async function noticeSlowAnswer<Answer>(answer: Promise<Answer>): Promise<Answer> {
+    let isSlow = false;
+    const timer = setTimeout(() => {
+        isSlow = true;
+        slowRequests += 1;
+        drawNotice();
+    }, SLOW_REQUEST_MS);
+    try {
+        return await answer;
+    } finally {
+        clearTimeout(timer);
+        if (isSlow) {
+            slowRequests -= 1;
+            drawNotice();
+        }
+    }
 }

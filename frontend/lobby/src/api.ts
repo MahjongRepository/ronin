@@ -1,4 +1,5 @@
 import { readCsrfToken, storeCsrfToken } from "@/app/page-meta";
+import { noticeSlowAnswer } from "@/connection-notice";
 
 export type ApiResult =
     | { readonly ok: true; readonly data: unknown }
@@ -135,7 +136,7 @@ export async function fetchPageHtml(path: string): Promise<string | null> {
 }
 
 export function apiGet(path: string): Promise<ApiResult> {
-    return send(path, { method: "GET" });
+    return noticeSlowAnswer(send(path, { method: "GET" }));
 }
 
 export async function apiPost(

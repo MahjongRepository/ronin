@@ -153,8 +153,9 @@ came online. `games` is oldest first, `players` East to North. `created_at` and
 
 A WebSocket for the owner, opened with the `X-API-Key` header (no `Origin` header is needed with a key); a signed-in
 owner's session cookie also works when the handshake carries the lobby's own `Origin`. It only sends; anything the
-client sends is ignored. Several may be open at once. Every message is a JSON object with a `type`, one of these
-four; the page's chat never reaches it:
+client sends is ignored, except that the exact text frame `{"type":"ping"}` is answered `{"type":"pong"}`. Several may
+be open at once. Every other message is a JSON object with a `type`, one of these four; the page's chat never reaches
+it:
 
 - `{"type": "presence", "players": [...], "count": n}`: who is online. Sent first on connect, then on
   every change.

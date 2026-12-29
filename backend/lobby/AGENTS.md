@@ -242,7 +242,7 @@ such a leaf.
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
   sanma bot leaves a lobby that ignored it. A room counts and claims idle bots of its own mode only.
 * An admitted bot is answered `standby_joined` and waits idle in the pool at its level, in memory only.
-  It sends nothing and its frames are read and discarded; the socket's pings keep it alive.
+  It sends nothing and its frames, a `ping` aside (Contracts), are read and discarded; the socket's pings keep it alive.
 * After `standby_joined` the socket is sent only `game_starting` and its close, or
   `replaced_by_new_connection` and a 4000 close when a newer connection of the account takes its entry
   over. Room errors never reach it, because the bot ends its wait on any `error`.

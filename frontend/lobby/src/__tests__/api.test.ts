@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { apiGet, apiPost } from "@/api";
+import { SLOW_REQUEST_MS } from "@/connection-notice";
 
 function jsonResponse(status: number, body: unknown): Response {
     return Response.json(body, { status });
@@ -46,6 +47,24 @@ describe("apiPost", () => {
 });
 
 describe("apiGet", () => {
+    it("says that the connection is slow while an answer is long in coming, and stops once it is here", async () => {
+        vi.useFakeTimers();
+        onTestFinished(() => void vi.useRealTimers());
+        const answerMs = SLOW_REQUEST_MS + 1000;
+        const pending = new Promise<Response>((resolve) => {
+            setTimeout(() => resolve(jsonResponse(200, {})), answerMs);
+        });
+        vi.stubGlobal("fetch", vi.fn().mockReturnValue(pending));
+
+        const result = apiGet("/api/lobby/rooms");
+        vi.advanceTimersByTime(SLOW_REQUEST_MS);
+        expect(document.querySelector(".connection-notice")?.textContent).toBe("Slow connection");
+
+        vi.advanceTimersByTime(answerMs - SLOW_REQUEST_MS);
+        await result;
+        expect(document.querySelector(".connection-notice")).toBeNull();
+    });
+
     it("answers a network error when the body breaks off after the headers", async () => {
         const brokenBody = new Response(
             new ReadableStream({

@@ -7,6 +7,8 @@ const LEAVING_CLOSE_CODE = 1000;
 const REPLACING_CLOSE_CODE = 4100;
 /** How long a socket may take to open: on a dead link the browser itself waits for minutes. */
 export const CONNECT_TIMEOUT_MS = 10_000;
+/** How long an open socket's first message may take: a tournament's whole chat comes in one, slowly on a slow link. */
+export const FIRST_MESSAGE_TIMEOUT_MS = 30_000;
 export type MessageHandler = (message: Record<string, unknown>) => void;
 export type StatusHandler = (status: SocketStatus) => void;
 export type StallHandler = (stalled: boolean) => void;
@@ -31,7 +33,7 @@ export class LobbySocket {
     private onMessage: MessageHandler;
     private onStatusChange: StatusHandler;
     private readonly heartbeat: Heartbeat;
-    private connectTimer: ReturnType<typeof setTimeout> | null = null;
+    private arrivalTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(onMessage: MessageHandler, onStatusChange: StatusHandler, onStall: StallHandler) {
         this.onMessage = onMessage;
@@ -47,21 +49,26 @@ export class LobbySocket {
         this.dropSocket(REPLACING_CLOSE_CODE);
         const ws = new WebSocket(url);
         this.ws = ws;
-        this.connectTimer = setTimeout(() => this.giveUp(), CONNECT_TIMEOUT_MS);
+        this.giveUpAfter(CONNECT_TIMEOUT_MS);
         let failed = false;
+        let heard = false;
 
         ws.addEventListener("open", () => {
             if (this.ws !== ws) {
                 return;
             }
-            this.stopWatching();
-            this.heartbeat.start();
+            this.giveUpAfter(FIRST_MESSAGE_TIMEOUT_MS);
             this.onStatusChange("connected");
         });
 
         ws.addEventListener("message", (event) => {
             if (this.ws !== ws) {
                 return;
+            }
+            if (!heard) {
+                heard = true;
+                this.stopWatching();
+                this.heartbeat.start();
             }
             if (typeof event.data === "string") {
                 const message = parseMessage(event.data);
@@ -112,11 +119,16 @@ export class LobbySocket {
         this.onStatusChange("disconnected");
     }
 
+    private giveUpAfter(ms: number): void {
+        this.stopWatching();
+        this.arrivalTimer = setTimeout(() => this.giveUp(), ms);
+    }
+
     private stopWatching(): void {
         this.heartbeat.stop();
-        if (this.connectTimer !== null) {
-            clearTimeout(this.connectTimer);
-            this.connectTimer = null;
+        if (this.arrivalTimer !== null) {
+            clearTimeout(this.arrivalTimer);
+            this.arrivalTimer = null;
         }
     }
 

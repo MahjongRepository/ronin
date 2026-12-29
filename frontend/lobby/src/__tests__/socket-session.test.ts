@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
 import { GIVE_UP_MS, PING_INTERVAL_MS, STALL_NOTICE_MS } from "@/heartbeat";
 import { openLobbyDialog } from "@/lobby-dialog";
-import { CONNECT_TIMEOUT_MS } from "@/lobby-socket";
+import { CONNECT_TIMEOUT_MS, FIRST_MESSAGE_TIMEOUT_MS } from "@/lobby-socket";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
 import { LOST_NOTICE_MS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 
@@ -14,6 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
     FakeWebSocket.latest = null;
+    vi.restoreAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -79,6 +80,40 @@ describe("SocketSession on a bad network", () => {
 
         vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - LOST_NOTICE_MS + RECONNECT_FIRST_DELAY_MS);
         expect(FakeWebSocket.latest).not.toBe(stuck);
+    });
+
+    it("excuses one late timer after a sleep, then gives up a server that stays silent", () => {
+        buildSession().connect();
+        const hung = openedSocket();
+        hung.answersPings = false;
+        vi.advanceTimersByTime(PING_INTERVAL_MS + STALL_NOTICE_MS);
+        let sleptMs = 0;
+        const now = performance.now.bind(performance);
+        vi.spyOn(performance, "now").mockImplementation(() => now() + sleptMs);
+
+        sleptMs += 60_000;
+        vi.advanceTimersByTime(GIVE_UP_MS - STALL_NOTICE_MS);
+        expect(hung.close).not.toHaveBeenCalled();
+        expect(hung.send).toHaveBeenCalledTimes(2);
+
+        sleptMs += 60_000;
+        vi.advanceTimersByTime(GIVE_UP_MS);
+        expect(hung.close).toHaveBeenCalledExactlyOnceWith(4100);
+    });
+
+    it("gives a slow first message longer than a ping's answer, and says meanwhile that there is no connection", () => {
+        buildSession().connect();
+        const slow = FakeWebSocket.latest;
+        slow?.open();
+
+        vi.advanceTimersByTime(FIRST_MESSAGE_TIMEOUT_MS - 1);
+        expect(slow?.close).not.toHaveBeenCalled();
+        expect(shownNotice()).toBe("Connection lost. Reconnecting…");
+
+        slow?.receive({ type: "history" });
+        vi.advanceTimersByTime(PING_INTERVAL_MS);
+        expect(slow?.close).not.toHaveBeenCalled();
+        expect(shownNotice()).toBeNull();
     });
 
     it("tells of sockets that open and drop before a word from the server, also over a dialog opened meanwhile", () => {

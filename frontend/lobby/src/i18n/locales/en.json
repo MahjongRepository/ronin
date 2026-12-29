@@ -120,6 +120,7 @@
     "common.unsupported_browser": "Your browser is too old to show the game correctly. Update to Chrome or Edge 108, Firefox 128, Safari 16.4 or newer.",
     "connection.interrupted": "Connection interrupted",
     "connection.lost": "Connection lost. Reconnecting…",
+    "connection.slow": "Slow connection",
     "current_games.count": {
         "one": "{count} playing",
         "other": "{count} playing"
