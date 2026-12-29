@@ -69,7 +69,7 @@ func startsHold(emitted play.Emitted) bool {
 	}
 
 	called, ok := emitted.Event.(play.Called)
-	return ok && (called.Meld.Kind == play.MeldClosedKan || called.Meld.Kind == play.MeldAddedKan)
+	return ok && called.Meld.Kind == play.MeldAddedKan
 }
 
 func furitenAhead(events []play.Emitted) []play.Emitted {

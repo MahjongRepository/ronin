@@ -143,13 +143,14 @@ order.
 
 ## The discard hold
 
-* The consequences of a discard, of a closed or added kan, and of a North set aside are held (`Config.DiscardHold`, nil
+* The consequences of a discard, of an added kan, and of a North set aside are held (`Config.DiscardHold`, nil
   for none). At once go out: the discard with the kan dora it reveals, the kan or the North with no dora, every
   furiten change whichever call answer brings it, and a call's prompt with its timer. The next draw,
   a call's outcome, a riichi deposit and the round's end wait until the hold and the call window have
   both ended.
-* Every play another seat may win on starts the hold. Without it the next draw would show at once when nobody can win and
+* Every other play a seat may win on starts the hold. Without it the next draw would show at once when nobody can win and
   late when someone can, which tells the table that a win is owed, and the furiten the play brings would be shown ahead of it.
+* A closed kan starts none: only thirteen orphans can win on it, too rare to make every closed kan wait for its draw.
 * An accepted call response from a connected client (an automatic pass included) shortens the hold
   to its floor (`discardHoldFloor`) from the original discard, kan or North. A server AI decision, timeout,
   stale action or resync leaves the sampled deadline in place.

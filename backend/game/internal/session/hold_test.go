@@ -236,7 +236,49 @@ func TestDiscardHold_WhenTheDiscardBringsItsSeatFuriten_ShouldTellTheSeatWithThe
 	})
 }
 
-func TestDiscardHold_WhenASeatDeclaresAClosedKan_ShouldShowTheKanAtOnceAndItsDrawAtTheDeadline(t *testing.T) {
+func TestDiscardHold_WhenASeatDeclaresAnAddedKan_ShouldShowTheKanAtOnceAndItsDrawAtTheDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		const hold = 500 * time.Millisecond
+		pair, third, last := copies(t, 0, "55z"), copies(t, 2, "5z"), copies(t, 3, "5z")
+		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
+			slices.Concat(pair, copies(t, 0, "2468m2468p135s")), junkHand(t, 1), junkHand(t, 2), junkHand(t, 3),
+		}, slices.Concat(copies(t, 0, "1z"), third, copies(t, 0, "234z"), last))
+		h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(wall), withTiming(noWaits), withDiscardHold(hold))
+		alice := h.start("Alice")[0]
+		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+		sleep(hold)
+		h.act(alice, messaging.GameActionMessage{
+			Action: messaging.GameActionPon, WaitID: intOf(t, callPrompt(t, alice), wire.KeyWaitID),
+			Play: play.Some(play.PonAction([2]tile.TileID{pair[0], pair[1]})),
+		})
+		sleep(hold)
+		h.act(alice, discard(lastWaitID(t, alice), copies(t, 0, "2m")[0]))
+		sleep(4 * hold)
+
+		draw := lastDraw(t, alice)
+		h.act(alice, messaging.GameActionMessage{
+			Action: messaging.GameActionKan, WaitID: intOf(t, draw, wire.KeyWaitID),
+			Play: play.Some(play.KanAction(play.KanAdded, last[0])),
+		})
+		sleep(hold - time.Millisecond)
+		if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != 2 {
+			t.Fatalf("melds shown during the hold = %d, want alice's pon and her kan", got)
+		}
+		if got := len(ofEvent(alice.messages(), wire.EventDoraRevealed)); got != 0 {
+			t.Errorf("kan dora shown before the hold ran out = %d, want none: a robbed kan reveals none", got)
+		}
+		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 2 {
+			t.Fatalf("alice's draws before the hold ran out = %d, want her two turns' only", got)
+		}
+
+		sleep(time.Millisecond)
+		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 3 {
+			t.Errorf("alice's draws at the hold's deadline = %d, want her rinshan draw too", got)
+		}
+	})
+}
+
+func TestDiscardHold_WhenASeatDeclaresAClosedKan_ShouldShowItsDrawAtOnce(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			copies(t, 0, "222m2468p1379s66z"), junkHand(t, 1), junkHand(t, 2), junkHand(t, 3),
@@ -250,20 +292,8 @@ func TestDiscardHold_WhenASeatDeclaresAClosedKan_ShouldShowTheKanAtOnceAndItsDra
 			Action: messaging.GameActionKan, WaitID: intOf(t, draw, wire.KeyWaitID),
 			Play: play.Some(play.KanAction(play.KanClosed, drawnTile(t, draw))),
 		})
-		sleep(500*time.Millisecond - time.Millisecond)
-		if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != 1 {
-			t.Fatalf("melds shown during the hold = %d, want alice's kan", got)
-		}
-		if got := len(ofEvent(alice.messages(), wire.EventDoraRevealed)); got != 0 {
-			t.Errorf("kan dora shown before the hold ran out = %d, want none: a robbed kan reveals none", got)
-		}
-		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 1 {
-			t.Fatalf("alice's draws before the hold ran out = %d, want her first only", got)
-		}
-
-		sleep(time.Millisecond)
 		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 2 {
-			t.Errorf("alice's draws at the hold's deadline = %d, want her rinshan draw too", got)
+			t.Errorf("alice's draws as she declares the kan = %d, want her rinshan draw too", got)
 		}
 	})
 }
