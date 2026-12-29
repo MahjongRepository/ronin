@@ -177,7 +177,7 @@
     "game.result.pao_all_honba": "Pao: {name} is liable for {yaku} and pays the whole hand and the honba",
     "game.result.pao_dealt_in": "Pao: {name} is liable and dealt in, so pays it all",
     "game.result.pao_half": "Pao: {name} is liable for {yaku} and pays half the hand",
-    "game.result.pao_half_honba": "Pao: {name} is liable for {yaku} and pays half the hand and the honba",
+    "game.result.pao_half_honba": "Pao: {name} is liable for {yaku} and pays half the hand and all of the honba",
     "game.result.points": {
         "one": "{count} point",
         "other": "{count} points"
@@ -219,8 +219,8 @@
     "game.score.yakuman_4": "Quadruple Yakuman",
     "game.score.yakuman_5": "Quintuple Yakuman",
     "game.score.yakuman_6": "Sextuple Yakuman",
-    "game.seat.ai_absent": "Absent: an AI player plays this seat",
-    "game.seat.ai_left": "Disconnected: an AI player plays this seat",
+    "game.seat.ai_absent": "absent, an AI player plays this seat",
+    "game.seat.ai_left": "disconnected, an AI player plays this seat",
     "game.seat.ai_tag": "AI",
     "game.seat.fallback_name": "Seat {seat}",
     "game.seat.you": "You",

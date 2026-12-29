@@ -267,7 +267,7 @@ describe("replayDisplay", () => {
             last: true,
             riichi: true,
         });
-        expect(charlie.away).toBe("Disconnected: an AI player plays this seat");
+        expect(charlie.away).toBe("disconnected, an AI player plays this seat");
     });
 
     test("labels a replay cut short by a line it cannot read, with the line", () => {

@@ -11,7 +11,7 @@
     "help.confirm_key": "Space / Enter",
     "help.double_click_action": "戻る、スキップ、またはツモった牌を切る",
     "help.double_click_key": "卓をダブルクリック",
-    "help.draw_action": "見送る：スキップ、またはツモった牌を切る",
+    "help.draw_action": "見送る：スキップ、またはツモった牌を選ぶ",
     "help.draw_key": "J",
     "help.escape_pass_action": "何も選んでいないとき：スキップ（ロンがあるときを除く）",
     "help.escape_pass_key": "Esc",

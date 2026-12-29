@@ -75,6 +75,7 @@ var apps = []app{
 			"replay.observe.live",
 			"replay.outcome.draw_seats",
 			"replay.outcome.win_separator",
+			"replay.rounds.incomplete_label",
 			"replay.step_count",
 			"replay.tip",
 			"replay.ukeire.heading",

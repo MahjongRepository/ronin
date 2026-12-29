@@ -228,7 +228,7 @@ describe("roundEndDisplay - a win", () => {
         const daisuushiiHalf = { paysHonba: true, seat: 0, share: PAO_SHARE.HALF, yakuIds: [111] };
 
         expect(paoNotesWhen(null, daisuushiiHalf)).toContain(
-            "Pao: Diana is liable for Daisuushii and pays half the hand and the honba",
+            "Pao: Diana is liable for Daisuushii and pays half the hand and all of the honba",
         );
         expect(
             paoNotesWhen(2, { ...daisuushiiHalf, paysHonba: false, share: PAO_SHARE.ALL }),

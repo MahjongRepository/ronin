@@ -11,7 +11,7 @@
     "help.confirm_key": "Space / Enter",
     "help.double_click_action": "Go back, pass, or discard the drawn tile",
     "help.double_click_key": "Double-click the table",
-    "help.draw_action": "Decline: Pass, or discard the drawn tile",
+    "help.draw_action": "Decline: pick Pass, or the drawn tile to discard",
     "help.draw_key": "J",
     "help.escape_pass_action": "With nothing picked: Pass, unless Ron is offered",
     "help.escape_pass_key": "Esc",
