@@ -42,6 +42,7 @@ import {
     TileBack,
     spokenTileName,
 } from "@/entities/tile";
+import { type GameMode } from "@/shared/game-mode";
 import { WIND_SCRIPT_LANGS, formatList, pageWindScript, t } from "@/shared/i18n";
 
 import { sizeBoard } from "./board-geometry-directive";
@@ -84,7 +85,8 @@ interface GameBoardProps {
     readonly debug: boolean;
     readonly overlay?: TemplateResult;
     readonly state: BoardDisplayState | null;
-    readonly seatCountWithoutState?: number;
+    /** The game the empty table waits for: which seats it draws and whether its places leave room for set-aside Norths. */
+    readonly modeWithoutState?: GameMode;
     /** The decision's controls (its countdown, offers and pass), by the bottom seat's hand. */
     readonly actions?: TemplateResult;
     readonly decisionCapacity?: number;
@@ -634,8 +636,11 @@ function GameBoard(props: GameBoardProps): TemplateResult {
         .filter(Boolean)
         .join(" ");
     const bandEnd = props.actions ?? props.replay?.controls;
-    const positions = takenPositions(state, props.seatCountWithoutState);
-    const bottom = seatPlayer(state, "bottom");
+    const positions = takenPositions(state, props.modeWithoutState?.seatCount);
+    const setsNorthsAside =
+        state === null
+            ? props.modeWithoutState?.setsNorthsAside === true
+            : seatPlayer(state, "bottom")?.norths !== undefined;
     const plates = state ? Nameplates(state.nameplates, onView, props.stickerMutes) : null;
 
     const animationsOn = props.animationsOn ?? systemMotionSetting().animations;
@@ -665,7 +670,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                     right: stripContent(seatPlayer(state, "right"), northsPlace),
                     top: stripContent(seatPlayer(state, "top"), northsPlace),
                 },
-                bottom?.norths === undefined ? null : northsPlace,
+                setsNorthsAside ? northsPlace : null,
             )}
             ${animateBoard(state, { cue: props.motion, preview: props.motionPreview }, animationsOn)}
             ${fadeLeavingPanel(props.panelFade ?? null, animationsOn)}

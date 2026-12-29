@@ -10,6 +10,7 @@ import {
 } from "@/entities/table/model/initial-state";
 import { GameBoard } from "@/entities/table/ui/game-board";
 import { type MeldTile } from "@/entities/tile";
+import { SANMA } from "@/shared/game-mode";
 
 class FakeObserver implements ResizeObserver {
     static readonly all: FakeObserver[] = [];
@@ -260,6 +261,31 @@ describe("sizeBoard", () => {
         expect(element.dataset.boardFamily).toBe("desktop");
         expect(element.style.getPropertyValue("--geo-rw")).toBe(rw);
         expect(element.dataset.boardStickers).toBe("");
+    });
+
+    it("keeps the leave button in its place as a sanma game's countdown gives way to its table", async () => {
+        box = { height: 980, width: 1400 };
+        const players = [0, 1, 2].map((seat) =>
+            createInitialPlayerState({ isAiPlayer: false, name: `P${seat}`, score: 35_000, seat }),
+        );
+        const table = tableStateToDisplayState(
+            { ...createInitialTableState(), mode: SANMA, players },
+            { bottomSeat: 0, reveal: "bottom" },
+        );
+        async function leaveLeft(state: BoardDisplayState | null): Promise<number> {
+            render(GameBoard({ debug: false, modeWithoutState: SANMA, state }), host);
+            const element = host.querySelector<HTMLElement>(".game-board");
+            if (element === null) {
+                throw new Error("no board rendered");
+            }
+            element.getBoundingClientRect = () => DOMRect.fromRect(box);
+            await Promise.resolve();
+            return lengthOn(element)("leave-left");
+        }
+
+        const waiting = await leaveLeft(null);
+        expect(waiting).toBeGreaterThan(0);
+        expect(await leaveLeft(table)).toBe(waiting);
     });
 
     it("sizes the buttons of a row that comes back at the same capacity, and never restyles the board for a decision", async () => {

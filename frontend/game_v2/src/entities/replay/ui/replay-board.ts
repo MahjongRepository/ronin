@@ -394,13 +394,13 @@ export function ObserveWaitingBoard(props: ObserveWaitingBoardProps): TemplateRe
         debug: false,
         inert: confirmingLeave,
         leave: LeaveButton(leaveControl(handlers)),
+        modeWithoutState: countdown.mode,
         overlay: GameStartDisplay(
             observeSeatingDisplay(countdown.players, countdown.mode, countdown.gameType),
             [],
             { controls: ObserveCountdownControls(countdown) },
         ),
         question: confirmingLeave ? leaveQuestion(props, "replay.observe.leave") : undefined,
-        seatCountWithoutState: countdown.mode.seatCount,
         state: null,
     });
 }
