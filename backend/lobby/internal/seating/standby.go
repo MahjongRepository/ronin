@@ -207,16 +207,25 @@ func (s *Seating) ClaimBots(mode gameserver.Mode, counts map[BotLevel]int) []*so
 	s.mu.Lock()
 	defer s.unlock()
 
-	return s.claimBotsLocked(mode, counts)
+	return connsOf(s.claimBotsLocked(mode, counts))
 }
 
-func (s *Seating) claimBotsLocked(mode gameserver.Mode, counts map[BotLevel]int) []*socket.Conn {
-	var claimed []*socket.Conn
+func connsOf(bots []idleBot) []*socket.Conn {
+	conns := make([]*socket.Conn, len(bots))
+	for i, bot := range bots {
+		conns[i] = bot.conn
+	}
+
+	return conns
+}
+
+func (s *Seating) claimBotsLocked(mode gameserver.Mode, counts map[BotLevel]int) []idleBot {
+	var claimed []idleBot
 	for level, count := range counts {
-		var candidates []*socket.Conn
+		var candidates []idleBot
 		for _, bot := range s.idle {
 			if bot.mode == mode && bot.level == level {
-				candidates = append(candidates, bot.conn)
+				candidates = append(candidates, bot)
 			}
 		}
 
@@ -229,12 +238,12 @@ func (s *Seating) claimBotsLocked(mode gameserver.Mode, counts map[BotLevel]int)
 	}
 
 	for _, bot := range claimed {
-		s.claimed[bot.Principal.UserID] = struct{}{}
+		s.claimed[bot.conn.Principal.UserID] = struct{}{}
 	}
 
 	before := slices.Clone(s.idle)
 	defer s.announceBotCountsLocked(before)
-	s.idle = slices.DeleteFunc(s.idle, func(bot idleBot) bool { return slices.Contains(claimed, bot.conn) })
+	s.idle = slices.DeleteFunc(s.idle, func(bot idleBot) bool { return slices.Contains(claimed, bot) })
 	return claimed
 }
 

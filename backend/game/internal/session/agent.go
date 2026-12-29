@@ -124,7 +124,7 @@ func (g *game) askAgent(seat tile.Seat) {
 
 func (g *game) agentFor(seat tile.Seat, decision play.Decision) Agent {
 	if feed := g.botFeeds[seat.Index()]; feed != nil {
-		return botAgent{bots: g.m.cfg.Bots, question: feed.Question(decision)}
+		return botAgent{bots: g.bots, question: feed.Question(decision)}
 	}
 
 	return standInAgent{fallback: g.m.cfg.Agent}
@@ -159,7 +159,7 @@ func (g *game) feedBots(events []play.Emitted) {
 
 func (g *game) releaseBots() {
 	if len(g.botLevels) > 0 {
-		g.m.cfg.Bots.Release(g.id)
+		g.bots.Release(g.id)
 	}
 }
 

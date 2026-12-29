@@ -864,7 +864,8 @@
     "RULE_CHANGES": 133,
     "ACHIEVEMENTS": 134,
     "ACHIEVEMENT_ID": 135,
-    "ACHIEVEMENT_TIER": 136
+    "ACHIEVEMENT_TIER": 136,
+    "TEST_PLAY": 137
   },
   "characters": {
     "1": {

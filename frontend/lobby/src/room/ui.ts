@@ -31,12 +31,14 @@ import {
     getShownTab,
     isChatShown,
     isConnectionLost,
+    isHosting,
     isMe,
     isSeated,
     isWaitingForSeat,
     mayRejoinWithinASecond,
     offersBots,
     offersKick,
+    offersTestPlay,
 } from "@/room/state";
 import { gameLoaderTemplate } from "@/session";
 import { lengthLabel } from "@/table-settings";
@@ -449,7 +451,7 @@ function describeAction(state: RoomState): string | null {
         return null;
     }
     if (state.isOwner) {
-        return state.startPending ? null : describeStartBlocker(state);
+        return state.startPending === null ? describeStartBlocker(state) : null;
     }
     if (state.readyCleared) {
         return t("room.hint.settings_changed");
@@ -468,18 +470,19 @@ function actionButtonTemplate(
     const enabled = canAct(state);
     const describedBy = hint === null ? nothing : "room-action-hint";
     if (state.isOwner) {
+        const starting = state.startPending !== null;
         return html`
             <button class="room-start-btn"
                     ?disabled=${
                         !enabled ||
-                        state.startPending ||
+                        starting ||
                         !canSendStart(state) ||
                         findShortLevel(state) !== undefined
                     }
-                    aria-busy=${state.startPending ? "true" : "false"}
+                    aria-busy=${starting ? "true" : "false"}
                     aria-describedby=${describedBy}
                     @click=${actions.handleStartGame}>
-                ${state.startPending ? t("room.starting") : t("room.start")}
+                ${starting ? t("room.starting") : t("room.start")}
             </button>
         `;
     }
@@ -494,8 +497,15 @@ function actionButtonTemplate(
     `;
 }
 
-function isHosting(state: RoomState): boolean {
-    return state.isOwner || state.preview !== null;
+function testPlayButtonTemplate(
+    state: RoomState,
+    actions: ActionCallbacks,
+): TemplateResult | typeof nothing {
+    return offersTestPlay(state)
+        ? html`<button type="button" class="room-test-play-btn outline secondary"
+                    ?disabled=${!canEditSeats(state)}
+                    @click=${actions.handleTestPlay}>${t("room.test_play")}</button>`
+        : nothing;
 }
 
 function actionBarTemplate(page: RoomPage): TemplateResult {
@@ -508,7 +518,10 @@ function actionBarTemplate(page: RoomPage): TemplateResult {
     return html`
         <div class="room-action">
             ${tableSummaryTemplate(state.table, pageMode(page), summaryLink)}
-            ${actionButtonTemplate(state, actions, hint)}
+            <div class="room-action-buttons">
+                ${testPlayButtonTemplate(state, actions)}
+                ${actionButtonTemplate(state, actions, hint)}
+            </div>
             <div class="room-action-notes">
                 ${startFailureTemplate(state)}
                 <p class="room-action-hint ${state.readyCleared ? "notice" : ""} ${isWaitingForSeat(state) ? "waiting" : ""} ${mayRejoinWithinASecond(state) ? "late" : ""}" id="room-action-hint" role="status">${hint ?? nothing}</p>

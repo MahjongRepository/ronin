@@ -108,6 +108,7 @@
     "game.leave.detail": "An AI will play your seat.",
     "game.leave.leave": "Leave",
     "game.leave.stay": "Stay",
+    "game.leave.test_play_detail": "The test game will end. Nothing is saved.",
     "game.leave.title": "Leave the game?",
     "game.menu.label": "Game",
     "game.move.call": "You can call the last discard",

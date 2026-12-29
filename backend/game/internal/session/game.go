@@ -5,6 +5,7 @@ import (
 	"iter"
 	"log/slog"
 	"runtime/debug"
+	"slices"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
@@ -96,6 +97,8 @@ type game struct {
 	observeDelay  time.Duration
 	timer         store.Timer
 	participants  []*participant
+	testPlay      bool
+	bots          Bots
 	botLevels     []bots.Level
 	botFeeds      [tile.MaxSeats]*bots.Feed
 	engine        engine.Game
@@ -130,10 +133,12 @@ func newGame(
 		clock:        m.cfg.Clock,
 		inbox:        make(chan func()),
 		ended:        make(chan struct{}),
+		testPlay:     settings.TestPlay,
+		bots:         m.cfg.Bots,
 		botLevels:    botLevels,
 		seating:      seating,
 		ruleset:      ruleset,
-		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true)},
+		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true), TestPlay: settings.TestPlay},
 		observeDelay: settingOr(settings.ObserveDelay, m.cfg.ObserveDelay),
 		timer: store.Timer{
 			Turbo:          settings.Turbo,
@@ -141,6 +146,11 @@ func newGame(
 			MaxBankSeconds: timing.MaxBank.Seconds(),
 		},
 	}
+	if g.testPlay {
+		g.bots = bots.Defaults{}
+		g.botLevels = slices.Repeat([]bots.Level{bots.Tsumogiri}, ruleset.Table().OpponentCount())
+	}
+
 	for _, spec := range players {
 		g.participants = append(g.participants, &participant{
 			game: g, spec: spec, log: g.log, timer: newTurnTimer(g.timing, g.clock),

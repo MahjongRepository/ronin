@@ -69,6 +69,17 @@
     ],
     "bots": ["easy", "easy"]
   },
+  "test_play_request": {
+    "game_id": "game-0001",
+    "players": [
+      {
+        "name": "alice",
+        "user_id": "user-alice",
+        "game_ticket": "ticket-alice"
+      }
+    ],
+    "test_play": true
+  },
   "response": {
     "status": 201,
     "body": {

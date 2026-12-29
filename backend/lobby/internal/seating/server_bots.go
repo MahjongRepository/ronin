@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
 
 func (s *Seating) setServerBotsLocked(levels []BotLevel) {
@@ -54,7 +53,7 @@ func (s *Seating) learnServerBots(ctx context.Context) {
 
 type pickedBots struct {
 	server  []BotLevel
-	standby []*socket.Conn
+	standby []idleBot
 }
 
 func (s *Seating) claimPicksLocked(mode gameserver.Mode, picks botPicks) (pickedBots, bool) {

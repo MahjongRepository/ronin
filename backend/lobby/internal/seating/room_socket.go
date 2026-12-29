@@ -84,7 +84,7 @@ func (req roomRequest) isValid() bool {
 		return req.namesASeat() && req.Bot != nil && isBotLevel(*req.Bot)
 	case "remove_bot":
 		return req.namesASeat()
-	case "leave_room", "start_game":
+	case "leave_room", "start_game", "start_test_play":
 		return true
 	default:
 		return false
@@ -251,7 +251,11 @@ func (s *Seating) serveRoomRequests(ctx context.Context, c *socket.Conn, roomID 
 			c.Close(statusNormal, "")
 			return true
 		case "start_game":
-			if s.startRoomGame(ctx, c, roomID) {
+			if s.startRoomGame(ctx, c, roomID, false) {
+				return true
+			}
+		case "start_test_play":
+			if s.startRoomGame(ctx, c, roomID, true) {
 				return true
 			}
 		}
@@ -392,7 +396,7 @@ func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot BotLev
 	s.broadcastLocked(r, s.roomStateLocked(r, "bots_changed", nil), nil)
 }
 
-func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID string) bool {
+func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID string, testPlay bool) bool {
 	maintenance, err := db.MaintenanceMode(ctx, s.db)
 	switch {
 	case err != nil:
@@ -404,16 +408,17 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 		return false
 	}
 
-	start, ok := s.markStarting(c, roomID)
+	start, ok := s.markStarting(c, roomID, testPlay)
 	if !ok {
 		return false
 	}
 
 	r, settings := start.room, start.settings
 	gameID, err := s.StartGame(ctx, start.players, StartOptions{
-		Mode: r.mode, Bots: start.bots.server, Table: &settings.table,
+		Mode: r.mode, Bots: start.bots.server, TestPlay: testPlay, Table: &settings.table, standby: start.bots.standby,
 	})
-	s.ReleaseBots(start.bots.standby)
+	standby := connsOf(start.bots.standby)
+	s.ReleaseBots(standby)
 
 	s.mu.Lock()
 	defer s.unlock()
@@ -425,7 +430,7 @@ func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID stri
 
 	s.rememberGameLocked(gameID, r, settings)
 	s.removeRoomLocked(r)
-	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "standby_bots", socket.Usernames(start.bots.standby))
+	s.logAfterUnlock(s.log.Info, "room handed to its game", "room_id", r.id, "game_id", gameID, "standby_bots", socket.Usernames(standby))
 	return true
 }
 
@@ -436,7 +441,7 @@ type roomStart struct {
 	bots     pickedBots
 }
 
-func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) {
+func (s *Seating) markStarting(c *socket.Conn, roomID string, testPlay bool) (roomStart, bool) {
 	s.mu.Lock()
 	defer s.unlock()
 
@@ -451,6 +456,9 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) 
 	case r.host().conn != c:
 		sendError(c, notOwner)
 		return roomStart{}, false
+	case testPlay && len(r.members()) > 1:
+		sendError(c, seatsChanged)
+		return roomStart{}, false
 	case !r.canStart():
 		sendError(c, notAllReady)
 		return roomStart{}, false
@@ -459,15 +467,19 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) 
 	r.transitioning = true
 	s.roomsChangedLocked()
 	picks, everySeatPicked := r.pickedBots()
-	if !everySeatPicked {
+	if !everySeatPicked && !testPlay {
 		s.reopenLocked(r, seatsChanged)
 		return roomStart{}, false
 	}
 
-	bots, enough := s.claimPicksLocked(r.mode, picks)
-	if !enough {
-		s.reopenLocked(r, botsUnavailable)
-		return roomStart{}, false
+	var bots pickedBots
+	if !testPlay {
+		var enough bool
+		bots, enough = s.claimPicksLocked(r.mode, picks)
+		if !enough {
+			s.reopenLocked(r, botsUnavailable)
+			return roomStart{}, false
+		}
 	}
 
 	var players []*socket.Conn
@@ -478,7 +490,7 @@ func (s *Seating) markStarting(c *socket.Conn, roomID string) (roomStart, bool) 
 	return roomStart{
 		room:     r,
 		settings: roomSettings{mode: r.mode, picks: picks, table: r.table},
-		players:  append(players, bots.standby...),
+		players:  players,
 		bots:     bots,
 	}, true
 }

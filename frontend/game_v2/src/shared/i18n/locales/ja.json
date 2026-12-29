@@ -106,6 +106,7 @@
     "game.leave.detail": "あなたの席はAIが代わりに打ちます。",
     "game.leave.leave": "退出する",
     "game.leave.stay": "残る",
+    "game.leave.test_play_detail": "テストプレイはここで終了し、何も保存されません。",
     "game.leave.title": "対局から退出しますか？",
     "game.menu.label": "対局",
     "game.move.call": "最後の捨て牌を鳴けます",

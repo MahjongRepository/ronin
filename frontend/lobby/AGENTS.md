@@ -257,7 +257,7 @@ user sees lobby, loader, board.
 * The last table is one slot in this browser (`lastTableStore`, `room/last-table.ts`). The host's page writes it when
   `game_starting` confirms its own start of a table whose other seats are all bots, in either mode, with the mode, the
   bots and the settings the room holds at that moment. A table a bot choice already starts, bots of one level with
-  the standard settings, leaves the slot as it was. A stored table without a mode is a four-player one. "Play again" sends it whole; the card says nothing of idle
+  the standard settings, leaves the slot as it was, and so does a test game. A stored table without a mode is a four-player one. "Play again" sends it whole; the card says nothing of idle
   bots, and the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the
   slot across tabs and returns: it never clears a table it does not show.
 

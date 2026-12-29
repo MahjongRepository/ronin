@@ -1,6 +1,7 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet, readString } from "@/api";
+import { askQuestion } from "@/app/question";
 import { type ChatLine } from "@/chat";
 import { BOT_LEVELS, type BotLevel } from "@/game-modes";
 import { t } from "@/i18n";
@@ -36,6 +37,7 @@ import {
     isMe,
     isSeated,
     offersKick,
+    offersTestPlay,
     parseRoomSnapshot,
     readBotCounts,
     readRoomConfigAnswer,
@@ -75,6 +77,7 @@ interface ActionCallbacks {
     handleSendChat: (text: string) => boolean;
     handleShareRoom: (text: string) => void;
     handleStartGame: () => void;
+    handleTestPlay: () => void;
     handleToggleReady: () => void;
     handleUnpickSeat: (seat: number) => void;
 }
@@ -183,7 +186,7 @@ function buildStatusHandler(
 ): (status: SessionStatus, attempts: number) => void {
     return (status, attempts) => {
         if (status === "retrying" || status === "disconnected") {
-            state.startPending = false;
+            state.startPending = null;
             state.unconfirmedBots.clear();
         }
         if (status === "retrying" || status === "connecting") {
@@ -196,16 +199,39 @@ function buildStatusHandler(
 }
 
 function sendStartGame(state: RoomState, render: RenderRoom, session: SocketSession | null): void {
-    if (session === null || state.startPending || !canAct(state) || !canSendStart(state)) {
+    if (session === null || !canEditSeats(state) || !canSendStart(state)) {
         return;
     }
     state.startFailure = null;
-    state.startPending = session.send({ type: "start_game" });
+    state.startPending = session.send({ type: "start_game" }) ? "start_game" : null;
     render();
 }
 
+function askTestPlay(state: RoomState, render: RenderRoom, session: SocketSession | null): void {
+    if (session === null || !canEditSeats(state) || !offersTestPlay(state)) {
+        return;
+    }
+    askQuestion({
+        confirm: t("room.test_play_question.start"),
+        detail: t("room.test_play_question.detail"),
+        harmless: true,
+        onConfirm: () => {
+            if (!canEditSeats(state)) {
+                return;
+            }
+            state.startFailure = null;
+            state.startPending = session.send({ type: "start_test_play" })
+                ? "start_test_play"
+                : null;
+            render();
+        },
+        refuse: t("room.test_play_question.cancel"),
+        title: t("room.test_play_question.title"),
+    });
+}
+
 function rememberTable(state: RoomState): void {
-    if (!state.startPending || state.table === null || state.mode === null) {
+    if (state.startPending !== "start_game" || state.table === null || state.mode === null) {
         return;
     }
     const bots = Object.fromEntries(
@@ -259,7 +285,7 @@ function buildMessageHandlers(
         state.reconnectAttempts = 0;
         state.joinRetries = 0;
         state.preview = null;
-        state.startPending = false;
+        state.startPending = null;
         state.unconfirmedBots.clear();
         state.startFailure = null;
         state.currentPlayerName = playerName;
@@ -343,14 +369,14 @@ function buildMessageHandlers(
 
     function isStartFailure(code: unknown): boolean {
         return state.isOwner
-            ? state.startPending && !OTHER_THAN_START_ERRORS.has(code)
+            ? state.startPending !== null && !OTHER_THAN_START_ERRORS.has(code)
             : START_FAILURES_SENT_TO_EVERYONE.has(code);
     }
 
     function onError(message: Record<string, unknown>): void {
         const code = message.message;
         if (isStartFailure(code)) {
-            state.startPending = false;
+            state.startPending = null;
             state.startFailure = String(code);
         }
         const joined = state.currentPlayerName !== "" && !state.reconnecting;
@@ -582,6 +608,9 @@ function buildActionCallbacks(state: RoomState, context: ActionContext): ActionC
         },
         handleStartGame() {
             sendStartGame(state, render, session);
+        },
+        handleTestPlay() {
+            askTestPlay(state, render, session);
         },
         handleToggleReady() {
             if (session === null || !canAct(state)) {

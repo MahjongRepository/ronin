@@ -74,9 +74,12 @@ export function LeaveQuestion({
 }
 
 /** The question leaving mid-game asks. */
-export function LeaveConfirm(onCommand: (command: PlayCommand) => void): TemplateResult {
+export function LeaveConfirm(
+    testPlay: boolean,
+    onCommand: (command: PlayCommand) => void,
+): TemplateResult {
     return LeaveQuestion({
-        detail: t("game.leave.detail"),
+        detail: t(testPlay ? "game.leave.test_play_detail" : "game.leave.detail"),
         leave: { kind: "button", onLeave: () => onCommand(LEAVE) },
         onStay: () => onCommand(STAY),
         title: t("game.leave.title"),

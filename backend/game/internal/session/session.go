@@ -128,6 +128,7 @@ type GameSettings struct {
 	Bank         play.Option[time.Duration]
 	ObserveDelay play.Option[time.Duration]
 	Hints        play.Option[bool]
+	TestPlay     bool
 }
 
 func settingOr[T any](setting play.Option[T], fallback T) T {
@@ -171,7 +172,7 @@ var (
 	ErrPlayerPlaying = errors.New("a player is already in a game")
 	ErrAtCapacity    = errors.New("the server is at capacity")
 	ErrShuttingDown  = errors.New("the server is shutting down")
-	ErrPlayerCount   = errors.New("a game's players, at least one, and bots must fill its table")
+	ErrPlayerCount   = errors.New("a game's players, at least one, and bots must fill its table, and a test game takes one player alone")
 	ErrBotLevel      = errors.New("the server runs no bots of an asked level")
 )
 

@@ -277,6 +277,10 @@ such a leaf.
   when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
   seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
   a level that neither the game server runs nor the standby pool can meet fails as `bots_unavailable`.
+  `start_test_play`, the owner's too, takes the same steps with no bots claimed: the picks, or their absence, never refuse it and stay for the follow
+  room, but a second member does (`seats_changed`).
+  A claimed standby bot goes into the game under its level's name (`levelNames`), never its account's, and skips a name a player at
+  the table has.
   A pick for a seat the mode does not have is refused to the owner alone as an invalid message.
   A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
   socket does not say which mode a bot plays; it enters through standby.

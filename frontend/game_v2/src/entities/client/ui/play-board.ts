@@ -398,8 +398,13 @@ function OpeningControlsView(
 }
 
 function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[] {
+    const replay: PanelAction = {
+        href: links.replay,
+        kind: "link",
+        label: t("game.end.replay"),
+    };
     return [
-        { href: links.replay, kind: "link", label: t("game.end.replay") },
+        ...(display.testPlay ? [] : [replay]),
         {
             focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
             href: links.confirm,
@@ -594,7 +599,7 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
         overlay: panel === null ? undefined : OverlayPanel(panel, props),
         overlayHoldMs: panel?.kind === "result" ? panelHoldMs(panel) : null,
         panelFade: display.panelFade,
-        question: opened?.kind === "leave" ? LeaveConfirm(onCommand) : undefined,
+        question: opened?.kind === "leave" ? LeaveConfirm(display.testPlay, onCommand) : undefined,
         state: display.board,
         stickerMutes: {
             onToggle: (seat) => onCommand(intentCommand({ seat, type: "toggle_sticker_mute" })),

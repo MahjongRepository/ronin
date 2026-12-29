@@ -12,6 +12,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -226,6 +227,14 @@ func (m *Manager) playingLocked(userID string) (Playing, bool) {
 	return Playing{}, false
 }
 
+func (s GameSettings) takes(players, botCount int, table tile.Table) bool {
+	if s.TestPlay {
+		return players == 1 && botCount == 0
+	}
+
+	return players > 0 && players+botCount == table.SeatCount()
+}
+
 func (m *Manager) CreatePendingGame(
 	gameID string, players []PlayerSpec, botLevels []bots.Level, seating Seating, ruleset play.Ruleset, settings GameSettings,
 ) error {
@@ -235,7 +244,7 @@ func (m *Manager) CreatePendingGame(
 	switch {
 	case m.closed:
 		return ErrShuttingDown
-	case len(players) == 0 || len(players)+len(botLevels) != ruleset.Table().SeatCount():
+	case !settings.takes(len(players), len(botLevels), ruleset.Table()):
 		return ErrPlayerCount
 	case !m.runsBots(botLevels):
 		return ErrBotLevel
@@ -264,7 +273,7 @@ func (m *Manager) CreatePendingGame(
 	}
 
 	m.wg.Go(g.run)
-	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels))
+	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels), "test_play", settings.TestPlay)
 	return nil
 }
 

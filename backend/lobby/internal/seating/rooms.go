@@ -203,21 +203,22 @@ func (r *room) pickBotsFromLastSeat(picks botPicks) {
 	copy(r.bots[len(r.bots)-len(bots):], bots)
 }
 
-func (r *room) pickedBots() (botPicks, bool) {
-	picks := botPicks{}
+func (r *room) pickedBots() (picks botPicks, everySeatPicked bool) {
+	picks, everySeatPicked = botPicks{}, true
 	for i, m := range r.seats {
 		if m != nil {
 			continue
 		}
 
 		if r.bots[i] == unpickedSeat {
-			return nil, false
+			everySeatPicked = false
+			continue
 		}
 
 		picks[r.bots[i]]++
 	}
 
-	return picks, true
+	return picks, everySeatPicked
 }
 
 func (r *room) hasSeatFor(userID string) bool {

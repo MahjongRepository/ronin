@@ -71,6 +71,7 @@ function storyProps(
         leave,
         owedCountdown: countdown,
         status: describePlayerSessionStatus(session),
+        testPlay: false,
     };
 }
 

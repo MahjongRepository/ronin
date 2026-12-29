@@ -14,7 +14,10 @@ import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
 
 /** What the rotate panel shows, all of it the live board's display: the status, what is owed, the way back, an end. */
-export type RotatePanelView = Pick<PlayDisplay, "failure" | "leave" | "owedCountdown" | "status">;
+export type RotatePanelView = Pick<
+    PlayDisplay,
+    "failure" | "leave" | "owedCountdown" | "status" | "testPlay"
+>;
 
 /** What runs on while the rotate panel shows: play and its timer, or a round confirm's timer. */
 function runningNote(move: DecisionCountdown["move"]): string {
@@ -66,7 +69,7 @@ function rotateIcon(): TemplateResult {
  * the status line and the countdown's thresholds are live regions.
  */
 export function RotatePanel(
-    { failure, leave, owedCountdown: countdown, status }: RotatePanelView,
+    { failure, leave, owedCountdown: countdown, status, testPlay }: RotatePanelView,
     onCommand: (command: PlayCommand) => void,
 ): TemplateResult {
     if (failure !== null) {
@@ -82,7 +85,7 @@ export function RotatePanel(
         <span class="connection-status status-${status.tone}" role="status">${status.label}</span>
         ${countdown === null ? "" : countdownTemplate(countdown)}
         <span class="rotate-panel__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>
-        ${leave.confirming ? LeaveConfirm(onCommand) : ""}
+        ${leave.confirming ? LeaveConfirm(testPlay, onCommand) : ""}
         <button
             class="secondary rotate-panel__leave"
             ?hidden=${leave.confirming}

@@ -67,7 +67,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 
 	g.showObserversAll()
 	g.end = ending{reason: reason, seats: seats, result: result, endedAt: g.clock.Now()}
-	if g.replay != nil && reason != endAbandoned {
+	if g.replay != nil && reason != endAbandoned && !g.testPlay {
 		g.end.keepReplay, g.end.content = true, g.replay.Content()
 	}
 

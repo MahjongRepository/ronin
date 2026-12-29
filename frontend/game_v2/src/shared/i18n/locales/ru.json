@@ -112,6 +112,7 @@
     "game.leave.detail": "За ваше место будет играть ИИ.",
     "game.leave.leave": "Выйти",
     "game.leave.stay": "Остаться",
+    "game.leave.test_play_detail": "Тестовая игра закончится и не сохранится.",
     "game.leave.title": "Выйти из игры?",
     "game.menu.label": "Игра",
     "game.move.call": "Можно сделать объявление на последний сброс",

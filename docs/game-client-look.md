@@ -604,7 +604,7 @@ usable beside it.
   with its final figures, taking no input and delaying nothing. A reconnect, a replay's step and the Animations switch
   off drop it at once, a fade under way included.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
-  apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay, and
+  apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay, which a test game has none of, and
   Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game
   ended. Everything works the moment it opens; the
   place badges are accented in turn, then the player's new achievements land. A game that ended by tobi is never shown

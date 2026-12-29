@@ -25,6 +25,7 @@ type createdGame struct {
 		GameTicket string `json:"game_ticket"`
 	} `json:"players"`
 	Bots                []string       `json:"bots"`
+	TestPlay            bool           `json:"test_play"`
 	Turbo               bool           `json:"turbo"`
 	TurnSeconds         *int           `json:"turn_seconds"`
 	BankSeconds         *int           `json:"bank_seconds"`

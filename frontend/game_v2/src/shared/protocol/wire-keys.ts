@@ -116,6 +116,7 @@ export const WIRE_KEY = {
     STICKER: 117,
     TENPAI_HANDS: 58,
     TENPAI_SEATS: 62,
+    TEST_PLAY: 137,
     TILES: 60,
     TILES_REMAINING: 61,
     TILE_COUNT: 106,

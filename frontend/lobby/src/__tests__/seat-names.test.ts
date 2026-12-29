@@ -16,6 +16,7 @@ function statsLinks(mode: typeof FOUR_PLAYER | typeof SANMA): (string | null)[] 
                 "ai-easy-12",
                 "ai-easy-1",
                 "ai-medium-2",
+                "ai-hard-1",
                 "ai-tsumogiri-4",
             ],
             mode,

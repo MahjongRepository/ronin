@@ -150,9 +150,9 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 	gameServer := newFakeGameServer()
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	alice := signedIn(t, lobby, "alice")
-	standByMedium(t, lobby, lobby.CreateBot(t, "ai-medium-0"))
-	for i := range 2 {
-		lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, fmt.Sprintf("ai-hard-%d", i)), "hard"))
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-chekhov"))
+	for _, name := range []string{"ai-pushkin", "ai-tolstoy"} {
+		lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, name), "hard"))
 	}
 
 	started := alice.PostJSON(botGamesPath, map[string]any{
@@ -170,7 +170,7 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 	for _, p := range created.Players {
 		names[p.Name] = true
 	}
-	wantNames := map[string]bool{"alice": true, "ai-medium-0": true, "ai-hard-0": true, "ai-hard-1": true}
+	wantNames := map[string]bool{"alice": true, "ai-medium-1": true, "ai-hard-1": true, "ai-hard-2": true}
 	if diff := cmp.Diff(wantNames, names); diff != "" {
 		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
 	}
@@ -207,7 +207,7 @@ func TestBotGame_WhenAskedForSanma_ShouldSeatTheUserWithTwoSanmaBotsOnly(t *test
 	for _, p := range created.Players {
 		names[p.Name] = true
 	}
-	if diff := cmp.Diff(map[string]bool{"alice": true, "ai-sanma-0": true, "ai-sanma-1": true}, names); diff != "" {
+	if diff := cmp.Diff(map[string]bool{"alice": true, "ai-hard-1": true, "ai-hard-2": true}, names); diff != "" {
 		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
 	}
 	if created.Mode != "sanma" {

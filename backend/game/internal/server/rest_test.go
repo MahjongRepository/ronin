@@ -96,6 +96,7 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"game id with a space", gameBody("game 0001", "alice"), "Invalid request body"},
 		{"game id too short", gameBody("abc", "alice"), "Invalid request body"},
 		{"a seat nobody fills", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": easyBots(2)}, "Invalid request body"},
+		{"a test game of two players", map[string]any{"game_id": testGameID, "players": gameBody(testGameID, "alice", "bob").Players, "test_play": true}, "Invalid request body"},
 		{"bots as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": "easy"}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
 		{"turn of zero", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
@@ -305,7 +306,8 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 	}
 
 	var exchange struct {
-		Request json.RawMessage `json:"bots_request"`
+		Request  json.RawMessage `json:"bots_request"`
+		TestPlay json.RawMessage `json:"test_play_request"`
 	}
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
@@ -315,6 +317,10 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 	botless := newHarness(t, func(_ *server.Config, s *session.Config) { s.Bots = nil })
 	if got, isList := botless.internal(http.MethodGet, "/games").body["bot_levels"].([]any); !isList || len(got) != 0 {
 		t.Errorf("GET /games bot_levels = %v with no bots, want an empty list", got)
+	}
+
+	if got := botless.request(http.MethodPost, "/games", bytes.NewReader(exchange.TestPlay), internalBearer); got.status != http.StatusCreated {
+		t.Errorf("POST /games with %s's test play request and no bots run = %d %v, want 201", createGamePath, got.status, got.body)
 	}
 
 	h := newHarness(t)

@@ -72,6 +72,8 @@ const PAGE_ERROR = {
     PAGE_SETUP_FAILED: "page_setup_failed",
 } as const;
 
+type StartRequest = "start_game" | "start_test_play";
+
 interface RoomState {
     readonly mode: GameMode | null;
     players: PlayerInfo[];
@@ -93,7 +95,7 @@ interface RoomState {
     reconnecting: boolean;
     botsAvailable: BotCounts;
     startFailure: string | null;
-    startPending: boolean;
+    startPending: StartRequest | null;
     tab: RoomTab;
     table: TableSettings | null;
     savedTable: TableSettings | null;
@@ -133,7 +135,7 @@ function createRoomState(
         shareAttempt: 0,
         shareOutcome: null,
         startFailure: null,
-        startPending: false,
+        startPending: null,
         tab: "players",
         table,
         tableJustSaved: false,
@@ -178,7 +180,7 @@ function mayRejoinWithinASecond(state: RoomState): boolean {
 
 /** Whether the owner may change the seats (bot picks, kicks): never while the start that sent them is pending. */
 function canEditSeats(state: RoomState): boolean {
-    return canAct(state) && !state.startPending;
+    return canAct(state) && state.startPending === null;
 }
 
 function getShownTab({ tab, wide }: RoomState): RoomTab {
@@ -296,6 +298,14 @@ function findShortLevel(state: RoomState): BotLevel | undefined {
 }
 
 /** Whether the start may be sent: the server allows it and has confirmed a pick for every open seat. */
+function isHosting(state: RoomState): boolean {
+    return state.isOwner || state.preview !== null;
+}
+
+function offersTestPlay(state: RoomState): boolean {
+    return isHosting(state) && countSeated(state) === 1;
+}
+
 function canSendStart(state: RoomState): boolean {
     return state.canStart && state.unconfirmedBots.size === 0 && countUnpickedSeats(state) === 0;
 }
@@ -426,12 +436,14 @@ export {
     hasEnded,
     isChatShown,
     isConnectionLost,
+    isHosting,
     isWaitingForSeat,
     mayRejoinWithinASecond,
     isMe,
     isSeated,
     offersBots,
     offersKick,
+    offersTestPlay,
     parseRoomConfig,
     parseRoomSnapshot,
     readBotCounts,

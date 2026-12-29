@@ -156,11 +156,17 @@ func StampTimerSettings(m wire.Map, timer TimerSettings) wire.Map {
 }
 
 type GameOptions struct {
-	Hints bool
+	Hints    bool
+	TestPlay bool
 }
 
 func (o GameOptions) Payload() wire.Map {
-	return wire.Map{{Key: wire.KeyHints, Value: wire.Bool(o.Hints)}}
+	payload := wire.Map{{Key: wire.KeyHints, Value: wire.Bool(o.Hints)}}
+	if o.TestPlay {
+		payload = append(payload, wire.Field{Key: wire.KeyTestPlay, Value: wire.Bool(true)})
+	}
+
+	return payload
 }
 
 func StampGameOptions(m wire.Map, options GameOptions) wire.Map {

@@ -143,6 +143,7 @@ type NewGame struct {
 	Players    []NewGamePlayer `json:"players"`
 	Bots       []BotLevel      `json:"bots,omitempty"`
 	FixedSeats bool            `json:"fixed_seats,omitzero"`
+	TestPlay   bool            `json:"test_play,omitzero"`
 
 	Turbo               bool        `json:"turbo,omitzero"`
 	TurnSeconds         *int        `json:"turn_seconds,omitempty"`

@@ -129,7 +129,7 @@ func (g *game) startGame() error {
 		return fmt.Errorf("claim the game id: %w", err)
 	}
 
-	g.startRecorded = true
+	g.startRecorded = !g.testPlay
 
 	listed := StartedGame{
 		GameID:        g.id,
@@ -165,6 +165,10 @@ func (g *game) recordStart() error {
 		Timer:     g.timer,
 		Seats:     seats,
 	}
+	if g.testPlay {
+		return nil
+	}
+
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)
 }
 

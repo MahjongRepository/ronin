@@ -975,6 +975,35 @@ describe("renderRoom bot seats", () => {
     });
 });
 
+describe("renderRoom test play", () => {
+    test("starts for a host seated alone, with seats open, once the warning is accepted", () => {
+        const { container, draw, send, state } = mountOwnerWithThreeOpenSeats({
+            easy: 0,
+            hard: 0,
+            medium: 0,
+        });
+
+        click(container, ".room-test-play-btn");
+        click(document.body, ".lobby-question .secondary");
+        const sentOnRefusal = send.mock.calls.length;
+        click(container, ".room-test-play-btn");
+        const warning = document.querySelector(".lobby-question p")?.textContent;
+        click(document.body, ".lobby-question button:not(.secondary)");
+
+        expect(warning).toBe(t("room.test_play_question.detail"));
+        expect(sentOnRefusal).toBe(0);
+        expect(send.mock.calls).toEqual([[{ type: "start_test_play" }]]);
+        expect(startButton(container)?.disabled).toBe(true);
+
+        handleMessage(handlersFor(state, draw), { message: "seats_changed", type: "error" });
+        expect(startFailure(container)).toBe(t("room.error.seats_changed"));
+
+        state.players[1] = { is_bot: false, is_owner: false, name: "guest", ready: false };
+        draw();
+        expect(container.querySelector(".room-test-play-btn")).toBeNull();
+    });
+});
+
 describe("describeStartBlocker", () => {
     test("names the seats nobody picked, then every guest who is not ready, ignoring the host and bots", () => {
         const state = createRoomState(true);

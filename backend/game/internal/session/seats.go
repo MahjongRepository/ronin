@@ -199,7 +199,7 @@ func (g *game) disconnected(p *participant, conn Connection, reason DropReason) 
 
 func (g *game) releaseSeat(p *participant) error {
 	p.timer.suspend()
-	if len(g.botLevels) == 0 && g.connectedCount() == 0 {
+	if (g.testPlay || len(g.botLevels) == 0) && g.connectedCount() == 0 {
 		g.endGame(endAbandoned, play.Option[store.Result]{})
 		return nil
 	}

@@ -274,7 +274,11 @@ What the rest of the system depends on:
   level the game server runs itself goes to it as the game's `bots`, and for the rest the room claims exactly that many idle standby
   bots of its mode at each level, all or none. It then calls the shared `seating.StartGame` (Game start).
   The table settings become the game's length, timer, observe delay, hints and rules.
+  A standby bot plays as `ai-<level>-<number>`, numbered at the table as the game server numbers its own, while the game's row, stats and
+  playing state stay its account's; only a tournament seats a bot under its account's name.
   A bot account that joins a sanma room as a member is refused as `room_full`.
+* `start_test_play` starts a test game instead (`test_play` of `POST /games`): the owner, the room's only member, against tsumogiri
+  bots, whatever the picks, on the room's mode and table settings. A second member refuses it as `seats_changed`.
 * On success every member gets `game_starting` and a 1000 close and the room is removed. On a
   failed start (`seating.StartError`), or picks that fail after the transition (`seats_changed`, `bots_unavailable`), the room
   reopens with its ready flags reset and the members get the error.
@@ -357,7 +361,7 @@ sequenceDiagram
     C->>T: StartGame(players, options: mode, bot levels, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, fixed_seats?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, fixed_seats?, test_play?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
     GS->>GS: bind tickets, refuse user already playing (409), a bot level it does not run (422), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
@@ -415,6 +419,9 @@ clients rely on:
   least one, and the bots must fill the table. `GET /games` lists
   the levels it runs in `bot_levels`, always a list, empty without the private bot binary, and a level outside it answers 422.
   Such a bot is named `ai-<level>-<number>` and has no account.
+* `test_play` creates a game of one player and no `bots`: the server seats tsumogiri bots in the rest (`ai-tsumogiri-<number>`), needing no bot
+  binary. It keeps no row, replay, stats or achievements, ends as soon as its player leaves or loses the connection, and tells
+  the client so in `GAME_OPTIONS`, which then offers no replay at the end.
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.
@@ -423,7 +430,7 @@ clients rely on:
   ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
   completed, at once when the last participant leaves.
 * Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
-  participant left a game with no server-run bots, or that the server was stopped during the game (both rows say
+  participant left a game with no server-run bots or a test game, or that the server was stopped during the game (both rows say
   `abandoned`, with no replay, scores or stats).
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.

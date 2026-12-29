@@ -50,7 +50,7 @@ order.
   that no rule of the game reads: the engine never sees them, the game start and the reconnect
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
   there and a key inside that map. `hints` is on unless the game was created
-  with it off.
+  with it off; `test_play` is there only for a test game.
 
 ## Pending games and the start
 
@@ -193,6 +193,8 @@ order.
   that `Config.Bots` does not list; with no `Config.Bots` there are none. `bots.Defaults` plays every decision's default, for
   tests and tools that need the other seats filled. `SeatPlayers` seats them behind the players in the same permutation, as AI seats with no
   user id, so a game with one counts among its players' games with bots.
+* A test game (`GameSettings.TestPlay`) takes one player and no levels, and fills the other seats with `bots.Tsumogiri`, played by
+  `bots.Defaults` whatever `Config.Bots` runs. It writes no start row, so no finish or stats either, and saves no replay.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
   held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.
 * The bots are told to forget the game when its goroutine returns, after every way it can end, a pending game's included.
@@ -205,9 +207,9 @@ order.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
-* A started game with no server-run bot is abandoned when its last connected participant leaves, a lost connection
+* A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, a lost connection
   included, unless its end is already held (The discard hold). While anyone stays connected it plays on.
-* A started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
+* Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
   page and leaving never voids its result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
 * Every handover outside a held game end, either way, writes the replay's seat control record and sends seat_control to the
@@ -224,7 +226,7 @@ order.
   only not shown: the lobby's achievements page has it.
 * The finish row is built whole from the start row, never from engine or connection state at the
   end, so a seat that never connected keeps its name and `user_id`, and the first finish wins. A game
-  that never started, or whose start row was refused, records none and saves no replay, so it never
+  that never started, whose start row was refused, or that is a test game records none and saves no replay, so it never
   touches another game's row or replay file.
 * The replay holds the engine's events only, each draw once and no opening or notice, plus the seat
   control records: a seat with no connection at the start is `absent` between the deal and the

@@ -23,10 +23,11 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	}
 
 	var exchange struct {
-		Request      json.RawMessage `json:"request"`
-		SanmaRequest json.RawMessage `json:"sanma_request"`
-		BotsRequest  json.RawMessage `json:"bots_request"`
-		Response     struct {
+		Request         json.RawMessage `json:"request"`
+		SanmaRequest    json.RawMessage `json:"sanma_request"`
+		BotsRequest     json.RawMessage `json:"bots_request"`
+		TestPlayRequest json.RawMessage `json:"test_play_request"`
+		Response        struct {
 			Status int             `json:"status"`
 			Body   json.RawMessage `json:"body"`
 		} `json:"response"`
@@ -77,7 +78,7 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 	t.Cleanup(srv.Close)
 
 	client := gameserver.New(srv.URL, "secret", slog.New(slog.DiscardHandler))
-	for _, request := range []json.RawMessage{exchange.Request, exchange.SanmaRequest, exchange.BotsRequest} {
+	for _, request := range []json.RawMessage{exchange.Request, exchange.SanmaRequest, exchange.BotsRequest, exchange.TestPlayRequest} {
 		var game gameserver.NewGame
 		err = json.Unmarshal(request, &game)
 		if err != nil {

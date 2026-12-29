@@ -497,7 +497,7 @@
     grid-template:
         "summary button" auto
         "notes notes" auto
-        / minmax(0, 1fr) 14rem;
+        / minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.35rem 1.5rem;
     margin-top: 1rem;
@@ -514,17 +514,37 @@
         pointer-events: none;
     }
 
-    > :is(.room-start-btn, .room-ready-btn) {
-        grid-area: button;
+    @media (width <= breakpoints.$tablet) {
+        grid-template: "summary" auto "button" auto "notes" auto / minmax(0, 1fr);
+        padding-block: 0.25rem;
+        text-align: center;
+    }
+}
+
+.room-action-buttons {
+    grid-area: button;
+    display: flex;
+    gap: 0.75rem;
+
+    > button {
         width: auto;
         margin: 0;
         padding: 0.6rem 0.5rem;
     }
 
+    > :is(.room-start-btn, .room-ready-btn) {
+        flex: 0 0 14rem;
+    }
+
+    > .room-test-play-btn {
+        padding-inline: 1rem;
+        white-space: nowrap;
+    }
+
     @media (width <= breakpoints.$tablet) {
-        grid-template: "summary" auto "button" auto "notes" auto / minmax(0, 1fr);
-        padding-block: 0.25rem;
-        text-align: center;
+        > :is(.room-start-btn, .room-ready-btn) {
+            flex: 1 1 0;
+        }
     }
 }
 

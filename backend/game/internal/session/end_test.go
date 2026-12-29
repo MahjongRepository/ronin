@@ -153,6 +153,78 @@ func TestDisconnect_WhenTheLastPlayerLeavesAGameWithNoBots_ShouldAbandonItAndDis
 	})
 }
 
+func startTestPlay(t *testing.T) (*harness, *fakeConn) {
+	t.Helper()
+	h := oneWallHarness(t, func(c *session.Config) { c.Bots = nil })
+	h.createHumanPlayers(t, "user-Alice")
+	err := h.m.CreatePendingGame(testGameID, specs("Alice"), nil, session.SeatingShuffled, play.RulesetRonin4P,
+		session.GameSettings{TestPlay: true})
+	if err != nil {
+		t.Fatalf("CreatePendingGame error = %v", err)
+	}
+
+	return h, h.join("Alice")
+}
+
+func (h *harness) assertNothingSaved(t *testing.T) {
+	t.Helper()
+	if got := h.m.GameCounts(); got != (session.GameCounts{}) {
+		t.Errorf("GameCounts = %+v, want none", got)
+	}
+	if h.hasPlayedGame(t) {
+		t.Error("the test game left a played_games row")
+	}
+	if got := h.playerStats(t); len(got) != 0 {
+		t.Errorf("player_stats = %v, want none from a test game", got)
+	}
+
+	_, err := replayfile.New(h.replayDir).Read(testGameID)
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("Replays.Read error = %v, want no replay stored", err)
+	}
+}
+
+func TestTestPlay_WhenPlayedToTheEnd_ShouldSeatTsumogiriBotsTellThePlayerAndSaveNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice := startTestPlay(t)
+		started := ofEvent(alice.messages(), wire.EventGameStarted)[0]
+		options, _ := started.Get(wire.KeyGameOptions)
+		if told, _ := options.(wire.Map).Get(wire.KeyTestPlay); told != wire.Bool(true) {
+			t.Errorf("game options = %v, want the test play told", options)
+		}
+
+		var names []string
+		seated, _ := started.Get(wire.KeyPlayers)
+		for _, entry := range seated.(wire.Array) {
+			name, _ := entry.(wire.Map).Get(wire.KeyName)
+			names = append(names, string(name.(wire.Str)))
+		}
+		slices.Sort(names)
+		if want := []string{"Alice", "ai-tsumogiri-1", "ai-tsumogiri-2", "ai-tsumogiri-3"}; !slices.Equal(names, want) {
+			t.Errorf("players = %v, want %v", names, want)
+		}
+
+		sleep(3 * time.Hour)
+		if code, closed := alice.closeCode(); !closed || code != session.CloseGameEnded {
+			t.Errorf("alice close = %v, %v, want 1000", code, closed)
+		}
+		if got := len(ofEvent(alice.messages(), wire.EventGameEnd)); got != 1 {
+			t.Errorf("alice got %d game ends, want 1", got)
+		}
+		h.assertNothingSaved(t)
+	})
+}
+
+func TestTestPlay_WhenThePlayerLeaves_ShouldEndAtOnceAndSaveNothing(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice := startTestPlay(t)
+		h.m.Disconnect(alice, session.DropClientClosed)
+		synctest.Wait()
+
+		h.assertNothingSaved(t)
+	})
+}
+
 func (h *harness) assertCompletedWithStats(t *testing.T, userIDsBySeat ...string) {
 	t.Helper()
 	if reason, _ := h.playedGame(t); reason.String != "completed" {

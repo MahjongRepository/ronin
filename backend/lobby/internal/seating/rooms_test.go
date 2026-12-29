@@ -138,7 +138,7 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	readMessageOfType(t, owner, "player_ready_changed")
 	send(t, owner, start)
 
-	sockets := map[string]*websocket.Conn{"alice": owner, "bob": guest, "ai-medium": bot}
+	sockets := map[string]*websocket.Conn{"alice": owner, "bob": guest, "ai-medium-1": bot}
 	tickets := map[string]string{}
 	for name, ws := range sockets {
 		handoff := readMessageOfType(t, ws, "game_starting")
@@ -273,6 +273,79 @@ func TestRoomStart_WhenASeatHasNoPick_ShouldBeRefusedAsSeatsChanged(t *testing.T
 
 	if got := readMessageOfType(t, owner, "error")["message"]; got != "seats_changed" {
 		t.Errorf("start with an open seat answered %v, want seats_changed", got)
+	}
+}
+
+func TestRoomStart_WhenABotMemberHoldsALevelName_ShouldGiveTheStandbyBotTheNextOne(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-chekhov"))
+	standByMedium(t, lobby, lobby.CreateBot(t, "ai-tolstoy"))
+	alice := signedIn(t, lobby, "alice")
+	roomID := createRoom(t, alice, struct{}{})
+	owner := joinRoom(t, alice, roomID)
+	member, status := lobby.NewClient(t).Dial("/ws/rooms/"+roomID, http.Header{"X-Api-Key": {lobby.CreateBot(t, "ai-medium-1")}})
+	if member == nil {
+		t.Fatalf("bot's room handshake = %d, want an upgrade", status)
+	}
+	send(t, member, map[string]any{"type": "set_ready", "ready": true})
+	readMessageOfType(t, owner, "player_ready_changed")
+	pickBot(t, owner, 2, "medium")
+	pickBot(t, owner, 3, "medium")
+
+	send(t, owner, map[string]any{"type": "start_game"})
+	readMessageOfType(t, owner, "game_starting")
+
+	gameServer.mu.Lock()
+	defer gameServer.mu.Unlock()
+	var names []string
+	for _, p := range gameServer.created[0].Players {
+		names = append(names, p.Name)
+	}
+	if diff := cmp.Diff([]string{"alice", "ai-medium-1", "ai-medium-2", "ai-medium-3"}, names); diff != "" {
+		t.Errorf("players sent to the game server (-want +got):\n%s", diff)
+	}
+}
+
+func TestTestPlay_WhenTheOwnerIsAlone_ShouldStartWithoutBotsAndComeBackToTheTableAsItWas(t *testing.T) {
+	gameServer := newFakeGameServer()
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	alice := signedIn(t, lobby, "alice")
+	bob := signedIn(t, lobby, "bob")
+	roomID := createRoom(t, alice, struct{}{})
+	owner := joinRoom(t, alice, roomID)
+	pickBot(t, owner, 3, "hard")
+	guest := joinRoom(t, bob, roomID)
+	send(t, guest, map[string]any{"type": "set_ready", "ready": true})
+	readMessageOfType(t, owner, "player_ready_changed")
+
+	testPlay := map[string]any{"type": "start_test_play"}
+	send(t, owner, testPlay)
+	if got := readMessageOfType(t, owner, "error")["message"]; got != "seats_changed" {
+		t.Errorf("test play beside a guest answered %v, want seats_changed", got)
+	}
+
+	send(t, guest, map[string]any{"type": "leave_room"})
+	readMessageOfType(t, owner, "player_left")
+	send(t, owner, testPlay)
+	gameID, _ := readMessageOfType(t, owner, "game_starting")["game_id"].(string)
+	lobbytest.ReadClose(t, owner)
+
+	gameServer.mu.Lock()
+	created := gameServer.created
+	gameServer.mu.Unlock()
+	if len(created) != 1 || !created[0].TestPlay || len(created[0].Players) != 1 || len(created[0].Bots) != 0 {
+		t.Errorf("created %+v, want one test game of alice alone", created)
+	}
+
+	gameServer.endGames()
+	followRoom := alice.Get("/games/"+gameID+"/continue", nil).Header.Get("Location")
+	ws, status := alice.Dial("/ws"+followRoom, browserOrigin)
+	if ws == nil {
+		t.Fatalf("handshake of the follow room %q = %d, want an upgrade", followRoom, status)
+	}
+	if diff := cmp.Diff([]any{"alice", nil, nil, "hard"}, seatsOf(readMessageOfType(t, ws, "room_joined"))); diff != "" {
+		t.Errorf("seats of the table after the test game (-want +got):\n%s", diff)
 	}
 }
 

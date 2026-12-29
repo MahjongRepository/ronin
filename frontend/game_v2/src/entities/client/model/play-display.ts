@@ -171,6 +171,8 @@ export interface PlayOverlay {
  */
 export interface PlayDisplay {
     readonly panelFade: PanelFade;
+    /** A game against tsumogiri bots that ends with the player's leaving and saves nothing, a replay included. */
+    readonly testPlay: boolean;
     readonly motion: BoardMotionCue;
     readonly motionPreview: BoardMotionPreview;
     readonly board: BoardDisplayState | null;
@@ -806,6 +808,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         stickersOn: ui.stickersOn,
         switchNames: ui.switchNames,
         switches: switchControls(state, ui),
+        testPlay: table.options?.testPlay === true,
         tileAction: picking ? "riichi_discard" : "discard",
         tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
         tileIntents,

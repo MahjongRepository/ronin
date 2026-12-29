@@ -42,6 +42,7 @@ describe("RotatePanel", () => {
                     leave: LEAVE,
                     owedCountdown: countdown,
                     status,
+                    testPlay: false,
                 }).querySelector("[aria-live=polite]")?.textContent,
         );
 

@@ -301,7 +301,9 @@ function storybookTemplate(): TemplateResult {
                     <div class="room-table-summary">
                         <button type="button" class="room-table-summary-line" title="Table settings"><span class="room-table-summary-part">Hanchan</span><span class="room-table-summary-part">5+20s</span><span class="room-table-summary-part">Hints on</span><span class="room-table-summary-part room-table-summary-warning"><span class="room-live-warning">Spectators see all hands live.</span></span><span class="room-table-summary-part room-table-summary-change">Change</span></button>
                     </div>
-                    <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
+                    <div class="room-action-buttons">
+                        <button type="button" class="room-start-btn" disabled aria-describedby="sb-action-hint">Start game</button>
+                    </div>
                     <div class="room-action-notes">
                         <p class="room-start-failure">The game server couldn't be reached. Try starting again.</p>
                         <p class="room-action-hint" id="sb-action-hint">1 seat open. Add a bot or wait for a player</p>

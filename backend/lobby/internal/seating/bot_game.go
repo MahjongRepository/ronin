@@ -113,22 +113,13 @@ func (s *Seating) startBotGame(
 	}
 
 	defer s.releaseClaimed(p.UserID)
-	defer s.ReleaseBots(bots.standby)
+	defer s.ReleaseBots(connsOf(bots.standby))
 
-	players := []*account.Principal{p}
-	for _, bot := range bots.standby {
-		players = append(players, bot.Principal)
-	}
-
-	_, handoffs, err := s.createGame(ctx, players, StartOptions{
-		Mode: game.mode, Bots: bots.server, Table: game.table,
+	_, handoffs, err := s.createGame(ctx, []*account.Principal{p}, StartOptions{
+		Mode: game.mode, Bots: bots.server, Table: game.table, standby: bots.standby,
 	})
 	if err != nil {
 		return gameserver.Handoff{}, startFailureReason(err)
-	}
-
-	for i, bot := range bots.standby {
-		handOff(bot, handoffs[i+1])
 	}
 
 	return handoffs[0], ""

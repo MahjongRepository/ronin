@@ -143,9 +143,10 @@ const (
 	KeyAchievements        Key = 134
 	KeyAchievementID       Key = 135
 	KeyAchievementTier     Key = 136
+	KeyTestPlay            Key = 137
 )
 
-const keyCount = int(KeyAchievementTier) + 1
+const keyCount = int(KeyTestPlay) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -285,6 +286,7 @@ var keyNames = [keyCount]string{
 	KeyAchievements:        "ACHIEVEMENTS",
 	KeyAchievementID:       "ACHIEVEMENT_ID",
 	KeyAchievementTier:     "ACHIEVEMENT_TIER",
+	KeyTestPlay:            "TEST_PLAY",
 }
 
 func (k Key) String() string {

@@ -43,7 +43,7 @@ type createGameRequest struct {
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
 	fields, ok := objectOf(body, "game_id", "players", "bots", "fixed_seats", "mode", "length",
-		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules")
+		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules", "test_play")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -64,7 +64,7 @@ func parseCreateGame(body []byte) (createGameRequest, bool) {
 	}
 
 	players, ok := playersOf(fields["players"])
-	if !ok || len(players)+len(botLevels) != ruleset.Table().SeatCount() || !unique(players) {
+	if !ok || !unique(players) {
 		return createGameRequest{}, false
 	}
 
@@ -92,15 +92,18 @@ func settingsOf(fields map[string]json.RawMessage) (session.GameSettings, bool) 
 	bank, bankOK := secondsOf(fields, "bank_seconds", 0, maxBankSeconds)
 	delay, delayOK := secondsOf(fields, "observe_delay_seconds", 0, maxObserveDelaySeconds)
 	hints, hintsOK := hintsOf(fields)
+	testPlay, testPlayOK := boolOf(fields["test_play"])
 	if !turboOK || (turbo && (turn.OK || bank.OK)) {
 		return session.GameSettings{}, false
 	}
 
-	if !turnOK || !bankOK || !delayOK || !hintsOK {
+	if !turnOK || !bankOK || !delayOK || !hintsOK || !testPlayOK {
 		return session.GameSettings{}, false
 	}
 
-	return session.GameSettings{Turbo: turbo, BaseTurn: turn, Bank: bank, ObserveDelay: delay, Hints: hints}, true
+	return session.GameSettings{
+		Turbo: turbo, BaseTurn: turn, Bank: bank, ObserveDelay: delay, Hints: hints, TestPlay: testPlay,
+	}, true
 }
 
 func secondsOf(fields map[string]json.RawMessage, key string, lowest, highest int) (play.Option[time.Duration], bool) {

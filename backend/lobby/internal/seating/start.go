@@ -7,6 +7,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
+	"strconv"
 	"uuid"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
@@ -20,6 +22,8 @@ const (
 	gameServerError       = "game_server_error"
 	playerInGame          = "player_in_game"
 	internalError         = "internal_error"
+
+	botNamePrefix = "ai-"
 
 	ticketBytes = 32
 )
@@ -38,7 +42,10 @@ type StartOptions struct {
 	Mode       gameserver.Mode
 	Bots       []BotLevel
 	FixedSeats bool
+	TestPlay   bool
 	Table      *TableSettings
+
+	standby []idleBot
 }
 
 // StartGame creates a game for the players under a fresh id and tickets, sends each game_starting and a 1000
@@ -65,9 +72,14 @@ func (s *Seating) createGame(
 	ctx context.Context, players []*account.Principal, options StartOptions,
 ) (string, []gameserver.Handoff, error) {
 	gameID := uuid.New().String()
-	userIDs := make([]string, len(players))
-	usernames := make([]string, len(players))
-	for i, p := range players {
+	seated := slices.Clone(players)
+	for _, bot := range options.standby {
+		seated = append(seated, bot.conn.Principal)
+	}
+
+	userIDs := make([]string, len(seated))
+	usernames := make([]string, len(seated))
+	for i, p := range seated {
 		userIDs[i], usernames[i] = p.UserID, p.Username
 	}
 
@@ -82,14 +94,16 @@ func (s *Seating) createGame(
 
 	game := gameserver.NewGame{
 		GameID: gameID, Mode: options.Mode, Bots: options.Bots,
-		FixedSeats: options.FixedSeats,
+		FixedSeats: options.FixedSeats, TestPlay: options.TestPlay,
 	}
 	if options.Table != nil {
 		options.Table.applyTo(&game)
 	}
 
-	for _, p := range players {
-		entry := gameserver.NewGamePlayer{Name: p.Username, UserID: p.UserID, GameTicket: newTicket()}
+	playerNames := usernames[:len(players)]
+	names := slices.Concat(playerNames, levelNames(options.standby, playerNames))
+	for i, p := range seated {
+		entry := gameserver.NewGamePlayer{Name: names[i], UserID: p.UserID, GameTicket: newTicket()}
 		if character, ok := characters[p.UserID]; ok {
 			entry.Character = &character
 		}
@@ -103,14 +117,31 @@ func (s *Seating) createGame(
 		return "", nil, s.startFailed(ctx, log, gameID, err)
 	}
 
-	handoffs := make([]gameserver.Handoff, len(players))
+	handoffs := make([]gameserver.Handoff, len(seated))
 	for i, p := range game.Players {
 		seat := gameserver.Seat{GameID: gameID, GameTicket: p.GameTicket}
 		handoffs[i] = seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL)
 	}
 
+	for i, bot := range options.standby {
+		handOff(bot.conn, handoffs[len(players)+i])
+	}
+
 	log.Info("game transition complete")
-	return gameID, handoffs, nil
+	return gameID, handoffs[:len(players)], nil
+}
+
+func levelNames(bots []idleBot, taken []string) []string {
+	names := make([]string, len(bots))
+	used := map[BotLevel]int{}
+	for i, bot := range bots {
+		for names[i] == "" || slices.Contains(taken, names[i]) {
+			used[bot.level]++
+			names[i] = botNamePrefix + string(bot.level) + "-" + strconv.Itoa(used[bot.level])
+		}
+	}
+
+	return names
 }
 
 func startFailureReason(err error) string {

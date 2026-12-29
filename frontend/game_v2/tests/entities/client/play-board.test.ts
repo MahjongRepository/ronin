@@ -10,8 +10,10 @@ import {
     type PlayCommand,
     type PlayUi,
     playDisplay,
+    stepGameClient,
     stepPlayUi,
 } from "@/entities/client";
+import { t } from "@/shared/i18n";
 
 const PAGE_CLOCK = steadyClockOn(new ManualClock());
 
@@ -32,6 +34,10 @@ function drawPlay(host: HTMLElement, state: LiveClient, ui: PlayUi = NO_PLAY_UI)
         }),
         host,
     );
+}
+
+function asTestPlay(state: LiveClient): LiveClient {
+    return { ...state, table: { ...state.table, options: { hints: true, testPlay: true } } };
 }
 
 function reachableByTab(control: HTMLButtonElement): boolean {
@@ -97,6 +103,28 @@ describe("PlayBoard", () => {
         expect(toggle?.getAttribute("aria-pressed")).toBe("false");
         expect(document.activeElement).toBe(toggle);
         host.remove();
+    });
+
+    it("offers no replay at a test game's end and says before leaving one that it ends", () => {
+        const host = document.createElement("div");
+        const gameEnd = checkpointState("final_round_seat_1", "game end");
+        const ended = stepGameClient(gameEnd, {
+            at: gameEnd.now,
+            intent: { type: "confirm_result" },
+            kind: "intent",
+        }).state;
+        const playing = asTestPlay(checkpointState("own_turn_seat_1", "rinshan"));
+
+        drawPlay(host, ended);
+        expect(host.querySelector('a[href="/play/history/g"]')).not.toBeNull();
+        drawPlay(host, asTestPlay(ended));
+        expect(host.querySelector('a[href="/play/history/g"]')).toBeNull();
+        expect(host.querySelector('a[href="/games/g/continue"]')).not.toBeNull();
+
+        drawPlay(host, playing, stepPlayUi(playing, NO_PLAY_UI, { kind: "ask_leave" }));
+        expect(host.querySelector(".leave-confirm__detail")?.textContent).toBe(
+            t("game.leave.test_play_detail"),
+        );
     });
 
     it("keeps the focus on the hand's tile as a call offer opens, its controls reachable by Tab without moving it", () => {

@@ -139,8 +139,14 @@ export const gamePlayerInfoSchema = z.pipe(
 );
 
 export const gameOptionsSchema = z.pipe(
-    z.object({ [WIRE_KEY.HINTS]: z.boolean() }),
-    z.transform((raw) => ({ hints: raw[WIRE_KEY.HINTS] })),
+    z.object({
+        [WIRE_KEY.HINTS]: z.boolean(),
+        [WIRE_KEY.TEST_PLAY]: z.optional(z.boolean()),
+    }),
+    z.transform((raw) => ({
+        hints: raw[WIRE_KEY.HINTS],
+        testPlay: raw[WIRE_KEY.TEST_PLAY] ?? false,
+    })),
 );
 
 const STANDARD_RULES_PROFILES: ReadonlySet<number> = new Set([5, 6, 8, 9]);

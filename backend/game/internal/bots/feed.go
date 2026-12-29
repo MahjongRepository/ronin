@@ -8,8 +8,9 @@ import (
 type Level string
 
 const (
-	Easy   Level = "easy"
-	Medium Level = "medium"
+	Easy      Level = "easy"
+	Medium    Level = "medium"
+	Tsumogiri Level = "tsumogiri"
 )
 
 type Feed struct {
