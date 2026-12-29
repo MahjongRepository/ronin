@@ -33,8 +33,8 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
 * `tournament_player_stats` holds a player's stats within one tournament. The game server writes it too, but the lobby
   creates it and deletes a tournament's rows with the tournament.
 * `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC), the unlocked ids
-  their page has shown and the lessons they finished (`learn_completed`: NULL until they open Learn, then a list, empty
-  at first). The lessons are here and not in `player_achievements` because `stats-rebuild` erases that table.
+  their page has shown and the lessons they finished (`learn_completed`: NULL until the
+  first one, then a list). The lessons are here and not in `player_achievements` because `stats-rebuild` erases that table.
   Unlocks are never stored: they are derived on read from it and `player_achievements`. Only the UTC day of each is, in two
   places: the game server's `days` beside its counters, and `unlock_days` here for visits and lessons. No replay can rebuild
   the second, so it carries its ids, and an unlock found without a day takes the day of the next visit or lesson. An

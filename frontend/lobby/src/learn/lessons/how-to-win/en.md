@@ -101,7 +101,7 @@ You drew 1p, and it does not win. You may discard any of the 14 tiles. Which dis
 
 Call ron to win on another player's discard, tsumo to win on a tile you draw yourself. Another player discards 5s. Which call wins?
 
-`hand 34588m567p34s777z + 5s` Discarded by another player
+`hand 34588m567p34s777z ^ 5s` Discarded by another player
 
 - [x] Ron: Right. The discard completes 3s 4s 5s, so you win by ron.
 - [ ] Tsumo: Tsumo is for a winning tile you draw yourself. This one is another player's discard.

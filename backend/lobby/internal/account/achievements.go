@@ -19,27 +19,27 @@ const selectAccountStateSQL = "SELECT players.character, coalesce(player_achieve
 	"coalesce(player_achievements.days, x''), " +
 	"coalesce(achievement_marks.last_visit_day, 0), coalesce(achievement_marks.visit_days, 0), " +
 	"coalesce(achievement_marks.best_visit_streak, 0), coalesce(achievement_marks.seen, x''), " +
-	"achievement_marks.learn_completed, coalesce(achievement_marks.unlock_days, x'') " +
+	"coalesce(achievement_marks.learn_completed, '[]'), coalesce(achievement_marks.unlock_days, x'') " +
 	"FROM players " +
 	"LEFT JOIN player_achievements ON player_achievements.user_id = players.id " +
 	"LEFT JOIN achievement_marks ON achievement_marks.user_id = players.id " +
 	"WHERE players.id = ?"
 
 type accountState struct {
-	Character    *int64
-	Games        achievements.Record
-	LastVisitDay int64
-	Visits       achievements.Visits
-	Learning     achievements.Learning
-	MarkDays     achievements.Days
-	Seen         achievements.IDSet
+	Character       *int64
+	Games           achievements.Record
+	LastVisitDay    int64
+	Visits          achievements.Visits
+	FinishedLessons []string
+	MarkDays        achievements.Days
+	Seen            achievements.IDSet
 }
 
 func scanAccountState(row *sql.Row) (accountState, error) {
 	var state accountState
-	var progress, days, learnCompleted, markDays []byte
+	var progress, days, finishedLessons, markDays []byte
 	err := row.Scan(&state.Character, &progress, &days, &state.LastVisitDay, &state.Visits.Days, &state.Visits.BestStreak,
-		&state.Seen, &learnCompleted, &markDays)
+		&state.Seen, &finishedLessons, &markDays)
 	if err != nil {
 		return state, fmt.Errorf("read an account's state: %w", err)
 	}
@@ -52,18 +52,15 @@ func scanAccountState(row *sql.Row) (accountState, error) {
 		return state, fmt.Errorf("decode an account's visit achievements: %w", err)
 	}
 
-	if learnCompleted != nil {
-		state.Learning.Visited = true
-		if err = json.Unmarshal(learnCompleted, &state.Learning.Lessons); err != nil {
-			return state, fmt.Errorf("decode an account's finished lessons: %w", err)
-		}
+	if err = json.Unmarshal(finishedLessons, &state.FinishedLessons); err != nil {
+		return state, fmt.Errorf("decode an account's finished lessons: %w", err)
 	}
 
 	return state, nil
 }
 
 func (s accountState) evaluate() achievements.Evaluation {
-	return achievements.Evaluate(s.Games.Progress, s.Visits, s.Learning)
+	return achievements.Evaluate(s.Games.Progress, s.Visits, s.FinishedLessons)
 }
 
 func (s accountState) hasNewAchievements() bool {

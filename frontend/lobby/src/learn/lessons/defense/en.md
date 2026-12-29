@@ -2,30 +2,38 @@
 
 You discard 7p, and a player in riichi calls ron with this hand, worth 8,000 points. This is called dealing in, and you alone pay for it. Which other tile would have dealt in?
 
-`hand 234567m56p22567s`
+> In a real game you cannot see another player's tiles. This hand is shown as an example.
+
+`discards 7p` Your discard
+
+`hand 234567m56p22567s` The riichi player's hand
 
 - [ ] 3p: 3p 5p 6p is not a sequence, so 3p does not complete this hand.
-- [x] 4p: Right. 5p 6p wait for 4p and 7p. During the round this hand is hidden, so you have to judge the danger from what lies on the table.
+- [x] 4p: Right. 5p 6p wait for 4p and 7p. In a game you have to judge the danger from what lies on the table.
 - [ ] 8p: 5p 6p 8p is not a sequence, so 8p does not complete this hand.
 
 ## Signs of danger
 
 A riichi is the clearest warning. But an open hand can be close too, like this one with three called groups. Which discard is the most dangerous here?
 
-`shown 222678p999p` Three groups called by the player on your left
+`shown 9'99p 7'68p 22'2p` Three groups called by the player on your left
 
-- [ ] 5m: The called groups are all circles. Characters fit this hand less often.
+- [ ] 5m: The called groups are all circles. 5m is less likely to complete this hand than a circle.
 - [x] 5p: Right. An open hand needs a yaku, and having all tiles in the same suit is a yaku. This player seems to be collecting circles.
-- [ ] 5s: The called groups are all circles. Bamboo fits this hand less often.
+- [ ] 5s: The called groups are all circles. 5s is less likely to complete this hand than a circle.
 
 ## Go on or fold
 
-To fold is to give up your win and discard only the safest tiles. A simple rule: against a riichi, fold unless you are in tenpai. Another player has declared riichi. What do you do here?
+Folding means giving up on winning and discarding only the safest tiles. This is the last round, South 4, and you are in first place. Player 2 declares riichi, and you are not in tenpai yet. What do you do?
+
+> The decision depends on many factors and is different in every case.
+
+`scores 38,000 | east 20,000 | 24,000 | 17,000`
 
 `hand 2568m5679p34558s + 7m` You drew it
 
-- [ ] Go on: You can make three groups here, but a pair and a fourth group are still missing. You are not in tenpai, and any discard on the way there could deal in.
-- [x] Fold: Right. You are not in tenpai, and the riichi player already is. Now keep your points.
+- [ ] Go on: You are already in first place, and your hand is not in tenpai yet. Deal into a Mangan, and player 2 takes first place.
+- [x] Fold: Right. What matters now is not dealing in. Even if player 2 wins a Mangan by tsumo, you keep first place.
 
 ## Their own discards
 
@@ -44,9 +52,15 @@ Remember furiten: players cannot call ron on a tile they have discarded themselv
 - [ ] 9p: 9p is not among their discards, so it could be the winning tile.
 - [ ] 34558s: They have discarded 6s, but none of these. Only exactly the same tile is completely safe.
 
-## Passed after the riichi
+## Discarded after the riichi
 
-Look at the other discards too. The player on your left discarded 5s before the riichi, the player on your right 8m after it. Nobody called ron. Which tile is safe?
+Watch the other players' discards too. They have discarded three more tiles since the riichi, and nobody called ron. Which of your tiles is safe?
+
+> Tiles discarded before the riichi are faded.
+
+`shown 9s1z5s / 4z2z` The left player's discards
+
+`shown 1p5z9m2z / 8m` The right player's discards
 
 `discards 7z1m6p6s'3z` The riichi player's discards
 
@@ -57,7 +71,7 @@ Look at the other discards too. The player on your left discarded 5s before the 
 - [x] 8m: Right. A hand in riichi keeps the same winning tiles. If 8m were one of them, passing on it would have made the riichi player furiten until the end of the round.
 - [ ] 579p: Nobody has discarded any of these since the riichi. Any of them could be the winning tile.
 - [ ] 34s: Nobody has discarded 3s or 4s since the riichi. Either could be the winning tile.
-- [ ] 55s: 5s passed before the riichi. The hand could still change after that, so 5s may be a winning tile now.
+- [ ] 55s: 5s was discarded before the riichi. The hand could still change after that, so 5s may be a winning tile now.
 - [ ] 8s: Nobody has discarded 8s since the riichi. It could be the winning tile.
 
 ## The most dangerous tiles
@@ -73,7 +87,7 @@ If you have no safe tile, avoid the most dangerous ones. Winning tiles most ofte
 
 ## Suji
 
-5p 6p wait for 4p and 7p. But this player has discarded 4p, so with that wait they would be furiten. Which two tiles does the 4p make safer?
+The most common wait has two sides: 5p 6p wait for 4p and 7p. But this player has discarded 4p, so with that wait they would be furiten. Which two tiles does the 4p make safer?
 
 > Tiles three numbers apart in one suit, such as 1p 4p 7p, are called suji.
 
@@ -81,17 +95,19 @@ If you have no safe tile, avoid the most dangerous ones. Winning tiles most ofte
 
 `tap 1578p`
 
-- [x] 17p: Right. 2p 3p would wait for 1p and 4p, and 5p 6p for 4p and 7p. With 4p discarded, neither pair of neighbors can win by ron.
-- [ ] 5p: 3p 4p would wait for 2p and 5p, and 6p 7p for 5p and 8p. They have not discarded 2p, 5p or 8p, so 5p is still dangerous.
-- [ ] 8p: 6p 7p would wait for 5p and 8p. Neither has been discarded, so 8p is still dangerous.
+- [x] 17p: Right. A two-sided wait for 1p or 7p always includes 4p, and they have discarded it. But there are other waits, so these tiles are not completely safe.
+- [ ] 5p: A two-sided wait for 5p also includes 2p or 8p. They have discarded neither, so 5p is still dangerous.
+- [ ] 8p: A two-sided wait for 8p also includes 5p. They have not discarded it, so 8p is still dangerous.
 
 ## When suji fails
 
-Safer does not mean safe. This is the hand that the same player was hiding. Which tile wins?
+1p and 7p became safer, but not every wait has two sides. This is the hand that the same player was hiding. Which tile wins?
+
+> In a real game you cannot see another player's tiles. This hand is shown as an example.
 
 `discards 1z1s4z2m4p'` The riichi player's discards
 
-`hand 345678m68p55789s`
+`hand 345678m68p55789s` The riichi player's hand
 
 - [ ] 4p: 4p 6p 8p is not a sequence. 4p does not complete this hand.
 - [ ] 5p: 5p 6p would still need 4p or 7p, and 8p would be left over.
@@ -107,7 +123,7 @@ An honor fits into no sequence. It is dangerous mostly when another player holds
 `tap 137z`
 
 - [ ] 1z: You see two Easts, one discarded and one yours. The other two can be a pair waiting for a third.
-- [x] 3z: Right. You see three Wests, two discarded and one yours. Only one is left, so nobody can hold a pair of them.
+- [x] 3z: Right. Two Wests are discarded and you hold the third. Only one is left, so nobody can make a triplet of Wests. Someone could still be waiting for yours to make a pair, but that is unlikely.
 - [ ] 7z: No red dragon has been discarded. Someone may well hold a pair, and a triplet of dragons is a yaku.
 
 ## No safe tile left
@@ -122,7 +138,7 @@ Back to the hand you folded. You drew 2p, and none of your tiles is completely s
 - [ ] 567m: 3m 4m would win on 5m, 4m 5m on 6m, and 5m 6m on 7m. Nothing they have discarded prevents this.
 - [ ] 2p: 3p 4p would win on 2p and 5p. They have discarded neither.
 - [ ] 57p: 3p 4p would win on 5p, and 8p 9p on 7p. The discarded 6p prevents neither.
-- [x] 9p: Right. 9p is suji of the discarded 6p, so 7p 8p cannot win on it by ron. And 9p is never between two tiles.
+- [x] 9p: Right. 9p is suji of the discarded 6p, so 7p 8p cannot win on it by ron. And 9p is never between two tiles. That leaves only a wait for a pair or a triplet.
 - [ ] 3s: 3s is suji of the discarded 6s, so it is a good second choice. But 1s 2s or 2s 4s could still wait for it.
 - [ ] 4558s: 2s 3s would win on 4s, and 6s 7s on 5s and 8s. The discarded 6s prevents neither.
 
@@ -130,7 +146,9 @@ Back to the hand you folded. You drew 2p, and none of your tiles is completely s
 
 You kept folding. The round ends in a draw, and the riichi player shows this hand. Which of your tiles would have dealt in?
 
-`hand 345678m234p2488s`
+`discards 7z1m6p6s'3z2z9m1p4z9s1s7p5z8p1z9p6m6z` The riichi player's discards
+
+`hand 345678m234p2488s` The riichi player's hand
 
 - [ ] 2m: 2m does not help 2s 4s, and the last group stays unfinished.
 - [ ] 5p: 5p does not help 2s 4s, and the last group stays unfinished.
@@ -142,6 +160,8 @@ You kept folding. The round ends in a draw, and the riichi player shows this han
 Another round. Last turn, after this riichi, you discarded 7s, and nobody called ron. Now you draw 4p. Which discard is the safest?
 
 `discards 9p1z2s4m1p'4z` The riichi player's discards
+
+`discards 5z9m7z1s6z7s` Your discards
 
 `tap 1356m2338p36788s + 4p`
 
@@ -172,7 +192,7 @@ A new round, and another riichi. But this time you are in tenpai, waiting for 3s
 # Recap
 
 - After a ron, only the player who discarded the winning tile pays.
-- Against a riichi, fold if you are not in tenpai.
+- Against a riichi, it is usually better to fold if you are not in tenpai. But consider your hand's value, its wait and the scores.
 - The riichi player's own discards are completely safe against that player. So is every tile discarded after the riichi without a ron.
 - Suji are safer, but never completely safe.
 - An honor is safer the more copies of it you can see.

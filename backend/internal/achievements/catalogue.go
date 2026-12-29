@@ -1,5 +1,7 @@
 package achievements
 
+import "slices"
+
 type Tier string
 
 const (
@@ -39,16 +41,11 @@ type Group struct {
 	Singles []Single
 }
 
-const (
-	LessonHowToWin = "how-to-win"
-	LessonYaku     = "yaku"
-	LessonRiichi   = "riichi"
-	LessonCalls    = "calls"
-	LessonFuriten  = "furiten"
-	LessonDefense  = "defense"
-)
+var basicsLessons = []string{"how-to-win", "yaku", "riichi", "calls", "furiten", "scoring", "defense"}
 
-const LessonScoring = "scoring"
+func BasicsLessons() []string {
+	return slices.Clone(basicsLessons)
+}
 
 const LearningGroupID = 6
 
@@ -62,14 +59,13 @@ const (
 	sum ruleKind = iota + 1
 	visitDays
 	bestVisitStreak
-	learnVisited
-	lessonFinished
+	lessonsFinished
 )
 
 type rule struct {
-	kind   ruleKind
-	slots  []Slot
-	lesson string
+	kind    ruleKind
+	slots   []Slot
+	lessons []string
 }
 
 func sumOf(slots ...Slot) rule {
@@ -431,8 +427,7 @@ var catalogue = []Group{
 	{
 		ID: LearningGroupID,
 		Singles: []Single{
-			{ID: 6001, Target: 1, Tier: Bronze, rule: rule{kind: learnVisited}},
-			{ID: 6002, Target: 1, Tier: Bronze, rule: rule{kind: lessonFinished, lesson: LessonHowToWin}},
+			{ID: 6001, Target: len(basicsLessons), Tier: Bronze, rule: rule{kind: lessonsFinished, lessons: basicsLessons}},
 		},
 	},
 }

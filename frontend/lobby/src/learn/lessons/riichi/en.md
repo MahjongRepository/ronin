@@ -15,21 +15,13 @@ In tenpai, a closed hand can declare riichi, and that alone is a yaku. You decla
 
 Everyone starts with 25,000 points. To declare riichi, you pay 1,000 of them by putting a stick on the table. Later you win on this 7p. Who gets the stick?
 
-`hand 123m5699p222678s + 7p` Discarded by another player
+> With fewer than 1,000 points you cannot declare riichi.
+
+`hand 123m5699p222678s ^ 7p` Discarded by another player
 
 - [ ] Nobody: A stick stays on the table only while nobody has won. The next winner takes it.
 - [ ] The discarder: The player who discarded 7p gets nothing. They pay you for the win.
 - [x] You: Right. The winner takes every riichi stick on the table, so yours comes back. If someone else wins, it goes to them.
-
-## Points and tiles left
-
-You need 1,000 points for the stick. The wall, the tiles still to be drawn, must hold at least 4, enough for one more turn. When can you declare riichi?
-
-`hand 123m5699p22267s1z + 8s` You drew it
-
-- [ ] 900 points, 30 tiles: There are plenty of tiles, but you cannot pay for the stick. It costs 1,000 points.
-- [x] 1,000 points, 30 tiles: Right. Exactly 1,000 points is enough, even though it leaves you with 0.
-- [ ] 8,000 points, 3 tiles: You can pay, but the other three players would draw the last 3 tiles. Your turn would not come again.
 
 ## Two ways to tenpai
 
@@ -73,7 +65,9 @@ After riichi you can no longer change your hand. If the tile you draw does not w
 
 On the table your riichi discard lies sideways, so all players see that you declared riichi. What do they know about your hand now?
 
-`hand 123m5699p222678s + 1z` Your riichi discard
+`discards 1z'` Your riichi discard
+
+`hand 123m5699p222678s`
 
 - [ ] Which tiles win: Your tiles stay hidden. From your discards, the others can only guess what you wait for.
 - [x] It is in tenpai: Right. They will be careful with their discards, so the tile you need may not come so easily.
@@ -83,32 +77,22 @@ On the table your riichi discard lies sideways, so all players see that you decl
 
 Win after riichi but before your next discard, and you also get Ippatsu, one more yaku. The chance is gone once any player takes a discard to make a group or makes a kan, which is a group of four identical tiles. When does ron on 7p give you Ippatsu?
 
-`hand 123m5699p222678s + 7p` Discarded by another player
+`hand 123m5699p222678s ^ 7p` Discarded by another player
 
 - [x] Right after riichi: Right. You have not discarded again, and nobody has taken a discard or made a kan. A win on your very next draw would count too.
 - [ ] After your next discard: Too late. That discard ended the chance. You still win with Riichi, but without Ippatsu.
 - [ ] After someone takes a discard: Too late. As soon as any player takes a discard, the chance is gone for everyone. You still win with Riichi.
 
-## Ura dora
-
-Dora are bonus tiles that make a win worth more. If you win with riichi, a hidden tile is turned over too. It points to the ura dora, one more bonus tile. You won, and the ura dora is 2s. Tap all of yours.
-
-`tap 123m56799p222678s`
-
-- [ ] 2m: This is a 2 as well, but of characters. The ura dora is 2s, the 2 of bamboo.
-- [ ] 13m: These are characters. The ura dora is 2s, a bamboo tile.
-- [ ] 56799p: These are circles. The ura dora is 2s, a bamboo tile.
-- [x] 222s: Right. Each of the three is a bonus. Nobody sees the ura dora before the win, so this is pure luck.
-- [ ] 678s: These are bamboo too, but only 2s is the ura dora this time.
-
 ## Without riichi
 
 With another yaku you can win without riichi. The white dragons are one, but this hand waits only for 2p. What do you gain if you do not declare riichi yet?
 
-`hand 234678m13p66s555z + 1z` Your discard
+`discards 1z` Your discard
+
+`hand 234678m13p66s555z`
 
 - [ ] No yaku is needed: Every win needs a yaku. You can win without riichi here because the white dragons are a yaku.
-- [ ] A bigger win: The other way round. Riichi is one more yaku, and it can bring Ippatsu and ura dora.
+- [ ] A bigger win: The other way round. Riichi is one more yaku, and it can bring Ippatsu too.
 - [x] The hand can change: Right. Draw 4p, discard 1p, and you wait for 2p and 5p. Until then 2p still wins, and nobody is warned.
 
 ## Question 1 of 3
@@ -129,7 +113,7 @@ You drew 8s and want to declare riichi. Which discard leaves the most tiles to w
 
 This hand is in tenpai, but you did not declare riichi. Another player discards 5p. Can you call ron?
 
-`hand 234678m34p66s555z + 5p` Discarded by another player
+`hand 234678m34p66s555z ^ 5p` Discarded by another player
 
 - [ ] No: Riichi is only one of the yaku. The three white dragons already give this hand another.
 - [x] Yes: Right. The three white dragons are a yaku. A hand with no yaku would have needed riichi.
@@ -150,5 +134,5 @@ You are in riichi, and then another player declares it too. You draw 5m, which m
 - You declare it with a discard. Usually choose the one that leaves more tiles to win on.
 - It costs a stick worth 1,000 points, which goes to the next winner.
 - After riichi your hand is locked, and everyone is warned.
-- Riichi can also bring Ippatsu and ura dora.
+- A win soon after riichi adds one more yaku, Ippatsu.
 - With another yaku you can win without riichi. Without one, riichi is usually the best choice.

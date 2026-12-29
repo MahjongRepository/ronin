@@ -65,10 +65,11 @@ navigation.
 * **Learn** (`learn/`, `/learn`) needs no login. An address of an unknown or upcoming lesson draws its course, of an
   unknown course the hub. The lesson's step in the address replaces the entry, so a reload keeps the step and Back leaves
   the lesson. A lesson is finished only by right answers to all its closing questions in one visit; reaching the recap
-  is not enough.
+  is not enough. A finished lesson leads to the next open one, the last to a game.
   Lesson tiles always show their corner labels, whatever the settings say, since a beginner cannot read the faces yet.
+  In Russian their letters are Cyrillic (В/Ю/З/С, Б/Зе/К), whichever wind letters the player picked for the board.
 * **Learn progress**: without an account the finished lessons stay in this browser (`learnStore`). A registered player's
-  page posts that list on every opening, which also records the visit, posts a lesson at its finish, and forgets what the
+  page posts that list on every opening, posts a lesson at its finish, and forgets what the
   answer confirms, so the next registered account to open Learn here takes over what was finished without one. Only a
   registered player's page may call the endpoint, since `api.ts` turns a visitor's 401 into the login page. Until the
   answer the page claims nothing: the hub hides its count and the recap says neither finished nor unfinished. The
@@ -77,24 +78,35 @@ navigation.
 * **Lesson tiles load early**: the course page already loads the tile art, so a lesson opened from it rarely starts on
   the tiles' short names.
 * **Adding a lesson** is writing, not code: a folder in `learn/lessons/` with one markdown file per language, given to its
-  entry in `courses.ts`, and its id in the server's known lessons (`backend/lobby/internal/account/learn.go`), which drops any
-  other id, so without it a registered player's finish is never saved. The course and lesson names stay in the catalogs,
+  entry in `courses.ts`, and its id in the server's `basicsLessons` (`backend/internal/achievements/catalogue.go`), which drops any
+  other id, so without it a registered player's finish is never saved. The course's achievement asks for every lesson in that
+  list and is derived on read, so a new lesson takes it back from those who had finished the course until they finish it too. The course and lesson names stay in the catalogs,
   since an upcoming lesson has no file yet. A lesson teaches riichi, not the client: no notes on taps, the timer, hints or
   where the table shows something.
 * **Lesson files** (`learn/lesson-markdown.ts` reads them, `lessons/how-to-win/` is the example): a `##` heading per
   step, one paragraph, an optional `>` note, then what the step does. A list of `- [ ]` and `- [x]` answers is a
   question, whose tiles or words come before the colon and the explanation after it; each part lights up alone, so tiles
   that lie apart but belong together are one answer (`5m5p5s`). `` `tap …` `` is the row to tap when it differs from the
-  answers in a row, `` `hand …` `` a hand shown above them; in both, `+` sets the last tile apart, with its label after
-  the code. A hand always stays on one line, its tiles shrinking to the screen. In a question, spaces in a row without `+` mark the groups of the hand,
+  answers in a row, `` `hand …` `` a hand shown below them; in both, `+` sets the tile the player drew apart, and in a hand
+  `^` puts another player's discard on a line of its own above it, each with its label after the code, so what stands beside
+  the hand is always the player's own draw. A hand with other tiles above it is labelled as the player's by itself, and the answer tiles, always above the player's hand, as the choices;
+  another player's hand names its owner, `` `hand 345m…` The riichi player's hand ``, and lies on top, over the discards and the choices. A hand always stays on one line, its tiles shrinking to the screen, and every full hand of the course
+  has the same tile size, which leaves room for two called groups, or for one and a drawn tile, so the hand never changes size between steps. In a question, spaces in a row without `+` mark the groups of the hand,
   which move apart once it is answered. After ` | ` come the called groups, the newest first as on the board, `'` behind the
-  tile that was taken, which lies sideways and shows by its place whose discard it was: `` `hand 45p… + 6s | 7'77z` ``. Each counts as three
+  tile that was taken, which lies sideways and shows by its place whose discard it was: `` `hand 45p… ^ 6s | 7'77z` ``. Each counts as three
   tiles of the hand, a kan too, so a hand has 13 with them and a row to tap right after a call 14. An answer in words may
-  name the call it makes, `- [x] Pon | 66'6z: …`: a tap then shows the hand after that call.
-  `` `discards 1z9m'4s` Your discards `` is a player's discards, six in a line above the hand, their label always given and
+  name the call it makes, `- [x] Pon | 66'6z: …`: a tap then shows the hand after that call,
+  the discard above it faded. Four tiles without a `'` (`Kan | 7777m`) are a closed kan with the drawn tile, its middle two
+  shown face down.
+  `` `discards 1z9m'4s` Your discards `` is a player's discards, one line for each player, six tiles in a row above the hand, their label always given and
   `'` behind the riichi tile; `` `tap discards …` `` makes them the row to tap, over an optional `hand`.
-  Above all of these a question may show tiles under a label (`` `shown 4p` Dora indicator ``, one line each) and a small
-  table, such as the scores after a round: headings, `|---|` and one row, four columns at most. A question answered in
+  Above all of these a question may show tiles under a label (`` `shown 4p` Dora indicator ``, one line each; `` `shown 9'99p 7'68p` `` draws called groups, `` `shown 9s1z / 4z` `` fades the tiles before the slash) and a small
+  table: headings, `|---|` and one row, four columns at most. `` `scores 33,000 | east 25,000 | 25,000 | 17,000` `` lays the four
+  players' scores out as they sit, in the order you, right, across, left, with the winds counted from the one marked `east`.
+  `` `board` `` is a picture of the game board (`learn/board/`, one per language) without its wind letters; `` `board winds` ``
+  draws them over it, only East until the question is answered. After a change to the board's look, shoot it again from
+  `frontend/game_v2` with the local stack running: `LOBBY_PORT=<port> npm run lesson-board -- <Inter.ttf>`; the places in
+  `_learn.scss` follow its crop. A question answered in
   words needs no hand. A plain list is rows of tiles to explore, `###` headings are hands to look at.
   The last three steps must be questions, since finishing and saving hang on them and the recap text every lesson shares
   says "all three questions". `# Recap` ends the file. The tiles, the answers and their order are repeated in every

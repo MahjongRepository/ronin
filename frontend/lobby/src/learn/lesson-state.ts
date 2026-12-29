@@ -24,7 +24,7 @@ export interface WrongPart {
     readonly reason: string;
 }
 
-export interface LastTile {
+export interface LabeledTile {
     readonly face: TileFace;
     readonly label: string;
 }
@@ -37,8 +37,24 @@ export interface DiscardRow {
 
 export interface LabeledTiles {
     readonly faces: readonly TileFace[];
+    readonly fadedCount?: number;
     readonly label: string;
 }
+
+export interface LabeledGroups {
+    readonly called: readonly CalledGroup[];
+    readonly label: string;
+}
+
+export const SEATS = ["you", "right", "across", "left"] as const;
+
+export interface SeatScore {
+    readonly score: string;
+    readonly seat: (typeof SEATS)[number];
+    readonly wind: TileFace;
+}
+
+export type BoardShot = "plain" | "winds";
 
 export interface TableColumn {
     readonly heading: string;
@@ -47,11 +63,14 @@ export interface TableColumn {
 
 interface TaskTexts extends StepTexts {
     readonly answers: readonly number[];
-    readonly discards?: DiscardRow;
+    readonly board?: BoardShot;
+    readonly discards?: readonly DiscardRow[];
     readonly done: string;
+    readonly handLabel?: string;
     readonly isClosing?: boolean;
     readonly parts: readonly WrongPart[];
-    readonly shown?: readonly LabeledTiles[];
+    readonly scores?: readonly SeatScore[];
+    readonly shown?: readonly (LabeledGroups | LabeledTiles)[];
     readonly table?: readonly TableColumn[];
 }
 
@@ -73,14 +92,16 @@ export interface PickStep extends TaskTexts {
     readonly groupSizes?: readonly number[];
     readonly isLastDrawn?: boolean;
     readonly kind: "pick";
-    readonly lastTile?: LastTile;
+    readonly lastTile?: LabeledTile;
+    readonly offered?: LabeledTile;
     readonly tapsDiscards?: boolean;
 }
 
 export interface ChooseStep extends TaskTexts {
     readonly hand?: HeldTiles;
     readonly kind: "choose";
-    readonly lastTile?: LastTile;
+    readonly lastTile?: LabeledTile;
+    readonly offered?: LabeledTile;
     readonly options: readonly ChooseOption[];
 }
 

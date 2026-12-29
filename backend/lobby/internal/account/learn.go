@@ -21,21 +21,16 @@ func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted 
 			return txErr
 		}
 
-		knownLessons := []string{
-			achievements.LessonHowToWin,
-			achievements.LessonYaku,
-			achievements.LessonRiichi,
-			achievements.LessonCalls,
-			achievements.LessonFuriten,
-			achievements.LessonScoring,
-			achievements.LessonDefense,
-		}
-		completed := slices.DeleteFunc(knownLessons, func(lesson string) bool {
-			return !slices.Contains(state.Learning.Lessons, lesson) && !slices.Contains(posted, lesson)
+		finished := slices.DeleteFunc(achievements.BasicsLessons(), func(lesson string) bool {
+			return !slices.Contains(state.FinishedLessons, lesson) && !slices.Contains(posted, lesson)
 		})
-		state.Learning = achievements.Learning{Visited: true, Lessons: completed}
+		if slices.Equal(finished, state.FinishedLessons) {
+			return nil
+		}
 
-		stored, txErr := json.Marshal(completed)
+		state.FinishedLessons = finished
+
+		stored, txErr := json.Marshal(finished)
 		if txErr != nil {
 			return txErr
 		}
@@ -79,6 +74,6 @@ func (a *Accounts) learnProgress(w http.ResponseWriter, r *http.Request, p *Prin
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, learnProgressAnswer{
-		Completed: state.Learning.Lessons, HasNewAchievements: state.hasNewAchievements(),
+		Completed: state.FinishedLessons, HasNewAchievements: state.hasNewAchievements(),
 	})
 }

@@ -11,6 +11,7 @@ import {
 } from "@/learn/lesson-state";
 import { type Progress, knownCompleted, saveFinishedLesson, syncProgress } from "@/learn/progress";
 import { type LearnState, type PlayedLesson, openCourse, openLesson } from "@/learn/state";
+import { dropTextSelection, limitDoubleClicksToText } from "@/learn/text-selection";
 import { renderLearn } from "@/learn/ui";
 import { followTiles } from "@/tiles";
 
@@ -73,6 +74,7 @@ export function mountLearnView(
     }
 
     function tap(lesson: PlayedLesson, item: number): void {
+        dropTextSelection();
         const wasOpen = firstOpenQuestion(lesson.state) !== null;
         tapItem(lesson.state, item);
         if (wasOpen && firstOpenQuestion(lesson.state) === null) {
@@ -88,6 +90,7 @@ export function mountLearnView(
     }
 
     function goTo({ state: lesson }: PlayedLesson, step: number): void {
+        dropTextSelection();
         const wasRecap = isRecap(lesson);
         const pressed = document.activeElement;
         const focusVisible = pressed?.matches(":focus-visible") ?? false;
@@ -129,6 +132,7 @@ export function mountLearnView(
     }
 
     const stopFollowingTiles = course === null ? null : followTiles(render);
+    const stopLimitingDoubleClicks = played === null ? null : limitDoubleClicksToText();
     render();
     const syncing = sync();
     return {
@@ -136,6 +140,7 @@ export function mountLearnView(
         unmount: () => {
             disposed = true;
             stopFollowingTiles?.();
+            stopLimitingDoubleClicks?.();
         },
     };
 }

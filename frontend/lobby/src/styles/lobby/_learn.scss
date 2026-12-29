@@ -190,6 +190,9 @@
 .lesson {
     --lobby-page-background: var(--pico-background-color);
     --lesson-tile-gap: 4px;
+    --lesson-block-gap: 1rem;
+    --lesson-cue-gap: 0.75rem;
+    --lesson-label-gap: 0.25rem;
 
     h1 {
         margin-block: 1.25rem 0.5rem;
@@ -210,11 +213,11 @@
 .lesson-place {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem;
     margin-bottom: 0.5rem;
 
     .learn-back {
+        flex-shrink: 0;
         margin-bottom: 0;
     }
 
@@ -223,27 +226,39 @@
     }
 }
 
+.lesson-name {
+    overflow: hidden;
+    color: var(--ronin-text-secondary);
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &::before {
+        content: "/" / "";
+        margin-right: 0.5rem;
+    }
+}
+
 .lesson-count {
+    flex-shrink: 0;
+    margin-left: auto;
     color: var(--ronin-text-secondary);
     font-size: 0.9375rem;
     font-variant-numeric: tabular-nums;
 }
 
 .lesson-text {
-    max-width: 38rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--lesson-block-gap);
     line-break: strict;
     text-wrap: pretty;
 
     @media (width <= breakpoints.$phone) {
-        margin-bottom: 0.625rem;
         line-height: 1.45;
     }
 }
 
 .lesson-note {
-    max-width: 38rem;
-    margin-block: -0.75rem 1.25rem;
+    margin-block: -0.5rem var(--lesson-block-gap);
     color: var(--ronin-text-secondary);
     font-size: 0.9375rem;
     line-height: 1.45;
@@ -251,7 +266,7 @@
     text-wrap: pretty;
 
     @media (width <= breakpoints.$phone) {
-        margin-block: -0.25rem 0.625rem;
+        margin-top: -0.625rem;
     }
 }
 
@@ -265,28 +280,36 @@
         grid-template-columns: 9rem auto;
         align-items: center;
         justify-content: start;
+
+        .lesson-suit-label {
+            margin-bottom: 0;
+        }
     }
 }
 
 .lesson-suit + .lesson-suit {
     margin-top: 0.375rem;
+
+    @media (width <= breakpoints.$tablet) {
+        margin-top: 0.625rem;
+    }
 }
 
 .lesson-suit-label {
     display: block;
-    margin-bottom: 0.125rem;
+    margin-bottom: var(--lesson-label-gap);
     color: var(--ronin-text-secondary);
     font-size: 0.8125rem;
     line-height: 1.3;
+
+    :is(.lesson-row, .lesson-hand) + & {
+        margin-top: var(--lesson-block-gap);
+    }
 }
 
 .lesson-hand {
     .lesson-row {
         row-gap: var(--lesson-tile-gap);
-    }
-
-    + .lesson-row {
-        margin-top: 1.25rem;
     }
 }
 
@@ -294,7 +317,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem 1.5rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--lesson-cue-gap);
+
+    &[data-taken] .tile {
+        opacity: 0.25;
+    }
 }
 
 .lesson-table {
@@ -316,7 +343,9 @@
             border-left: 1px solid var(--ronin-border-subtle);
         }
     }
+}
 
+:is(.lesson-table, .lesson-scores) {
     dt {
         color: var(--ronin-text-secondary);
         font-size: min(0.8125rem, 3.7cqi);
@@ -333,13 +362,135 @@
     }
 }
 
+.lesson-scores {
+    display: grid;
+    grid-template: repeat(3, 1fr) / repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+        ". across ."
+        "left well right"
+        ". you .";
+    width: 20rem;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0.375rem;
+    border: 1px solid var(--ronin-border);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+    text-align: center;
+
+    dt {
+        display: flex;
+        gap: 0.375em;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 1.125rem;
+        line-height: 1.3;
+    }
+
+    &::before {
+        content: "";
+        grid-area: well;
+        margin: 0.25rem;
+        border: 1px solid var(--ronin-border);
+        border-radius: var(--ronin-corner-label);
+        background: var(--pico-background-color);
+    }
+
+    + .lesson-offer {
+        margin-top: var(--lesson-block-gap);
+    }
+
+    > div {
+        align-self: center;
+        padding-block: 0.375rem;
+    }
+
+    @each $seat in you, right, across, left {
+        [data-seat="#{$seat}"] {
+            grid-area: $seat;
+        }
+    }
+}
+
+.lesson-board {
+    --board-unit: calc(min(100cqi, 25rem) / 400);
+
+    position: relative;
+    width: calc(400 * var(--board-unit));
+    margin: 0 auto var(--lesson-cue-gap);
+    color: #f2efe6;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--ronin-corner-panel);
+    }
+
+    .lesson-seat-wind {
+        position: absolute;
+        top: calc(var(--y) * var(--board-unit));
+        left: calc(var(--x) * var(--board-unit));
+        display: grid;
+        place-items: center;
+        width: calc(18.4 * var(--board-unit));
+        min-width: 0;
+        height: calc(18.4 * var(--board-unit));
+        border: 0;
+        border-radius: 1px;
+        color: inherit;
+        font-size: calc(15 * var(--board-unit));
+        line-height: 1;
+        translate: -50% -50%;
+        rotate: var(--turn);
+    }
+
+    @each $seat, $turn, $x, $y in (you, 0deg, 167.6, 245.7), (right, -90deg, 305.1, 204.3),
+        (across, 180deg, 232.4, 98.2), (left, 90deg, 94.9, 139.6)
+    {
+        [data-seat="#{$seat}"] {
+            --turn: #{$turn};
+            --x: #{$x};
+            --y: #{$y};
+        }
+    }
+
+    [data-seat="right"] .lesson-seat-wind {
+        background: #b23a2e;
+    }
+}
+
+.lesson-faded-tile {
+    opacity: 0.4;
+}
+
+.lesson-seat-wind {
+    min-width: 1.5em;
+    border: 1px solid var(--ronin-control-border);
+    border-radius: var(--ronin-corner-label);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+}
+
 .lesson-row,
 .lesson-discards {
     --lesson-group-gap: 0.625rem;
-    --lesson-tile-w: min(
-        calc((100cqi - 4 * var(--lesson-group-gap) - 13 * var(--lesson-tile-gap)) / 14),
-        3.125rem
+    --lesson-called-gap: 1rem;
+    --lesson-apart-gap: 0.75rem;
+    --lesson-most-called: max(2, var(--lesson-called-groups, 0));
+    --lesson-hand-gaps: calc(
+        11 * var(--lesson-tile-gap) + var(--lesson-most-called) * var(--lesson-called-gap)
     );
+    --lesson-hand-widths: calc(max(14, var(--lesson-row-tiles, 0)) + var(--lesson-most-called) / 3);
+    --lesson-hand-tile-w: calc((100cqi - var(--lesson-hand-gaps)) / var(--lesson-hand-widths));
+    --lesson-tile-w: var(--lesson-hand-tile-w);
 
     .tile {
         --tile-w: var(--lesson-tile-w);
@@ -378,8 +529,6 @@
 }
 
 .lesson-row {
-    --lesson-apart-gap: 0.75rem;
-
     display: grid;
     grid-template-columns: repeat(var(--lesson-row-tiles), var(--lesson-tile-w));
     gap: 0.75rem var(--lesson-tile-gap);
@@ -390,7 +539,11 @@
 }
 
 .lesson-discards {
-    margin-bottom: 1.25rem;
+    margin-bottom: var(--lesson-cue-gap);
+
+    .lesson-hand + & {
+        margin-top: var(--lesson-block-gap);
+    }
 
     + .lesson-hand:last-child:has(.lesson-last-tile) {
         margin-bottom: 2rem;
@@ -417,16 +570,9 @@
 }
 
 .lesson-row[data-called] {
-    --lesson-group-gap: 1rem;
-    --lesson-tile-gaps: calc(13 * var(--lesson-tile-gap) + var(--lesson-apart-gap));
-    --lesson-group-gaps: calc(var(--lesson-called-groups) * var(--lesson-group-gap));
-    --lesson-gaps: calc(var(--lesson-tile-gaps) + var(--lesson-group-gaps));
-    --lesson-widths: calc(max(14, var(--lesson-row-tiles)) + var(--lesson-called-groups) / 3);
-    --lesson-tile-w: min(calc((100cqi - var(--lesson-gaps)) / var(--lesson-widths)), 3.125rem);
-
     display: flex;
     align-items: center;
-    column-gap: var(--lesson-group-gap);
+    column-gap: var(--lesson-called-gap);
 }
 
 .lesson-line {
@@ -444,6 +590,10 @@
     gap: var(--lesson-tile-gap);
     width: auto;
     margin: 0;
+}
+
+.lesson-tile-back {
+    background: var(--ronin-back);
 }
 
 .lesson-taken-tile {
@@ -505,10 +655,10 @@
 .lesson-options {
     display: flex;
     gap: 0.75rem;
-    margin-top: 1.25rem;
+    margin-top: var(--lesson-block-gap);
 
     &[data-last-tile-above] {
-        margin-top: 2.25rem;
+        margin-top: calc(var(--lesson-block-gap) + 1.3125rem);
     }
 }
 
@@ -612,6 +762,7 @@
     [data-tone] {
         --lesson-feedback-tone: var(--ronin-success);
 
+        pointer-events: auto;
         background: color-mix(
             in srgb,
             var(--lesson-feedback-tone) 14%,
@@ -651,7 +802,15 @@
             min-width: 0;
             padding-inline: 0.5rem;
         }
+
+        &:has(.lesson-next) {
+            flex-direction: column;
+        }
     }
+}
+
+.lesson-next {
+    text-wrap: balance;
 }
 
 .lesson-moves button:last-child {
@@ -686,7 +845,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: 1rem;
-        margin-top: 0.75rem;
+        margin-top: 0.5rem;
         padding-block: 0.5rem;
         background: var(--lobby-page-background);
 
@@ -761,26 +920,23 @@
         --lesson-tile-w: min(calc((100cqi - 8 * var(--lesson-tile-gap)) / 9), 3.125rem);
     }
 
-    .lesson-row:is([data-long], [data-called]) {
-        --lesson-apart-gap: 0.5rem;
+    .lesson-row:is([data-hand], [data-long], [data-called]) {
+        --lesson-apart-gap: 0.375rem;
+        --lesson-called-gap: 0.3125rem;
         --lesson-group-gap: 0.3125rem;
         --lesson-tile-gap: 1px;
+        --lesson-tile-w: var(--lesson-hand-tile-w);
     }
 
     .lesson-row[data-long] {
         --lesson-gaps: calc(4 * var(--lesson-group-gap) + 13 * var(--lesson-tile-gap));
         --lesson-tile-w: min(
-            calc((100cqi - var(--lesson-gaps)) / var(--lesson-size-tiles)),
+            calc((100cqi - var(--lesson-gaps)) / var(--lesson-row-tiles)),
             3.125rem
         );
     }
 
-    .lesson-row[data-called] {
-        --lesson-group-gap: 0.5rem;
-        --lesson-tile-w: calc((100cqi - var(--lesson-gaps)) / var(--lesson-widths));
-    }
-
-    .lesson-tiles:has(.lesson-row:is([data-long], [data-called]))
+    .lesson-tiles:has(.lesson-row:is([data-hand], [data-long], [data-called]))
         :is(.lesson-shown .lesson-row, .lesson-discards:not(:has(.lobby-tile-button))) {
         --lesson-tile-w: min(calc((100cqi - 10 * var(--lesson-tile-gap)) / 11), 3.125rem);
     }
@@ -790,7 +946,7 @@
 
         margin-bottom: 0.1875rem;
 
-        &:is([data-long], [data-called]) {
+        &:is([data-hand], [data-long], [data-called]) {
             margin-top: min(0px, var(--lesson-tap-room) / -2);
         }
     }
