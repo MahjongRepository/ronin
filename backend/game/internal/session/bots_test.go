@@ -71,7 +71,7 @@ func aliceAgainstBots(
 	return h, h.join("Alice"), provider, botSeats
 }
 
-func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountItsStatsWithBotsAndReleaseThem(t *testing.T) {
+func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountItsStatsAsMixedAndReleaseThem(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, alice, provider, botSeats := aliceAgainstBots(t, firstLegal)
 		if _, released := provider.askedAndReleased(); len(released) != 0 {
@@ -137,9 +137,9 @@ func TestServerBots_WhenAHumanPlaysThreeToTheEnd_ShouldNameThemKeepTheGameCountI
 		h.assertCompletedWithStats(t, "user-Alice")
 		var category string
 		err = h.openDB(t).QueryRowContext(t.Context(),
-			"SELECT group_concat(user_id || ' ' || with_bots) FROM player_stats").Scan(&category)
-		if err != nil || category != "user-Alice 1" {
-			t.Errorf("player_stats categories = %q (%v), want user-Alice's games with bots alone", category, err)
+			"SELECT group_concat(user_id || ' ' || opponents) FROM player_stats").Scan(&category)
+		if err != nil || category != "user-Alice mixed" {
+			t.Errorf("player_stats categories = %q (%v), want user-Alice's game against bots of two levels alone", category, err)
 		}
 	})
 }

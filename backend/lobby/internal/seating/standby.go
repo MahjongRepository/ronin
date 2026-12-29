@@ -61,6 +61,11 @@ func (s *Seating) standby(w http.ResponseWriter, r *http.Request, p *account.Pri
 			return
 		}
 
+		err := account.SaveBotLevel(r.Context(), s.db, p.UserID, string(level))
+		if err != nil {
+			s.log.Error("save a bot's level, its games count by its last saved one", "username", p.Username, "error", err)
+		}
+
 		if s.standBy(r, idleBot{conn: c, mode: mode, level: level}) {
 			discardUntilGone(c)
 		}

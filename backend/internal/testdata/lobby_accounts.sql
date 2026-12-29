@@ -6,7 +6,7 @@ CREATE TABLE "players" (
     api_key_hash TEXT,
     is_admin INTEGER NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1)),
     character INTEGER
-);
+, bot_level TEXT);
 
 CREATE TABLE tournament_games (
     game_id TEXT PRIMARY KEY,
@@ -25,8 +25,8 @@ CREATE TABLE tournament_player_stats (
     PRIMARY KEY (tournament_id, user_id)
 ) WITHOUT ROWID;
 
-CREATE VIEW registered_accounts (id, is_bot) AS
-SELECT id, account_type = 'bot' FROM players;
+CREATE VIEW registered_accounts (id, is_bot, bot_level) AS
+SELECT id, account_type = 'bot', bot_level FROM players;
 
 CREATE VIEW tournament_of_game (game_id, tournament_id) AS
 SELECT game_id, tournament_id FROM tournament_games;

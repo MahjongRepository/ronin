@@ -238,6 +238,12 @@ func TestStandby_WhenBotsConnect_ShouldFollowTheStandbyContract(t *testing.T) {
 		t.Errorf("replaced connection close = %d, want 4000", code)
 	}
 
+	var level string
+	err := lobby.DB.QueryRowContext(t.Context(), "SELECT bot_level FROM registered_accounts WHERE bot_level IS NOT NULL").Scan(&level)
+	if err != nil || level != "hard" {
+		t.Errorf("the bot's level for the game server = %q, %v; want the last declared, hard", level, err)
+	}
+
 	playing := standbyAs(t, lobby, playingKey, "medium")
 	want := map[string]any{
 		"type": "game_starting", "game_id": "game-live", "game_ticket": "live-ticket", "seat_version": float64(3),

@@ -17,23 +17,37 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
+// statsSlice is the stats of some of a player's games of a type with the places of the latest ones,
+// oldest first.
+type statsSlice struct {
+	playerstats.Stats
+	Recent []int `json:"recent"`
+}
+
 type statsCategory struct {
 	GameType string `json:"game_type"`
-	playerstats.Stats
+	statsSlice
+	ByOpponents map[playerstats.Opponents]*statsSlice `json:"by_opponents"`
 }
 
 func compareCategories(a, b statsCategory) int {
 	return cmp.Or(cmp.Compare(gameTypeRank(a.GameType), gameTypeRank(b.GameType)), cmp.Compare(a.GameType, b.GameType))
 }
 
-func decodeStats(gameType, data string) (statsCategory, error) {
-	var stats playerstats.Stored
-	err := json.Unmarshal([]byte(data), &stats)
-	if err != nil {
-		return statsCategory{}, fmt.Errorf("decode %s stats: %w", gameType, err)
+func (c *statsCategory) add(opponents playerstats.Opponents, stats playerstats.Stats) {
+	c.Stats = c.Merge(stats)
+	c.ByOpponents[opponents] = &statsSlice{Stats: stats, Recent: []int{}}
+}
+
+func (c *statsCategory) addRecent(games []playerstats.RecentGame) {
+	for _, game := range games {
+		c.Recent = append(c.Recent, game.Place)
+		if slice, known := c.ByOpponents[game.Opponents]; known {
+			slice.Recent = append(slice.Recent, game.Place)
+		}
 	}
 
-	return statsCategory{GameType: gameType, Stats: playerstats.Stats(stats)}, nil
+	c.Recent = c.Recent[max(0, len(c.Recent)-playerstats.RecentGamesPerKind):]
 }
 
 type statsCard struct {
@@ -44,9 +58,9 @@ type statsCard struct {
 	Categories []statsCategory     `json:"categories"`
 }
 
-func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (card *statsCard, err error) {
-	card = &statsCard{Categories: []statsCategory{}}
-	err = conn.QueryRowContext(ctx, "SELECT id, username, account_type = 'bot' FROM players WHERE "+where, value).
+func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (*statsCard, error) {
+	card := &statsCard{}
+	err := conn.QueryRowContext(ctx, "SELECT id, username, account_type = 'bot' FROM players WHERE "+where, value).
 		Scan(&card.userID, &card.Username, &card.IsBot)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -56,35 +70,65 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (car
 		return nil, fmt.Errorf("read a stats card's player: %w", err)
 	}
 
-	rows, err := conn.QueryContext(ctx, "SELECT game_type, data FROM player_stats WHERE user_id = ? ORDER BY game_type", card.userID)
+	card.Categories, err = statsCategories(ctx, conn, card.userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
 	}
-	defer func() { err = errors.Join(err, rows.Close()) }()
-
-	for rows.Next() {
-		var gameType, data string
-		err = rows.Scan(&gameType, &data)
-		if err != nil {
-			return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
-		}
-
-		category, decodeErr := decodeStats(gameType, data)
-		if decodeErr != nil {
-			return nil, decodeErr
-		}
-
-		last := len(card.Categories) - 1
-		if last >= 0 && card.Categories[last].GameType == gameType {
-			card.Categories[last].Stats = card.Categories[last].Merge(category.Stats)
-			continue
-		}
-
-		card.Categories = append(card.Categories, category)
-	}
 
 	slices.SortFunc(card.Categories, compareCategories)
-	return card, rows.Err()
+	return card, nil
+}
+
+func statsCategories(ctx context.Context, conn *sql.DB, userID string) (categories []statsCategory, err error) {
+	rows, err := conn.QueryContext(ctx, "SELECT s.game_type, s.opponents, s.data, coalesce(r.places, '') "+
+		"FROM player_stats s LEFT JOIN player_recent_places r ON r.user_id = s.user_id AND r.game_type = s.game_type "+
+		"WHERE s.user_id = ? ORDER BY s.game_type", userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+
+	categories = []statsCategory{}
+	recent := map[string]playerstats.RecentPlaces{}
+	for rows.Next() {
+		var gameType, data string
+		var opponents playerstats.Opponents
+		var places playerstats.RecentPlaces
+		err = rows.Scan(&gameType, &opponents, &data, &places)
+		if err != nil {
+			return nil, err
+		}
+
+		var stats playerstats.Stored
+		err = json.Unmarshal([]byte(data), &stats)
+		if err != nil {
+			return nil, fmt.Errorf("decode %s stats: %w", gameType, err)
+		}
+
+		if len(categories) == 0 || categories[len(categories)-1].GameType != gameType {
+			categories = append(categories, statsCategory{
+				GameType: gameType, Recent: []int{}, ByOpponents: map[playerstats.Opponents]*statsSlice{},
+			})
+		}
+
+		categories[len(categories)-1].add(opponents, playerstats.Stats(stats))
+		recent[gameType] = places
+	}
+
+	if rows.Err() != nil {
+		return nil, rows.Err()
+	}
+
+	for i := range categories {
+		games, decodeErr := recent[categories[i].GameType].Games()
+		if decodeErr != nil {
+			return nil, fmt.Errorf("decode the latest %s places: %w", categories[i].GameType, decodeErr)
+		}
+
+		categories[i].addRecent(games)
+	}
+
+	return categories, nil
 }
 
 func (g *Games) answerCardWhere(w http.ResponseWriter, r *http.Request, p *account.Principal, where, value string) {

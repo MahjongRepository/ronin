@@ -458,12 +458,13 @@ deadline the sockets still open are dropped and the store's context is cancelled
 
 | Store | Written by | Read by |
 |---|---|---|
-| `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, through the lobby's `registered_accounts` view, to tell which seats are accounts, human or bot |
+| `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, through the lobby's `registered_accounts` view, to tell which seats are accounts, human or bot, and a bot's level (`bot_level`, saved when it joins the standby) |
 | `player_emails`, `password_resets` (SQLite) | Lobby: registration, the settings' Account tab, password recovery | Lobby: the settings' Account tab, password recovery |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API; game server, through the lobby's `tournament_of_game` view, to count a game's stats in its tournament |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
-| `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row for the games with a bot at the table and one for those without | Lobby stats API, which merges the two |
+| `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row per kind of opponents: people, hard, medium or easy bots, mixed | Lobby stats API, which also merges them into the total |
+| `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents | Lobby stats API, the recent games chart |
 | `tournament_player_stats` (SQLite) | Game server: with `player_stats`, in the same transactions; the lobby deletes a tournament's with it | Lobby tournament page, My stats |
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions | Lobby session answer, achievements API and the medals of the stats card |
 | `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn and the finished lessons | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |

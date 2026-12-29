@@ -101,6 +101,14 @@ func setCharacter(ctx context.Context, conn *sql.DB, userID string, character in
 	})
 }
 
+// SaveBotLevel keeps the level a bot last declared, which tells the game server what kind of opponent it is.
+func SaveBotLevel(ctx context.Context, conn *sql.DB, userID, level string) error {
+	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, "UPDATE players SET bot_level = ?1 WHERE id = ?2 AND bot_level IS NOT ?1", level, userID)
+		return err
+	})
+}
+
 // Characters answers the saved character of each of userIDs that has one; guests and players who never
 // picked one are absent.
 func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string]int, error) {

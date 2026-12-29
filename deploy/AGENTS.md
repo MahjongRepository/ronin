@@ -34,7 +34,8 @@ the user's request.
   deploy took first restored (`restore.sh`): its migration `0006_players_flattened` rebuilds
   `players` without the `data` column, which the older image cannot read. So does rolling back past
   `0014_player_stats_slices`, which recreates `player_stats` empty with a wider key: the older game server
-  cannot write it, and the finish of every completed game fails.
+  cannot write it, and the finish of every completed game fails. The same holds for
+  `0016_player_stats_by_opponents`, which changes that key again.
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the
@@ -194,6 +195,8 @@ the user's request.
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
   deploy that changes the stat counters, their slices or what an achievement slot counts (`backend/game/AGENTS.md`,
-  Stats rebuild). It rewrites `player_stats`, `tournament_player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
+  Stats rebuild). It rewrites `player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
   Past `0014_player_stats_slices` every stats page is empty until it runs, so run it right after that deploy.
+  Past `0016_player_stats_by_opponents` the totals stay, but every old game with a bot shows as mixed and the recent
+  games chart is empty until it runs. Run it once the standby bots have reconnected: that is when their levels are saved.

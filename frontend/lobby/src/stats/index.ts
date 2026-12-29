@@ -7,11 +7,9 @@ import { playerStatsRenderer } from "@/stats/player";
 import {
     type PlayerStatsCard,
     createPlayerStatsState,
-    gameModeParam,
-    openingMode,
     parsePlayerStatsCard,
-    playerStatsPath,
-} from "@/stats/state";
+    playerCardAddress,
+} from "@/stats/player-state";
 import { type StatsLandingState, renderStatsLanding } from "@/stats/ui";
 
 export { mountPlayerStatsView } from "@/stats/player";
@@ -60,13 +58,13 @@ export function mountStatsView(
         const card = ownCard(user.username, result);
         landing.loadFailed = card === null;
         if (card !== null) {
-            const chosen = gameModeParam(url.searchParams);
-            const address =
-                chosen === null
-                    ? playerStatsPath(card.username)
-                    : playerStatsPath(card.username, chosen, openingMode(card));
+            const state = {
+                ...createPlayerStatsState(url.searchParams),
+                card,
+                viewer: card.username,
+            };
+            const address = playerCardAddress(card.username, card, state);
             window.history.replaceState(window.history.state, "", address);
-            const state = { ...createPlayerStatsState(chosen), card, viewer: card.username };
             renderOwn = playerStatsRenderer(host, state, card.username);
         }
         render();

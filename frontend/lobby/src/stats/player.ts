@@ -5,14 +5,14 @@ import { apiGet } from "@/api";
 import { type Session, fetchSession, lastKnownUser } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import {
+    type Opponents,
     type PlayerStatsState,
+    type RecentSize,
     createPlayerStatsState,
-    gameModeParam,
-    openingMode,
     parsePlayerStatsCard,
-    playerStatsPath,
+    playerCardAddress,
     shownMode,
-} from "@/stats/state";
+} from "@/stats/player-state";
 import { renderPlayerStats } from "@/stats/ui";
 
 const PLAYER_NOT_FOUND = "player_not_found";
@@ -54,18 +54,32 @@ export function playerStatsRenderer(
     state: PlayerStatsState,
     username: string,
 ): () => void {
-    function selectMode(mode: GameMode): void {
-        if (state.card === null || mode === shownMode(state.card, state.chosenMode)) {
-            return;
+    function showChoice(choice: Partial<PlayerStatsState>): void {
+        Object.assign(state, choice);
+        if (state.card !== null) {
+            window.history.pushState(null, "", playerCardAddress(username, state.card, state));
         }
-        state.chosenMode = mode;
-        const address = playerStatsPath(username, mode, openingMode(state.card));
-        window.history.pushState(null, "", address);
         render();
     }
+    const actions = {
+        selectMode: (mode: GameMode): void => {
+            if (state.card !== null && mode !== shownMode(state.card, state.chosenMode)) {
+                showChoice({ chosenMode: mode });
+            }
+        },
+        selectOpponents: (opponents: Opponents | null): void => {
+            if (opponents !== state.opponents) {
+                showChoice({ opponents });
+            }
+        },
+        selectRecentSize: (size: RecentSize): void => {
+            state.recentSize = size;
+            render();
+        },
+    };
     function render(): void {
         const showsAchievements = achievementSetting.load().shown;
-        renderPlayerStats(host, state, { selectMode, showsAchievements, username });
+        renderPlayerStats(host, state, { ...actions, showsAchievements, username });
     }
     return render;
 }
@@ -76,7 +90,7 @@ export function mountPlayerStatsView(
     url: URL,
     sessionLoaded: Promise<Session | null> = fetchSession(),
 ): MountedView {
-    const state = createPlayerStatsState(gameModeParam(url.searchParams));
+    const state = createPlayerStatsState(url.searchParams);
     state.viewer = lastKnownUser()?.username ?? null;
     const render = playerStatsRenderer(host, state, username);
     let disposed = false;

@@ -11,28 +11,36 @@ import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { type Medals } from "@/medals";
 import { medalsTemplate } from "@/medals-ui";
-import { modeSwitchTemplate } from "@/mode-switch";
+import { modeSwitchTemplate, segmentsTemplate } from "@/mode-switch";
 import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
+import { placeLabels } from "@/stats/place-labels";
+import {
+    OPPONENTS,
+    type Opponents,
+    type PlayerStatsCard,
+    type PlayerStatsState,
+    type RecentSize,
+    categoryOfMode,
+    isOwnPage,
+    shownMode,
+    sliceOf,
+} from "@/stats/player-state";
+import { recentGamesBlock } from "@/stats/recent-ui";
 import {
     type PlayerColumn,
     type PlayerFigure,
     type PlayerRow,
-    type PlayerStatsCard,
-    type PlayerStatsState,
     type PlayersListState,
     type PlayersPage,
     type StatsFigures,
     type StatsTotals,
     type YakuCount,
-    categoryOfMode,
-    isOwnPage,
     ownStatsHref,
     playerAchievementsPath,
     playerFigures,
     playerStatsPath,
     playersListPage,
-    shownMode,
     statsFigures,
     topTwoLeavesSeveralPlaces,
     yakumanListHref,
@@ -50,6 +58,8 @@ export interface StatsLandingState {
 
 export interface PlayerStatsView {
     readonly selectMode: (mode: GameMode) => void;
+    readonly selectOpponents: (opponents: Opponents | null) => void;
+    readonly selectRecentSize: (size: RecentSize) => void;
     readonly showsAchievements: boolean;
     readonly username: string;
 }
@@ -123,12 +133,13 @@ const FIGURE_HINTS: Partial<Record<MessageKey, MessageKey>> = {
     "stats.win_income_per_round": "stats.hint.win_income_per_round",
 };
 
-const PLACE_LABELS: readonly MessageKey[] = [
-    "stats.place.first",
-    "stats.place.second",
-    "stats.place.third",
-    "stats.place.fourth",
-];
+const OPPONENTS_TEXTS: Readonly<Record<Opponents, { footnote: MessageKey; label: MessageKey }>> = {
+    easy: { footnote: "stats.opponents.footnote.easy", label: "stats.opponents.easy" },
+    hard: { footnote: "stats.opponents.footnote.hard", label: "stats.opponents.hard" },
+    medium: { footnote: "stats.opponents.footnote.medium", label: "stats.opponents.medium" },
+    mixed: { footnote: "stats.opponents.footnote.mixed", label: "stats.opponents.mixed" },
+    people: { footnote: "stats.opponents.footnote.people", label: "stats.opponents.people" },
+};
 
 function percentText(rate: number | null): string {
     if (rate === null) {
@@ -238,7 +249,7 @@ function rankingBlock(figures: StatsFigures, mode: GameMode): TemplateResult {
     return html`<section class="stats-block">
         <h4>${t("stats.ranking.title")}</h4>
         <dl class="stats-bars">
-            ${PLACE_LABELS.slice(0, mode.seatCount).map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
+            ${placeLabels(mode).map((label, index) => placeRow(label, figures.placeRates[index] ?? null))}
         </dl>
         ${
             topTwoLeavesSeveralPlaces(mode)
@@ -594,20 +605,67 @@ export function renderPlayersList(
     renderStatsPage(host, t("stats.tab.all"), playersListTemplate(state, actions));
 }
 
-function cardTemplate(card: PlayerStatsCard, choice: ModeChoice, own: boolean): TemplateResult {
+function opponentsFilter(
+    shown: Opponents | null,
+    select: (opponents: Opponents | null) => void,
+): TemplateResult {
+    const choices = [null, ...OPPONENTS].map((opponents) => ({
+        label: t(opponents === null ? "stats.opponents.all" : OPPONENTS_TEXTS[opponents].label),
+        press: () => {
+            select(opponents);
+        },
+        pressed: opponents === shown,
+    }));
+    return html`<div class="stats-opponents">
+        ${segmentsTemplate(choices, t("stats.opponents.label"))}
+    </div>`;
+}
+
+function noGamesTemplate(card: PlayerStatsCard, choice: ModeChoice, own: boolean): TemplateResult {
     const texts = MODE_TEXTS[choice.shown.gameType];
+    return html`<section class="lobby-section stats-category">
+        ${cardTools(card.username, 0, choice)}
+        ${own ? emptyTemplate(texts.ownEmpty) : emptyNote(texts.empty)}
+    </section>`;
+}
+
+function emptyNote(title: MessageKey): TemplateResult {
+    return html`<div class="lobby-empty lobby-empty--boxed">
+        <p class="lobby-empty-title">${t(title)}</p>
+    </div>`;
+}
+
+function cardTemplate(
+    card: PlayerStatsCard,
+    state: PlayerStatsState,
+    view: PlayerStatsView,
+): TemplateResult {
+    const choice = { select: view.selectMode, shown: shownMode(card, state.chosenMode) };
+    const own = isOwnPage(state, view.username);
     const category = categoryOfMode(card, choice.shown);
     if (category === undefined) {
-        return html`<section class="lobby-section stats-category">
-            ${cardTools(card.username, 0, choice)}
-            ${own ? emptyTemplate(texts.ownEmpty) : html`<div class="lobby-empty lobby-empty--boxed"><p class="lobby-empty-title">${t(texts.empty)}</p></div>`}
-        </section>`;
+        return noGamesTemplate(card, choice, own);
     }
+    const { opponents } = state;
+    const slice = sliceOf(category, opponents);
+    const texts = MODE_TEXTS[choice.shown.gameType];
+    const allFootnote = own ? texts.ownFootnote : texts.footnote;
     return html`<section class="lobby-section stats-category">
-            ${cardTools(card.username, statsFigures(category).games, choice)}
-            ${totalsTemplate(category, choice.shown)}
+            ${cardTools(card.username, slice === undefined ? 0 : statsFigures(slice).games, choice)}
+            ${opponentsFilter(opponents, view.selectOpponents)}
+            ${
+                slice === undefined
+                    ? emptyNote("stats.opponents.empty")
+                    : html`${recentGamesBlock(slice.recent, choice.shown, {
+                          select: view.selectRecentSize,
+                          size: state.recentSize,
+                      })}
+                      ${totalsTemplate(slice, choice.shown)}`
+            }
         </section>
-        <p class="stats-footnote">${t(own ? texts.ownFootnote : texts.footnote)}</p>`;
+        <p class="stats-footnote">
+            ${t(opponents === null ? allFootnote : OPPONENTS_TEXTS[opponents].footnote)}
+        </p>`;
 }
 
 function playerGamesUrl(username: string, gameType: HistoryGameType): string {
@@ -676,21 +734,19 @@ function statsLoadingTemplate(username: string | null, showsAchievements: boolea
                 <div class="stats-tools">
                     <span class="list-loading-bar stats-loading-switch"></span>
                 </div>
+                <span class="list-loading-bar stats-loading-opponents"></span>
+                ${loadingPanel("stats-loading-recent")}
                 ${totalsLoadingPanels()}
             </div>
         </div>`;
 }
 
 export function playerNotFoundTemplate(): TemplateResult {
-    return html`<div class="lobby-empty lobby-empty--boxed">
-        <p class="lobby-empty-title">${t("stats.player.not_found")}</p>
-    </div>`;
+    return emptyNote("stats.player.not_found");
 }
 
-function playerStatsTemplate(
-    state: PlayerStatsState,
-    { selectMode, showsAchievements, username }: PlayerStatsView,
-): TemplateResult {
+function playerStatsTemplate(state: PlayerStatsState, view: PlayerStatsView): TemplateResult {
+    const { showsAchievements, username } = view;
     if (state.notFound) {
         return playerNotFoundTemplate();
     }
@@ -698,9 +754,7 @@ function playerStatsTemplate(
     if (card === null) {
         return statsLoadingTemplate(username, showsAchievements);
     }
-    const shown = shownMode(card, state.chosenMode);
-    return html`${playerHeader({ ...card, showsAchievements })}
-    ${cardTemplate(card, { select: selectMode, shown }, isOwnPage(state, username))}`;
+    return html`${playerHeader({ ...card, showsAchievements })} ${cardTemplate(card, state, view)}`;
 }
 
 function playerPageTemplate(state: PlayerStatsState, view: PlayerStatsView): TemplateResult {

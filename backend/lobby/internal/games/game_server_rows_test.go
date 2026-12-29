@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -142,10 +143,16 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		WinsYakuman: 2,
 		Yakuman:     []playerstats.YakumanWin{{GameID: "game-sanma", Seat: 0, Round: 5, Yaku: []int{100}}, {GameID: "game-sanma", Seat: 0, Round: 6}},
 	}
+	onlyMixed := func(gameType string, slice statsSlice) statsCategory {
+		return statsCategory{
+			GameType: gameType, statsSlice: slice, ByOpponents: map[playerstats.Opponents]*statsSlice{playerstats.MixedOpponents: &slice},
+		}
+	}
 	wantCard := &statsCard{userID: aliceID, Username: "alice", Categories: []statsCategory{
-		{GameType: "hanchan", Stats: stats}, {GameType: "sanma_hanchan", Stats: sanmaStats},
+		onlyMixed("hanchan", statsSlice{Stats: stats, Recent: []int{2}}),
+		onlyMixed("sanma_hanchan", statsSlice{Stats: sanmaStats, Recent: []int{1}}),
 	}}
-	if diff := cmp.Diff(wantCard, card, cmp.AllowUnexported(statsCard{})); diff != "" {
+	if diff := cmp.Diff(wantCard, card, cmp.AllowUnexported(statsCard{}, statsCategory{})); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
 	}
 
@@ -183,10 +190,16 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatalf("rewrite alice's stats: %v", err)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO player_stats (user_id, game_type, with_bots, data) "+
-		"SELECT user_id, game_type, NOT with_bots, data FROM player_stats WHERE game_type = 'hanchan'")
+	_, err = conn.ExecContext(t.Context(), "INSERT INTO player_stats (user_id, game_type, opponents, data) "+
+		"SELECT user_id, game_type, 'people', data FROM player_stats WHERE game_type = 'hanchan'")
 	if err != nil {
 		t.Fatalf("add alice's other slice: %v", err)
+	}
+
+	_, err = conn.ExecContext(t.Context(), "UPDATE player_recent_places SET places = ? WHERE game_type = 'hanchan'",
+		"r"+strings.Repeat("d", playerstats.RecentGamesPerKind-1)+"t")
+	if err != nil {
+		t.Fatalf("rewrite alice's latest places: %v", err)
 	}
 
 	card, err = statsCardWhere(t.Context(), conn, "id = ?", aliceID)
@@ -195,6 +208,14 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	}
 	if len(card.Categories) != 2 || card.Categories[0].Places != counters.Places || card.Categories[0].Rounds != counters.Rounds {
 		t.Errorf("alice's categories = %+v, want one hanchan total of both slices and the sanma one", card.Categories)
+	}
+
+	hanchan := card.Categories[0]
+	if got := hanchan.ByOpponents[playerstats.MixedOpponents].Recent; !slices.Equal(got, []int{2, 4}) {
+		t.Errorf("alice's latest places against mixed opponents = %v, want 2 and 4", got)
+	}
+	if got := hanchan.Recent; len(got) != playerstats.RecentGamesPerKind || got[0] != 4 {
+		t.Errorf("alice's latest places = %v, want %d with the oldest, a 2nd, gone", got, playerstats.RecentGamesPerKind)
 	}
 
 	table, err := playersTableRows(t.Context(), conn)

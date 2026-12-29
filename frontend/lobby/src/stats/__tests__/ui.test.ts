@@ -9,10 +9,11 @@ import {
     mountStatsView,
     mountYakumanView,
 } from "@/stats";
-import { createPlayerStatsState, parseStats } from "@/stats/state";
+import { createPlayerStatsState, parsePlayerStatsCard } from "@/stats/player-state";
 import { renderPlayerStats } from "@/stats/ui";
 
 const HANCHAN = {
+    by_opponents: {},
     called: 6,
     called_deal_ins: 2,
     deal_in_points: 18_000,
@@ -23,6 +24,7 @@ const HANCHAN = {
     game_type: "hanchan",
     max_dealer_repeats: 2,
     places: [3, 2, 1, 2],
+    recent: [],
     riichi: 5,
     riichi_chased: 2,
     riichi_chasing: 1,
@@ -47,8 +49,10 @@ const HANCHAN = {
 };
 
 const HANCHAN_WITHOUT_WINS = {
+    by_opponents: {},
     game_type: "hanchan",
     places: [0, 1, 0, 0],
+    recent: [],
     rounds: 5,
 };
 
@@ -81,16 +85,19 @@ const GUEST_SESSION = { user: { character: null, is_guest: true, username: "Nana
 
 function renderedCategories(categories: readonly object[]): Element[] {
     const state = createPlayerStatsState();
-    const parsed = parseStats({ categories });
-    state.card =
-        parsed === null
-            ? null
-            : { categories: parsed, isBot: false, medals: NO_MEDALS, username: "dev" };
+    state.card = parsePlayerStatsCard({
+        categories,
+        is_bot: false,
+        medals: NO_MEDALS,
+        username: "dev",
+    });
     state.viewer = "dev";
     const host = document.createElement("main");
     document.body.append(host);
     renderPlayerStats(host, state, {
         selectMode: () => {},
+        selectOpponents: () => {},
+        selectRecentSize: () => {},
         showsAchievements: true,
         username: "dev",
     });
@@ -138,6 +145,14 @@ function crowdOfPlayers(count: number): object[] {
 
 function playerNames(host: Element): string[] {
     return [...host.querySelectorAll(".ranking tbody th a")].map((name) => name.textContent);
+}
+
+function plottedPlaces(host: Element): number[] {
+    const line = host.querySelector(".stats-recent-line")?.getAttribute("d") ?? "";
+    return line
+        .slice(1)
+        .split("L")
+        .map((point) => Number(point.split(" ")[1]) + 0.5);
 }
 
 function clickMode(host: Element, label: string): void {
@@ -291,6 +306,54 @@ describe("mountPlayerStatsView", () => {
         expect(placeRates(host)).toHaveLength(4);
         expect(figures(host, PLAYER_FIGURES)).toEqual(hanchan);
         expect(gamesLink(host)).toBe("/games?scope=all&type=hanchan&player=amy&exact=1");
+    });
+
+    it("narrows the whole card to the chosen opponents, in its address and past a mode switch", async () => {
+        const people = { places: [1, 0, 0, 0], recent: [1], rounds: 10 };
+        window.history.replaceState(null, "", "/stats/players/amy");
+        const card = {
+            categories: [{ ...HANCHAN, by_opponents: { people }, recent: [4, 1] }, SANMA],
+            is_bot: false,
+            medals: NO_MEDALS,
+            username: "amy",
+        };
+        const host = await mountedPlayerPage("amy", Response.json(card));
+        expect(plottedPlaces(host)).toEqual([4, 1]);
+
+        clickMode(host, t("stats.opponents.people"));
+        expect(placeRates(host)).toEqual(["100.0%", "0.0%", "0.0%", "0.0%"]);
+        expect(plottedPlaces(host)).toEqual([1]);
+        expect(window.location.search).toBe("?opponents=people");
+
+        clickMode(host, "3 players");
+        expect(window.location.search).toBe("?type=sanma_hanchan&opponents=people");
+        expect(placeRates(host)).toEqual([]);
+
+        const reopened = await mountedPlayerPage("amy", Response.json(card));
+        expect(placeRates(reopened)).toEqual([]);
+        clickMode(reopened, t("stats.opponents.all"));
+        expect(placeRates(reopened)).toEqual(["50.0%", "25.0%", "25.0%"]);
+    });
+
+    it("plots the newest games of the chosen size and offers only sizes that show more", async () => {
+        const recent = Array.from({ length: 21 }, (_place, index) => (index % 4) + 1);
+        const few = { places: [0, 1, 0, 0], recent: [2], rounds: 10 };
+        const host = await mountedPlayerPage(
+            "amy",
+            Response.json({
+                categories: [{ ...HANCHAN, by_opponents: { people: few }, recent }],
+                is_bot: false,
+                medals: NO_MEDALS,
+                username: "amy",
+            }),
+        );
+
+        expect(plottedPlaces(host)).toEqual(recent.slice(-10));
+        clickMode(host, "50");
+        expect(plottedPlaces(host)).toEqual(recent);
+        clickMode(host, t("stats.opponents.people"));
+        expect(plottedPlaces(host)).toEqual([2]);
+        expect(host.querySelector(".stats-recent-header button")).toBeNull();
     });
 
     it("gives each mode switch its own history entry, but none for the mode already shown", async () => {

@@ -293,6 +293,8 @@ user sees lobby, loader, board.
   at a time, the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs
   keep the mode. The games history never combines the tournament filter with a mode without tournaments: the newer
   choice drops the older. A player's name links to their stats in the mode of the row or card it sits on.
+* A player's stats page also narrows to one kind of opponents (`?opponents=`), which counts in its games, recent games chart and
+  every total, and stays through a mode switch. The players list, the yakuman list and a tournament's My stats are never narrowed.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
   `SocketSession` and the page's timers beside it), `ui.ts` (templates), `index.ts` (wiring). A page without a

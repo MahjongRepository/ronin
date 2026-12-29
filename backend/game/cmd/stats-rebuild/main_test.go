@@ -29,8 +29,8 @@ const (
 	rewrittenDir      = "../../internal/wire/testdata/rewritten/"
 	lobbyAccountsPath = "../../../internal/testdata/lobby_accounts.sql"
 	humanID           = "human-id"
-	humanKey          = humanID + " hanchan with bots"
-	humanSanmaKey     = humanID + " sanma_hanchan with bots"
+	humanKey          = humanID + " hanchan vs mixed"
+	humanSanmaKey     = humanID + " sanma_hanchan vs mixed"
 	sanmaReplayPath   = "../../../../frontend/game_v2/src/fixtures/replays-sanma/game_end.msgpack"
 )
 
@@ -235,7 +235,7 @@ func (f fixture) run(t *testing.T, flags ...string) (int, string) {
 func (f fixture) clearTotals(t *testing.T) {
 	t.Helper()
 	_, err := openConn(t, f.path).ExecContext(t.Context(),
-		"DELETE FROM player_stats; DELETE FROM tournament_player_stats; DELETE FROM player_achievements")
+		"DELETE FROM player_stats; DELETE FROM player_recent_places; DELETE FROM tournament_player_stats; DELETE FROM player_achievements")
 	if err != nil {
 		t.Fatalf("clear player_stats and player_achievements: %v", err)
 	}
@@ -257,7 +257,12 @@ func (f fixture) dropEndTimeOffset(t *testing.T, gameID string) {
 
 func (f fixture) playerStatsRows(t *testing.T) map[string]string {
 	t.Helper()
-	return f.dataByKey(t, "SELECT user_id || ' ' || game_type || iif(with_bots, ' with bots', ''), data FROM player_stats")
+	return f.dataByKey(t, "SELECT user_id || ' ' || game_type || ' vs ' || opponents, data FROM player_stats")
+}
+
+func (f fixture) recentPlacesRows(t *testing.T) map[string]string {
+	t.Helper()
+	return f.dataByKey(t, "SELECT user_id || ' ' || game_type, places FROM player_recent_places")
 }
 
 func (f fixture) tournamentStatsRows(t *testing.T) map[string]string {
@@ -334,7 +339,7 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	}
 
 	live, liveTournament := f.playerStatsRows(t), f.tournamentStatsRows(t)
-	if len(live) != 3 || len(live[humanKey]) <= len("{}") || len(live[humanID+" hanchan"]) <= len("{}") {
+	if len(live) != 3 || len(live[humanKey]) <= len("{}") || len(live[humanID+" hanchan vs people"]) <= len("{}") {
 		t.Fatalf("live player_stats = %v, want both slices of the human's games and the bot's row", live)
 	}
 	if len(liveTournament) != 1 {
@@ -470,7 +475,7 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 		t.Fatalf("fold the snapshot: %v", err)
 	}
 
-	liveStats, liveAchievements := f.playerStatsRows(t), f.playerAchievementsRows(t)
+	liveStats, livePlaces, liveAchievements := f.playerStatsRows(t), f.recentPlacesRows(t), f.playerAchievementsRows(t)
 	var progress achievements.Progress
 	err = json.Unmarshal([]byte(liveAchievements[humanID]), &progress)
 	if err != nil || progress[achievements.SlotFourPlayerFirstStreak] != 3 {
@@ -493,6 +498,9 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 
 	if diff := cmp.Diff(liveStats, f.playerStatsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+	if diff := cmp.Diff(livePlaces, f.recentPlacesRows(t)); diff != "" {
+		t.Errorf("rebuilt player_recent_places differ from the live ones (-live +rebuilt):\n%s", diff)
 	}
 	if diff := cmp.Diff(liveAchievements, f.playerAchievementsRows(t)); diff != "" {
 		t.Errorf("rebuilt player_achievements differ from the live ones (-live +rebuilt):\n%s", diff)

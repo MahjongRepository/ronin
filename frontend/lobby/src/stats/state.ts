@@ -1,8 +1,7 @@
 import { isCount, isRecord } from "@/api";
 import { type ColumnSort, nextColumnSort } from "@/column-sort";
-import { FOUR_PLAYER, GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
+import { FOUR_PLAYER, type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
-import { type Medals, parseMedals } from "@/medals";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -523,7 +522,7 @@ export function parseTotals(value: unknown): StatsTotals | null {
     return { ...counters, places, yaku };
 }
 
-function parseCategory(value: unknown): StatsCategory | null {
+export function parseCategory(value: unknown): StatsCategory | null {
     if (!isRecord(value) || typeof value.game_type !== "string") {
         return null;
     }
@@ -531,20 +530,12 @@ function parseCategory(value: unknown): StatsCategory | null {
     return totals === null ? null : { ...totals, gameType: value.game_type };
 }
 
-function isOfKnownType(value: unknown): boolean {
+export function isOfKnownType(value: unknown): boolean {
     return (
         !isRecord(value) ||
         typeof value.game_type !== "string" ||
         gameTypeNameKey(value.game_type) !== null
     );
-}
-
-export function parseStats(data: unknown): readonly StatsCategory[] | null {
-    if (!isRecord(data) || !Array.isArray(data.categories)) {
-        return null;
-    }
-    const categories = data.categories.filter(isOfKnownType).map(parseCategory);
-    return categories.includes(null) ? null : categories.filter((category) => category !== null);
 }
 
 export function playersPage(rows: readonly PlayerRow[], requested: number): PlayersPage {
@@ -578,52 +569,6 @@ export function parsePlayers(data: unknown): readonly StatsPlayer[] | null {
     }
     const players = data.players.filter(isOfKnownType).map(parsePlayer);
     return players.includes(null) ? null : players.filter((player) => player !== null);
-}
-
-export interface PlayerStatsCard {
-    readonly categories: readonly StatsCategory[];
-    readonly isBot: boolean;
-    readonly medals: Medals;
-    readonly username: string;
-}
-
-export interface PlayerStatsState {
-    card: PlayerStatsCard | null;
-    chosenMode: GameMode | null;
-    loadFailed: boolean;
-    notFound: boolean;
-    viewer: string | null;
-}
-
-export function createPlayerStatsState(chosenMode: GameMode | null = null): PlayerStatsState {
-    return { card: null, chosenMode, loadFailed: false, notFound: false, viewer: null };
-}
-
-export function categoryOfMode(card: PlayerStatsCard, mode: GameMode): StatsCategory | undefined {
-    return card.categories.find((category) => category.gameType === mode.gameType);
-}
-
-export function openingMode(card: PlayerStatsCard): GameMode {
-    return GAME_MODES.find((mode) => categoryOfMode(card, mode) !== undefined) ?? FOUR_PLAYER;
-}
-
-export function shownMode(card: PlayerStatsCard, chosen: GameMode | null): GameMode {
-    return chosen ?? openingMode(card);
-}
-
-export function isOwnPage({ card, viewer }: PlayerStatsState, username: string): boolean {
-    return viewer === (card?.username ?? username);
-}
-
-export function parsePlayerStatsCard(data: unknown): PlayerStatsCard | null {
-    if (!isRecord(data) || typeof data.username !== "string" || typeof data.is_bot !== "boolean") {
-        return null;
-    }
-    const categories = parseStats(data);
-    const medals = parseMedals(data.medals);
-    return categories === null || medals === null
-        ? null
-        : { categories, isBot: data.is_bot, medals, username: data.username };
 }
 
 export function playersListPage(

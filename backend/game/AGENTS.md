@@ -251,10 +251,11 @@ them is deleted. A release that changes a stored format ships a command of its o
 ## Stats rebuild
 
 `cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
-`player_stats`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
+`player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
 achievement reader, which take the number of seats from the replay's game start. Run it to backfill and after any
 change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
-genuine data.
+genuine data. It sorts old bot games by the level the bot's account has now, so a bot that never stood by since
+that level is saved leaves its games in `mixed`.
 
 * A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
   appended after the whole array, and none is ever moved or removed.
@@ -308,22 +309,26 @@ genuine data.
 The lobby reads what the game server writes, so `store` and the shared `replayfile`, `playerstats` and `achievements` keep the
 formats the lobby reads.
 
-* The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats` and `player_achievements`, in the
+* The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats`, `player_recent_places` and `player_achievements`, in the
   lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   Its `timer` is the one the game was played under; rows older than the key have none, so their timer is unknown.
   It reads the lobby's data for two things, through the lobby's views: which seats are accounts,
-  human or bot (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
+  human or bot and of which level (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
   belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and
   `stats-rebuild` refuses to run;
   guests and server-run bots have no account). The finish that first completes a game's row adds those accounts' counters to their
-  `player_stats` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
+  `player_stats`, `player_recent_places` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
   achievements cannot be read from its records is recorded without that one of the two, and one whose replay does not
   decode without both, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
-  A `player_stats` row is one slice of a player's games of a type: those with a bot at the table (a bot account or a
-  server-run bot, `with_bots`) or those without. A game counts in exactly one, so the player's total is the merge of both
-  and is never stored. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
+  A `player_stats` row is one slice of a player's games of a type, by the `opponents` they met (`playerstats.OpponentsOf`): all
+  people, all bots of one level, or `mixed` for every other table. A game counts in exactly one slice, so the player's total is
+  the merge of at most five rows and is never stored. A bot's level is the one in its seat's name (`ai-<level>-N`), else the
+  one its account last declared; a bot with neither makes the table `mixed`. Guests are people.
+  `player_recent_places` holds one letter per game, its opponents and place in one, for the latest 50 games of each kind
+  (`playerstats.RecentPlaces`): at most 250 bytes per player and type, enough for the latest 50 of any kind and of all. Its
+  codes are append-only like the counter slots. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
   game type.
   Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`), a third of
   the size of named keys. Its counter slots are append-only: a new counter goes last and needs no migration, only `stats-rebuild` to

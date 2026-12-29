@@ -23,12 +23,12 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   numbered file, which converts the existing data, and extends
   `TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData` over the Python-written
   fixture in `db/testdata/` (`python_lobby.sql`, its raw credentials in `python_lobby_secrets.json`).
-* The game server's tables (`played_games`, `player_stats`, `player_achievements`, `played_game_players` and its triggers) and
+* The game server's tables (`played_games`, `player_stats`, `player_recent_places`, `player_achievements`, `played_game_players` and its triggers) and
   the replay files stay as they are unless a change migrates them on purpose. The game server creates
-  `played_games`, `player_stats` and `player_achievements` on its own and may start first, so `0000_initial`,
-  `0003_player_stats` and `0010_player_achievements` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
-  each game, is kept by triggers on `played_games`, and `player_stats` and `player_achievements` are written only by the game
-  server: lobby code writes none of them. A reader of `player_stats` merges a player's two rows of a type
+  the first four on its own and may start first, so `0000_initial`, `0003_player_stats`,
+  `0010_player_achievements` and `0016_player_stats_by_opponents` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
+  each game, is kept by triggers on `played_games`, and `player_stats`, `player_recent_places` and `player_achievements` are written only by the game
+  server: lobby code writes none of them. A reader of `player_stats` merges a player's rows of a type, one per kind of opponents,
   (`backend/game/AGENTS.md`, Persistence and credentials).
 * `tournament_player_stats` holds a player's stats within one tournament. The game server writes it too, but the lobby
   creates it and deletes a tournament's rows with the tournament.
@@ -38,7 +38,7 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   Unlocks are never stored: they are derived on read from it and `player_achievements`.
   Any signed-in user may read a player's achievements, but a catalogue group marked `Private` (the visits) reaches only
   its owner, in the list, the totals and the medals alike, and another player's unlocked secret stays masked.
-* The `registered_accounts(id, is_bot)` and `tournament_of_game(game_id, tournament_id)` views are the game server's
+* The `registered_accounts(id, is_bot, bot_level)` and `tournament_of_game(game_id, tournament_id)` views are the game server's
   only reads of lobby data: the accounts whose stats it counts, and the tournament a game's stats also count in.
   Their columns and meaning change only with the game server's, and
   `internal/testdata/lobby_accounts.sql` must match the migrated schema, which the migration test holds.
@@ -233,6 +233,8 @@ such a leaf.
   refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
 * A bot declares its level in the handshake (`?level=easy|medium|hard`), and the lobby trusts it; an unknown
   or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
+  An admitted level is saved on the bot's account (`players.bot_level`), only so the game server can tell what kind of
+  opponent the bot is in the stats; seating reads the pool, never the column.
 * A bot plays one mode per connection: `&mode=sanma` enters the sanma pool, no `mode` the four-player one, and any
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
   sanma bot leaves a lobby that ignored it. A room counts and claims idle bots of its own mode only.

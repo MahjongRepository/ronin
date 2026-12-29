@@ -4,10 +4,12 @@ import (
 	"cmp"
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"time"
 
@@ -19,13 +21,17 @@ const (
 	countLobbyViewsSQL = "SELECT count(*) FROM sqlite_master " +
 		"WHERE type = 'view' AND name IN ('registered_accounts', 'tournament_of_game')"
 	lobbyViews           = 2
-	selectAccountsSQL    = "SELECT id, is_bot FROM registered_accounts WHERE id IN (SELECT value FROM json_each(?))"
-	selectBotsSQL        = "SELECT id, is_bot FROM registered_accounts WHERE is_bot"
+	accountKindSQL       = "SELECT id, iif(is_bot, coalesce(bot_level, 'mixed'), 'people') FROM registered_accounts"
+	selectAccountsSQL    = accountKindSQL + " WHERE id IN (SELECT value FROM json_each(?))"
+	selectBotsSQL        = accountKindSQL + " WHERE is_bot"
 	selectTournamentsSQL = "SELECT game_id, tournament_id FROM tournament_of_game"
 	selectTournamentSQL  = selectTournamentsSQL + " WHERE game_id = ?"
-	selectPlayerStatsSQL = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ? AND with_bots = ?"
-	upsertPlayerStatsSQL = "INSERT INTO player_stats (user_id, game_type, with_bots, data) VALUES (?, ?, ?, ?) " +
-		"ON CONFLICT (user_id, game_type, with_bots) DO UPDATE SET data = excluded.data"
+	selectPlayerStatsSQL = "SELECT data FROM player_stats WHERE user_id = ? AND game_type = ? AND opponents = ?"
+	upsertPlayerStatsSQL = "INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES (?, ?, ?, ?) " +
+		"ON CONFLICT (user_id, game_type, opponents) DO UPDATE SET data = excluded.data"
+	selectRecentPlacesSQL = "SELECT coalesce(max(places), '') FROM player_recent_places WHERE user_id = ? AND game_type = ?"
+	upsertRecentPlacesSQL = "INSERT INTO player_recent_places (user_id, game_type, places) VALUES (?, ?, ?) " +
+		"ON CONFLICT (user_id, game_type) DO UPDATE SET places = excluded.places"
 	selectTournamentStatsSQL = "SELECT data FROM tournament_player_stats WHERE tournament_id = ? AND user_id = ?"
 	upsertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (tournament_id, user_id) DO UPDATE SET data = excluded.data"
@@ -34,7 +40,9 @@ const (
 		"ON CONFLICT (user_id) DO UPDATE SET data = excluded.data"
 	selectCompletedGamesSQL  = "SELECT id, data FROM played_games WHERE end_reason = 'completed'"
 	deletePlayerStatsSQL     = "DELETE FROM player_stats"
-	insertPlayerStatsSQL     = "INSERT INTO player_stats (user_id, game_type, with_bots, data) VALUES (?, ?, ?, ?)"
+	insertPlayerStatsSQL     = "INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES (?, ?, ?, ?)"
+	deleteRecentPlacesSQL    = "DELETE FROM player_recent_places"
+	insertRecentPlacesSQL    = "INSERT INTO player_recent_places (user_id, game_type, places) VALUES (?, ?, ?)"
 	deleteTournamentStatsSQL = "DELETE FROM tournament_player_stats"
 	insertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?)"
 	deleteAchievementsSQL    = "DELETE FROM player_achievements"
@@ -46,25 +54,33 @@ var ErrNoLobbyViews = errors.New(
 
 var ErrSnapshotChanged = errors.New("a completed game of the snapshot is no longer stored")
 
-// CompletedGame is a stored game to count; TournamentID is empty outside a tournament.
+// CompletedGame is a stored game to count, its players and what each met by seat; TournamentID is empty
+// outside a tournament.
 type CompletedGame struct {
 	GameID       string
 	GameType     string
 	EndedAt      time.Time
 	UserIDs      map[int]string
-	WithBots     bool
+	Opponents    map[int]playerstats.Opponents
 	TournamentID string
 }
 
-// StatsKey names one player_stats row. A game counts in one of its player's two rows of a type, so
-// their merge is the player's total.
+// StatsKey names one player_stats row. A game counts in one of its player's rows of a type, the one of
+// the opponents they met, so the merge of the rows is the player's total.
 type StatsKey struct {
-	UserID   string
-	GameType string
-	WithBots bool
+	UserID    string
+	GameType  string
+	Opponents playerstats.Opponents
 }
 
 type StatsTotals map[StatsKey]playerstats.Stats
+
+type RecentPlacesKey struct {
+	UserID   string
+	GameType string
+}
+
+type RecentPlacesTotals map[RecentPlacesKey]playerstats.RecentPlaces
 
 type TournamentStatsKey struct {
 	TournamentID string
@@ -75,6 +91,7 @@ type TournamentStatsTotals map[TournamentStatsKey]playerstats.Stats
 
 type Totals struct {
 	Stats           StatsTotals
+	RecentPlaces    RecentPlacesTotals
 	TournamentStats TournamentStatsTotals
 	Achievements    map[string]achievements.Progress
 }
@@ -109,7 +126,7 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 		return nil, fmt.Errorf("read the game's tournament: %w", err)
 	}
 
-	withBots := hasBot(userIDs, accounts)
+	kinds := seatKinds(start.Seats, accounts)
 	unlocked := make(SeatUnlocks, len(start.Seats))
 	for seat, player := range start.Seats {
 		if _, registered := accounts[player.UserID]; !registered {
@@ -117,7 +134,7 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 		}
 
 		if result.SeatStats != nil {
-			key := StatsKey{UserID: player.UserID, GameType: start.GameType, WithBots: withBots}
+			key := StatsKey{UserID: player.UserID, GameType: start.GameType, Opponents: playerstats.OpponentsOf(kinds, seat)}
 			err = addSeatStats(ctx, tx, key, tournaments[start.GameID], result.SeatStats[seat])
 			if err != nil {
 				return nil, err
@@ -135,14 +152,39 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 	return unlocked, nil
 }
 
-func hasBot(userIDs []string, isBot map[string]bool) bool {
-	return slices.ContainsFunc(userIDs, func(id string) bool { return id == "" || isBot[id] })
+var levelInBotName = regexp.MustCompile(`^ai-(easy|medium|hard)-\d+$`)
+
+// seatKinds tells the kind of the player at each seat. A bot of no known level is MixedOpponents, so a
+// table with one is never of a single level, and an id that is no account's is a guest's.
+func seatKinds(seats []Player, accounts map[string]playerstats.Opponents) []playerstats.Opponents {
+	kinds := make([]playerstats.Opponents, len(seats))
+	for i, player := range seats {
+		kind, registered := accounts[player.UserID]
+		level := levelInBotName.FindStringSubmatch(player.Name)
+		switch {
+		case level != nil:
+			kinds[i] = playerstats.Opponents(level[1])
+		case registered:
+			kinds[i] = kind
+		case player.UserID == "":
+			kinds[i] = playerstats.MixedOpponents
+		default:
+			kinds[i] = playerstats.People
+		}
+	}
+
+	return kinds
 }
 
 func addSeatStats(ctx context.Context, tx *sql.Tx, key StatsKey, tournamentID string, game playerstats.Stats) error {
-	err := mergeStats(ctx, tx, selectPlayerStatsSQL, upsertPlayerStatsSQL, game, key.UserID, key.GameType, key.WithBots)
+	err := mergeStats(ctx, tx, selectPlayerStatsSQL, upsertPlayerStatsSQL, game, key.UserID, key.GameType, key.Opponents)
 	if err != nil {
 		return fmt.Errorf("add stats of %s: %w", key.UserID, err)
+	}
+
+	err = addRecentPlace(ctx, tx, key, game)
+	if err != nil {
+		return fmt.Errorf("add the place of %s: %w", key.UserID, err)
 	}
 
 	if tournamentID == "" {
@@ -155,6 +197,17 @@ func addSeatStats(ctx context.Context, tx *sql.Tx, key StatsKey, tournamentID st
 	}
 
 	return nil
+}
+
+func addRecentPlace(ctx context.Context, tx *sql.Tx, key StatsKey, game playerstats.Stats) error {
+	var places playerstats.RecentPlaces
+	err := tx.QueryRowContext(ctx, selectRecentPlacesSQL, key.UserID, key.GameType).Scan(&places)
+	if err != nil {
+		return err
+	}
+
+	_, err = tx.ExecContext(ctx, upsertRecentPlacesSQL, key.UserID, key.GameType, places.Add(key.Opponents, game))
+	return err
 }
 
 func mergeStats(ctx context.Context, tx *sql.Tx, selectSQL, upsertSQL string, game playerstats.Stats, key ...any) error {
@@ -209,8 +262,8 @@ func decodeStored(row *sql.Row, into any) error {
 	return json.Unmarshal([]byte(data), into)
 }
 
-// registeredAccounts tells of each id that is an account whether it is a bot's.
-func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (map[string]bool, error) {
+// registeredAccounts tells of each id that is an account what kind of opponent it is.
+func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (map[string]playerstats.Opponents, error) {
 	err := requireLobbyViews(ctx, q)
 	if err != nil {
 		return nil, err
@@ -221,7 +274,7 @@ func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (ma
 		return nil, fmt.Errorf("encode account ids: %w", err)
 	}
 
-	accounts, err := readPairs[bool](ctx, q, selectAccountsSQL, string(ids))
+	accounts, err := readPairs[playerstats.Opponents](ctx, q, selectAccountsSQL, string(ids))
 	if err != nil {
 		return nil, fmt.Errorf("read accounts: %w", err)
 	}
@@ -293,7 +346,7 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 		return nil, fmt.Errorf("read completed games: %w", err)
 	}
 
-	bots, err := readPairs[bool](ctx, q, selectBotsSQL)
+	bots, err := readPairs[playerstats.Opponents](ctx, q, selectBotsSQL)
 	if err != nil {
 		return nil, fmt.Errorf("read the bot accounts: %w", err)
 	}
@@ -315,14 +368,21 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 			return nil, fmt.Errorf("read completed game %s: %w", row.id, timeErr)
 		}
 
+		players := make([]Player, len(game.Standings))
+		for i, standing := range game.Standings {
+			players[i] = Player{Name: standing.Name, UserID: standing.UserID}
+		}
+
+		kinds := seatKinds(players, bots)
 		userIDs := make(map[int]string, len(game.Standings))
-		for _, standing := range game.Standings {
-			userIDs[standing.Seat] = standing.UserID
+		opponents := make(map[int]playerstats.Opponents, len(game.Standings))
+		for i, standing := range game.Standings {
+			userIDs[standing.Seat], opponents[standing.Seat] = standing.UserID, playerstats.OpponentsOf(kinds, i)
 		}
 
 		games = append(games, CompletedGame{
 			GameID: row.id, GameType: game.GameType, EndedAt: endedAt, UserIDs: userIDs,
-			WithBots: hasBot(slices.Collect(maps.Values(userIDs)), bots), TournamentID: tournaments[row.id],
+			Opponents: opponents, TournamentID: tournaments[row.id],
 		})
 	}
 
@@ -443,30 +503,37 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 		return 0, err
 	}
 
-	var statsRows, tournamentRows, achievementRows []totalsRow
+	var statsRows, recentRows, tournamentRows, achievementRows [][]any
 	for key, stats := range totals.Stats {
 		if _, registered := accounts[key.UserID]; registered {
-			statsRows = append(statsRows, totalsRow{key: []any{key.UserID, key.GameType, key.WithBots}, total: playerstats.Stored(stats)})
+			statsRows = append(statsRows, []any{key.UserID, key.GameType, key.Opponents, jsonText{playerstats.Stored(stats)}})
+		}
+	}
+
+	for key, places := range totals.RecentPlaces {
+		if _, registered := accounts[key.UserID]; registered {
+			recentRows = append(recentRows, []any{key.UserID, key.GameType, places})
 		}
 	}
 
 	for key, stats := range totals.TournamentStats {
 		if _, registered := accounts[key.UserID]; registered {
-			tournamentRows = append(tournamentRows, totalsRow{key: []any{key.TournamentID, key.UserID}, total: playerstats.Stored(stats)})
+			tournamentRows = append(tournamentRows, []any{key.TournamentID, key.UserID, jsonText{playerstats.Stored(stats)}})
 		}
 	}
 
 	for userID, progress := range totals.Achievements {
 		if _, registered := accounts[userID]; registered {
-			achievementRows = append(achievementRows, totalsRow{key: []any{userID}, total: progress})
+			achievementRows = append(achievementRows, []any{userID, jsonText{progress}})
 		}
 	}
 
 	for _, table := range []struct {
 		deleteSQL, insertSQL string
-		rows                 []totalsRow
+		rows                 [][]any
 	}{
 		{deletePlayerStatsSQL, insertPlayerStatsSQL, statsRows},
+		{deleteRecentPlacesSQL, insertRecentPlacesSQL, recentRows},
 		{deleteTournamentStatsSQL, insertTournamentStatsSQL, tournamentRows},
 		{deleteAchievementsSQL, insertAchievementsSQL, achievementRows},
 	} {
@@ -479,26 +546,25 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 	return len(statsRows), nil
 }
 
-type totalsRow struct {
-	key   []any
-	total any
+type jsonText struct {
+	value any
 }
 
-func replaceRows(ctx context.Context, conn *sql.Conn, deleteSQL, insertSQL string, rows []totalsRow) error {
+func (t jsonText) Value() (driver.Value, error) {
+	data, err := json.Marshal(t.value)
+	return string(data), err
+}
+
+func replaceRows(ctx context.Context, conn *sql.Conn, deleteSQL, insertSQL string, rows [][]any) error {
 	_, err := conn.ExecContext(ctx, deleteSQL)
 	if err != nil {
 		return fmt.Errorf("%s: %w", deleteSQL, err)
 	}
 
 	for _, row := range rows {
-		data, encodeErr := json.Marshal(row.total)
-		if encodeErr != nil {
-			return fmt.Errorf("encode the total of %v: %w", row.key, encodeErr)
-		}
-
-		_, err = conn.ExecContext(ctx, insertSQL, append(slices.Clone(row.key), string(data))...)
+		_, err = conn.ExecContext(ctx, insertSQL, row...)
 		if err != nil {
-			return fmt.Errorf("write the total of %v: %w", row.key, err)
+			return fmt.Errorf("write the total of %v: %w", row[:len(row)-1], err)
 		}
 	}
 

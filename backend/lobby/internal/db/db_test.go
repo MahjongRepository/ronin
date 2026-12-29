@@ -91,7 +91,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 			"0004_played_game_players_delete", "0005_ronin_settings", "0006_players_flattened",
 			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
 			"0010_player_achievements", "0011_achievement_marks", "0012_player_emails", "0013_learn_progress",
-			"0014_player_stats_slices", "0015_timer_5_20",
+			"0014_player_stats_slices", "0015_timer_5_20", "0016_player_stats_by_opponents",
 		),
 		"SELECT id FROM registered_accounts ORDER BY id":        rowsOf(accountIDs...),
 		"SELECT id FROM registered_accounts WHERE NOT is_bot":   {{s.Human.UserID}},
@@ -186,6 +186,34 @@ func TestMigrate_WhenATournamentStoresTheRemovedTimer_ShouldMoveItAndItsGamesToT
 		if diff := cmp.Diff(want, query(t, conn, q)); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", q, diff)
 		}
+	}
+}
+
+func TestMigrate_WhenStatsAreKeptByBotsAtTheTable_ShouldKeepEveryRowUnderItsOpponents(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "stats.db")
+	conn := open(t, path)
+	for _, statement := range []string{
+		"DELETE FROM schema_migrations WHERE name = '0016_player_stats_by_opponents'",
+		"DROP VIEW registered_accounts",
+		"ALTER TABLE players DROP COLUMN bot_level",
+		"CREATE VIEW registered_accounts (id, is_bot) AS SELECT id, account_type = 'bot' FROM players",
+		"DROP TABLE player_stats",
+		"CREATE TABLE player_stats (user_id TEXT NOT NULL, game_type TEXT NOT NULL, with_bots INTEGER NOT NULL, " +
+			"data TEXT NOT NULL, PRIMARY KEY (user_id, game_type, with_bots)) WITHOUT ROWID",
+		"INSERT INTO player_stats VALUES ('alice', 'hanchan', 0, '[[1]]'), ('alice', 'hanchan', 1, '[[2]]')",
+	} {
+		if _, err := conn.ExecContext(t.Context(), statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	closeDB(t, conn)
+
+	conn = open(t, path)
+	defer closeDB(t, conn)
+
+	want := [][]any{{"alice", "hanchan", "mixed", "[[2]]"}, {"alice", "hanchan", "people", "[[1]]"}}
+	if diff := cmp.Diff(want, query(t, conn, "SELECT user_id, game_type, opponents, data FROM player_stats")); diff != "" {
+		t.Errorf("player_stats (-want +got):\n%s", diff)
 	}
 }
 

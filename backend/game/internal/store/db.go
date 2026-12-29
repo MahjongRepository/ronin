@@ -35,9 +35,16 @@ CREATE INDEX IF NOT EXISTS idx_played_games_started_at
 CREATE TABLE IF NOT EXISTS player_stats (
     user_id TEXT NOT NULL,
     game_type TEXT NOT NULL,
-    with_bots INTEGER NOT NULL,
+    opponents TEXT NOT NULL,
     data TEXT NOT NULL,
-    PRIMARY KEY (user_id, game_type, with_bots)
+    PRIMARY KEY (user_id, game_type, opponents)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS player_recent_places (
+    user_id TEXT NOT NULL,
+    game_type TEXT NOT NULL,
+    places TEXT NOT NULL,
+    PRIMARY KEY (user_id, game_type)
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS player_achievements (
