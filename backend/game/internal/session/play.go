@@ -211,6 +211,7 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) {
 		p.timer.stop()
 	}
 
+	g.waitOpenedAt = g.clock.Now()
 	g.aiTurn.cancel()
 	g.resetBanksOnDeal(events)
 

@@ -106,6 +106,7 @@ type game struct {
 	roster        messaging.Roster
 	wait          wait
 	hasWait       bool
+	waitOpenedAt  time.Time
 	pause         *pause
 	start         store.GameStart
 	startRecorded bool

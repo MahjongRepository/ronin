@@ -17,6 +17,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -224,4 +225,120 @@ func TestServerBots_WhenABotPons_ShouldPlayPickedCopiesNotTheOnesItNamed(t *test
 				meld.Tiles, err, held[1].Index(), held[2].Index(), held[0].Index())
 		}
 	})
+}
+
+func withBotDelay(d time.Duration) option {
+	return withBotDelays(func(session.BotPace) time.Duration { return d })
+}
+
+func withBotDelays(delay func(session.BotPace) time.Duration) option {
+	return func(c *session.Config) {
+		c.BotDelay = func(pace session.BotPace, _ time.Duration) time.Duration { return delay(pace) }
+	}
+}
+
+func TestBotDelay_WhenBotsAreOfferedADiscard_ShouldHoldTheirCallsFromTheDiscardOn(t *testing.T) {
+	callAfterTwoSeconds := withBotDelays(func(pace session.BotPace) time.Duration {
+		return map[session.BotPace]time.Duration{session.PaceCall: 2 * time.Second, session.PaceRon: 2 * time.Second}[pace]
+	})
+	takes := func(kinds ...play.ActionKind) stubAgent {
+		return func(_ context.Context, d play.Decision) (play.Action, error) {
+			for _, kind := range kinds {
+				if action := offered(d, kind, d.Default); action != d.Default {
+					return action, nil
+				}
+			}
+
+			return d.Default, nil
+		}
+	}
+
+	for _, tc := range []struct {
+		name  string
+		wall  func(*testing.T) [tile.TileIDCount]tile.TileID
+		agent stubAgent
+		want  wire.EventType
+	}{
+		{name: "two bots both calling", wall: chiAndPonWall, agent: takes(play.ActionChi, play.ActionPon), want: wire.EventMeld},
+		{name: "one passing at once and one calling", wall: chiAndPonWall, agent: takes(play.ActionPon), want: wire.EventMeld},
+		{name: "a ron", wall: ronAndPonWall, agent: takes(play.ActionRon), want: wire.EventRoundEnd},
+		{
+			name: "a ron for a failed bot", wall: ronAndPonWall, want: wire.EventRoundEnd,
+			agent: func(_ context.Context, d play.Decision) (play.Action, error) {
+				return d.Default, errors.New("worker lost")
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(tc.wall(t)), withTiming(noWaits), withAgent(tc.agent),
+					callAfterTwoSeconds)
+				alice := h.start("Alice")[0]
+				h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+
+				sleep(2*time.Second - time.Millisecond)
+				if got := len(ofEvent(alice.messages(), tc.want)); got != 0 {
+					t.Fatal("the bots' answer showed before its time")
+				}
+
+				sleep(time.Millisecond)
+				if got := len(ofEvent(alice.messages(), tc.want)); got != 1 {
+					t.Errorf("outcomes alice saw 2 s after her discard = %d, want 1: the bots' delays do not add up", got)
+				}
+			})
+		})
+	}
+}
+
+func TestBotDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutranked(t *testing.T) {
+	pair := copies(t, 1, "55s")
+	for _, tc := range []struct {
+		name       string
+		carols     messaging.GameActionMessage
+		wantAtOnce int
+		wantKind   play.MeldKind
+	}{
+		{
+			name:     "a pass",
+			carols:   messaging.GameActionMessage{Action: messaging.GameActionPass, Play: play.Some(play.PassAction())},
+			wantKind: play.MeldChi,
+		},
+		{
+			name: "a pon",
+			carols: messaging.GameActionMessage{
+				Action: messaging.GameActionPon, Play: play.Some(play.PonAction([2]tile.TileID{pair[0], pair[1]})),
+			},
+			wantAtOnce: 1, wantKind: play.MeldPon,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				h := newHarness(t, withSeed(seedSeating(t, 0, 2)), withWalls(chiAndPonWall(t)), withTiming(noWaits),
+					withAgent(func(_ context.Context, d play.Decision) (play.Action, error) {
+						return offered(d, play.ActionChi, d.Default), nil
+					}), withBotDelay(2*time.Second))
+				conns := h.start("Alice", "Carol")
+				alice, carol := conns[0], conns[1]
+				h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+
+				sleep(time.Second)
+				tc.carols.WaitID = intOf(t, callPrompt(t, carol), wire.KeyWaitID)
+				h.act(carol, tc.carols)
+				if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != tc.wantAtOnce {
+					t.Fatalf("melds alice saw once carol answered = %d, want %d", got, tc.wantAtOnce)
+				}
+
+				sleep(time.Second)
+				melds := ofEvent(alice.messages(), wire.EventMeld)
+				if len(melds) != 1 {
+					t.Fatalf("melds alice saw once the bot's call was due = %d, want 1", len(melds))
+				}
+
+				meld, err := wire.UnpackMeld(intOf(t, melds[0], wire.KeyPackedMeld))
+				if err != nil || meld.Kind != tc.wantKind {
+					t.Errorf("meld = %+v (%v), want kind %d", meld, err, tc.wantKind)
+				}
+			})
+		})
+	}
 }

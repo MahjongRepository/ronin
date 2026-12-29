@@ -285,21 +285,28 @@ func TestBank_WhenTheNextHandIsDealt_ShouldResetToFull(t *testing.T) {
 	})
 }
 
-func TestAITurns_WhenAIPlayersFollowAHuman_ShouldPlayOneTurnPerDelay(t *testing.T) {
+func TestAITurns_WhenBotsAndAStandInFollowAHuman_ShouldPlayOneAtATimeEachAtItsOwnPace(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h, alice := soloDealer(t, withTiming(func(timing *session.Timing) { timing.GameStartConfirm = 0 }))
+		seed := seedSeating(t, 0, 1)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withBotDelay(3*time.Second),
+			withTiming(func(timing *session.Timing) { timing.GameStartConfirm = 0 }))
+		conns := h.start("Alice", "Bob")
+		alice := conns[0]
+		h.m.Disconnect(conns[1], session.DropClientClosed)
+		synctest.Wait()
 		draw := lastDraw(t, alice)
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 
-		for want := 1; want <= 3; want++ {
-			if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != want {
-				t.Fatalf("discards before AI turn %d = %d, want %d", want, got, want)
+		for i, pace := range []time.Duration{time.Second, 3 * time.Second, 3 * time.Second} {
+			sleep(pace - time.Millisecond)
+			if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+1 {
+				t.Fatalf("discards just before AI turn %d is due = %d, want %d", i+1, got, i+1)
 			}
 
-			sleep(time.Second)
-		}
-		if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != 4 {
-			t.Errorf("discards after three AI turns = %d, want 4", got)
+			sleep(time.Millisecond)
+			if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+2 {
+				t.Fatalf("discards once AI turn %d is due = %d, want %d", i+1, got, i+2)
+			}
 		}
 		if got := intOf(t, lastOpening(t, alice), wire.KeyWaitID); got != 2 {
 			t.Errorf("alice's latest wait id = %d, want her second decision's", got)

@@ -31,12 +31,16 @@ func (r *agentRequest) inFlight() bool {
 }
 
 func (r *agentRequest) take(token uint64) bool {
-	if !r.inFlight() || token != r.deadline.token {
+	if !r.awaits(token) {
 		return false
 	}
 
 	r.invalidate()
 	return true
+}
+
+func (r *agentRequest) awaits(token uint64) bool {
+	return r.inFlight() && token == r.deadline.token
 }
 
 func (r *agentRequest) invalidate() {
@@ -61,7 +65,8 @@ func (g *game) playAIPlayers() {
 		return
 	}
 
-	if g.wait.kind == waitTurn && g.timing.AITurnDelay > 0 {
+	seat := g.wait.seats[index]
+	if g.wait.kind == waitTurn && g.timing.AITurnDelay > 0 && !g.isBotSeat(seat) {
 		g.aiTurn.arm(g.clock, g.timing.AITurnDelay, func(token uint64) {
 			g.post(func() {
 				g.guard("AI turn failed", func() error { return g.aiTurnDue(token) })
@@ -71,7 +76,11 @@ func (g *game) playAIPlayers() {
 		return
 	}
 
-	g.askAgent(g.wait.seats[index])
+	g.askAgent(seat)
+}
+
+func (g *game) isBotSeat(seat tile.Seat) bool {
+	return g.botFeeds[seat.Index()] != nil
 }
 
 func (g *game) asksAISeat(seat tile.Seat) bool {
@@ -117,14 +126,45 @@ func (g *game) askAgent(seat tile.Seat) {
 		})
 
 		g.post(func() {
-			g.guard("AI player failed", func() error { return g.agentAnswered(answer) })
+			g.guard("AI player failed", func() error { return g.agentDecided(view, answer) })
 		})
 	})
 }
 
+// agentDecided plays the answer, a server-run bot's only once a human would have made that move. A bot
+// that failed takes the time of the move played for it.
+func (g *game) agentDecided(view play.SeatView, answer agentAnswer) error {
+	delay := g.m.cfg.BotDelay
+	if delay == nil || !g.isBotSeat(answer.seat) || answer.panicked != nil || !g.asked.awaits(answer.token) {
+		return g.agentAnswered(answer)
+	}
+
+	decision, action := view.Decision.Value, answer.action
+	if answer.err != nil {
+		action = unansweredAction(decision, nil)
+	}
+
+	due := g.waitOpenedAt.Add(delay(botPaceOf(view.Record, decision, action), g.timing.BaseTurn))
+	left := due.Sub(g.clock.Now())
+	if left <= 0 {
+		return g.agentAnswered(answer)
+	}
+
+	g.asked.deadline.arm(g.clock, left, func(token uint64) {
+		g.post(func() {
+			g.guard("AI player failed", func() error {
+				answer.token = token
+				return g.agentAnswered(answer)
+			})
+		})
+	})
+
+	return nil
+}
+
 func (g *game) agentFor(seat tile.Seat, decision play.Decision) Agent {
-	if feed := g.botFeeds[seat.Index()]; feed != nil {
-		return botAgent{bots: g.bots, question: feed.Question(decision)}
+	if g.isBotSeat(seat) {
+		return botAgent{bots: g.bots, question: g.botFeeds[seat.Index()].Question(decision)}
 	}
 
 	return standInAgent{fallback: g.m.cfg.Agent}
@@ -209,7 +249,7 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 	var refused play.Option[play.Refusal]
 	if failure == nil {
 		action := answer.action
-		if pick := g.m.cfg.Pick; pick != nil && g.botFeeds[seat.Index()] != nil {
+		if pick := g.m.cfg.Pick; pick != nil && g.isBotSeat(seat) {
 			action = g.engine.Disguised(seat, action, pick)
 		}
 

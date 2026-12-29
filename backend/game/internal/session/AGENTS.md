@@ -199,9 +199,14 @@ order.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
   held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.
 * The bots are told to forget the game when its goroutine returns, after every way it can end, a pending game's included.
-* The game waits for one AI answer at a time, a call's AI callers in seat order and an AI turn after
-  the AI turn delay, so a human sees AI turns one at a time. The agent decides off the game's
+* The game waits for one AI answer at a time, a call's AI callers in seat order, so a human sees AI turns one at a time.
+  A stand-in is asked for its turn after the AI turn delay. The agent decides off the game's
   goroutine and its answer comes back as a step.
+* A server-run bot is asked at once and its answer is held (`Config.BotDelay`, nil for none), since how long a human would
+  think depends on the move: `bot_delay.go` has the kinds of move and their times, shorter on short turns and Turbo. The
+  time counts from the opening of the decision, so the delays of several callers never add up, and passes are instant. A
+  held answer is still the seat's request, dropped by whatever drops one, and the move played for a failed bot is held
+  the same way. The wait is a timer of the game, never of the worker, which answers one request at a time.
 * One agent, or one `Config.Bots`, serves every game and a dropped request's call may still run beside the next, so the
   agent is called concurrently. A new wait, an answer that leaves the asked seat nothing to decide, a
   take-back of that seat and the end drop the request, and an answer to a dropped one is ignored.
@@ -211,7 +216,7 @@ order.
 * A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, a lost connection
   included, unless its end is already held (The discard hold). While anyone stays connected it plays on.
 * Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
-  page and leaving never voids its result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
+  page and leaving never voids its result. Its AI seats keep their pace, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
 * Every handover outside a held game end, either way, writes the replay's seat control record and sends seat_control to the
   connected participants ahead of the moves that follow.

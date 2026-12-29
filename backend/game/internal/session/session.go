@@ -16,6 +16,8 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
+const turboBaseTurn = 2 * time.Second
+
 type Timing struct {
 	BaseTurn         time.Duration
 	InitialBank      time.Duration
@@ -28,7 +30,7 @@ type Timing struct {
 }
 
 // DefaultTiming returns the production pacing: 5 s turns over a 20 s bank, 15 s per round result, 30 s
-// for a pending game, 10 s to confirm the start, and 1 s ahead of each AI turn.
+// for a pending game, 10 s to confirm the start, and 1 s ahead of each turn played for an absent player.
 func DefaultTiming() Timing {
 	return Timing{
 		BaseTurn:         5 * time.Second,
@@ -43,7 +45,7 @@ func DefaultTiming() Timing {
 }
 
 func (t Timing) turbo() Timing {
-	t.BaseTurn = 2 * time.Second
+	t.BaseTurn = turboBaseTurn
 	t.InitialBank = 0
 	t.MaxBank = 5 * time.Second
 	t.DealPause = 2 * time.Second
@@ -165,6 +167,7 @@ type Config struct {
 
 	DiscardHold  func() time.Duration
 	Pick         func(n int) int
+	BotDelay     func(pace BotPace, baseTurn time.Duration) time.Duration
 	ObserveDelay time.Duration
 }
 
