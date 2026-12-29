@@ -2,7 +2,13 @@ import { type TemplateResult, html, nothing, render, svg } from "lit-html";
 import { keyed } from "lit-html/directives/keyed.js";
 
 import { chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
-import { BOT_LEVELS, type BotLevel, FOUR_PLAYER, type GameMode } from "@/game-modes";
+import {
+    BOT_LEVELS,
+    BOT_RANK_NAMES,
+    type BotLevel,
+    FOUR_PLAYER,
+    type GameMode,
+} from "@/game-modes";
 import { type MessageKey, formatList, t } from "@/i18n";
 import { OCCUPANCY } from "@/occupancy-errors";
 import { describeRoomError } from "@/room/errors";
@@ -49,16 +55,10 @@ import {
 } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 
-const PICKED_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
+const BOT_LABEL: Readonly<Record<BotLevel, MessageKey>> = {
     easy: "room.seat.easy_bot",
     hard: "room.seat.hard_bot",
     medium: "room.seat.medium_bot",
-};
-
-const PICK_CHOICE: Readonly<Record<BotLevel, MessageKey>> = {
-    easy: "room.seat.pick_easy",
-    hard: "room.seat.pick_hard",
-    medium: "room.seat.pick_medium",
 };
 
 const SHARE_OUTCOME_LABEL: Readonly<Record<ShareOutcome, MessageKey>> = {
@@ -295,11 +295,12 @@ function seatChoicesTemplate(
                             data-pick=${pick}
                             ?disabled=${!enabled || !available}
                             @click=${() => onPick(pick)}>
-                        <span class="room-seat-pick-name">${t(PICK_CHOICE[pick])}</span>
+                        <span class="room-seat-pick-name">${t(BOT_LABEL[pick])}</span>
+                        <span class="room-seat-pick-note">${t(BOT_RANK_NAMES[pick])}</span>
                         ${
                             freeLabel === null
                                 ? nothing
-                                : html`<span class="room-seat-pick-free">${freeLabel}</span>`
+                                : html`<span class="room-seat-pick-note">${freeLabel}</span>`
                         }
                     </button>
                 `,
@@ -326,7 +327,7 @@ function pickedSeatRowTemplate(
     pick: BotLevel,
     controls: TemplateResult | typeof nothing,
 ): TemplateResult {
-    const label = t(PICKED_LABEL[pick]);
+    const label = t(BOT_LABEL[pick]);
     return html`
         <li class="room-player-item picked-bot" data-seat=${seat} tabindex="-1">
             <span class="room-player-status room-seat-mark bot" role="img" title=${label} aria-label=${label}>

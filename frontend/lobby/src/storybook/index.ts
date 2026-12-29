@@ -265,9 +265,9 @@ function storybookTemplate(): TemplateResult {
                                 <li class="room-player-item open">
                                     <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
                                     <div class="room-seat-picks">
-                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy</span></button>
-                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium</span><span class="room-seat-pick-free">2 free</span></button>
-                                        <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard</span><span class="room-seat-pick-free">none free</span></button>
+                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy bot</span><span class="room-seat-pick-note">1-kyu</span></button>
+                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium bot</span><span class="room-seat-pick-note">4-dan</span><span class="room-seat-pick-note">2 free</span></button>
+                                        <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard bot</span><span class="room-seat-pick-note">7-dan+</span><span class="room-seat-pick-note">none free</span></button>
                                     </div>
                                 </li>
                             </ul>

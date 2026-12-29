@@ -27,7 +27,9 @@ import { STANDARD_TABLE, TOURNAMENT_TABLE, savedTableStore } from "@/table-setti
 
 const ROOM_NAME = "Jade Crane";
 const ROOM_URL = "https://ronin.example/rooms/r1";
-const NO_FREE_HARD_BOT = `${t("room.seat.pick_hard")} ${t("room.seat.none_free")}`;
+const EASY_BOT_CHOICE = `${t("room.seat.easy_bot")} ${t("lobby.action.easy_bots_rank")}`;
+const MEDIUM_BOT_CHOICE = `${t("room.seat.medium_bot")} ${t("lobby.action.medium_bots_rank")}`;
+const NO_FREE_HARD_BOT = `${t("room.seat.hard_bot")} ${t("lobby.action.hard_bots_rank")} ${t("room.seat.none_free")}`;
 
 function seatedState(): RoomState {
     const state = createRoomState(true);
@@ -922,10 +924,10 @@ describe("renderRoom bot seats", () => {
         pickButtons(container, "medium")[0]?.click();
         expect(pickButtonStates(container, "hard")).toEqual([[NO_FREE_HARD_BOT, true]]);
         expect(pickButtonStates(container, "medium")).toEqual([
-            [`${t("room.seat.pick_medium")} ${t("room.seat.free_count", { free: 2 })}`, false],
+            [`${MEDIUM_BOT_CHOICE} ${t("room.seat.free_count", { free: 2 })}`, false],
         ]);
 
-        expect(pickButtonStates(container, "easy")).toEqual([[t("room.seat.pick_easy"), false]]);
+        expect(pickButtonStates(container, "easy")).toEqual([[EASY_BOT_CHOICE, false]]);
 
         pickButtons(container, "easy")[0]?.click();
         confirmBots();
@@ -963,8 +965,8 @@ describe("renderRoom bot seats", () => {
         const guestView = mount(guest);
 
         expect(pickButtonStates(ownerView)).toEqual([
-            [`${t("room.seat.pick_easy")} ${t("room.seat.none_free")}`, true],
-            [`${t("room.seat.pick_medium")} ${t("room.seat.none_free")}`, true],
+            [`${EASY_BOT_CHOICE} ${t("room.seat.none_free")}`, true],
+            [`${MEDIUM_BOT_CHOICE} ${t("room.seat.none_free")}`, true],
             [NO_FREE_HARD_BOT, true],
         ]);
         expect(seatLabels(guestView).slice(1)).toEqual([

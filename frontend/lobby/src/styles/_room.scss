@@ -10,17 +10,14 @@
     margin-bottom: 1.5rem;
 
     @media (width <= breakpoints.$phone) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 0.5rem;
         margin-bottom: 1rem;
     }
 
     &:has(+ .room-tabs) {
         margin-bottom: 0.75rem;
-    }
-
-    @media (360px <= width <= breakpoints.$phone) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        column-gap: 0.5rem;
     }
 
     h2 {
@@ -43,10 +40,6 @@
     min-width: 0;
 
     @media (width <= breakpoints.$phone) {
-        flex-basis: 100%;
-    }
-
-    @media (360px <= width <= breakpoints.$phone) {
         display: contents;
 
         h2 {
@@ -65,31 +58,14 @@
     }
 
     @media (width <= breakpoints.$phone) {
-        svg {
-            width: 1.1rem;
-            height: 1.1rem;
-        }
-    }
-
-    @media (360px <= width <= breakpoints.$phone) {
         justify-self: start;
         line-height: 1.2;
         text-align: start;
         white-space: normal;
-    }
 
-    @media (width < 360px) {
-        justify-content: center;
-        min-width: var(--ronin-touch-target);
-        padding-inline: 0;
-
-        .room-share-text {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
+        svg {
+            width: 1.1rem;
+            height: 1.1rem;
         }
     }
 
@@ -106,6 +82,12 @@
 
 .room-leave-btn {
     margin-left: auto;
+}
+
+.room-header .lobby-small-btn {
+    @media (width < 360px) {
+        padding-inline: 0.5rem;
+    }
 }
 
 .connection-status {
@@ -274,7 +256,7 @@
 
 .room-player-item {
     display: flex;
-    flex: 1;
+    flex: none;
     align-items: center;
     gap: 0.5rem;
     min-height: 3.5rem;
@@ -443,12 +425,19 @@
 }
 
 .room-seat-pick-name {
-    font-size: clamp(0.6875rem, 5.4cqi, 0.75rem);
+    font-size: clamp(0.6875rem, 4.6cqi, 0.75rem);
     font-weight: 600;
     letter-spacing: 0;
+    white-space: normal;
+
+    @container (width < 15rem) {
+        &:lang(ru) {
+            width: min-content;
+        }
+    }
 }
 
-.room-seat-pick-free {
+.room-seat-pick-note {
     font-size: 0.6875rem;
     font-weight: 400;
     color: var(--ronin-text-muted);
@@ -533,7 +522,8 @@
     }
 
     > :is(.room-start-btn, .room-ready-btn) {
-        flex: 0 0 14rem;
+        flex: none;
+        width: 14rem;
     }
 
     > .room-test-play-btn {
@@ -544,6 +534,18 @@
     @media (width <= breakpoints.$tablet) {
         > :is(.room-start-btn, .room-ready-btn) {
             flex: 1 1 0;
+            width: auto;
+        }
+    }
+
+    @media (width < 360px) {
+        > button {
+            min-height: var(--ronin-touch-target);
+            font-size: 0.875rem;
+        }
+
+        > .room-test-play-btn {
+            padding-inline: 0.5rem;
         }
     }
 }
