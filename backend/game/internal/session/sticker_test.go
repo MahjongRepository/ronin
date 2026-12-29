@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"context"
 	"maps"
 	"testing"
 	"testing/synctest"
@@ -9,7 +10,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
@@ -113,6 +116,56 @@ func TestBotSticker_WhenBotsPlayAGame_ShouldComeFromEasyAndMediumBotsAFewTimesAn
 				}
 				if !maps.Equal(bySeat, want) {
 					t.Errorf("stickers alice got by seat = %v, want %v", bySeat, want)
+				}
+			})
+		})
+	}
+}
+
+func TestBotSticker_WhenItsDiscardEndsTheHand_ShouldShowDuringTheHoldAndNeverAfterTheResult(t *testing.T) {
+	const hold = 2 * time.Second
+	for _, tc := range []struct {
+		name    string
+		dealers int
+		result  wire.EventType
+		after   time.Duration
+		want    int
+	}{
+		{name: "due while the game's end is held", dealers: 1000, result: wire.EventGameEnd, after: hold - time.Millisecond, want: 1},
+		{name: "due once a round's result is shown", dealers: 25000, result: wire.EventRoundEnd, after: hold + time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				others := (100_000 - tc.dealers) / 3
+				h := newHarness(t, withSeed(seedSeating(t, 3)), withTiming(noWaits), withDiscardHold(hold),
+					withAgent(func(_ context.Context, d play.Decision) (play.Action, error) {
+						return offered(d, play.ActionRon, d.Default), nil
+					}),
+					func(c *session.Config) {
+						c.BotSticker = func() play.Option[time.Duration] { return play.Some(tc.after) }
+						c.Setup = func(engine.Seed, play.Ruleset) engine.Setup {
+							return engine.Setup{
+								Walls: play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{doubleRonWall(t)}},
+								Start: play.Some(play.StartPosition{Scores: [tile.MaxSeats]int{tc.dealers, others, others, others}}),
+							}
+						}
+					})
+				alice := h.start("Alice")[0]
+
+				sleep(hold - time.Millisecond)
+				if got := len(ofEvent(alice.messages(), tc.result)); got != 0 {
+					t.Fatalf("results alice saw during the hold = %d, want none", got)
+				}
+				if got := len(ofSession(alice.messages(), "sticker")); got != tc.want {
+					t.Errorf("stickers alice got during the hold = %d, want %d", got, tc.want)
+				}
+
+				sleep(time.Second)
+				if got := len(ofEvent(alice.messages(), tc.result)); got != 1 {
+					t.Fatalf("results alice saw after the hold = %d, want 1", got)
+				}
+				if got := len(ofSession(alice.messages(), "sticker")); got != tc.want {
+					t.Errorf("stickers alice got in all = %d, want %d", got, tc.want)
 				}
 			})
 		})

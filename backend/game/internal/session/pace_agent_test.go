@@ -236,11 +236,16 @@ func TestAgent_WhenAHumanAnswersWhileAnAICallerDecides_ShouldKeepItsRequest(t *t
 	})
 }
 
-func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAtOnce(t *testing.T) {
+func TestAgent_WhenAHumanPonsWhileAnAIRonIsUndecided_ShouldShowThePonOnceTheRonPassesWithoutTheOutrankedAIChi(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
+		ronPasses := make(chan struct{})
 		agent := stubAgent(func(ctx context.Context, d play.Decision) (play.Action, error) {
-			if _, call := d.Context.(play.Call); call && d.Seat.Index() == 1 {
+			_, call := d.Context.(play.Call)
+			switch {
+			case call && d.Seat.Index() == 1:
 				<-ctx.Done()
+			case call && d.Seat.Index() == 3:
+				<-ronPasses
 			}
 
 			return d.Default, nil
@@ -266,8 +271,14 @@ func TestAgent_WhenAPonOutranksAnAIChiWhileAnAIRonIsOpen_ShouldAskTheRonCallerAt
 			Play:   play.Some(play.PonAction([2]tile.TileID{pair[0], pair[1]})),
 		})
 
+		if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != 0 {
+			t.Fatalf("melds alice saw while the AI ron was undecided = %d, want none", got)
+		}
+
+		close(ronPasses)
+		synctest.Wait()
 		if got := len(ofEvent(alice.messages(), wire.EventMeld)); got != 1 {
-			t.Errorf("melds alice saw once carol ponned = %d, want the pon without waiting on bob's outranked AI chi", got)
+			t.Errorf("melds alice saw once the AI ron passed = %d, want the pon without waiting on bob's outranked AI chi", got)
 		}
 	})
 }

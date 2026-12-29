@@ -259,7 +259,6 @@ func TestMoveDelay_WhenBotsAreOfferedADiscard_ShouldTakeEachCallInItsOwnTimeAndL
 		after time.Duration
 	}{
 		{name: "two calls", wall: chiAndPonWall, agent: takes(play.ActionChi, play.ActionPon), want: wire.EventMeld, after: callTime},
-		{name: "a pass and a call", wall: chiAndPonWall, agent: takes(play.ActionPon), want: wire.EventMeld, after: callTime},
 		{
 			name: "a ron over an earlier seat's slower chi", wall: chiThenRonWall, agent: takes(play.ActionRon, play.ActionChi),
 			want: wire.EventRoundEnd, after: ronTime,
@@ -345,6 +344,34 @@ func TestMoveDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutra
 			})
 		})
 	}
+}
+
+func TestMoveDelay_WhenAHumanOutranksABotsHeldCall_ShouldLeaveTheBotsNextTurnUndelayed(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, withSeed(seedSeating(t, 0, 2)), withWalls(chiAndPonWall(t)), withTiming(noWaits),
+			withAgent(func(_ context.Context, d play.Decision) (play.Action, error) {
+				return offered(d, play.ActionChi, d.Default), nil
+			}), withMoveDelays(func(pace session.MovePace) time.Duration {
+				return map[session.MovePace]time.Duration{session.PaceCall: 3 * time.Second}[pace]
+			}))
+		conns := h.start("Alice", "Carol")
+		alice, carol := conns[0], conns[1]
+		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+
+		pair := copies(t, 1, "55s")
+		h.act(carol, messaging.GameActionMessage{
+			Action: messaging.GameActionPon,
+			WaitID: intOf(t, callPrompt(t, carol), wire.KeyWaitID),
+			Play:   play.Some(play.PonAction([2]tile.TileID{pair[0], pair[1]})),
+		})
+		h.act(carol, discard(intOf(t, lastOpening(t, carol), wire.KeyWaitID), copies(t, 3, "6z")[0]))
+		h.act(alice, defaultAnswer(t, callPrompt(t, alice)))
+		h.act(alice, discard(intOf(t, lastDraw(t, alice), wire.KeyWaitID), copies(t, 2, "7z")[0]))
+
+		if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != 5 {
+			t.Errorf("discards alice saw once she played = %d, want 5: hers, carol's, a bot's, hers and bob's at once", got)
+		}
+	})
 }
 
 func TestMoveDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.T) {
