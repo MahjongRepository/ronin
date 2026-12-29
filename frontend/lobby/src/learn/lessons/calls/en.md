@@ -48,7 +48,7 @@ After pon you discarded 1p, and now you wait for 3p and 6p. A hand with a called
 
 A call is faster than waiting for a draw, but an open hand has no riichi and no Menzen Tsumo. If you open this hand, it has no other yaku in sight. The player on your left discards 3s. Do you take it?
 
-> An open hand loses some other yaku too, and some of those it keeps score less.
+> An open hand loses some other yaku too, and some of the yaku it keeps are worth less.
 
 `hand 55789m234p67p12s4z ^ 3s` From your left
 
@@ -101,7 +101,7 @@ Now you draw the fourth 7m yourself. Four tiles of your own can make a closed ka
 
 `hand 777m23467p99p888s + 7m` You drew it
 
-- [x] Kan | 7777m: Right. The hand stays closed, and the two middle tiles lie face down to show it. Now you draw one more tile and then discard. Sometimes you can do this even in riichi, if your winning tiles stay the same.
+- [x] Kan | 7777m: Right. The hand stays closed. The two middle tiles lie face down to show that this is a closed kan. Now you draw one more tile and then discard. Sometimes you can do this even in riichi, if your winning tiles stay the same.
 - [ ] Pass: You may pass, but this kan spoils nothing. The hand stays closed and in tenpai, and you draw one more tile.
 
 ## Question 1 of 3

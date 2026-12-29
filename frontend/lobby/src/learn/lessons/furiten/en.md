@@ -148,5 +148,5 @@ You drew 9s, and now you want to declare riichi. Which discard leaves you in ten
 - You are furiten if even one of your winning tiles is among your discards.
 - Furiten blocks ron on all your winning tiles, but never tsumo.
 - To get out of it, change your winning tiles.
-- Passing on a win puts you in temporary furiten. It ends with your next discard, but after riichi it lasts until the end of the round.
+- Passing on a win puts you in temporary furiten until your next discard. If you pass after riichi, you are furiten until the end of the round.
 - Before riichi, find all your winning tiles and check your discards.

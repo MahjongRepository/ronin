@@ -80,7 +80,7 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 
 Four players sit at the table, each with their discards in front of them. Turns go counterclockwise: right after you comes the player on your right. They have just discarded. Who draws next?
 
-> The middle also shows the round, the scores and the dora. More on those later.
+> The middle also shows the round, the scores and the dora indicator. More on those later.
 
 `board`
 

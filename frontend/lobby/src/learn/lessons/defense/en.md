@@ -18,13 +18,13 @@ A riichi is the clearest warning. But an open hand can be close too, like this o
 
 `shown 9'99p 7'68p 22'2p` Three groups called by the player on your left
 
-- [ ] 5m: The called groups are all circles. Characters fit this hand less often.
+- [ ] 5m: The called groups are all circles. 5m is less likely to complete this hand than a circle.
 - [x] 5p: Right. An open hand needs a yaku, and having all tiles in the same suit is a yaku. This player seems to be collecting circles.
-- [ ] 5s: The called groups are all circles. Bamboo fits this hand less often.
+- [ ] 5s: The called groups are all circles. 5s is less likely to complete this hand than a circle.
 
 ## Go on or fold
 
-Folding means giving up on winning and discarding only the safest tiles. This is the last round, South 4, and you are in first place. Player 2 calls riichi, and you are not in tenpai yet. What do you do?
+Folding means giving up on winning and discarding only the safest tiles. This is the last round, South 4, and you are in first place. Player 2 declares riichi, and you are not in tenpai yet. What do you do?
 
 > The decision depends on many factors and is different in every case.
 
@@ -52,7 +52,7 @@ Remember furiten: players cannot call ron on a tile they have discarded themselv
 - [ ] 9p: 9p is not among their discards, so it could be the winning tile.
 - [ ] 34558s: They have discarded 6s, but none of these. Only exactly the same tile is completely safe.
 
-## Passed after the riichi
+## Discarded after the riichi
 
 Watch the other players' discards too. They have discarded three more tiles since the riichi, and nobody called ron. Which of your tiles is safe?
 
@@ -71,7 +71,7 @@ Watch the other players' discards too. They have discarded three more tiles sinc
 - [x] 8m: Right. A hand in riichi keeps the same winning tiles. If 8m were one of them, passing on it would have made the riichi player furiten until the end of the round.
 - [ ] 579p: Nobody has discarded any of these since the riichi. Any of them could be the winning tile.
 - [ ] 34s: Nobody has discarded 3s or 4s since the riichi. Either could be the winning tile.
-- [ ] 55s: 5s passed before the riichi. The hand could still change after that, so 5s may be a winning tile now.
+- [ ] 55s: 5s was discarded before the riichi. The hand could still change after that, so 5s may be a winning tile now.
 - [ ] 8s: Nobody has discarded 8s since the riichi. It could be the winning tile.
 
 ## The most dangerous tiles
