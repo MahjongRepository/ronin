@@ -54,36 +54,40 @@ function rowsPaintOrder(
 }
 
 /**
- * Whether a discard lies against the edge of a tile above it on screen, painted over it: a later row's tile under a
- * tile of the row before on the bottom river, the rows nearer the centre on the top one, and along a side river's row
- * every tile but the one its paint order leaves uncovered. The latest discard lies apart from every other.
+ * Whether a discard lies against the edge of a tile above it on screen, painted over it: a later row's tile under any
+ * tile of the row before on the bottom river, the rows nearer the centre on the top one, sideways tiles counted at
+ * their width, and along a side river's row every tile but the one its paint order leaves uncovered. The latest
+ * discard lies apart from every other.
  */
 function joinedInRows(
     turn: SeatTurn,
     rows: readonly (readonly DiscardTile[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
 ): boolean {
-    const above = tileAbove(turn, rows, { index, rowIndex });
-    return above !== undefined && above.last !== true && rows[rowIndex]?.[index]?.last !== true;
+    return (
+        rows[rowIndex]?.[index]?.last !== true &&
+        tilesAbove(turn, rows, { index, rowIndex }).some((above) => above.last !== true)
+    );
 }
 
-function tileAbove(
+function tilesAbove(
     turn: SeatTurn,
     rows: readonly (readonly DiscardTile[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
-): DiscardTile | undefined {
+): readonly DiscardTile[] {
+    const row = rows[rowIndex] ?? [];
     switch (turn) {
         case 0: {
-            return rows[rowIndex - 1]?.[index];
+            return tilesAcross(rows[rowIndex - 1] ?? [], row, index);
         }
         case 180: {
-            return rows[rowIndex + 1]?.[index];
+            return tilesAcross(rows[rowIndex + 1] ?? [], row, index);
         }
         case 270: {
-            return rows[rowIndex]?.[index + 1];
+            return row.slice(index + 1, index + 2);
         }
         case 90: {
-            return rows[rowIndex]?.[index - 1];
+            return row.slice(Math.max(index - 1, 0), index);
         }
         default: {
             return assertNever(turn);
@@ -91,8 +95,23 @@ function tileAbove(
     }
 }
 
+/** The tiles of a neighbouring row that reach over the width the tile at `index` of `row` takes. */
+function tilesAcross(
+    neighbours: readonly DiscardTile[],
+    row: readonly DiscardTile[],
+    index: number,
+): readonly DiscardTile[] {
+    const start = rowSpan(row.slice(0, index));
+    const end = rowSpan(row.slice(0, index + 1));
+    return neighbours.filter(
+        (_tile, at) =>
+            rowSpan(neighbours.slice(0, at)) < end && rowSpan(neighbours.slice(0, at + 1)) > start,
+    );
+}
+
 function rowSpan(tiles: readonly DiscardTile[]): number {
-    return tiles.reduce((span, tile) => span + (tile.riichi === true ? TILE_BOX_ASPECT : 1), 0);
+    const sideways = tiles.filter((tile) => tile.riichi === true).length;
+    return tiles.length - sideways + sideways * TILE_BOX_ASPECT;
 }
 
 /**

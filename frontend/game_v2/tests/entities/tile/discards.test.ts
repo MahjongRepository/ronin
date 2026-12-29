@@ -190,6 +190,31 @@ describe("Discards paint order", () => {
         ]);
     });
 
+    test("squares a tile's top where only a sideways riichi tile's extra width reaches it, whether or not the next discard has settled", () => {
+        function squared(turn: 0 | 180, count: number, riichiIndex: number, latest: boolean) {
+            const tiles = makeTiles(count).map((tile, index) => ({
+                ...tile,
+                last: latest && index === count - 1,
+                riichi: index === riichiIndex,
+            }));
+            return joined(renderTo(Discards(tiles, "run-on", turn)));
+        }
+
+        expect(squared(0, 20, 8, false)[2]).toEqual([
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            false,
+        ]);
+        for (const latest of [true, false]) {
+            expect(squared(180, 8, 6, latest)[0]?.slice(0, 2)).toEqual([true, true]);
+        }
+    });
+
     test("keeps the round top of the latest discard, which lies apart, and of the tile it would lie over", () => {
         const tiles = makeTiles(8).map((tile, index) => ({ ...tile, last: index === 7 }));
         const rivers = ([0, 180, 270, 90] as const).map((turn) =>
