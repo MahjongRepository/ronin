@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -759,12 +760,13 @@ func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalThePlayersOfTheComplete
 	row := func(name string, place, games, score, finalScore int) map[string]any {
 		return map[string]any{
 			"name": name, "place": float64(place), "games": float64(games), "score": float64(score),
-			"final_score": float64(finalScore), "is_viewer": name == "alice",
+			"final_score": float64(finalScore), "is_viewer": name == "alice", "is_bot": strings.HasPrefix(name, "ai-"),
 		}
 	}
 	want := map[string]any{"results": []any{
-		row("alice", 1, 3, 100000, 660), row("bob", 2, 2, 60000, 495), row("carol", 3, 2, 45000, 155),
-		row("erin", 4, 1, 20000, -455), row("frank", 4, 1, 10000, -455), row("dave", 6, 1, 10000, -500),
+		row("alice", 1, 3, 100000, 660), row("ai-easy-1", 2, 1, 45000, 555), row("bob", 3, 2, 60000, 495),
+		row("carol", 4, 2, 45000, 155), row("erin", 5, 1, 20000, -455), row("frank", 5, 1, 10000, -455),
+		row("dave", 7, 1, 10000, -500), row("ai-easy-2", 8, 1, 10000, -555),
 	}}
 	if diff := cmp.Diff(want, alice.Get("/api/lobby/tournaments/"+tournamentID+"/results", nil).JSON(t)); diff != "" {
 		t.Errorf("results (-want +got):\n%s", diff)

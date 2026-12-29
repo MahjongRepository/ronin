@@ -346,7 +346,7 @@ such a leaf.
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
 * The results table is added up from `tournament_games` on every request, never stored: a player is their `user_id`
-  under the name of their latest game, and a game without scores (abandoned, failed) counts for nobody.
+  under the name of their latest game, a server-run bot is its name, flagged `is_bot`, so `ai-easy-1` of every table shares one row, and a game without scores (abandoned, failed) counts for nobody.
 * The page's own stats (`.../stats`) are the viewer's `tournament_player_stats` row; a guest has none and is refused
   as `guest_account`.
 * A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
@@ -373,7 +373,7 @@ such a leaf.
   seats over, dealt one at a time from the last table up (`pairing`), so a small round's table may get two or three, and a manual seating marks a bot's seat with an empty name; every
   table keeps a player, because the game server needs one. A named player who is offline still refuses the round: only the owner's
   request puts a bot in a seat, never a lost connection. The game server names the bots, and `tournament_games` lists them at their
-  winds. They have no `user_id`, so the results and the Swiss draw's history skip them.
+  winds. They have no `user_id`, so the Swiss draw's history skips them.
 * The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
   over the tournament's completed games, and gives each the winds they had least. A pair costs the square of its past
   meetings, so a third meeting is worse than two second ones. Its search stops at a fixed amount of

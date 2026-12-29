@@ -17,6 +17,20 @@ type playerTotal struct {
 	Score      int    `json:"score"`
 	FinalScore int    `json:"final_score"`
 	IsViewer   bool   `json:"is_viewer"`
+	IsBot      bool   `json:"is_bot"`
+}
+
+type competitor struct {
+	userID  string
+	botName string
+}
+
+func competitorOf(s standing) competitor {
+	if s.UserID == "" {
+		return competitor{botName: s.Name}
+	}
+
+	return competitor{userID: s.UserID}
 }
 
 type resultsAnswer struct {
@@ -24,18 +38,18 @@ type resultsAnswer struct {
 }
 
 func totalResults(games []game, viewerID string) []playerTotal {
-	byPlayer := map[string]*playerTotal{}
+	byCompetitor := map[competitor]*playerTotal{}
 	for _, g := range games {
 		for _, s := range g.Result {
-			isBot := s.UserID == ""
-			if isBot || s.Score == nil || s.FinalScore == nil {
+			if s.Score == nil || s.FinalScore == nil {
 				continue
 			}
 
-			total := byPlayer[s.UserID]
+			key := competitorOf(s)
+			total := byCompetitor[key]
 			if total == nil {
-				total = &playerTotal{IsViewer: s.UserID == viewerID}
-				byPlayer[s.UserID] = total
+				total = &playerTotal{IsViewer: s.UserID == viewerID, IsBot: s.UserID == ""}
+				byCompetitor[key] = total
 			}
 
 			total.Name = s.Name
@@ -45,8 +59,8 @@ func totalResults(games []game, viewerID string) []playerTotal {
 		}
 	}
 
-	totals := make([]playerTotal, 0, len(byPlayer))
-	for _, total := range byPlayer {
+	totals := make([]playerTotal, 0, len(byCompetitor))
+	for _, total := range byCompetitor {
 		totals = append(totals, *total)
 	}
 

@@ -93,11 +93,9 @@ export function buildLadder(
     results: readonly PlayerResult[],
     online: readonly string[],
 ): readonly LadderRow[] {
-    const ranked = results.map(({ finalScore, name }, index) => ({
-        finalScore,
-        name,
-        position: index + 1,
-    }));
+    const ranked = results
+        .filter(({ isBot }) => !isBot)
+        .map(({ finalScore, name }, index) => ({ finalScore, name, position: index + 1 }));
     return withNewcomers(ranked, online);
 }
 

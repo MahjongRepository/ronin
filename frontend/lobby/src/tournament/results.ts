@@ -5,6 +5,7 @@ import { finalScorePoints } from "@/history/state";
 export interface PlayerResult {
     readonly finalScore: number;
     readonly games: number;
+    readonly isBot: boolean;
     readonly isViewer: boolean;
     readonly name: string;
     readonly place: number;
@@ -68,9 +69,18 @@ function parsePlayerResult(data: unknown): PlayerResult | null {
     if (!isRecord(data)) {
         return null;
     }
-    const { final_score: tenths, games, is_viewer: isViewer, name, place, score } = data;
+    const {
+        final_score: tenths,
+        games,
+        is_bot: isBot,
+        is_viewer: isViewer,
+        name,
+        place,
+        score,
+    } = data;
     if (
         typeof name !== "string" ||
+        typeof isBot !== "boolean" ||
         typeof isViewer !== "boolean" ||
         !isCount(games) ||
         !isCount(place) ||
@@ -79,7 +89,7 @@ function parsePlayerResult(data: unknown): PlayerResult | null {
     ) {
         return null;
     }
-    return { finalScore: finalScorePoints(tenths), games, isViewer, name, place, score };
+    return { finalScore: finalScorePoints(tenths), games, isBot, isViewer, name, place, score };
 }
 
 export function parseResults(data: unknown): readonly PlayerResult[] | null {

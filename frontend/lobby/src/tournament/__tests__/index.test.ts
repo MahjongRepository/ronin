@@ -282,6 +282,7 @@ function results(
         results: players.map(([name, games, score, tenths], index) => ({
             final_score: tenths,
             games,
+            is_bot: false,
             is_viewer: false,
             name,
             place: index + 1,
@@ -543,6 +544,7 @@ function rankedPlayer(name: string, place: number): Record<string, unknown> {
     return {
         final_score: 500 - place * 100,
         games: 1,
+        is_bot: name.startsWith("ai-"),
         is_viewer: false,
         name,
         place,
@@ -647,7 +649,7 @@ describe("starting the games", () => {
 
     it("puts bots on the typed seats of offline players and on the missing ones, and keeps a failed line as typed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        await openDialog(["Amy", "Bob", "Dan"], ["Amy", "Bob", "Cid", "Dan"]);
+        await openDialog(["Amy", "Bob", "Dan"], ["ai-easy-1", "Amy", "Bob", "Cid", "Dan"]);
         chooseSegment("tournament.round.manual");
         chooseSegment("lobby.action.easy_bots");
         typePositions("3");

@@ -60,7 +60,7 @@ a multiple of 4, in any order:
 With `"bots": "easy"` or `"bots": "medium"`, `players` may hold any 1 to 160 names, and bots of that level take the
 seats left over: at most three in all, spread over the last tables, so every table has a player. Without `bots` no seat
 goes to a bot. Exact tables (`games`) take no bots. A bot is named `ai-<level>-<number>`, numbered within its table, stands in every list of
-players at its seat, and has an empty `user_id` in `result`. The page's results table leaves bots out.
+players at its seat, and has an empty `user_id` in `result`. The page's results table lists bots too, one row per name.
 
 A body with both `games` and a draw or `bots`, another `seating`, another level or a wrong `players` list gets
 `400 {"error": "seating must be random or swiss, with players a list of 4 to 160 distinct usernames, a multiple of 4, or of 1 to 160 with bots, easy or medium"}`.
