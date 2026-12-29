@@ -22,10 +22,6 @@ function rowOf(index: number, overflow: RiverOverflow): number {
     return Math.min(RIVER_ROWS[overflow] - 1, Math.floor(index / RIVER_ROW_SIZE));
 }
 
-function isSideRiver(turn: SeatTurn): boolean {
-    return turn === 90 || turn === 270;
-}
-
 interface RowsPlace {
     readonly rowIndex: number;
     readonly rowsAfter: number;
@@ -109,7 +105,7 @@ function bordersEarlierTile(
     rows: readonly (readonly DiscardTile[])[],
     { index, rowIndex }: Readonly<Record<"index" | "rowIndex", number>>,
 ): boolean {
-    if (isSideRiver(turn)) {
+    if (turn === 90 || turn === 270) {
         return index > 0;
     }
     const start = rowSpan((rows[rowIndex] ?? []).slice(0, index));
@@ -174,7 +170,7 @@ function Discards(
                         const paint = t.riichi === true ? riichiSlotStyle(turn, order) : order;
                         const beside = hasTileOnScreenLeft(turn, rows, { index, rowIndex });
                         const joined = joinedInRows(turn, rows, { index, rowIndex });
-                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { beside, joined, sideways: t.riichi === true, turn, unevenTurnDegrees: unevenTurn(t.tileId ?? 0, rowIndex * RIVER_ROW_SIZE + index), unturnedSlot: isSideRiver(turn) })}</span>`;
+                        return html`<span class="${classes.join(" ")}" style=${paint} data-tile-id=${t.tileId ?? ""} data-tsumogiri=${t.tsumogiri === true}>${Tile(t.face, "face", { beside, joined, sideways: t.riichi === true, turn, unevenTurnDegrees: unevenTurn(t.tileId ?? 0, rowIndex * RIVER_ROW_SIZE + index), unturnedSlot: true })}</span>`;
                     })}</span
                 >`,
         )}</span

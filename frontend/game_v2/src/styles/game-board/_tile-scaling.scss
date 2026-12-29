@@ -41,6 +41,19 @@
         gap: 0;
     }
 
+    .board-river--top {
+        .discards {
+            flex-direction: column-reverse;
+            align-items: flex-end;
+            height: 100%;
+        }
+
+        .discard-row {
+            flex-direction: row-reverse;
+            align-items: flex-end;
+        }
+    }
+
     .board-river--left {
         .discards {
             flex-direction: row-reverse;
@@ -97,8 +110,17 @@
         translate: var(--latest-discard-gap) var(--latest-discard-gap);
     }
 
-    :is(.board-river--top, .board-river--bottom) .discard-tile--last.discard-tile--bordered {
+    .board-river--bottom .discard-tile--last.discard-tile--bordered {
         translate: var(--latest-discard-gap) calc(var(--latest-discard-gap) + var(--latest-lip));
+    }
+
+    .board-river--top .discard-tile--last {
+        translate: calc(-1 * var(--latest-discard-gap)) calc(-1 * var(--latest-discard-gap));
+
+        &.discard-tile--bordered {
+            translate: calc(-1 * var(--latest-discard-gap))
+                calc(-1 * (var(--latest-discard-gap) + var(--latest-lip)));
+        }
     }
 
     .board-river--left .discard-tile--last {
@@ -120,6 +142,6 @@
     }
 
     .board-river--under-stack .discard-row:nth-child(3) .discard-tile--last.discard-tile {
-        translate: var(--latest-discard-gap) 0;
+        translate: calc(-1 * var(--latest-discard-gap)) 0;
     }
 }

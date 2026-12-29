@@ -68,12 +68,13 @@ below).
   `.board-strips` but outside every `.board-strip`: its tile is `--geo-norths-tile`, and its row
   wraps at the length the geometry names (`--geo-norths-<seat>-line`), which makes the two-by-two racks.
 - **One river primitive, four seats.** A river's overflow is an explicit per-seat policy (`RIVER_OVERFLOW`,
-  `entities/table/ui/game-board.ts`), never a stylesheet's wrap. The top river's frame is turned to the seat by a
-  rotation, as a strip's is.
-- **A side river's frame stands unturned**: its rows and slots lie along the screen's axes (`_tile-scaling.scss`), and
-  its bodies need no turn back (`unturnedSlot`). Beneath a quarter turn Firefox drew the same tile soft and pale or
-  sharp and dark as the tiles around it moved, so a pin changed colour in the discards. Its motion offsets are the
-  screen's (`frameTurn` in `board-motion-snapshot.ts`), and a mark on a slot picks its corner per seat.
+  `entities/table/ui/game-board.ts`), never a stylesheet's wrap.
+- **No river stands in a turned frame**: every river's rows and slots lie along the screen's axes
+  (`_tile-scaling.scss`), and its bodies need no turn back (`unturnedSlot`). Beneath a turned frame Firefox drew the
+  same tile soft and pale or sharp and dark as it moved from its landing place into its row, so a pin changed colour in
+  the discards: every tile under a quarter turn, an uneven one under a half turn. A strip keeps its turned frame, since
+  its melds never move once laid. A river's motion offsets are the screen's (`frameTurn` in
+  `board-motion-snapshot.ts`), and a mark on a slot picks its corner per seat.
 - **Places are fixed per viewport** (the spec's Fixed places). In CSS: a place beside a side strip keeps clear of the
   strip's deepest reach, never its depth as drawn.
 - A round result fits its panel whole at every supported size, and its sizes never follow the shown page or, but for a

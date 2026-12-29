@@ -92,7 +92,7 @@ function createImage(tile: HTMLElement, pose: TilePose): HTMLElement {
 
 function frameTurnOf({ region, seat }: TileLocation): SeatTurn {
     const turn = SEAT_TURNS[seat];
-    return region === "discards" && turn % 180 !== 0 ? 0 : turn;
+    return region === "discards" ? 0 : turn;
 }
 
 function measureScales(tile: HTMLElement, rect: MotionRect, frameTurn: SeatTurn): TileScales {

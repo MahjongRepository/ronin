@@ -84,16 +84,12 @@ $max-melds: 4;
     height: var(--river-across);
 
     &--bottom {
-        --frame-turn: 0deg;
-
         left: calc(var(--cx) - var(--hx));
         top: calc(var(--cy) + var(--h) + var(--g));
     }
 
     &--right,
     &--left {
-        --frame-turn: 0deg;
-
         width: var(--side-river-across);
         height: var(--side-river-along);
     }
@@ -104,8 +100,6 @@ $max-melds: 4;
     }
 
     &--top {
-        --frame-turn: 180deg;
-
         left: calc(var(--cx) + var(--hx) - var(--river-along));
         top: calc(var(--cy) - var(--h) - var(--g-top) - var(--river-across));
     }
@@ -114,26 +108,6 @@ $max-melds: 4;
         left: calc(var(--cx) - var(--hx) - var(--g) - var(--side-river-across));
         top: calc(var(--cy) - var(--h));
     }
-}
-
-.board-river__frame {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: var(--river-along);
-    height: var(--river-across);
-    transform-origin: 0 0;
-    transform: rotate(var(--frame-turn));
-}
-
-:is(.board-river--right, .board-river--left) > .board-river__frame {
-    width: var(--side-river-across);
-    height: var(--side-river-along);
-}
-
-.board-river--top > .board-river__frame {
-    left: 100%;
-    top: 100%;
 }
 
 /* An opponent's strip: its frame turned to the seat from its line's start, its hand and melds where `stripLayout` places

@@ -158,8 +158,9 @@ describe("latest discard gap", () => {
         player.cancel();
     });
 
-    it("moves a side river's discard along the screen's axes, as its slots lie unturned", () => {
-        for (const seat of ["left", "right"] as const) {
+    it("moves every opponent's discard along the screen's axes, as no river's slots lie turned", () => {
+        for (const seat of ["left", "right", "top"] as const) {
+            animations.length = 0;
             renderLatestRiver([4, 8], seat);
             const before = snapshotTiles(host);
             renderLatestRiver([8], seat);
