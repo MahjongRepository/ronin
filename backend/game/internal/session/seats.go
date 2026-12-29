@@ -4,6 +4,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
+	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
@@ -198,6 +199,11 @@ func (g *game) disconnected(p *participant, conn Connection, reason DropReason) 
 
 func (g *game) releaseSeat(p *participant) error {
 	p.timer.suspend()
+	if len(g.botLevels) == 0 && g.connectedCount() == 0 {
+		g.endGame(endAbandoned, play.Option[store.Result]{})
+		return nil
+	}
+
 	err := g.handOver(p, play.Some(wire.SeatControlLeft))
 	if err != nil {
 		return err

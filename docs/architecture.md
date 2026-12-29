@@ -399,8 +399,9 @@ stateDiagram-v2
     PENDING --> PLAYING: pending timeout, someone connected (absent seats → AI)
     PENDING --> ENDING: pending timeout, nobody connected (abandoned)
     PENDING --> ENDING: server fault
-    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI, the last one too) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
+    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI; the last one too in a game with server-run bots) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
+    PLAYING --> ENDING: last connected participant leaves a game with no server-run bots (abandoned)
     PLAYING --> ENDING: graceful stop (abandoned)
     PLAYING --> ENDING: server fault
     ENDING --> CLOSED: finalizer
@@ -417,12 +418,13 @@ clients rely on:
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.
-* Every started game plays to its end and keeps its replay, row and stats, however many participants it had and even
-  with nobody connected: a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or
+* A started game plays to its end and keeps its replay, row and stats while anyone stays connected, and one with
+  server-run bots even with nobody connected: a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or
   ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
   completed, at once when the last participant leaves.
-* Abandoned means that nobody was connected when the game was due to start (it leaves no row), or that the server was
-  stopped during the game (its row says `abandoned`).
+* Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
+  participant left a game with no server-run bots, or that the server was stopped during the game (both rows say
+  `abandoned`, with no replay, scores or stats).
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
 * A JOIN_GAME or RECONNECT for a participant whose socket the server still holds replaces that socket, which
@@ -440,8 +442,8 @@ A graceful stop (SIGTERM) runs inside compose's 15 s grace period, on one deadli
 stops taking connections, `Server.Shutdown` closes every socket with 1012 and waits until each ran its
 disconnect, then `Manager.Shutdown` drains the finalizers and the store writes, and the database
 closes last. Timers and AI play keep running while the sockets drain. A playing game hands each
-leaving seat to an AI player, and `Manager.Shutdown` ends it as abandoned (no replay), or as completed
-when its game end was only held; a pending game vanishes with no row, since it never started. Past the
+leaving seat to an AI player, and ends as abandoned (no replay), at its last leave or, with server-run bots, in
+`Manager.Shutdown`, or as completed when its game end was only held; a pending game vanishes with no row, since it never started. Past the
 deadline the sockets still open are dropped and the store's context is cancelled.
 
 ## Persistence
@@ -511,7 +513,7 @@ honours this contract can replace it.
   16 s whatever else is heard. It opens another at once after losing a seat it had held for 5 s, before the seat's AI
   plays, and retries at most 5 s apart; it also retries at once when
   the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
-  could reach the server as the player leaving, which hands the seat to an AI player.
+  could reach the server as the player leaving, which hands the seat to an AI player, or abandons a game with no server-run bots when nobody else is connected.
 * **Freezes:** the client may send FREEZE for a time the game stood still for its player (`FREEZE_CAUSE` `network` or
   `page`, for a network one `FREEZE_LINK` `dead`, `one_way` or `slow`, `FREEZE_MS`, `FREEZE_OUTCOME` `recovered`
   or `reconnected`, `FREEZE_ENDED_AGO_MS`, `FREEZES_OMITTED`). The game server only logs it, as `client froze` with the game, seat, player, the connection that told it and when it began, and

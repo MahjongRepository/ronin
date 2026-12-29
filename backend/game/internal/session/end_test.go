@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
+	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
 func playOneWallGame(t *testing.T, h *harness) *fakeConn {
@@ -119,31 +121,35 @@ func TestGameEnd_WhenTheLastWallIsDealt_ShouldSaveTheReplayRecordTheFinishAndIts
 	})
 }
 
-func TestGameEnd_WhenEveryPlayerLeftAnAllHumanGame_ShouldKeepThemPlayingAndCompleteItWithItsReplayAndStats(t *testing.T) {
+func TestDisconnect_WhenTheLastPlayerLeavesAGameWithNoBots_ShouldAbandonItAndDiscardItsReplay(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		seed := seedSeating(t, 0, 1, 2, 3)
-		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0), shuffledWall(seed, 1)))
-		userIDs := []string{"user-Alice", "user-Bob", "user-Carol", "user-Dave"}
-		h.createHumanPlayers(t, userIDs...)
-		for _, conn := range h.start("Alice", "Bob", "Carol", "Dave") {
+		h := newHarness(t)
+		h.createHumanPlayers(t, "user-Alice", "user-Bob", "user-Carol", "user-Dave")
+		conns := h.start("Alice", "Bob", "Carol", "Dave")
+		for _, conn := range conns[:3] {
 			h.m.Disconnect(conn, session.DropClientClosed)
 		}
-
-		sleep(90 * time.Second)
-		for _, userID := range userIDs {
-			if _, playing := h.m.PlayingGame(userID); !playing {
-				t.Errorf("%s no longer plays the unfinished game they left", userID)
-			}
+		synctest.Wait()
+		if _, playing := h.m.PlayingGame("user-Alice"); !playing {
+			t.Error("alice no longer plays the game dave still sits in")
 		}
 
-		sleep(time.Hour)
+		h.m.Disconnect(conns[3], session.DropClientClosed)
+		synctest.Wait()
 		if got := h.m.GameCounts(); got != (session.GameCounts{}) {
-			t.Fatalf("GameCounts = %+v, want none", got)
+			t.Errorf("GameCounts = %+v, want none", got)
 		}
-		if got := len(ofEvent(h.replay(t), wire.EventRoundStarted)); got != 2 {
-			t.Errorf("rounds in the replay = %d, want 2", got)
+		if reason, _ := h.playedGame(t); reason.String != "abandoned" {
+			t.Errorf("end_reason = %q, want abandoned", reason.String)
 		}
-		h.assertCompletedWithStats(t, userIDs...)
+		if got := h.playerStats(t); len(got) != 0 {
+			t.Errorf("player_stats = %v, want none from an abandoned game", got)
+		}
+
+		_, err := replayfile.New(h.replayDir).Read(testGameID)
+		if !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("Replays.Read error = %v, want no replay stored", err)
+		}
 	})
 }
 

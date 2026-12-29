@@ -205,8 +205,10 @@ order.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
-* A started game plays on to its recorded end with nobody connected too, all its players gone included, so leaving
-  never voids a result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
+* A started game with no server-run bot is abandoned when its last connected participant leaves, a lost connection
+  included, unless its end is already held (The discard hold). While anyone stays connected it plays on.
+* A started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
+  page and leaving never voids its result. Its AI turns keep the AI turn delay, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
 * Every handover outside a held game end, either way, writes the replay's seat control record and sends seat_control to the
   connected participants ahead of the moves that follow.
@@ -228,7 +230,7 @@ order.
   control records: a seat with no connection at the start is `absent` between the deal and the
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none.
-* Only a stop of the server abandons a started game, and its replay is discarded; a failed replay save or a finish write failing every
+* An abandoned game's replay is discarded; a failed replay save or a finish write failing every
   attempt turns the end into a failure (1011).
 
 ## Observer timeline
