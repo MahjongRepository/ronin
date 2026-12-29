@@ -659,6 +659,7 @@ The live game plays a synthesized tile clack on the landing of a discard or a se
 for a draw, a countdown tone for each of a decision's last five seconds, a chime once for each newly seen decision that
 offers a call, riichi, kita or a win, and the recorded voices as their callouts show. A game end plays none.
 
+- On Turbo the countdown is silent: its decisions are short enough that the tone would sound on almost every one.
 - A repeated or reconnected prompt, a refused answer reopening, an automatic answer and a turn offering only a discard
   do not chime. A reconnect's snapshot plays nothing.
 - One volume, a slider in the Sound row beside its switch, scales every sound of the game and the lobby; the sounds keep

@@ -59,6 +59,8 @@ const CALL_VOICE_KINDS: Readonly<Record<CalloutKind, VoiceKind | null>> = {
 /** The seconds of a decision's countdown that beep, each once; a decision no longer than them stays quiet. */
 const BEEP_SECONDS = 5;
 
+const TURBO_TURN_SECONDS = 2;
+
 function laidTileCount(table: TableState): number {
     return table.players.reduce(
         (count, player) => count + player.discards.length + player.norths.length,
@@ -144,6 +146,10 @@ function beepingSeconds(
     return lasts ? { seconds: countdown.secondsLeft, waitId: decision.waitId } : null;
 }
 
+function isTurbo({ timer }: LiveClient): boolean {
+    return timer !== null && timer.baseTurnSeconds <= TURBO_TURN_SECONDS;
+}
+
 function entersTimeBank(before: LiveClient, after: LiveClient): boolean {
     const was = decisionCountdown(before);
     const now = decisionCountdown(after);
@@ -158,6 +164,9 @@ function entersTimeBank(before: LiveClient, after: LiveClient): boolean {
 
 /** A beep when the open decision enters its bank or shows a new second of its last few, never twice at once. */
 function beepCues(before: LiveClient, after: LiveClient): readonly SoundCue[] {
+    if (isTurbo(after)) {
+        return [];
+    }
     if (entersTimeBank(before, after)) {
         return ["beep"];
     }
