@@ -129,7 +129,6 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "achievements_unlocked":
         case "call_closed":
         case "decision_step":
-        case "start_confirmed":
         case "sticker":
         case "turn":
         case "furiten":

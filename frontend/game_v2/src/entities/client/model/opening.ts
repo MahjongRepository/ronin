@@ -2,7 +2,7 @@ import { assertNever } from "@/shared/lib";
 import { type ParsedServerMessage } from "@/shared/protocol";
 
 import { startConfirmOf } from "./pending";
-import { endsStartConfirm, sendConfirmStep } from "./round-confirm";
+import { sendConfirmStep } from "./round-confirm";
 import { type ClientStep, type LiveClient, type OpeningScreen } from "./types";
 
 /** How long the opening screen shows for a page that joined a game in play. */
@@ -46,8 +46,8 @@ function openedBy(state: LiveClient, message: ParsedServerMessage): OpeningScree
 
 /**
  * Whether a message closes the opening screen showing: a round's end or the game's end, whose panels take its place,
- * and for the game's start, `start_confirmed` or the first draw, whichever the server sends first once it has every
- * seat's start confirm or its timeout ran out.
+ * and for the game's start, the first draw, which starts play once the server has every seat's start confirm or its
+ * timeout ran out.
  */
 function closesShowing(
     cause: "start" | "resume",
@@ -58,7 +58,7 @@ function closesShowing(
     if (phase === "round_ended" || phase === "game_ended") {
         return true;
     }
-    return cause === "start" && endsStartConfirm(message);
+    return cause === "start" && (message.type === "draw" || message.type === "draw_notice");
 }
 
 /** The client with the opening screen a message the table took leaves: opened, closed, or as it was. */

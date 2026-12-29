@@ -69,13 +69,6 @@ const callClosedSchema = z.pipe(
     z.transform(() => ({ type: "call_closed" as const })),
 );
 
-const startConfirmedSchema = z.pipe(
-    z.object({
-        [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.START_CONFIRMED),
-    }),
-    z.transform(() => ({ type: "start_confirmed" as const })),
-);
-
 const decisionStepSchema = z.pipe(
     z.object({
         [WIRE_KEY.BANK_SECONDS]: secondsSchema,
@@ -137,7 +130,6 @@ export type SessionErrorMessage = z.output<typeof sessionErrorSchema>;
 export type GameJoinedMessage = z.output<typeof gameJoinedSchema>;
 export type SeatControlMessage = z.output<typeof seatControlSchema>;
 export type CallClosedMessage = z.output<typeof callClosedSchema>;
-export type StartConfirmedMessage = z.output<typeof startConfirmedSchema>;
 export type DecisionStepMessage = z.output<typeof decisionStepSchema>;
 export type StickerMessage = z.output<typeof stickerSchema>;
 export type AchievementsUnlockedMessage = z.output<typeof achievementsUnlockedSchema>;
@@ -147,7 +139,6 @@ export type SessionMessage =
     | GameJoinedMessage
     | SeatControlMessage
     | CallClosedMessage
-    | StartConfirmedMessage
     | DecisionStepMessage
     | StickerMessage
     | AchievementsUnlockedMessage
@@ -185,9 +176,6 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         }
         case SESSION_MESSAGE_TYPE.CALL_CLOSED: {
             return callClosedSchema.parse(raw);
-        }
-        case SESSION_MESSAGE_TYPE.START_CONFIRMED: {
-            return startConfirmedSchema.parse(raw);
         }
         case SESSION_MESSAGE_TYPE.DECISION_STEP: {
             return decisionStepSchema.parse(raw);

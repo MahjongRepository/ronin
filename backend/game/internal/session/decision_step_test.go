@@ -33,9 +33,7 @@ func turboTurnOfferingRiichi(t *testing.T) (*harness, *fakeConn) {
 		junkHand(t, 1),
 	}, copies(t, 0, "1z"))
 	h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(wall), withTiming(noWaits))
-	alice := startTurbo(t, h, "Alice")[0]
-	sleep(2 * time.Second)
-	return h, alice
+	return h, startTurbo(t, h, "Alice")[0]
 }
 
 func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t *testing.T) {
@@ -53,19 +51,19 @@ func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t
 		}
 
 		h.decisionStep(alice, waitID)
-		want := []wire.Map{decisionStepReply(waitID, 0)}
+		want := []wire.Map{decisionStepReply(waitID, 3)}
 		if diff := cmp.Diff(want, ofSession(alice.messages(), "decision_step")); diff != "" {
 			t.Errorf("replies to two steps of one decision differ (-want +got):\n%s", diff)
 		}
 
-		sleep(time.Second + timeoutAllowance - time.Millisecond)
+		sleep(4*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the turn timed out before 2 s and the network allowance from its second step")
+			t.Fatal("the turn timed out before 2 s, the first turn's 3 s and the network allowance from its second step")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d at 2 s and the network allowance from the second step, want 1", got)
+			t.Errorf("TurnTimeouts = %d at 2 s, the first turn's 3 s and the network allowance from the second step, want 1", got)
 		}
 	})
 }

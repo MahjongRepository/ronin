@@ -81,8 +81,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - The opening screen (`LiveClient.opening`; which message opens or closes it is `model/opening.ts`) is the
   dispatcher's, and a page shows it at most once, unless a start confirm comes owed after it closed. The first deal
   opens it, never the game start just before it, so its seating never grows its scores and OK once shown. No client
-  deadline closes the start screen: the server times the start confirm out, and its `start_confirmed` (sent when a pause
-  comes before the first draw) or the first draw closes it. A deal or snapshot under it changes only what its seating shows (`tableSeatingPanel`).
+  deadline closes the start screen: the server times the start confirm out. A deal or snapshot under it changes only what its seating shows (`tableSeatingPanel`).
 - The OK is the `confirm_opening` intent: the start confirm while the seat owes it, after which the OK stays in place,
   disabled, waiting for the others with the confirm's countdown running to 0; else (the resume screen, a seat the
   server does not await, a socket that dropped the confirm) a close that sends nothing, kept so the OK is still the

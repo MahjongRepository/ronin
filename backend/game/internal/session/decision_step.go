@@ -27,7 +27,7 @@ func (g *game) decisionStep(conn Connection, waitID int) error {
 		return nil
 	}
 
-	return send(conn, messaging.DecisionStep(p.decisionID, seconds(p.timer.bank)))
+	return send(conn, messaging.DecisionStep(p.decisionID, seconds(p.timer.pastBase())))
 }
 
 func (g *game) awaitsSecondStep(p *participant, waitID int) bool {

@@ -157,7 +157,7 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 	}
 
 	opening := messaging.BuildOpening(view.Decision.Value)
-	return send(conn, messaging.StampOpening(opening.Payload, p.decisionID, seconds(p.timer.bank), p.timer.elapsed()))
+	return send(conn, messaging.StampOpening(opening.Payload, p.decisionID, seconds(p.timer.pastBase()), p.timer.elapsed()))
 }
 
 func (g *game) pausePart(p *participant) play.Option[messaging.Pause] {

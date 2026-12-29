@@ -103,24 +103,6 @@ func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat])
 	return g.showUpdate(events, actor)
 }
 
-func (g *game) followDeal(deal, firstDraw []play.Emitted, actor play.Option[tile.Seat]) error {
-	events := slices.Concat(deal, firstDraw)
-	if g.timing.DealPause == 0 {
-		return g.followEngine(events, actor)
-	}
-
-	shownAtOnce, err := g.recordReplay(events, len(deal))
-	if err != nil {
-		return err
-	}
-
-	g.hold.until = g.clock.Now().Add(g.timing.DealPause)
-	g.hold.floor = g.hold.until
-	err = g.holdUpdate(deal, firstDraw, actor)
-	g.showObservers(shownAtOnce)
-	return err
-}
-
 func (g *game) showUpdate(events []play.Emitted, actor play.Option[tile.Seat]) error {
 	err := g.applyUpdate(events, actor)
 	if err != nil {
@@ -210,9 +192,11 @@ func closeCallOf(p *participant, waitID int, promptStaysUp bool) error {
 func (g *game) openWait(events []play.Emitted, awaiting wait) {
 	for _, p := range g.participants {
 		p.timer.stop()
+		p.timer.extra = 0
 	}
 
 	g.resetBanksOnDeal(events)
+	g.extendFirstTurn(awaiting)
 
 	if awaiting.kind == waitRoundOver {
 		g.dropBotStickers()
@@ -222,6 +206,19 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) {
 	for p := range g.connected() {
 		if g.owesDecision(p.seat) {
 			p.decisionID++
+		}
+	}
+}
+
+func (g *game) extendFirstTurn(awaiting wait) {
+	if !g.firstTurnDue || awaiting.kind != waitTurn {
+		return
+	}
+
+	g.firstTurnDue = false
+	for _, p := range g.participants {
+		if awaiting.awaits(p.seat) {
+			p.timer.extra = g.timing.DealerFirstTurn
 		}
 	}
 }
@@ -407,7 +404,7 @@ func (g *game) sendOpening(opening messaging.Opening) error {
 		return nil
 	}
 
-	return send(p.conn, messaging.StampOpening(opening.Payload, p.decisionID, seconds(p.timer.bank), play.Option[float64]{}))
+	return send(p.conn, messaging.StampOpening(opening.Payload, p.decisionID, seconds(p.timer.pastBase()), play.Option[float64]{}))
 }
 
 func (g *game) sendEvent(emitted play.Emitted, table func() messaging.Table) error {

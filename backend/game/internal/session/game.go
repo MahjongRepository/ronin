@@ -115,6 +115,7 @@ type game struct {
 	asked         [tile.MaxSeats]agentRequest
 	botStickers   [tile.MaxSeats]botStickers
 	hold          discardHold
+	firstTurnDue  bool
 	end           ending
 	answerTimes   [tile.MaxSeats]answerTimes
 

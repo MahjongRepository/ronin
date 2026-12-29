@@ -57,6 +57,7 @@ type turnTimer struct {
 	timing    *Timing
 	clock     Clock
 	bank      time.Duration
+	extra     time.Duration
 	running   delayed
 	startedAt time.Time
 	charging  bool
@@ -79,7 +80,11 @@ func (t *turnTimer) startDecision(fire func(token uint64)) {
 }
 
 func (t *turnTimer) untilTimeout() time.Duration {
-	return t.timing.BaseTurn + t.bank + timeoutNetworkAllowance
+	return t.timing.BaseTurn + t.pastBase() + timeoutNetworkAllowance
+}
+
+func (t *turnTimer) pastBase() time.Duration {
+	return t.extra + t.bank
 }
 
 func (t *turnTimer) startSecondStep(fire func(token uint64)) bool {
@@ -159,7 +164,9 @@ func (t *turnTimer) stop() {
 	}
 
 	overtime := max(0, end.Sub(t.startedAt)-t.timing.BaseTurn)
-	t.bank = max(0, t.bank-overtime)
+	fromExtra := min(t.extra, overtime)
+	t.extra -= fromExtra
+	t.bank = max(0, t.bank-(overtime-fromExtra))
 	t.charging = false
 	t.suspended = play.Option[time.Time]{}
 }

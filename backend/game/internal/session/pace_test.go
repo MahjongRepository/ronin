@@ -186,7 +186,6 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
-		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 		h.act(bob, defaultAnswer(t, callPrompt(t, bob)))
 		h.act(carol, defaultAnswer(t, callPrompt(t, carol)))
@@ -209,86 +208,47 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits))
 		startTurbo(t, h, "Alice")
 
-		sleep(4*time.Second + timeoutAllowance - time.Millisecond)
+		sleep(5*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the first turn timed out before the deal's pause, its 2 s and the network allowance")
+			t.Fatal("the dealer's first turn timed out before its 5 s and the network allowance")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d after the deal's pause, 2 s and the network allowance, want 1", got)
+			t.Errorf("TurnTimeouts = %d after the first turn's 5 s and the network allowance, want 1", got)
 		}
 	})
 }
 
-func TestTurbo_WhenTheStartIsConfirmed_ShouldCloseTheStartScreenTwoSecondsBeforeTheFirstDraw(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t, withSeed(seedSeating(t, 0, 1)))
-		conns := startTurbo(t, h, "Alice", "Bob")
-		alice, bob := conns[0], conns[1]
-
-		h.confirm(alice)
-		if got := len(ofSession(alice.messages(), "start_confirmed")); got != 0 {
-			t.Fatal("the start screen closed before every seat confirmed")
-		}
-
-		h.confirm(bob)
-		sleep(2*time.Second - time.Millisecond)
-		for _, conn := range conns {
-			if got := len(ofSession(conn.messages(), "start_confirmed")); got != 1 {
-				t.Errorf("start_confirmed %s got = %d, want 1", conn.id, got)
-			}
-		}
-
-		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 0 {
-			t.Fatal("the dealer drew before the deal's pause ended")
-		}
-
-		sleep(time.Millisecond)
-		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 1 {
-			t.Errorf("the dealer's draws after the deal's pause = %d, want 1", got)
-		}
-	})
-}
-
-func TestTurbo_WhenTheNextHandIsDealt_ShouldShowItTwoSecondsBeforeTheFirstDrawAndEmptyTheBank(t *testing.T) {
+func TestTurbo_WhenAHandIsDealt_ShouldGiveTheDealersFirstTurnAloneThreeSecondsMoreAndEmptyTheBank(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0, 1, 2)
 		h := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
-		sleep(2 * time.Second)
-		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+
+		firstTurn := lastDraw(t, alice)
+		if got, _ := firstTurn.Get(wire.KeyBankSeconds); got != wire.Int(3) {
+			t.Errorf("the dealer's bank on the first turn = %v, want the 3 s that turn has more", got)
+		}
+
+		sleep(4 * time.Second)
+		h.act(alice, defaultAnswer(t, firstTurn))
+		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(0), wire.Float(5)} {
+			t.Errorf("alice's bank and its most after a 4 s first turn = %v, want 0 of 5", settings)
+		}
+
 		for _, caller := range []*fakeConn{bob, carol} {
 			h.act(caller, answer(intOf(t, callPrompt(t, caller), wire.KeyWaitID), play.RonAction()))
 		}
 
 		sleep(10 * time.Second)
-		if got := len(ofEvent(alice.messages(), wire.EventRoundStarted)); got != 2 {
-			t.Fatalf("hands alice saw dealt once the result closed = %d, want 2", got)
+		if got := len(ofEvent(bob.messages(), wire.EventRoundStarted)); got != 2 {
+			t.Fatalf("hands bob saw dealt once the result closed = %d, want 2", got)
 		}
 
-		drawsOf := func() int {
-			draws := 0
-			for _, conn := range conns {
-				draws += len(ofEvent(conn.messages(), wire.EventDraw))
-			}
-
-			return draws
-		}
-		before := drawsOf()
-		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(0), wire.Float(5)} {
-			t.Errorf("alice's bank and its most on the new deal = %v, want 0 of 5", settings)
-		}
-
-		sleep(2*time.Second - time.Millisecond)
-		if got := drawsOf(); got != before {
-			t.Fatal("the first draw came before the deal's pause ended")
-		}
-
-		sleep(time.Millisecond)
-		if got := drawsOf(); got != before+1 {
-			t.Errorf("first draws after the deal's pause = %d, want 1", got-before)
+		if got, _ := lastDraw(t, bob).Get(wire.KeyBankSeconds); got != wire.Int(3) {
+			t.Errorf("the next dealer's bank on the first turn = %v, want 3", got)
 		}
 	})
 }

@@ -124,6 +124,8 @@ order.
 * The server's clock starts before the client has the decision and an answer takes time to arrive, so both
   limits carry a network allowance (`timer.go`): the timeout fires that long after the base time and bank
   end, and a quick turn may take that much over its second. The allowances never go on the wire.
+* The dealer's first turn of a hand gets `Timing.DealerFirstTurn` more (turbo only), to read the hand. It is spent before the bank,
+  goes on the wire inside that turn's bank, and what is left of it never reaches the bank.
 * A decision's second step (picking riichi's tile, or a call's shape) restarts the base time once per decision, with the
   bank left after the first step's overtime. The client says that the step began, and it counts only when the engine's
   decision has such a step; one that does not count is dropped without an answer. The wait id stays, and the other seats'
@@ -156,9 +158,6 @@ order.
   game action is stale, an AI player is not asked, and a snapshot is the last update shown plus the
   events shown since (`engine.Follow`), with no decision. The next wait opens, and its timers start,
   only when the held events are shown, and no seat's bank pays for the hold.
-* A deal pause (`Timing.DealPause`, turbo only) runs on the same hold: the deal goes out at once and the dealer's first draw
-  when the pause ends. It needs no `Config.DiscardHold`. The first hand's
-  starts once the start is confirmed, with a `start_confirmed` that closes the client's start screen, so the pause shows the hand.
 * A leave or a reconnect while the game end is held hands no seat over and records no seat control
   (the returning seat's own snapshot alone shows it played by itself): the game ends completed at
   the hold's deadline, or at once when its last connected participant leaves.

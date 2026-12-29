@@ -22,7 +22,7 @@ type Timing struct {
 	BaseTurn         time.Duration
 	InitialBank      time.Duration
 	MaxBank          time.Duration
-	DealPause        time.Duration
+	DealerFirstTurn  time.Duration
 	RoundAdvance     time.Duration
 	PendingGame      time.Duration
 	GameStartConfirm time.Duration
@@ -36,7 +36,7 @@ func DefaultTiming() Timing {
 		BaseTurn:         5 * time.Second,
 		InitialBank:      20 * time.Second,
 		MaxBank:          20 * time.Second,
-		DealPause:        0,
+		DealerFirstTurn:  0,
 		RoundAdvance:     15 * time.Second,
 		PendingGame:      30 * time.Second,
 		GameStartConfirm: 10 * time.Second,
@@ -48,7 +48,7 @@ func (t Timing) turbo() Timing {
 	t.BaseTurn = turboBaseTurn
 	t.InitialBank = 0
 	t.MaxBank = 5 * time.Second
-	t.DealPause = 2 * time.Second
+	t.DealerFirstTurn = 3 * time.Second
 	t.RoundAdvance = 5 * time.Second
 	return t
 }
@@ -189,8 +189,8 @@ func (c Config) validated() (Config, error) {
 	switch {
 	case c.DB == nil || c.Logger == nil:
 		return c, fmt.Errorf("%w: DB and Logger are required", ErrConfig)
-	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0 || t.DealPause < 0:
-		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm, AITurnDelay and DealPause must not be negative", ErrConfig)
+	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0 || t.DealerFirstTurn < 0:
+		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm, AITurnDelay and DealerFirstTurn must not be negative", ErrConfig)
 	case t.MaxBank < t.InitialBank:
 		return c, fmt.Errorf("%w: MaxBank must not be below InitialBank", ErrConfig)
 	case t.InitialBank <= 0 || t.RoundAdvance <= 0 || t.PendingGame <= 0 || c.Capacity <= 0:

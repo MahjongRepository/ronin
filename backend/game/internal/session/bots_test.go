@@ -381,7 +381,6 @@ func TestMoveDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.
 			c.MoveDelay = func(_ session.MovePace, baseTurn time.Duration) time.Duration { return baseTurn }
 		})
 		alice := startTurbo(t, h, "Alice")[0]
-		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 
 		sleep(2*time.Second - time.Millisecond)

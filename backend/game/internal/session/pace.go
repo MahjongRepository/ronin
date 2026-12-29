@@ -1,6 +1,7 @@
 package session
 
 import (
+	"slices"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -150,6 +151,6 @@ func (g *game) dealNextRound(actor play.Option[tile.Seat]) error {
 		return errRefusedBegin
 	}
 
-	g.engine = next
-	return g.followDeal(deal, firstDraw, actor)
+	g.engine, g.firstTurnDue = next, true
+	return g.followEngine(slices.Concat(deal, firstDraw), actor)
 }
