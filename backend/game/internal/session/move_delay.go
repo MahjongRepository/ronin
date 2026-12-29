@@ -9,11 +9,11 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 )
 
-// BotPace is the kind of a server-run bot's move, which sets how long a human would think over it.
-type BotPace uint8
+// MovePace is the kind of a thinking bot's move, which sets how long a human would think over it.
+type MovePace uint8
 
 const (
-	PacePass BotPace = iota
+	PacePass MovePace = iota
 	PaceCall
 	PaceRon
 	PaceTsumo
@@ -38,9 +38,9 @@ type thinkingTime struct {
 	turboHold                 time.Duration
 }
 
-// RandomBotDelay returns how long a bot's move of this pace takes from the opening of its decision, in a
-// game with this base turn time. It is safe for concurrent use and independent of every game's seed.
-func RandomBotDelay(pace BotPace, baseTurn time.Duration) time.Duration {
+// RandomMoveDelay returns how long a thinking bot's move of this pace takes once it is asked, in a game
+// with this base turn time. It is safe for concurrent use and independent of every game's seed.
+func RandomMoveDelay(pace MovePace, baseTurn time.Duration) time.Duration {
 	thinking := thinkingOf(pace)
 	drawn := thinking.draw()
 
@@ -69,7 +69,7 @@ func scaled(d time.Duration, by float64) time.Duration {
 	return time.Duration(float64(d) * by)
 }
 
-func thinkingOf(pace BotPace) thinkingTime {
+func thinkingOf(pace MovePace) thinkingTime {
 	span := func(shortest, median, longest, turboHold int) thinkingTime {
 		return thinkingTime{
 			shortest:  time.Duration(shortest) * time.Millisecond,
@@ -104,7 +104,7 @@ func thinkingOf(pace BotPace) thinkingTime {
 	return thinkingTime{}
 }
 
-func botPaceOf(record play.SeatRecord, decision play.Decision, action play.Action) BotPace {
+func movePaceOf(record play.SeatRecord, decision play.Decision, action play.Action) MovePace {
 	switch action.Kind() {
 	case play.ActionPass:
 		return PacePass
@@ -123,7 +123,7 @@ func botPaceOf(record play.SeatRecord, decision play.Decision, action play.Actio
 	return turnPaceOf(record, decision, action)
 }
 
-func turnPaceOf(record play.SeatRecord, decision play.Decision, action play.Action) BotPace {
+func turnPaceOf(record play.SeatRecord, decision play.Decision, action play.Action) MovePace {
 	own := record.Players[record.Seat.Index()]
 	discards := action.Kind() == play.ActionDiscard
 	onlyDiscards := !slices.ContainsFunc(decision.Legal, func(a play.Action) bool { return a.Kind() != play.ActionDiscard })

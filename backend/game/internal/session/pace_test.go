@@ -2,10 +2,12 @@ package session_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -285,33 +287,61 @@ func TestBank_WhenTheNextHandIsDealt_ShouldResetToFull(t *testing.T) {
 	})
 }
 
-func TestAITurns_WhenBotsAndAStandInFollowAHuman_ShouldPlayOneAtATimeEachAtItsOwnPace(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		seed := seedSeating(t, 0, 1)
-		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withBotDelay(3*time.Second),
-			withTiming(func(timing *session.Timing) { timing.GameStartConfirm = 0 }))
-		conns := h.start("Alice", "Bob")
-		alice := conns[0]
-		h.m.Disconnect(conns[1], session.DropClientClosed)
-		synctest.Wait()
-		draw := lastDraw(t, alice)
-		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
+func TestAITurns_WhenTheyFollowAHuman_ShouldKeepTsumogiriFlatAndGiveOnlyThinkingBotsAHumanPace(t *testing.T) {
+	const flat, human = time.Second, 3 * time.Second
+	for _, tc := range []struct {
+		name     string
+		players  []string
+		levels   []bots.Level
+		settings session.GameSettings
+		want     []time.Duration
+	}{
+		{
+			name: "a player who left, then easy and medium bots", players: []string{"Alice", "Bob"},
+			levels: []bots.Level{bots.Easy, bots.Medium}, want: []time.Duration{flat, human, human},
+		},
+		{
+			name: "a test game", players: []string{"Alice"}, settings: session.GameSettings{TestPlay: true},
+			want: []time.Duration{flat, flat, flat},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				seed := seedSeating(t, 0, 1)
+				h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withMoveDelay(human),
+					withTiming(func(timing *session.Timing) { timing.GameStartConfirm = 0 }),
+					func(c *session.Config) {
+						c.Bots = &fakeBots{asked: map[tile.Seat]bots.Level{}, answer: func(d play.Decision) (int, error) {
+							return slices.Index(d.Legal, d.Default), nil
+						}}
+					})
+				err := h.m.CreatePendingGame(testGameID, specs(tc.players...), tc.levels, session.SeatingShuffled,
+					play.RulesetRonin4P, tc.settings)
+				if err != nil {
+					t.Fatalf("CreatePendingGame error = %v", err)
+				}
 
-		for i, pace := range []time.Duration{time.Second, 3 * time.Second, 3 * time.Second} {
-			sleep(pace - time.Millisecond)
-			if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+1 {
-				t.Fatalf("discards just before AI turn %d is due = %d, want %d", i+1, got, i+1)
-			}
+				alice := h.join("Alice")
+				for _, name := range tc.players[1:] {
+					h.m.Disconnect(h.join(name), session.DropClientClosed)
+					synctest.Wait()
+				}
 
-			sleep(time.Millisecond)
-			if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+2 {
-				t.Fatalf("discards once AI turn %d is due = %d, want %d", i+1, got, i+2)
-			}
-		}
-		if got := intOf(t, lastOpening(t, alice), wire.KeyWaitID); got != 2 {
-			t.Errorf("alice's latest wait id = %d, want her second decision's", got)
-		}
-	})
+				h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+				for i, pace := range tc.want {
+					sleep(pace - time.Millisecond)
+					if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+1 {
+						t.Fatalf("discards just before AI turn %d is due = %d, want %d", i+1, got, i+1)
+					}
+
+					sleep(time.Millisecond)
+					if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != i+2 {
+						t.Fatalf("discards once AI turn %d is due = %d, want %d", i+1, got, i+2)
+					}
+				}
+			})
+		})
+	}
 }
 
 func TestRoundAdvancePause_WhenADoubleRonEndsTheRound_ShouldWaitOncePerWinner(t *testing.T) {

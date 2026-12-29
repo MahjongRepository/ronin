@@ -442,9 +442,10 @@ clients rely on:
   closes with 4002 `replaced_by_new_connection`; a stale seat claim is itself closed with 4002 (Seat
   claims). A structurally impossible action closes the seat's human with 1008. The client's side is under
   Game client contract, Closes.
-* The game start waits for its players to confirm the first deal, up to `session.Timing.GameStartConfirm`,
-  and AI turns play one at a time, so a human can follow them: an absent player's after `session.Timing.AITurnDelay`, a
-  server-run bot's after a human-like time that depends on its move (`session.Config.BotDelay`).
+* The game start waits for its players to confirm the first deal, up to `session.Timing.GameStartConfirm`.
+* An easy or medium bot takes a human-like time over each move, which depends on the move and the table's timer
+  (`session.Config.MoveDelay`). Tsumogiri, a test game's bots and the stand-in of an absent player, plays each turn after a flat
+  `session.Timing.AITurnDelay`.
 * Liveness is the game server's own WebSocket ping; the client judges the server by pings of its own (Game client
   contract, Reconnecting). The server's rules, with the rate limits and decode strikes, are
   in `backend/game/AGENTS.md` (Security requirements); the detailed life of a game, the auth timeout

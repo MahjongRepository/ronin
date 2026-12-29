@@ -30,7 +30,7 @@ type Timing struct {
 }
 
 // DefaultTiming returns the production pacing: 5 s turns over a 20 s bank, 15 s per round result, 30 s
-// for a pending game, 10 s to confirm the start, and 1 s ahead of each turn played for an absent player.
+// for a pending game, 10 s to confirm the start, and 1 s for each turn of a tsumogiri player.
 func DefaultTiming() Timing {
 	return Timing{
 		BaseTurn:         5 * time.Second,
@@ -167,7 +167,7 @@ type Config struct {
 
 	DiscardHold  func() time.Duration
 	Pick         func(n int) int
-	BotDelay     func(pace BotPace, baseTurn time.Duration) time.Duration
+	MoveDelay    func(pace MovePace, baseTurn time.Duration) time.Duration
 	ObserveDelay time.Duration
 }
 

@@ -98,16 +98,11 @@ func (g *game) takeSeatBack(p *participant) error {
 }
 
 func (g *game) takeBackDecision(p *participant) {
-	if g.asked.inFlight() && g.asked.seat == p.seat {
-		g.asked.invalidate()
-		g.playAIPlayers()
-	}
-
+	g.asked[p.seat.Index()].invalidate()
 	if !g.wait.awaits(p.seat) {
 		return
 	}
 
-	g.aiTurn.cancel()
 	p.decisionID++
 	if p.timer.suspended.OK {
 		p.timer.resume(g.decisionTimerFired(p))

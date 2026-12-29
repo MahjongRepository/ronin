@@ -148,7 +148,7 @@ func (g *game) heldPart(events []play.Emitted) (shown, kept []play.Emitted, hold
 }
 
 func (g *game) holdUpdate(shown, kept []play.Emitted, actor play.Option[tile.Seat]) error {
-	g.asked.invalidate()
+	g.dropRequests()
 	for _, p := range g.participants {
 		p.timer.stop()
 	}

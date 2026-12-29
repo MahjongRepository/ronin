@@ -139,3 +139,13 @@ func ronAndPonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
 		junkHand(t, 3),
 	}, copies(t, 3, "5s"))
 }
+
+func chiThenRonWall(t *testing.T) [tile.TileIDCount]tile.TileID {
+	t.Helper()
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
+		junkHand(t, 2),
+		copies(t, 1, "1357m2468p1346s7z"),
+		copies(t, 0, "123456789m123p5s"),
+		junkHand(t, 3),
+	}, copies(t, 3, "5s"))
+}

@@ -173,7 +173,7 @@ func newServer(
 
 		DiscardHold: cfg.discardHold,
 		Pick:        session.RandomPick,
-		BotDelay:    session.RandomBotDelay,
+		MoveDelay:   session.RandomMoveDelay,
 	}
 	if host != nil {
 		sessionCfg.Bots = host

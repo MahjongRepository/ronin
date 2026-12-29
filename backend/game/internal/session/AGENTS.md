@@ -199,17 +199,20 @@ order.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
   held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.
 * The bots are told to forget the game when its goroutine returns, after every way it can end, a pending game's included.
-* The game waits for one AI answer at a time, a call's AI callers in seat order, so a human sees AI turns one at a time.
-  A stand-in is asked for its turn after the AI turn delay. The agent decides off the game's
-  goroutine and its answer comes back as a step.
-* A server-run bot is asked at once and its answer is held (`Config.BotDelay`, nil for none), since how long a human would
-  think depends on the move: `bot_delay.go` has the kinds of move and their times, shorter on short turns and Turbo. The
-  time counts from the opening of the decision, so the delays of several callers never add up, and passes are instant. A
-  held answer is still the seat's request, dropped by whatever drops one, and the move played for a failed bot is held
-  the same way. The wait is a timer of the game, never of the worker, which answers one request at a time.
+* Every AI seat the game awaits is asked at once, each with a request of its own (`game.asked`). The agent decides off the
+  game's goroutine and its answer comes back as a step.
+* An answer is held for its seat's pace, counted from when the seat was asked:
+  * tsumogiri, a test game's bots and a participant's stand-in alike, keeps a flat one: `Timing.AITurnDelay` on a turn, on
+    every timer, and nothing on a call;
+  * an easy or medium bot takes a human-like time that depends on its move (`Config.MoveDelay`; nil gives it the flat pace):
+    `move_delay.go` has the kinds of move and their times, shorter on a 3 s turn and on Turbo. Its passes are instant, and
+    the move played for a failed bot takes that move's time.
+* The delay never weighs one answer against another: each reaches the engine at its own time, and the engine alone settles
+  which call wins and when. A held answer is still its seat's request, dropped by whatever drops one.
+* The wait is a timer of the game, never of the bot worker, which answers one request at a time.
 * One agent, or one `Config.Bots`, serves every game and a dropped request's call may still run beside the next, so the
   agent is called concurrently. A new wait, an answer that leaves the asked seat nothing to decide, a
-  take-back of that seat and the end drop the request, and an answer to a dropped one is ignored.
+  take-back of that seat, a held update and the end drop the request, and an answer to a dropped one is ignored.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.

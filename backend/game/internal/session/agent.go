@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
@@ -14,7 +15,7 @@ import (
 
 type agentRequest struct {
 	deadline delayed
-	seat     tile.Seat
+	askedAt  time.Time
 	cancel   context.CancelFunc
 }
 
@@ -55,28 +56,24 @@ var (
 	errAgentIllegal  = errors.New("the AI agent answered an action its decision does not offer")
 )
 
+// playAIPlayers asks every AI seat the game awaits. Each answer reaches the engine at its own time,
+// and the engine alone settles which of several calls wins.
 func (g *game) playAIPlayers() {
-	if g.lifecycle != lifecyclePlaying || g.hold.held() || g.aiTurn.armed || g.asked.inFlight() {
+	if g.lifecycle != lifecyclePlaying || g.hold.held() {
 		return
 	}
 
-	index := slices.IndexFunc(g.wait.seats, g.asksAISeat)
-	if index < 0 {
-		return
+	for _, seat := range g.wait.seats {
+		if g.asksAISeat(seat) && !g.asked[seat.Index()].inFlight() {
+			g.askAgent(seat)
+		}
 	}
+}
 
-	seat := g.wait.seats[index]
-	if g.wait.kind == waitTurn && g.timing.AITurnDelay > 0 && !g.isBotSeat(seat) {
-		g.aiTurn.arm(g.clock, g.timing.AITurnDelay, func(token uint64) {
-			g.post(func() {
-				g.guard("AI turn failed", func() error { return g.aiTurnDue(token) })
-			})
-		})
-
-		return
+func (g *game) dropRequests() {
+	for i := range g.asked {
+		g.asked[i].invalidate()
 	}
-
-	g.askAgent(seat)
 }
 
 func (g *game) isBotSeat(seat tile.Seat) bool {
@@ -87,25 +84,12 @@ func (g *game) asksAISeat(seat tile.Seat) bool {
 	return g.isAISeat(seat) && !g.engine.Outranked(seat)
 }
 
-func (g *game) aiTurnDue(token uint64) error {
-	if !g.aiTurn.claim(token) {
-		return nil
-	}
-
-	seat := g.wait.seats[0]
-	if !g.isAISeat(seat) {
-		return errNotAISeat
-	}
-
-	g.askAgent(seat)
-	return nil
-}
-
 func (g *game) askAgent(seat tile.Seat) {
 	view := g.engine.View(seat)
 	ctx, cancel := context.WithCancel(context.Background())
-	g.asked.seat, g.asked.cancel = seat, cancel
-	g.asked.deadline.arm(g.clock, g.timing.BaseTurn, func(token uint64) {
+	asked := &g.asked[seat.Index()]
+	asked.askedAt, asked.cancel = g.clock.Now(), cancel
+	asked.deadline.arm(g.clock, g.timing.BaseTurn, func(token uint64) {
 		g.post(func() {
 			g.guard("AI player failed", func() error {
 				return g.agentAnswered(agentAnswer{token: token, seat: seat, err: errAgentDeadline})
@@ -113,7 +97,7 @@ func (g *game) askAgent(seat tile.Seat) {
 		})
 	})
 
-	token := g.asked.deadline.token
+	token := asked.deadline.token
 
 	agent := g.agentFor(seat, view.Decision.Value)
 	g.m.inFlight.Add(1)
@@ -131,26 +115,21 @@ func (g *game) askAgent(seat tile.Seat) {
 	})
 }
 
-// agentDecided plays the answer, a server-run bot's only once a human would have made that move. A bot
-// that failed takes the time of the move played for it.
+// agentDecided plays the answer once its seat's pace allows. An agent that failed takes the time of the
+// move played for it.
 func (g *game) agentDecided(view play.SeatView, answer agentAnswer) error {
-	delay := g.m.cfg.BotDelay
-	if delay == nil || !g.isBotSeat(answer.seat) || answer.panicked != nil || !g.asked.awaits(answer.token) {
+	asked := &g.asked[answer.seat.Index()]
+	if answer.panicked != nil || !asked.awaits(answer.token) {
 		return g.agentAnswered(answer)
 	}
 
-	decision, action := view.Decision.Value, answer.action
-	if answer.err != nil {
-		action = unansweredAction(decision, nil)
-	}
-
-	due := g.waitOpenedAt.Add(delay(botPaceOf(view.Record, decision, action), g.timing.BaseTurn))
+	due := asked.askedAt.Add(g.delayOf(view, answer))
 	left := due.Sub(g.clock.Now())
 	if left <= 0 {
 		return g.agentAnswered(answer)
 	}
 
-	g.asked.deadline.arm(g.clock, left, func(token uint64) {
+	asked.deadline.arm(g.clock, left, func(token uint64) {
 		g.post(func() {
 			g.guard("AI player failed", func() error {
 				answer.token = token
@@ -160,6 +139,29 @@ func (g *game) agentDecided(view play.SeatView, answer agentAnswer) error {
 	})
 
 	return nil
+}
+
+// delayOf returns how long the move of an AI seat takes: a human-like time for a bot that thinks, a
+// flat one on turns alone for tsumogiri, a bot's or a stand-in's.
+func (g *game) delayOf(view play.SeatView, answer agentAnswer) time.Duration {
+	if g.m.cfg.MoveDelay == nil || !g.isThinkingBot(answer.seat) {
+		if g.wait.kind == waitTurn {
+			return g.timing.AITurnDelay
+		}
+
+		return 0
+	}
+
+	decision, action := view.Decision.Value, answer.action
+	if answer.err != nil {
+		action = unansweredAction(decision, nil)
+	}
+
+	return g.m.cfg.MoveDelay(movePaceOf(view.Record, decision, action), g.timing.BaseTurn)
+}
+
+func (g *game) isThinkingBot(seat tile.Seat) bool {
+	return g.isBotSeat(seat) && g.botFeeds[seat.Index()].Level() != bots.Tsumogiri
 }
 
 func (g *game) agentFor(seat tile.Seat, decision play.Decision) Agent {
@@ -236,7 +238,7 @@ func unansweredAction(decision play.Decision, pick func(n int) int) play.Action 
 }
 
 func (g *game) agentAnswered(answer agentAnswer) error {
-	if !g.asked.take(answer.token) || !g.wait.awaits(answer.seat) || !g.isAISeat(answer.seat) {
+	if !g.asked[answer.seat.Index()].take(answer.token) || !g.wait.awaits(answer.seat) || !g.isAISeat(answer.seat) {
 		return nil
 	}
 

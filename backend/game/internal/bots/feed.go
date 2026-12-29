@@ -27,6 +27,10 @@ func NewFeed(game string, seat tile.Seat, level Level, ruleset play.Ruleset) *Fe
 	return &Feed{game: game, seat: seat, level: level, ruleset: rulesetOf(ruleset)}
 }
 
+func (f *Feed) Level() Level {
+	return f.level
+}
+
 func (f *Feed) Follow(events []play.Emitted) {
 	for _, emitted := range events {
 		if !emitted.To.Includes(f.seat) {

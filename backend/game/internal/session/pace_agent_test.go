@@ -135,22 +135,22 @@ func TestAgent_WhenItAnswersAnAITurn_ShouldPlayAnOfferedAnswerElseTheDefaultOrFa
 	}
 }
 
-func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCallerAnswerAndDropTheLateOne(t *testing.T) {
+func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldKeepTheOtherCallersRequestAndDropTheLateOne(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		releaseCarolsCall := make(chan struct{})
-		var bobAsked, carolAsked atomic.Bool
+		var bobAsks, carolAsks atomic.Int32
 		agent := stubAgent(func(ctx context.Context, d play.Decision) (play.Action, error) {
 			if _, call := d.Context.(play.Call); !call {
 				return d.Default, nil
 			}
 
 			if d.Seat.Index() == 1 {
-				bobAsked.Store(true)
+				bobAsks.Add(1)
 				<-ctx.Done()
 				return offered(d, play.ActionChi, d.Default), nil
 			}
 
-			carolAsked.Store(true)
+			carolAsks.Add(1)
 			select {
 			case <-releaseCarolsCall:
 			case <-ctx.Done():
@@ -168,15 +168,12 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 		draw := lastDraw(t, alice)
 
 		h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-		if !bobAsked.Load() || carolAsked.Load() {
-			t.Fatalf("asked before the take-back: bob %v, carol %v, want bob's AI caller only",
-				bobAsked.Load(), carolAsked.Load())
+		if bobAsks.Load() != 1 || carolAsks.Load() != 1 {
+			t.Fatalf("asks before the take-back: bob %d, carol %d, want both AI callers asked at once",
+				bobAsks.Load(), carolAsks.Load())
 		}
 
 		bob := h.reconnect("ticket-Bob")
-		if !carolAsked.Load() {
-			t.Fatal("carol's AI caller was not asked once bob took his seat back")
-		}
 
 		h.act(bob, answer(intOf(t, lastOpening(t, bob), wire.KeyWaitID), play.PassAction()))
 		if got := len(ofEvent(bob.messages(), wire.EventError)); got != 0 {
@@ -185,6 +182,10 @@ func TestAgent_WhenACallersSeatIsTakenBackDuringItsRequest_ShouldLetTheOtherCall
 
 		close(releaseCarolsCall)
 		synctest.Wait()
+		if got := carolAsks.Load(); got != 1 {
+			t.Errorf("asks of carol's AI caller = %d, want its first request kept", got)
+		}
+
 		melds := ofEvent(alice.messages(), wire.EventMeld)
 		if len(melds) != 1 {
 			t.Fatalf("melds alice saw = %d, want carol's AI pon only, not the reclaimed seat's late chi", len(melds))

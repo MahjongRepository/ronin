@@ -65,7 +65,6 @@ func opensNewWait(previous, awaiting wait, actor play.Option[tile.Seat]) bool {
 var (
 	errNoDecision     = errors.New("an awaited seat has no decision")
 	errNoDefault      = errors.New("a timed out seat is not awaited")
-	errNotAISeat      = errors.New("an AI answer for a seat a connected participant plays")
 	errGameOverNoEnd  = errors.New("the game is over with no game end")
 	errNoEngineAction = errors.New("a game action carries no engine action")
 	errRefusedDeal    = errors.New("the engine refused to deal the next round")
@@ -142,8 +141,10 @@ func (g *game) applyUpdate(events []play.Emitted, actor play.Option[tile.Seat]) 
 	previous, had := g.wait, g.hasWait
 	g.wait, g.hasWait = awaiting, true
 	opened := !had || opensNewWait(previous, awaiting, actor)
-	if opened || !g.asksAISeat(g.asked.seat) || !awaiting.awaits(g.asked.seat) {
-		g.asked.invalidate()
+	for seat := range g.ruleset.Table().Seats() {
+		if opened || !awaiting.awaits(seat) || !g.asksAISeat(seat) {
+			g.asked[seat.Index()].invalidate()
+		}
 	}
 
 	var openings []messaging.Opening
@@ -211,8 +212,6 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) {
 		p.timer.stop()
 	}
 
-	g.waitOpenedAt = g.clock.Now()
-	g.aiTurn.cancel()
 	g.resetBanksOnDeal(events)
 
 	if awaiting.kind == waitRoundOver {

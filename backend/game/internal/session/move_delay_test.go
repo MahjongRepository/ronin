@@ -9,10 +9,10 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 )
 
-func TestRandomBotDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T) {
+func TestRandomMoveDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T) {
 	for _, tc := range []struct {
 		name            string
-		pace            BotPace
+		pace            MovePace
 		baseTurn        time.Duration
 		shortest, until time.Duration
 	}{
@@ -25,7 +25,7 @@ func TestRandomBotDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			delays := make([]time.Duration, 0, 500)
 			for range cap(delays) {
-				delays = append(delays, RandomBotDelay(tc.pace, tc.baseTurn))
+				delays = append(delays, RandomMoveDelay(tc.pace, tc.baseTurn))
 			}
 
 			shortest, longest := slices.Min(delays), slices.Max(delays)
@@ -35,12 +35,12 @@ func TestRandomBotDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T) 
 		})
 	}
 
-	if got := RandomBotDelay(PacePass, turboBaseTurn); got != 0 {
+	if got := RandomMoveDelay(PacePass, turboBaseTurn); got != 0 {
 		t.Errorf("a pass takes %v, want none", got)
 	}
 }
 
-func TestBotPaceOf_ShouldTakeTheFirstPaceThatFitsTheMove(t *testing.T) {
+func TestMovePaceOf_ShouldTakeTheFirstPaceThatFitsTheMove(t *testing.T) {
 	ids := tile.AllTileIDs()
 	drawn, held := ids[0], ids[40]
 	pair := [2]tile.TileID{ids[41], ids[42]}
@@ -59,7 +59,7 @@ func TestBotPaceOf_ShouldTakeTheFirstPaceThatFitsTheMove(t *testing.T) {
 		ownRiver   []play.RiverTile
 		otherRiver []play.RiverTile
 		dealer     bool
-		want       BotPace
+		want       MovePace
 	}{
 		{name: "drawn tile", context: draw, legal: plain, action: play.DiscardAction(drawn), want: PaceTsumogiri},
 		{name: "drawn tile facing a riichi", context: draw, legal: plain, action: play.DiscardAction(drawn), otherRiver: riichi, want: PaceTsumogiri},
@@ -96,7 +96,7 @@ func TestBotPaceOf_ShouldTakeTheFirstPaceThatFitsTheMove(t *testing.T) {
 			record.Players[self.Index()].River = tc.ownRiver
 			record.Players[other.Index()].River = tc.otherRiver
 			decision := play.Decision{Seat: self, Context: tc.context, Legal: tc.legal}
-			if got := botPaceOf(record, decision, tc.action); got != tc.want {
+			if got := movePaceOf(record, decision, tc.action); got != tc.want {
 				t.Errorf("pace = %d, want %d", got, tc.want)
 			}
 		})

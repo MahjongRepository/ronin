@@ -227,20 +227,17 @@ func TestServerBots_WhenABotPons_ShouldPlayPickedCopiesNotTheOnesItNamed(t *test
 	})
 }
 
-func withBotDelay(d time.Duration) option {
-	return withBotDelays(func(session.BotPace) time.Duration { return d })
+func withMoveDelay(d time.Duration) option {
+	return withMoveDelays(func(session.MovePace) time.Duration { return d })
 }
 
-func withBotDelays(delay func(session.BotPace) time.Duration) option {
+func withMoveDelays(delay func(session.MovePace) time.Duration) option {
 	return func(c *session.Config) {
-		c.BotDelay = func(pace session.BotPace, _ time.Duration) time.Duration { return delay(pace) }
+		c.MoveDelay = func(pace session.MovePace, _ time.Duration) time.Duration { return delay(pace) }
 	}
 }
 
-func TestBotDelay_WhenBotsAreOfferedADiscard_ShouldHoldTheirCallsFromTheDiscardOn(t *testing.T) {
-	callAfterTwoSeconds := withBotDelays(func(pace session.BotPace) time.Duration {
-		return map[session.BotPace]time.Duration{session.PaceCall: 2 * time.Second, session.PaceRon: 2 * time.Second}[pace]
-	})
+func TestMoveDelay_WhenBotsAreOfferedADiscard_ShouldTakeEachCallInItsOwnTimeAndLetTheEngineSettleThem(t *testing.T) {
 	takes := func(kinds ...play.ActionKind) stubAgent {
 		return func(_ context.Context, d play.Decision) (play.Action, error) {
 			for _, kind := range kinds {
@@ -253,17 +250,22 @@ func TestBotDelay_WhenBotsAreOfferedADiscard_ShouldHoldTheirCallsFromTheDiscardO
 		}
 	}
 
+	const ronTime, callTime = time.Second, 3 * time.Second
 	for _, tc := range []struct {
 		name  string
 		wall  func(*testing.T) [tile.TileIDCount]tile.TileID
 		agent stubAgent
 		want  wire.EventType
+		after time.Duration
 	}{
-		{name: "two bots both calling", wall: chiAndPonWall, agent: takes(play.ActionChi, play.ActionPon), want: wire.EventMeld},
-		{name: "one passing at once and one calling", wall: chiAndPonWall, agent: takes(play.ActionPon), want: wire.EventMeld},
-		{name: "a ron", wall: ronAndPonWall, agent: takes(play.ActionRon), want: wire.EventRoundEnd},
+		{name: "two calls", wall: chiAndPonWall, agent: takes(play.ActionChi, play.ActionPon), want: wire.EventMeld, after: callTime},
+		{name: "a pass and a call", wall: chiAndPonWall, agent: takes(play.ActionPon), want: wire.EventMeld, after: callTime},
 		{
-			name: "a ron for a failed bot", wall: ronAndPonWall, want: wire.EventRoundEnd,
+			name: "a ron over an earlier seat's slower chi", wall: chiThenRonWall, agent: takes(play.ActionRon, play.ActionChi),
+			want: wire.EventRoundEnd, after: ronTime,
+		},
+		{
+			name: "a ron for a failed bot", wall: ronAndPonWall, want: wire.EventRoundEnd, after: ronTime,
 			agent: func(_ context.Context, d play.Decision) (play.Action, error) {
 				return d.Default, errors.New("worker lost")
 			},
@@ -272,25 +274,27 @@ func TestBotDelay_WhenBotsAreOfferedADiscard_ShouldHoldTheirCallsFromTheDiscardO
 		t.Run(tc.name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(tc.wall(t)), withTiming(noWaits), withAgent(tc.agent),
-					callAfterTwoSeconds)
+					withMoveDelays(func(pace session.MovePace) time.Duration {
+						return map[session.MovePace]time.Duration{session.PaceCall: callTime, session.PaceRon: ronTime}[pace]
+					}))
 				alice := h.start("Alice")[0]
 				h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 
-				sleep(2*time.Second - time.Millisecond)
+				sleep(tc.after - time.Millisecond)
 				if got := len(ofEvent(alice.messages(), tc.want)); got != 0 {
 					t.Fatal("the bots' answer showed before its time")
 				}
 
 				sleep(time.Millisecond)
 				if got := len(ofEvent(alice.messages(), tc.want)); got != 1 {
-					t.Errorf("outcomes alice saw 2 s after her discard = %d, want 1: the bots' delays do not add up", got)
+					t.Errorf("outcomes alice saw %v after her discard = %d, want 1", tc.after, got)
 				}
 			})
 		})
 	}
 }
 
-func TestBotDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutranked(t *testing.T) {
+func TestMoveDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutranked(t *testing.T) {
 	pair := copies(t, 1, "55s")
 	for _, tc := range []struct {
 		name       string
@@ -316,7 +320,7 @@ func TestBotDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutran
 				h := newHarness(t, withSeed(seedSeating(t, 0, 2)), withWalls(chiAndPonWall(t)), withTiming(noWaits),
 					withAgent(func(_ context.Context, d play.Decision) (play.Action, error) {
 						return offered(d, play.ActionChi, d.Default), nil
-					}), withBotDelay(2*time.Second))
+					}), withMoveDelay(2*time.Second))
 				conns := h.start("Alice", "Carol")
 				alice, carol := conns[0], conns[1]
 				h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
@@ -343,11 +347,11 @@ func TestBotDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutran
 	}
 }
 
-func TestBotDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.T) {
+func TestMoveDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0)
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits), func(c *session.Config) {
-			c.BotDelay = func(_ session.BotPace, baseTurn time.Duration) time.Duration { return baseTurn }
+			c.MoveDelay = func(_ session.MovePace, baseTurn time.Duration) time.Duration { return baseTurn }
 		})
 		alice := startTurbo(t, h, "Alice")[0]
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))

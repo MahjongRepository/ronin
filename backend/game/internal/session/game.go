@@ -106,15 +106,13 @@ type game struct {
 	roster        messaging.Roster
 	wait          wait
 	hasWait       bool
-	waitOpenedAt  time.Time
 	pause         *pause
 	start         store.GameStart
 	startRecorded bool
 	replay        *messaging.ReplayLog
 	observed      *observerTimeline
 	pending       delayed
-	aiTurn        delayed
-	asked         agentRequest
+	asked         [tile.MaxSeats]agentRequest
 	hold          discardHold
 	end           ending
 	answerTimes   [tile.MaxSeats]answerTimes
