@@ -36,7 +36,7 @@ func TestRandomBotDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T) 
 	}
 
 	if got := RandomBotDelay(PacePass, turboBaseTurn); got != 0 {
-		t.Errorf("a pass takes %v, want none: the passes of several bots would add up", got)
+		t.Errorf("a pass takes %v, want none", got)
 	}
 }
 

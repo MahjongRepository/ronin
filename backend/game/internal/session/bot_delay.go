@@ -42,7 +42,7 @@ type thinkingTime struct {
 // game with this base turn time. It is safe for concurrent use and independent of every game's seed.
 func RandomBotDelay(pace BotPace, baseTurn time.Duration) time.Duration {
 	thinking := thinkingOf(pace)
-	drawn := thinking.draw(rand.NormFloat64)
+	drawn := thinking.draw()
 
 	switch {
 	case baseTurn <= turboBaseTurn:
@@ -56,9 +56,9 @@ func RandomBotDelay(pace BotPace, baseTurn time.Duration) time.Duration {
 
 // draw returns a log-normal time around the median, drawn again while it is out of the range, so
 // none piles up at a bound.
-func (t thinkingTime) draw(normal func() float64) time.Duration {
+func (t thinkingTime) draw() time.Duration {
 	for {
-		drawn := scaled(t.median, math.Exp(thinkingSpread*normal()))
+		drawn := scaled(t.median, math.Exp(thinkingSpread*rand.NormFloat64()))
 		if t.shortest <= drawn && drawn <= t.longest {
 			return drawn
 		}
@@ -69,7 +69,6 @@ func scaled(d time.Duration, by float64) time.Duration {
 	return time.Duration(float64(d) * by)
 }
 
-// thinkingOf holds passes at zero: the bots are asked one at a time, so their passes would add up.
 func thinkingOf(pace BotPace) thinkingTime {
 	span := func(shortest, median, longest, turboHold int) thinkingTime {
 		return thinkingTime{

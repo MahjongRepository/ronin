@@ -342,3 +342,21 @@ func TestBotDelay_WhenAHumanAnswersWhileABotsCallIsHeld_ShouldKeepItUnlessOutran
 		})
 	}
 }
+
+func TestBotDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits), func(c *session.Config) {
+			c.BotDelay = func(_ session.BotPace, baseTurn time.Duration) time.Duration { return baseTurn }
+		})
+		alice := startTurbo(t, h, "Alice")[0]
+		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
+
+		sleep(2*time.Second - time.Millisecond)
+		before := len(ofEvent(alice.messages(), wire.EventDiscard))
+		sleep(time.Millisecond)
+		if after := len(ofEvent(alice.messages(), wire.EventDiscard)); before != 1 || after != 2 {
+			t.Errorf("discards just before and at turbo's 2 s = %d and %d, want 1 and 2", before, after)
+		}
+	})
+}
