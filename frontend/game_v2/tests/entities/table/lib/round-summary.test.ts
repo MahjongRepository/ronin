@@ -15,8 +15,8 @@ describe("roundResultSummary", () => {
     test("gives each win its hand's value and honba bonus, and each draw the seats it names", () => {
         expect(summaries("double_ron_on_honba")).toEqual([
             "Exhaustive draw: tenpai Diana",
-            "Ron by Charlie from Diana: 2,400 (+300 honba)",
-            "Double ron from Bob: Alice 1,600 (+600 honba); Diana 1,600",
+            "Ron by Charlie from Diana: 2,400 (honba +300)",
+            "Double ron from Bob: Alice 1,600 (honba +600); Diana 1,600",
             "Tsumo by Charlie: 2,700",
         ]);
         expect(summaries("pao")).toEqual(["Tsumo by Alice: 32,000, pao Diana"]);

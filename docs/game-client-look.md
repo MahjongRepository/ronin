@@ -173,7 +173,7 @@ East and West feed each other from across.
   the own one, but a desktop replay's controls, which stay, never do. The waits by a plate start past the Norths laid.
 - They take the match tint, the deal-in tint and the dora shine as a meld's tiles do, and no mark of their own, also
   while a ron on one is offered (Never marked).
-- **In the corner instead.** Decision: with the Board setting "Kita by the player's name" off, a seat's Norths are its
+- **In the corner instead.** Decision: with the Board setting "Set-aside Norths by the player's name" off, a seat's Norths are its
   rightmost meld, whenever they were set aside: one upright tile at the far end of its line, past its oldest meld, at its
   melds' size and turned toward the owner. A second North lies on the first, and from then on a small label counts them
   (×2 to ×4) in the tile's own top left corner, turned with the tile toward its owner.

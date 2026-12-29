@@ -191,7 +191,7 @@ describe("mountGameView", () => {
         expect(consoleError).toHaveBeenCalledTimes(2);
         expect(
             host.querySelector(".game__play .board-notice--error .board-notice__body")?.textContent,
-        ).toBe("2 messages unread");
+        ).toBe("2 unreadable messages");
         expect(host.querySelector(".log-entry")).toBeNull();
         expect(socket.sent).toEqual([JOIN, buildResyncMessage()]);
         expect(socket.disconnected).toBe(false);

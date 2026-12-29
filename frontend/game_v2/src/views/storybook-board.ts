@@ -305,12 +305,12 @@ function storybookBoardTemplate(
                     class="board-storybook__btn ${activeClass(story.compassDora)}"
                     aria-pressed=${story.compassDora}
                     @click=${handlers.toggleCompassDora}
-                >Dora inside compass</button>
+                >Dora indicators in the compass</button>
                 <button
                     class="board-storybook__btn ${activeClass(story.kitaByPlate)}"
                     aria-pressed=${story.kitaByPlate}
                     @click=${handlers.toggleKitaByPlate}
-                >Kita by plate</button>
+                >Set-aside Norths by name</button>
                 <button
                     class="board-storybook__btn ${activeClass(story.sticks !== null)}"
                     aria-pressed=${story.sticks !== null}

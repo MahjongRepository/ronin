@@ -22,8 +22,8 @@ function SeatRow(seat: GameEndSeat, accentTurn: number): TemplateResult {
 }
 
 /**
- * The game's end on the seating panel: the game's length, the seats in placement order with their places, final scores
- * and uma/oka results, what the player unlocked, and its ways on.
+ * The game's end on the seating panel: the game's length, the seats in placement order with their places, final points
+ * and results, what the player unlocked, and its ways on.
  */
 export function GameEndDisplay(
     display: GameEndDisplayState,
@@ -40,7 +40,7 @@ export function GameEndDisplay(
             <li class="seating__seat seating__seat--head" aria-hidden="true">
                 <span></span><span></span><span></span>
                 <span class="seating__score">${t("game.summary.score")}</span>
-                <span class="seating__result">${t("game.summary.uma_oka")}</span>
+                <span class="seating__result">${t("game.summary.result")}</span>
             </li>
             ${display.seats.map((seat, index) => SeatRow(seat, display.seats.length - 1 - index))}
         </ol>
