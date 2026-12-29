@@ -6,6 +6,12 @@ export const BOT_LEVELS = ["easy", "medium", "hard"] as const;
 
 export type BotLevel = (typeof BOT_LEVELS)[number];
 
+export const BOT_RANK_NAMES: Readonly<Record<BotLevel, MessageKey>> = {
+    easy: "lobby.action.easy_bots_rank",
+    hard: "lobby.action.hard_bots_rank",
+    medium: "lobby.action.medium_bots_rank",
+};
+
 export const GAME_LENGTHS = ["hanchan", "tonpusen"] as const;
 
 export type GameLength = (typeof GAME_LENGTHS)[number];

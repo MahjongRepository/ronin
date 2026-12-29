@@ -4,7 +4,7 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
-import { BOT_LEVELS, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
+import { BOT_LEVELS, BOT_RANK_NAMES, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
 import { hintControl } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
 import {
@@ -105,12 +105,6 @@ const PLAY_WITH_BOTS_LABEL = {
     medium: "lobby.action.medium_bots",
 } as const satisfies Readonly<Record<BotLevel, MessageKey>>;
 
-const BOTS_RANK: Readonly<Record<BotLevel, MessageKey>> = {
-    easy: "lobby.action.easy_bots_rank",
-    hard: "lobby.action.hard_bots_rank",
-    medium: "lobby.action.medium_bots_rank",
-};
-
 const HARD_BOTS_HINT: Readonly<Record<GameMode["gameType"], MessageKey>> = {
     hanchan: "lobby.action.hard_bots_hint",
     sanma_hanchan: "lobby.action.hard_sanma_bots_hint",
@@ -126,7 +120,10 @@ function botRanksHint(mode: GameMode): string {
 
 function botsHintParts(level: BotLevel, free: number | null): string[] {
     const isCounted = free !== null && free !== Infinity;
-    return [t(BOTS_RANK[level]), ...(isCounted ? [t("lobby.action.bots_free", { free })] : [])];
+    return [
+        t(BOT_RANK_NAMES[level]),
+        ...(isCounted ? [t("lobby.action.bots_free", { free })] : []),
+    ];
 }
 
 function labelPartsTemplate(parts: readonly (string | TemplateResult)[]): TemplateResult {
@@ -149,6 +146,8 @@ function choiceTextTemplate(
         <span class="lobby-action-hint">${hint}</span>
     </span>`;
 }
+
+const HOME_BOT_LEVELS = ["medium", "hard", "easy"] as const satisfies readonly BotLevel[];
 
 function playWithBotsChoice(
     mode: GameMode,
@@ -276,7 +275,7 @@ function modeTemplate(mode: GameMode, view: ActionsView, actions: LobbyActions):
             ${hintControl(botRanksHint(mode))}
         </div>
         <div class="lobby-choices">
-            ${BOT_LEVELS.map((level) => playWithBotsChoice(mode, level, view, actions))}
+            ${HOME_BOT_LEVELS.map((level) => playWithBotsChoice(mode, level, view, actions))}
             ${createTableChoice(mode, view, actions)}
         </div>
     </section>`;

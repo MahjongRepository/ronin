@@ -111,21 +111,21 @@ function storybookTemplate(): TemplateResult {
                         <span class="lobby-action-label">Easy bots</span>
                         <span class="lobby-action-hint">1-kyu</span>
                     </span>
-                    <button type="button" class="lobby-choice-btn">Play</button>
+                    <button type="button" class="lobby-choice-btn lobby-bots-btn" data-level="easy">Play</button>
                 </div>
                 <div class="lobby-choice">
                     <span class="lobby-action-text">
                         <span class="lobby-action-label">Medium bots</span>
                         <span class="lobby-action-hint">3 free</span>
                     </span>
-                    <button type="button" class="lobby-choice-btn">Play</button>
+                    <button type="button" class="lobby-choice-btn lobby-bots-btn" data-level="medium">Play</button>
                 </div>
                 <div class="lobby-choice">
                     <span class="lobby-action-text">
                         <span class="lobby-action-label">Hard bots</span>
                         <span class="lobby-action-hint">1 free</span>
                     </span>
-                    <button type="button" class="lobby-choice-btn" disabled>Play</button>
+                    <button type="button" class="lobby-choice-btn lobby-bots-btn" data-level="hard" disabled>Play</button>
                 </div>
                 <div class="lobby-choice">
                     <span class="lobby-action-text">
