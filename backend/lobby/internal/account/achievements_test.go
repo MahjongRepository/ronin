@@ -104,7 +104,7 @@ func TestAchievements_WhenTheCallerIsAGuest_ShouldShowEveryAchievementLocked(t *
 }
 
 func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheCourseWithTheLast(t *testing.T) {
-	l := lobbytest.New(t, lobbytest.Options{DevMode: true})
+	l := lobbytest.New(t, lobbytest.Options{})
 	c := l.NewClient(t)
 	c.Register("student", "student-password")
 
@@ -137,41 +137,6 @@ func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheCours
 	refused := guest.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{}})
 	if refused.Status != http.StatusForbidden || refused.JSON(t)["error"] != "guest_account" {
 		t.Errorf("a guest's progress = %d %s, want 403 guest_account", refused.Status, refused.Body)
-	}
-}
-
-func TestLearn_WhenTheBuildIsAReleaseOne_ShouldNotBeServedOrOffered(t *testing.T) {
-	l := lobbytest.New(t, lobbytest.Options{})
-	c := l.NewClient(t)
-	c.Register("student", "student-password")
-
-	for _, path := range []string{"/learn", "/learn/basics", "/learn/basics/how-to-win"} {
-		if status := c.Get(path, nil).Status; status != http.StatusNotFound {
-			t.Errorf("status of %s = %d, want 404", path, status)
-		}
-	}
-
-	posted := c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{"how-to-win"}})
-	if posted.Status != http.StatusNotFound {
-		t.Errorf("status of posted progress = %d, want 404", posted.Status)
-	}
-
-	for _, locale := range []string{"en", "ja", "ru"} {
-		for _, path := range []string{"/man", "/privacy"} {
-			page := c.Get(path, http.Header{"Accept-Language": {locale}})
-			linksLearn := strings.Contains(page.Body, "/learn")
-			if page.Status != http.StatusOK || linksLearn {
-				t.Errorf("%s in %s = %d, linking Learn: %t, want 200 without the link",
-					path, locale, page.Status, linksLearn)
-			}
-		}
-	}
-
-	groups, _ := c.Get("/api/lobby/achievements", nil).JSON(t)["groups"].([]any)
-	for _, group := range groups {
-		if id := group.(map[string]any)["id"]; id == float64(achievements.LearningGroupID) {
-			t.Error("the achievements list holds the Learning group")
-		}
 	}
 }
 
@@ -251,7 +216,7 @@ func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSe
 
 func TestAchievements_WhenUnlockedByGamesVisitsAndLessons_ShouldShowTheDayOfEachAndDateOldVisitsOnTheNextOne(t *testing.T) {
 	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
-	l := lobbytest.New(t, lobbytest.Options{Start: start, DevMode: true})
+	l := lobbytest.New(t, lobbytest.Options{Start: start})
 	c := l.NewClient(t)
 	c.Register("collector", "collector-password")
 	insertGameServerAchievements(t, l, "collector")

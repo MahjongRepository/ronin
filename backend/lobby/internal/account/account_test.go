@@ -160,7 +160,7 @@ func TestGuestLogin_WhenOnlyTheFirstAndLastNamesAreFree_ShouldGiveEachOnceThenRe
 }
 
 func TestCSRF_WhenTheTokenIsMissingOrWrong_ShouldRefuseBeforeAnySideEffect(t *testing.T) {
-	l := lobbytest.New(t, lobbytest.Options{DevMode: true})
+	l := lobbytest.New(t, lobbytest.Options{})
 	c := l.NewClient(t)
 	password := strings.Repeat("p", 72)
 	c.Register("csrf_user", password)

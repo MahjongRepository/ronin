@@ -1,7 +1,6 @@
 import { LANGUAGE_NAMES, LOCALES, type Locale } from "@ronin/shared/locale";
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { LEARN_SHOWN } from "@/app/learn-shown";
 import { logoIcon } from "@/app/logo-ui";
 import { type PageMeta, readCsrfToken } from "@/app/page-meta";
 import { type Session, type SessionUser } from "@/app/session";
@@ -75,10 +74,7 @@ function nextQuery(url: URL): string {
     return next ? `?${new URLSearchParams({ next }).toString()}` : "";
 }
 
-function learnNavItem(path: string): TemplateResult | typeof nothing {
-    if (!LEARN_SHOWN) {
-        return nothing;
-    }
+function learnNavItem(path: string): TemplateResult {
     return html`<li class="lobby-learn-folding">
         <a href=${LEARN_PATH} class="lobby-nav-link" aria-current=${currentSection(path, LEARN_PATH)}
             >${t("nav.learn")}</a
@@ -118,12 +114,6 @@ function foldedToolsItem(path: string): TemplateResult {
 }
 
 function foldedLearnAndTools(path: string): TemplateResult {
-    if (!LEARN_SHOWN) {
-        return html`<div class="lobby-account-folded-tools">
-            ${foldedToolsItem(path)}
-            <hr class="lobby-menu-divider" />
-        </div>`;
-    }
     return html`<div class="lobby-account-folded-learn">
         <a href=${LEARN_PATH} class="lobby-menu-item" aria-current=${currentSection(path, LEARN_PATH)}
             ><span>${t("nav.learn")}</span></a
@@ -465,7 +455,7 @@ function signInItems(url: URL): TemplateResult | typeof nothing {
         return nothing;
     }
     const query = nextQuery(url);
-    const isLearnPage = LEARN_SHOWN && currentSection(url.pathname, LEARN_PATH) !== nothing;
+    const isLearnPage = currentSection(url.pathname, LEARN_PATH) !== nothing;
     const registerQuery =
         query === "" && isLearnPage ? `?${new URLSearchParams({ next: LEARN_PATH })}` : query;
     return html`<li>

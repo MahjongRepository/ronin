@@ -7,8 +7,6 @@ import { brotliCopies } from "../shared/build-plugins/brotli-copies.mts";
 
 const activeSassDeprecations = Object.values(deprecations).filter((d) => d.status === "active");
 
-const isReleaseBuild = !["", "dev"].includes(process.env.APP_VERSION ?? "");
-
 export default defineConfig(({ command }) => ({
     base: command === "build" ? "/lobby-assets/" : "/",
     build: {
@@ -27,9 +25,6 @@ export default defineConfig(({ command }) => ({
                 fatalDeprecations: activeSassDeprecations,
             },
         },
-    },
-    define: {
-        "import.meta.env.VITE_RELEASE_BUILD": JSON.stringify(isReleaseBuild),
     },
     plugins: [brotliCopies()],
     publicDir: "legal",

@@ -47,8 +47,6 @@ func BasicsLessons() []string {
 	return slices.Clone(basicsLessons)
 }
 
-const LearningGroupID = 6
-
 func Catalogue() []Group {
 	return catalogue
 }
@@ -425,7 +423,7 @@ var catalogue = []Group{
 		},
 	},
 	{
-		ID: LearningGroupID,
+		ID: 6,
 		Singles: []Single{
 			{ID: 6001, Target: len(basicsLessons), Tier: Bronze, rule: rule{kind: lessonsFinished, lessons: basicsLessons}},
 		},

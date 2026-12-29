@@ -57,7 +57,6 @@ type Options struct {
 	GameServer   http.Handler
 	Start        time.Time
 	SMTP         mail.Config
-	DevMode      bool
 	GamesPoll    time.Duration
 }
 
@@ -86,11 +85,6 @@ func New(tb testing.TB, opts Options) *Lobby {
 		opts.Start = time.Now()
 	}
 
-	version := "test"
-	if opts.DevMode {
-		version = "dev"
-	}
-
 	gameServer := httptest.NewServer(opts.GameServer)
 	tb.Cleanup(gameServer.Close)
 
@@ -112,7 +106,7 @@ func New(tb testing.TB, opts Options) *Lobby {
 		GameClientV2Dir:   missing,
 		SessionCookie:     "session_id",
 		BcryptRounds:      bcryptTestRounds,
-		Version:           version,
+		Version:           "test",
 		Commit:            "test",
 		SMTP:              opts.SMTP,
 		Now:               clock.Now,

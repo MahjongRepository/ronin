@@ -1,6 +1,5 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
-import { LEARN_SHOWN } from "@/app/learn-shown";
 import { lastKnownUser } from "@/app/session";
 import { t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
@@ -9,7 +8,7 @@ import { medalsTemplate } from "@/medals-ui";
 import { ownStatsHref, statsPathOfPlayer } from "@/stats/state";
 import { sectionsNav } from "@/stats/ui";
 
-const LOADING_CATEGORIES = LEARN_SHOWN ? 7 : 6;
+const LOADING_CATEGORIES = 7;
 const LOADING_PLATES = 6;
 
 export interface Banner {

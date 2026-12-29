@@ -569,7 +569,7 @@ honours this contract can replace it.
   secret: its JSON is cached, its 400 error codes pass through, and a failed call is a 502. The page is the lobby's,
   `/tools/analysis?q=<mpsz>[&d=<discard>][&mode=sanma]`, open without a login; a replay opens it on the hand shown, with the
   discard that followed as `d`. `/play/analysis` redirects there with its query.
-* **Learn progress** (development builds only until Learn is released, `frontend/lobby/AGENTS.md`): `POST /api/lobby/learn/progress`, body `{completed: [lesson ids]}`, for registered players only (a
+* **Learn progress:** `POST /api/lobby/learn/progress`, body `{completed: [lesson ids]}`, for registered players only (a
   guest gets 403 `guest_account`), answers `{completed, has_new_achievements}`. It is idempotent: ids the server does not know
   are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list only reads the
   progress. The server takes the page's word that a lesson was finished. The pages, `/learn` and

@@ -197,7 +197,7 @@ func (a *Accounts) achievementsAnswerOf(username string, own bool, state account
 	}
 
 	for _, group := range achievements.Catalogue() {
-		if group.Private && !own || group.ID == achievements.LearningGroupID && !a.cfg.DevMode {
+		if group.Private && !own {
 			continue
 		}
 
