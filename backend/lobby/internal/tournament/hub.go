@@ -140,6 +140,10 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 
 	t.newestPages[tournamentID][c.Principal.UserID] = c.PageID
 	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username) && !t.sockets.IsLeftBehind(c)
+	if playing && !c.IsReturning {
+		t.sockets.TakePlace(c.Principal.UserID, c.PageID)
+	}
+
 	if i >= 0 {
 		refuse(online[i], socket.ReplacedByNewConnection)
 		online[i] = c
@@ -199,7 +203,6 @@ func (t *Tournaments) handBackLiveGame(ctx context.Context, c *socket.Conn, tour
 			"tournament_id", tournamentID, "username", c.Principal.Username, "error", err)
 		t.mu.Lock()
 		if t.takeOffPageLocked(c, tournamentID) {
-			t.sockets.TakePlace(c.Principal.UserID, c.PageID)
 			c.Close(websocket.StatusTryAgainLater, "")
 		}
 
