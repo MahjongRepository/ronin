@@ -57,7 +57,7 @@ func (g *game) planBotSticker(seat tile.Seat, action play.Action) {
 
 func (g *game) botStickerDue(seat tile.Seat, token uint64) error {
 	plan := &g.botStickers[seat.Index()]
-	if !plan.due.claim(token) || g.holdsGameEnd() {
+	if !plan.due.claim(token) {
 		return nil
 	}
 
