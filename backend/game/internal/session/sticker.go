@@ -28,7 +28,7 @@ func (g *game) sticker(conn Connection, sticker int) error {
 	}
 
 	now := g.clock.Now()
-	if g.lifecycle != lifecyclePlaying || g.holdsGameEnd() || now.Before(p.stickerReadyAt) {
+	if g.lifecycle != lifecyclePlaying || now.Before(p.stickerReadyAt) {
 		p.log.Debug("sticker dropped", "sticker", sticker)
 		return nil
 	}

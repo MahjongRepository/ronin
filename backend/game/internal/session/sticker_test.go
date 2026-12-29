@@ -171,3 +171,20 @@ func TestBotSticker_WhenItsDiscardEndsTheHand_ShouldShowDuringTheHoldAndNeverAft
 		})
 	}
 }
+
+func TestSticker_WhenAPlayerSendsItWhileTheGamesEndIsHeld_ShouldShowItAsDuringAnyOtherHold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, alice, bob, _ := heldGameEnd(t)
+
+		h.sticker(alice, 3)
+		if got := len(ofEvent(alice.messages(), wire.EventGameEnd)); got != 0 {
+			t.Fatalf("game ends alice saw before her sticker = %d, want the end still held", got)
+		}
+		for _, conn := range []*fakeConn{alice, bob} {
+			want := []wire.Map{stickerShown(0, character.Yuki, 3)}
+			if diff := cmp.Diff(want, ofSession(conn.messages(), "sticker")); diff != "" {
+				t.Errorf("%s stickers differ (-want +got):\n%s", conn.id, diff)
+			}
+		}
+	})
+}
