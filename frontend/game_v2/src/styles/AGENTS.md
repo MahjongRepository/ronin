@@ -73,7 +73,7 @@ below).
   (`_tile-scaling.scss`), and its bodies need no turn back (`unturnedSlot`). Beneath a turned frame Firefox drew the
   same tile soft and pale or sharp and dark as it moved from its landing place into its row, so a pin changed colour in
   the discards: every tile under a quarter turn, an uneven one under a half turn. A strip keeps its turned frame, since
-  its melds never move once laid. A river's motion offsets are the screen's (`frameTurn` in
+  no meld changed colour in the recorded games. A river's motion offsets are the screen's (`frameTurn` in
   `board-motion-snapshot.ts`), and a mark on a slot picks its corner per seat.
 - **Places are fixed per viewport** (the spec's Fixed places). In CSS: a place beside a side strip keeps clear of the
   strip's deepest reach, never its depth as drawn.

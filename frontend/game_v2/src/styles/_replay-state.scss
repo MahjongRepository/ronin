@@ -280,30 +280,20 @@ $round-list-clear: 8px;
     fill: rgb(0 0 0 / #{math.percentage(1 - $tsumogiri-shade)});
 }
 
-/* A sideways tile's artwork is turned a quarter, so its corner mark stands at the box's top left. */
 .game-board--marks-tsumogiri .discard-tile[data-tsumogiri="true"]::after {
     --mark: calc(var(--board-tile-w, 60px) * 0.17);
 
     content: "";
     position: absolute;
-    bottom: calc(var(--board-tile-w, 60px) * 0.05);
-    left: calc(var(--board-tile-w, 60px) * 0.05);
     width: var(--mark);
     height: var(--mark);
     background: var(--ronin-tile-drawn-mark);
-    clip-path: polygon(0 0, 0 100%, 100% 100%);
     pointer-events: none;
 }
 
 /* A discard still flying in leaves its slot's mark unshown until it lands. */
 .game-board--marks-tsumogiri .discard-tile[data-landing]::after {
     visibility: hidden;
-}
-
-.game-board--marks-tsumogiri .discard-tile-riichi[data-tsumogiri="true"]::after {
-    top: calc(var(--board-tile-w, 60px) * 0.05);
-    bottom: auto;
-    clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 $mark-inset: calc(var(--board-tile-w, 60px) * 0.05);
@@ -331,8 +321,8 @@ $mark-corners: (
     clip-path: map.get($mark-corners, $corner, shape);
 }
 
-@each $seat, $upright, $sideways in (top, top-right, bottom-right), (left, top-left, top-right),
-    (right, bottom-right, bottom-left)
+@each $seat, $upright, $sideways in (bottom, bottom-left, top-left), (top, top-right, bottom-right),
+    (left, top-left, top-right), (right, bottom-right, bottom-left)
 {
     .game-board--marks-tsumogiri .board-river--#{$seat} .discard-tile[data-tsumogiri="true"] {
         &::after {
