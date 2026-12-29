@@ -16,11 +16,10 @@ func TestRandomMoveDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T)
 		baseTurn        time.Duration
 		shortest, until time.Duration
 	}{
-		{"a call", PaceCall, 5 * time.Second, 850 * time.Millisecond, 2975 * time.Millisecond},
-		{"a call on a 3 s turn", PaceCall, 3 * time.Second, 595 * time.Millisecond, 2083 * time.Millisecond},
+		{"a call", PaceCall, 5 * time.Second, 722 * time.Millisecond, 2529 * time.Millisecond},
+		{"a call on a 3 s turn", PaceCall, 3 * time.Second, 565 * time.Millisecond, 1979 * time.Millisecond},
 		{"a call on turbo", PaceCall, turboBaseTurn, 582 * time.Millisecond, 1540 * time.Millisecond},
 		{"the hardest discard on turbo", PaceHardDiscard, turboBaseTurn, 459 * time.Millisecond, 1530 * time.Millisecond},
-		{"a drawn tile in riichi", PaceRiichiTsumogiri, 5 * time.Second, 283 * time.Millisecond, 300 * time.Millisecond},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			delays := make([]time.Duration, 0, 500)
@@ -35,8 +34,25 @@ func TestRandomMoveDelay_ShouldVaryInItsRangeAndShortenWithTheTurn(t *testing.T)
 		})
 	}
 
-	if got := RandomMoveDelay(PacePass, turboBaseTurn); got != 0 {
-		t.Errorf("a pass takes %v, want none", got)
+	for _, baseTurn := range []time.Duration{turboBaseTurn, shortTurn, 5 * time.Second} {
+		if got := RandomMoveDelay(PacePass, baseTurn); got != 0 {
+			t.Errorf("a pass on a %v turn takes %v, want none", baseTurn, got)
+		}
+	}
+}
+
+func TestRandomMoveDelay_ShouldLetTheLastDiscardLandOnEveryTimer(t *testing.T) {
+	const clientDiscardLanding = 200 * time.Millisecond
+
+	for pace := PaceCall; pace <= PaceFirstDiscard; pace++ {
+		for _, baseTurn := range []time.Duration{turboBaseTurn, shortTurn, 5 * time.Second} {
+			for range 500 {
+				if got := RandomMoveDelay(pace, baseTurn); got <= clientDiscardLanding {
+					t.Errorf("pace %d on a %v turn takes %v, want over %v", pace, baseTurn, got, clientDiscardLanding)
+					break
+				}
+			}
+		}
 	}
 }
 

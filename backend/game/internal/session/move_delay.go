@@ -28,9 +28,12 @@ const (
 const (
 	thinkingSpread = 0.4
 
-	shortTurn      = 3 * time.Second
-	shortTurnScale = 0.7
-	turboTurnScale = 0.45
+	shortTurn        = 3 * time.Second
+	regularTurnScale = 0.85
+	shortTurnScale   = 0.665
+	turboTurnScale   = 0.45
+
+	afterDiscardLands = 210 * time.Millisecond
 )
 
 type thinkingTime struct {
@@ -41,17 +44,21 @@ type thinkingTime struct {
 // RandomMoveDelay returns how long a thinking bot's move of this pace takes once it is asked, in a game
 // with this base turn time. It is safe for concurrent use and independent of every game's seed.
 func RandomMoveDelay(pace MovePace, baseTurn time.Duration) time.Duration {
+	if baseTurn > shortTurn {
+		return regularThinkingOf(pace).draw()
+	}
+
 	thinking := thinkingOf(pace)
 	drawn := thinking.draw()
 
 	switch {
+	case pace == PacePass, pace == PaceRiichiTsumogiri:
+		return drawn
 	case baseTurn <= turboBaseTurn:
 		return scaled(drawn, turboTurnScale) + thinking.turboHold
-	case baseTurn <= shortTurn:
-		return scaled(drawn, shortTurnScale)
 	}
 
-	return drawn
+	return max(scaled(drawn, shortTurnScale), afterDiscardLands)
 }
 
 // draw returns a log-normal time around the median, drawn again while it is out of the range, so
@@ -69,16 +76,34 @@ func scaled(d time.Duration, by float64) time.Duration {
 	return time.Duration(float64(d) * by)
 }
 
-func thinkingOf(pace MovePace) thinkingTime {
-	span := func(shortest, median, longest, turboHold int) thinkingTime {
-		return thinkingTime{
-			shortest:  time.Duration(shortest) * time.Millisecond,
-			median:    time.Duration(median) * time.Millisecond,
-			longest:   time.Duration(longest) * time.Millisecond,
-			turboHold: time.Duration(turboHold) * time.Millisecond,
-		}
+func span(shortest, median, longest, turboHold int) thinkingTime {
+	return thinkingTime{
+		shortest:  time.Duration(shortest) * time.Millisecond,
+		median:    time.Duration(median) * time.Millisecond,
+		longest:   time.Duration(longest) * time.Millisecond,
+		turboHold: time.Duration(turboHold) * time.Millisecond,
+	}
+}
+
+func regularThinkingOf(pace MovePace) thinkingTime {
+	if pace == PaceRiichiTsumogiri {
+		return span(875, 900, 928, 0)
 	}
 
+	if pace == PaceTsumogiri {
+		return span(500, 900, 1700, 0)
+	}
+
+	thinking := thinkingOf(pace)
+
+	return thinkingTime{
+		shortest: scaled(thinking.shortest, regularTurnScale),
+		median:   scaled(thinking.median, regularTurnScale),
+		longest:  scaled(thinking.longest, regularTurnScale),
+	}
+}
+
+func thinkingOf(pace MovePace) thinkingTime {
 	switch pace {
 	case PacePass:
 	case PaceCall:
@@ -86,11 +111,11 @@ func thinkingOf(pace MovePace) thinkingTime {
 	case PaceRon:
 		return span(425, 765, 1530, 200)
 	case PaceTsumo:
-		return span(170, 470, 1230, 0)
+		return span(290, 470, 1230, 100)
 	case PaceRiichiTsumogiri:
 		return span(283, 291, 300, 0)
 	case PaceTsumogiri:
-		return span(340, 850, 1700, 0)
+		return span(500, 850, 1700, 0)
 	case PaceDiscard:
 		return span(595, 1275, 2975, 0)
 	case PaceCallDiscard:
