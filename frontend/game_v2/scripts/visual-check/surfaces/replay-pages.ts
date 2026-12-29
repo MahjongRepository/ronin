@@ -192,7 +192,9 @@ async function toggleCompassDora(page: Page, from: boolean): Promise<void> {
         .locator(".settings-tabs")
         .getByRole("button", { exact: true, name: "Board" })
         .click();
-    await page.getByRole("switch", { checked: from, name: /Dora indicators in the compass/u }).click();
+    await page
+        .getByRole("switch", { checked: from, name: /Dora indicators in the compass/u })
+        .click();
     await page
         .getByRole("switch", { checked: !from, name: /Dora indicators in the compass/u })
         .press("Escape");
