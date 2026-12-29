@@ -303,7 +303,7 @@ export const PAGES: readonly PageCase[] = [
         countdown: false,
         texts: {
             ".rotate-panel__decision--expired":
-                "You can call the last discard, and its time is up: the server makes the move.",
+                "The last discard awaits your decision, but time is up: the server makes the move.",
         },
     }),
     rotateCase("reconnecting", {

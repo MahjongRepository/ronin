@@ -35,7 +35,7 @@ describe("mountGameView leaving", () => {
 
         rotateLeave(host).click();
         expect(host.querySelector(".game__play .leave-confirm__detail")?.textContent).toBe(
-            "An AI will play your seat.",
+            "While the game goes on, an AI plays your seat.",
         );
         expect(rotateLeave(host).hidden).toBe(true);
         press(host, ".leave-confirm__stay");

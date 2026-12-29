@@ -65,10 +65,10 @@
     "game.expiry.result": "サーバーが次の局を始めます",
     "game.expiry.start": "サーバーが対局を始めます",
     "game.failure.connection_lost": "接続が切れました",
-    "game.failure.connection_lost_detail": "対局に再接続できませんでした。再接続するまではAIが代わりに打ちます。",
+    "game.failure.connection_lost_detail": "対局に再接続できませんでした。対局が続く間は、AIが代わりに打ちます。",
     "game.failure.lobby_unreachable_detail": "参加中の対局をロビーから確認できませんでした。しばらくしてからもう一度お試しください。",
     "game.failure.opened_elsewhere": "別の場所で開かれました",
-    "game.failure.opened_elsewhere_detail": "あなたの席は別のタブまたは端末で操作されています。",
+    "game.failure.opened_elsewhere_detail": "別のタブまたは端末でこの対局が開かれました。",
     "game.failure.removed_detail": "受け付けられない操作があったため、サーバーがセッションを終了しました。",
     "game.failure.server_error": "サーバーエラー",
     "game.failure.server_error_detail": "ゲームサーバーがセッションを続行できませんでした。",
@@ -103,7 +103,7 @@
     "game.info.timer": "制限時間",
     "game.info.timer_value": "{turn}+{bank}秒",
     "game.info.title": "対局情報",
-    "game.leave.detail": "あなたの代わりにAIが打ちます。",
+    "game.leave.detail": "対局が続く間は、AIが代わりに打ちます。",
     "game.leave.leave": "退出する",
     "game.leave.stay": "残る",
     "game.leave.test_play_detail": "テストプレイはここで終了し、何も保存されません。",
@@ -144,7 +144,7 @@
     "game.notice.unreachable": "対局に接続できません。再試行しています…",
     "game.notice.unreachable_brief": "接続できません",
     "game.notice.unread": {
-        "other": "ゲームサーバーから、このページで読めないメッセージが{count}件届きました。サーバーが再送するまで卓の表示が正しくない可能性があります。対局は続いています。"
+        "other": "ゲームサーバーから、このページで読めないメッセージが{count}件届きました。次に更新されるまで、卓の表示が正しくない可能性があります。対局は続いています。"
     },
     "game.notice.unread_brief": {
         "other": "読めないメッセージ{count}件"
@@ -188,7 +188,7 @@
     "game.result.show_winner": "{name}の和了を表示",
     "game.result.triple_ron": "トリロン",
     "game.result.ura": "裏",
-    "game.result.waiting": "ほかのプレイヤーを待っています",
+    "game.result.waiting": "他家を待っています",
     "game.result.waits": "待ち",
     "game.rotate.bank_seconds_left": {
         "other": "持ち時間の残り{count}秒"

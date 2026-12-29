@@ -67,10 +67,10 @@
     "game.expiry.result": "the server deals the next round",
     "game.expiry.start": "the server starts play",
     "game.failure.connection_lost": "Connection lost",
-    "game.failure.connection_lost_detail": "Could not reconnect to the game. An AI plays your seat meanwhile.",
+    "game.failure.connection_lost_detail": "Could not reconnect to the game. While it goes on, an AI plays your seat.",
     "game.failure.lobby_unreachable_detail": "The lobby did not say which game you play. Try again in a moment.",
     "game.failure.opened_elsewhere": "Opened elsewhere",
-    "game.failure.opened_elsewhere_detail": "Your seat is now played from another tab or device.",
+    "game.failure.opened_elsewhere_detail": "Your seat was taken over from another tab or device.",
     "game.failure.removed_detail": "The server ended your session after a move it could not accept.",
     "game.failure.server_error": "Server error",
     "game.failure.server_error_detail": "The game server could not go on with your session.",
@@ -105,7 +105,7 @@
     "game.info.timer": "Timer",
     "game.info.timer_value": "{turn}+{bank}s",
     "game.info.title": "Game info",
-    "game.leave.detail": "An AI will play your seat.",
+    "game.leave.detail": "While the game goes on, an AI plays your seat.",
     "game.leave.leave": "Leave",
     "game.leave.stay": "Stay",
     "game.leave.test_play_detail": "The test game will end. Nothing is saved.",
@@ -147,8 +147,8 @@
     "game.notice.unreachable": "Can't reach the game. Retrying…",
     "game.notice.unreachable_brief": "Can't reach the game",
     "game.notice.unread": {
-        "one": "The game server sent a message this page could not read, so the table may be wrong until the server sends it again; play goes on.",
-        "other": "The game server sent {count} messages this page could not read, so the table may be wrong until the server sends them again; play goes on."
+        "one": "The game server sent a message this page could not read. The table may be wrong until it is updated. Play goes on.",
+        "other": "The game server sent {count} messages this page could not read. The table may be wrong until it is updated. Play goes on."
     },
     "game.notice.unread_brief": {
         "one": "Unreadable message",

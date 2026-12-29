@@ -30,7 +30,7 @@ import { resultStoryTable } from "./storybook-results";
 
 /** The story's long notice, kept in the page's `?notice=long`: a message the client could not read, worded as the live board words it. */
 const LONG_NOTICE_TEXT =
-    "The game server sent a message this page could not read, so the table may be wrong until the server sends it again; play goes on.";
+    "The game server sent a message this page could not read. The table may be wrong until it is updated. Play goes on.";
 
 const END_PLAYERS: readonly PlayerState[] = [
     createInitialPlayerState({ isAiPlayer: false, name: "You", score: 39_500, seat: 0 }),
