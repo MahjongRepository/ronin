@@ -258,7 +258,13 @@ genuine data. It sorts old bot games by the level the bot's account has now, the
 declared on standby or, for the accounts older than the column, the one the lobby's `0016_player_stats_by_opponents` gave it.
 
 * A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
-  appended after the whole array, and none is ever moved or removed.
+  appended after the whole array, and none is ever moved or removed. It is stored as varints, a run of zeros as a zero and
+  its length.
+* `days` holds the UTC day of each unlock in as few bytes as it takes: a checksum of the catalogue, the distinct days, then for each
+  unlock an index into them of just enough bits. It names no achievement: the order is the catalogue's, over the ones the
+  row's own progress unlocks, so the two columns are only ever written together. After a change to an achievement's id,
+  target, slots or place in the catalogue the checksum differs, and the days of old unlocks are unknown, and not shown,
+  until `stats-rebuild` runs.
 * Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
   snapshot on top of the snapshot's progress. Two progress sums never merge.
 * `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their

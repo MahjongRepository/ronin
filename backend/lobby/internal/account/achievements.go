@@ -8,16 +8,18 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
-const selectAccountStateSQL = "SELECT players.character, coalesce(player_achievements.data, '[]'), " +
+const selectAccountStateSQL = "SELECT players.character, coalesce(player_achievements.progress, x''), " +
+	"coalesce(player_achievements.days, x''), " +
 	"coalesce(achievement_marks.last_visit_day, 0), coalesce(achievement_marks.visit_days, 0), " +
 	"coalesce(achievement_marks.best_visit_streak, 0), coalesce(achievement_marks.seen, x''), " +
-	"achievement_marks.learn_completed " +
+	"achievement_marks.learn_completed, coalesce(achievement_marks.unlock_days, x'') " +
 	"FROM players " +
 	"LEFT JOIN player_achievements ON player_achievements.user_id = players.id " +
 	"LEFT JOIN achievement_marks ON achievement_marks.user_id = players.id " +
@@ -25,24 +27,29 @@ const selectAccountStateSQL = "SELECT players.character, coalesce(player_achieve
 
 type accountState struct {
 	Character    *int64
-	Progress     achievements.Progress
+	Games        achievements.Record
 	LastVisitDay int64
 	Visits       achievements.Visits
 	Learning     achievements.Learning
+	MarkDays     achievements.Days
 	Seen         achievements.IDSet
 }
 
 func scanAccountState(row *sql.Row) (accountState, error) {
 	var state accountState
-	var progress, learnCompleted []byte
-	err := row.Scan(&state.Character, &progress, &state.LastVisitDay, &state.Visits.Days, &state.Visits.BestStreak,
-		&state.Seen, &learnCompleted)
+	var progress, days, learnCompleted, markDays []byte
+	err := row.Scan(&state.Character, &progress, &days, &state.LastVisitDay, &state.Visits.Days, &state.Visits.BestStreak,
+		&state.Seen, &learnCompleted, &markDays)
 	if err != nil {
 		return state, fmt.Errorf("read an account's state: %w", err)
 	}
 
-	if err = json.Unmarshal(progress, &state.Progress); err != nil {
-		return state, fmt.Errorf("decode an account's achievement progress: %w", err)
+	if state.Games, err = achievements.DecodeRecord(progress, days); err != nil {
+		return state, fmt.Errorf("decode an account's achievements: %w", err)
+	}
+
+	if state.MarkDays, err = decodeMarkDays(markDays); err != nil {
+		return state, fmt.Errorf("decode an account's visit achievements: %w", err)
 	}
 
 	if learnCompleted != nil {
@@ -56,7 +63,7 @@ func scanAccountState(row *sql.Row) (accountState, error) {
 }
 
 func (s accountState) evaluate() achievements.Evaluation {
-	return achievements.Evaluate(s.Progress, s.Visits, s.Learning)
+	return achievements.Evaluate(s.Games.Progress, s.Visits, s.Learning)
 }
 
 func (s accountState) hasNewAchievements() bool {
@@ -69,16 +76,11 @@ func (a *Accounts) accountState(ctx context.Context, userID string) (accountStat
 
 func (a *Accounts) accountStateAfterVisit(ctx context.Context, userID string) (accountState, error) {
 	state, err := a.accountState(ctx, userID)
-	today := a.cfg.Now().Unix() / daySeconds
-	if err != nil || state.LastVisitDay >= today {
+	if err != nil || state.LastVisitDay >= a.today() {
 		return state, err
 	}
 
-	if err = recordVisit(ctx, a.db, userID, today); err != nil {
-		return state, err
-	}
-
-	return a.accountState(ctx, userID)
+	return a.recordVisit(ctx, userID)
 }
 
 const recordVisitSQL = `INSERT INTO achievement_marks (user_id, last_visit_day, visit_days, visit_streak, best_visit_streak)
@@ -90,16 +92,29 @@ ON CONFLICT (user_id) DO UPDATE SET
     best_visit_streak = max(best_visit_streak, iif(last_visit_day = excluded.last_visit_day - 1, visit_streak + 1, 1))
 WHERE last_visit_day < excluded.last_visit_day`
 
-func recordVisit(ctx context.Context, conn *sql.DB, userID string, utcDay int64) error {
-	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, recordVisitSQL, userID, utcDay)
-		return err
+func (a *Accounts) recordVisit(ctx context.Context, userID string) (state accountState, err error) {
+	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+		_, txErr := tx.ExecContext(ctx, recordVisitSQL, userID, a.today())
+		if txErr != nil {
+			return txErr
+		}
+
+		state, txErr = scanAccountState(tx.StmtContext(ctx, a.readAccountState).QueryRowContext(ctx, userID))
+		if txErr != nil {
+			return txErr
+		}
+
+		return a.dateNewMarks(ctx, tx, userID, &state)
 	})
 	if err != nil {
-		return fmt.Errorf("record a visit: %w", err)
+		return state, fmt.Errorf("record a visit: %w", err)
 	}
 
-	return nil
+	return state, nil
+}
+
+func (a *Accounts) today() int64 {
+	return a.cfg.Now().Unix() / daySeconds
 }
 
 func (a *Accounts) Medals(ctx context.Context, userID string, own bool) (achievements.Medals, error) {
@@ -139,6 +154,7 @@ type achievementGradeAnswer struct {
 	Target   int               `json:"target"`
 	Tier     achievements.Tier `json:"tier"`
 	Unlocked bool              `json:"unlocked"`
+	Day      string            `json:"day,omitempty"`
 	New      bool              `json:"new"`
 }
 
@@ -163,20 +179,24 @@ func maskedSecret(single achievementSingleAnswer) maskedSecretAnswer {
 }
 
 func (a *Accounts) achievementsAnswerOf(username string, own bool, state accountState) achievementsAnswer {
-	evaluation := state.evaluate()
+	evaluation, days := state.evaluate(), state.unlockDays()
 	answer := achievementsAnswer{
 		Username: username, Own: own, Medals: evaluation.Medals(own), Groups: []achievementGroupAnswer{},
 	}
-	gradeAnswer := func(id, target int, tier achievements.Tier) achievementGradeAnswer {
-		unlocked := evaluation.Unlocked.Has(id)
+	gradeAnswer := func(id, target int, tier achievements.Tier, datedBy []int) achievementGradeAnswer {
+		grade := achievementGradeAnswer{ID: id, Target: target, Tier: tier, Unlocked: evaluation.Unlocked.Has(id)}
 		answer.Total++
-		if unlocked {
-			answer.Unlocked++
+		if !grade.Unlocked {
+			return grade
 		}
 
-		return achievementGradeAnswer{
-			ID: id, Target: target, Tier: tier, Unlocked: unlocked, New: own && unlocked && !state.Seen.Has(id),
+		answer.Unlocked++
+		grade.New = own && !state.Seen.Has(id)
+		if day, isKnown := days.Latest(datedBy); isKnown {
+			grade.Day = time.Unix(int64(day)*daySeconds, 0).UTC().Format(time.DateOnly)
 		}
+
+		return grade
 	}
 
 	for _, group := range achievements.Catalogue() {
@@ -190,15 +210,20 @@ func (a *Accounts) achievementsAnswerOf(username string, own bool, state account
 		for _, series := range group.Series {
 			seriesAnswer := achievementSeriesAnswer{ID: series.ID(), Value: evaluation.Values[series.ID()]}
 			for _, grade := range series.Grades {
-				seriesAnswer.Grades = append(seriesAnswer.Grades, gradeAnswer(grade.ID, grade.Target, grade.Tier))
+				seriesAnswer.Grades = append(seriesAnswer.Grades, gradeAnswer(grade.ID, grade.Target, grade.Tier, []int{grade.ID}))
 			}
 
 			groupAnswer.Series = append(groupAnswer.Series, seriesAnswer)
 		}
 
 		for _, single := range group.Singles {
+			datedBy := single.Parts
+			if len(datedBy) == 0 {
+				datedBy = []int{single.ID}
+			}
+
 			singleAnswer := achievementSingleAnswer{
-				achievementGradeAnswer: gradeAnswer(single.ID, single.Target, single.Tier),
+				achievementGradeAnswer: gradeAnswer(single.ID, single.Target, single.Tier, datedBy),
 				Value:                  evaluation.Values[single.ID],
 				Parts:                  single.Parts,
 			}

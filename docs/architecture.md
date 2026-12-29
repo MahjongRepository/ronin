@@ -471,8 +471,8 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row per kind of opponents: people, hard, medium or easy bots, mixed | Lobby stats API, which also merges them into the total |
 | `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents | Lobby stats API, the recent games chart |
 | `tournament_player_stats` (SQLite) | Game server: with `player_stats`, in the same transactions; the lobby deletes a tournament's with it | Lobby tournament page, My stats |
-| `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions | Lobby session answer, achievements API and the medals of the stats card |
-| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn and the finished lessons | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
+| `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions. The counters and the UTC day of each unlock, packed | Lobby session answer, achievements API and the medals of the stats card |
+| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn, the finished lessons and the UTC days of the unlocks these give | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute | Lobby admin monitoring page, read-only |
 | Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 

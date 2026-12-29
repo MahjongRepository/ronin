@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"maps"
@@ -293,8 +294,8 @@ func checkGameServerRows(t *testing.T, path string) {
 			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(opponents) || ', ' || quote(data) || ');' FROM player_stats ORDER BY user_id, game_type",
 		"SELECT 'INSERT INTO player_recent_places (user_id, game_type, places) VALUES (' || " +
 			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(places) || ');' FROM player_recent_places ORDER BY user_id, game_type",
-		"SELECT 'INSERT INTO player_achievements (user_id, data) VALUES (' || " +
-			"quote(user_id) || ', ' || quote(data) || ');' FROM player_achievements ORDER BY user_id",
+		"SELECT 'INSERT INTO player_achievements (user_id, progress, days) VALUES (' || " +
+			"quote(user_id) || ', ' || quote(progress) || ', ' || quote(days) || ');' FROM player_achievements ORDER BY user_id",
 	} {
 		for _, statement := range queryStrings(t, conn, q) {
 			dump.WriteString(statement + "\n")
@@ -401,7 +402,7 @@ func TestRecordFinish_WhenTheGameAlreadyFinished_ShouldKeepTheFirstFinishAndItsT
 		t.Errorf("player_stats differ (-want +got):\n%s", diff)
 	}
 
-	wantAchievements := map[string]string{fixtureSeats[0].UserID: progressJSON(t, result.Achievements[0])}
+	wantAchievements := map[string]string{fixtureSeats[0].UserID: storedAchievements(datedGame{result.Achievements[0], fixtureEndedAt})}
 	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
 		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
 	}
@@ -457,6 +458,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		{},
 	}
 	nextResult.Achievements = []achievements.Game{{Place: 2}, {Place: 1}, {Place: 3}, {Place: 4}}
+	nextEndedAt := fixtureEndedAt.Add(24 * time.Hour)
 
 	early := fixtureStart("game-before-the-lobby", fixtureStartedAt)
 	early.Seats = start.Seats
@@ -483,7 +485,7 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 		db.RecordStart(t.Context(), start),
 		recordCompleted(t.Context(), db, start, fixtureEndedAt, result),
 		db.RecordStart(t.Context(), next),
-		recordCompleted(t.Context(), db, next, fixtureEndedAt, nextResult),
+		recordCompleted(t.Context(), db, next, nextEndedAt, nextResult),
 	)
 	if err != nil {
 		t.Fatalf("record: %v", err)
@@ -500,8 +502,10 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 
 	wantAchievements := map[string]string{
-		"bot-id":   progressJSON(t, result.Achievements[0], nextResult.Achievements[0]),
-		"human-id": progressJSON(t, result.Achievements[1], nextResult.Achievements[1]),
+		"bot-id": storedAchievements(
+			datedGame{result.Achievements[0], fixtureEndedAt}, datedGame{nextResult.Achievements[0], nextEndedAt}),
+		"human-id": storedAchievements(
+			datedGame{result.Achievements[1], fixtureEndedAt}, datedGame{nextResult.Achievements[1], nextEndedAt}),
 	}
 	if diff := cmp.Diff(wantAchievements, playerAchievementsRows(t, path)); diff != "" {
 		t.Errorf("player_achievements differ (-want +got):\n%s", diff)
@@ -614,19 +618,19 @@ func recordCompleted(
 	return err
 }
 
-func progressJSON(t *testing.T, games ...achievements.Game) string {
-	t.Helper()
-	var progress achievements.Progress
-	for _, game := range games {
-		progress = progress.Add(game)
+type datedGame struct {
+	game    achievements.Game
+	endedAt time.Time
+}
+
+func storedAchievements(games ...datedGame) string {
+	var record achievements.Record
+	for _, played := range games {
+		record, _ = record.Add(played.game, int(played.endedAt.Unix()/86400))
 	}
 
-	data, err := json.Marshal(progress)
-	if err != nil {
-		t.Fatalf("encode progress: %v", err)
-	}
-
-	return string(data)
+	progress, days := record.Encode()
+	return fmt.Sprintf("%X %X", progress, days)
 }
 
 func migrateLobbyAccounts(t *testing.T, path string, accountTypeByID map[string]string) {
@@ -663,7 +667,7 @@ func playerStatsRows(t *testing.T, path string) map[string]string {
 
 func playerAchievementsRows(t *testing.T, path string) map[string]string {
 	t.Helper()
-	return dataByKey(t, path, "SELECT user_id, data FROM player_achievements")
+	return dataByKey(t, path, "SELECT user_id, hex(progress) || ' ' || hex(days) FROM player_achievements")
 }
 
 func dataByKey(t *testing.T, path, query string) map[string]string {

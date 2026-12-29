@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -398,7 +399,22 @@ func (h *harness) playerStats(t *testing.T) map[string]playerstats.Stats {
 
 func (h *harness) playerAchievements(t *testing.T) map[string]achievements.Progress {
 	t.Helper()
-	return storedByUser[achievements.Progress](t, h, "SELECT user_id, data FROM player_achievements")
+	byUser := map[string]achievements.Progress{}
+	for userID, stored := range storedByUser[string](t, h, "SELECT user_id, json_quote(hex(progress)) FROM player_achievements") {
+		progress, err := hex.DecodeString(stored)
+		if err != nil {
+			t.Fatalf("progress of %s: %v", userID, err)
+		}
+
+		record, err := achievements.DecodeRecord(progress, nil)
+		if err != nil {
+			t.Fatalf("progress of %s: %v", userID, err)
+		}
+
+		byUser[userID] = record.Progress
+	}
+
+	return byUser
 }
 
 func storedByUser[T any](t *testing.T, h *harness, query string) map[string]T {

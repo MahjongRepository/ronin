@@ -21,8 +21,8 @@ const HALF_DONE = {
 
 const FINISHED = {
     grades: [
-        { id: 2016, new: false, target: 1, tier: "bronze", unlocked: true },
-        { id: 2017, new: true, target: 10, tier: "silver", unlocked: true },
+        { day: "2026-12-01", id: 2016, new: false, target: 1, tier: "bronze", unlocked: true },
+        { day: "2026-12-05", id: 2017, new: true, target: 10, tier: "silver", unlocked: true },
     ],
     id: 2016,
     value: 12,
@@ -159,10 +159,31 @@ afterEach(() => {
     rememberSession(null);
     document.body.replaceChildren();
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
 });
 
 describe("mountAchievementsView", () => {
+    it("shows the UTC day of an unlock in a zone behind UTC, and none where the day is unknown", async () => {
+        vi.stubEnv("TZ", "America/Los_Angeles");
+        stubApi(Response.json({ has_new_achievements: false }));
+        const host = newHost();
+
+        mountAchievementsView(host, Promise.resolve(), ARTS, "dev");
+        await settled();
+
+        const shown = [...host.querySelectorAll("time")].map(({ dateTime, textContent }) => [
+            dateTime,
+            textContent,
+        ]);
+        expect(shown).toEqual([
+            ["2026-12-05", "Dec 5, 2026"],
+            ["2026-12-01", "Dec 1, 2026"],
+            ["2026-12-05", "Dec 5, 2026"],
+            ["2026-12-05", "Dec 5, 2026"],
+        ]);
+    });
+
     it("waits for the session, marks exactly the new ids and changes category in place", async () => {
         const requests = stubApi(Response.json({ has_new_achievements: false }));
         const reported = vi.spyOn(console, "error");

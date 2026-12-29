@@ -53,7 +53,7 @@ func GameIDs(games []store.CompletedGame) []string {
 func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.CompletedGame) (store.Totals, error) {
 	totals := store.Totals{
 		Stats: store.StatsTotals{}, RecentPlaces: store.RecentPlacesTotals{}, TournamentStats: store.TournamentStatsTotals{},
-		Achievements: map[string]achievements.Progress{},
+		Achievements: map[string]achievements.Record{},
 	}
 	maps.Copy(totals.Stats, onto.Stats)
 	maps.Copy(totals.RecentPlaces, onto.RecentPlaces)
@@ -94,7 +94,7 @@ func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.Co
 				totals.TournamentStats[tournamentKey] = totals.TournamentStats[tournamentKey].Merge(seatStats[seat])
 			}
 
-			totals.Achievements[userID] = totals.Achievements[userID].Add(seatAchievements[seat])
+			totals.Achievements[userID], _ = totals.Achievements[userID].Add(seatAchievements[seat], store.UTCDay(game.EndedAt))
 		}
 	}
 

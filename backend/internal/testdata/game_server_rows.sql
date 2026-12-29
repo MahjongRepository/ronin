@@ -22,7 +22,8 @@ CREATE TABLE player_recent_places (
 ) WITHOUT ROWID;
 CREATE TABLE player_achievements (
     user_id TEXT PRIMARY KEY,
-    data TEXT NOT NULL
+    progress BLOB NOT NULL,
+    days BLOB NOT NULL
 ) WITHOUT ROWID;
 INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-abandoned', '2026-11-19T10:00:00+00:00', '2026-11-19T10:00:00+00:00', 'abandoned', '{"game_id":"game-abandoned","started_at":"2026-11-19T10:00:00Z","ended_at":"2026-11-19T10:00:00Z","end_reason":"abandoned","game_type":"hanchan","num_rounds_played":null,"standings":[{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":null,"final_score":null},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":null,"final_score":null},{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":null,"final_score":null},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":null,"final_score":null}],"final_score_unit":"tenths"}');
 INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES ('game-completed', '2026-11-19T10:00:00.123456+00:00', '2026-11-19T10:42:07.000005+00:00', 'completed', '{"game_id":"game-completed","started_at":"2026-11-19T10:00:00.123456Z","ended_at":"2026-11-19T10:42:07.000005Z","end_reason":"completed","game_type":"hanchan","num_rounds_played":9,"standings":[{"name":"Алиса <&>","seat":2,"user_id":"0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d","score":42300,"final_score":523,"place":1},{"name":"alice","seat":0,"user_id":"5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f","score":28100,"final_score":81,"place":2},{"name":"Tsumogiri 2","seat":3,"user_id":"","score":18600,"final_score":-214,"place":3},{"name":"Tsumogiri 1","seat":1,"user_id":"","score":11000,"final_score":-390,"place":4}],"final_score_unit":"tenths"}');
@@ -33,4 +34,4 @@ INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES ('5f0c2d1e
 INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'sanma_hanchan', 'mixed', '[[1,0,0,0,7,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0],{"100":1,"123":2},[{"game_id":"game-sanma","seat":0,"round":5,"yaku":[100]},{"game_id":"game-sanma","seat":0,"round":6}]]');
 INSERT INTO player_recent_places (user_id, game_type, places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'hanchan', 'r');
 INSERT INTO player_recent_places (user_id, game_type, places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'sanma_hanchan', 'q');
-INSERT INTO player_achievements (user_id, data) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', '[0,1,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0]');
+INSERT INTO player_achievements (user_id, progress, days) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', X'000101000101000A01000E01003001010101', X'8C470113');

@@ -2,6 +2,7 @@ import { isCount, isRecord } from "@/api";
 import { type Medals, TIERS, type Tier, parseMedals } from "@/medals";
 
 export interface Grade {
+    readonly day: string | null;
     readonly id: number;
     readonly isNew: boolean;
     readonly target: number;
@@ -97,13 +98,18 @@ function parseTier(value: unknown): Tier | null {
     return TIERS.find((known) => known === value) ?? null;
 }
 
+function isUtcDay(value: unknown): value is string {
+    return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
 function parseGrade(value: unknown): Grade | null {
     if (!isRecord(value)) {
         return null;
     }
-    const { id, new: isNew, target, unlocked } = value;
+    const { day = null, id, new: isNew, target, unlocked } = value;
     const tier = parseTier(value.tier);
     if (
+        !(day === null || isUtcDay(day)) ||
         !isCount(id) ||
         typeof isNew !== "boolean" ||
         !isCount(target) ||
@@ -112,7 +118,7 @@ function parseGrade(value: unknown): Grade | null {
     ) {
         return null;
     }
-    return { id, isNew, target, tier, unlocked };
+    return { day, id, isNew, target, tier, unlocked };
 }
 
 function parseSeries(value: unknown): Series | null {

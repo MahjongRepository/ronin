@@ -35,9 +35,9 @@ const (
 	selectTournamentStatsSQL = "SELECT data FROM tournament_player_stats WHERE tournament_id = ? AND user_id = ?"
 	upsertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?) " +
 		"ON CONFLICT (tournament_id, user_id) DO UPDATE SET data = excluded.data"
-	selectAchievementsSQL = "SELECT data FROM player_achievements WHERE user_id = ?"
-	upsertAchievementsSQL = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?) " +
-		"ON CONFLICT (user_id) DO UPDATE SET data = excluded.data"
+	selectAchievementsSQL = "SELECT progress, days FROM player_achievements WHERE user_id = ?"
+	upsertAchievementsSQL = "INSERT INTO player_achievements (user_id, progress, days) VALUES (?, ?, ?) " +
+		"ON CONFLICT (user_id) DO UPDATE SET progress = excluded.progress, days = excluded.days"
 	selectCompletedGamesSQL  = "SELECT id, data FROM played_games WHERE end_reason = 'completed'"
 	deletePlayerStatsSQL     = "DELETE FROM player_stats"
 	insertPlayerStatsSQL     = "INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES (?, ?, ?, ?)"
@@ -46,7 +46,7 @@ const (
 	deleteTournamentStatsSQL = "DELETE FROM tournament_player_stats"
 	insertTournamentStatsSQL = "INSERT INTO tournament_player_stats (tournament_id, user_id, data) VALUES (?, ?, ?)"
 	deleteAchievementsSQL    = "DELETE FROM player_achievements"
-	insertAchievementsSQL    = "INSERT INTO player_achievements (user_id, data) VALUES (?, ?)"
+	insertAchievementsSQL    = "INSERT INTO player_achievements (user_id, progress, days) VALUES (?, ?, ?)"
 )
 
 var ErrNoLobbyViews = errors.New(
@@ -93,7 +93,7 @@ type Totals struct {
 	Stats           StatsTotals
 	RecentPlaces    RecentPlacesTotals
 	TournamentStats TournamentStatsTotals
-	Achievements    map[string]achievements.Progress
+	Achievements    map[string]achievements.Record
 }
 
 // SeatUnlocks is what each seat's registered player unlocked in a game, by seat index.
@@ -101,7 +101,9 @@ type SeatUnlocks [][]achievements.Unlock
 
 type FoldGames func(onto Totals, games []CompletedGame) (Totals, error)
 
-func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, result Result) (SeatUnlocks, error) {
+func (db *DB) addPlayerTotals(
+	ctx context.Context, tx *sql.Tx, start GameStart, endedAt time.Time, result Result,
+) (SeatUnlocks, error) {
 	if result.SeatStats == nil && result.Achievements == nil {
 		return nil, nil
 	}
@@ -142,7 +144,7 @@ func (db *DB) addPlayerTotals(ctx context.Context, tx *sql.Tx, start GameStart, 
 		}
 
 		if result.Achievements != nil {
-			unlocked[seat], err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat])
+			unlocked[seat], err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat], UTCDay(endedAt))
 			if err != nil {
 				return nil, err
 			}
@@ -227,26 +229,34 @@ func mergeStats(ctx context.Context, tx *sql.Tx, selectSQL, upsertSQL string, ga
 }
 
 func addSeatAchievements(
-	ctx context.Context, tx *sql.Tx, userID string, game achievements.Game,
+	ctx context.Context, tx *sql.Tx, userID string, game achievements.Game, day int,
 ) ([]achievements.Unlock, error) {
-	var stored achievements.Progress
-	err := decodeStored(tx.QueryRowContext(ctx, selectAchievementsSQL, userID), &stored)
-	if err != nil {
+	var progress, days []byte
+	err := tx.QueryRowContext(ctx, selectAchievementsSQL, userID).Scan(&progress, &days)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("read achievements of %s: %w", userID, err)
 	}
 
-	progress := stored.Add(game)
-	added, err := json.Marshal(progress)
+	stored, err := achievements.DecodeRecord(progress, days)
 	if err != nil {
-		return nil, fmt.Errorf("encode achievements of %s: %w", userID, err)
+		return nil, fmt.Errorf("decode achievements of %s: %w", userID, err)
 	}
 
-	_, err = tx.ExecContext(ctx, upsertAchievementsSQL, userID, string(added))
+	added, unlocks := stored.Add(game, day)
+	progress, days = added.Encode()
+	_, err = tx.ExecContext(ctx, upsertAchievementsSQL, userID, progress, days)
 	if err != nil {
 		return nil, fmt.Errorf("write achievements of %s: %w", userID, err)
 	}
 
-	return achievements.NewlyUnlocked(stored, progress), nil
+	return unlocks, nil
+}
+
+// UTCDay is the day since the Unix epoch that achievement unlocks are dated by.
+func UTCDay(at time.Time) int {
+	const daySeconds = 24 * 60 * 60
+
+	return int(at.Unix() / daySeconds)
 }
 
 func decodeStored(row *sql.Row, into any) error {
@@ -522,9 +532,10 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 		}
 	}
 
-	for userID, progress := range totals.Achievements {
+	for userID, record := range totals.Achievements {
 		if _, registered := accounts[userID]; registered {
-			achievementRows = append(achievementRows, []any{userID, jsonText{progress}})
+			progress, days := record.Encode()
+			achievementRows = append(achievementRows, []any{userID, progress, days})
 		}
 	}
 

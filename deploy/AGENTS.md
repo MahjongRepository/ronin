@@ -35,7 +35,8 @@ the user's request.
   `players` without the `data` column, which the older image cannot read. So does rolling back past
   `0014_player_stats_slices`, which recreates `player_stats` empty with a wider key: the older game server
   cannot write it, and the finish of every completed game fails. The same holds for
-  `0016_player_stats_by_opponents`, which changes that key again.
+  `0016_player_stats_by_opponents`, which changes that key again, and for `0017_achievement_days`, which replaces the
+  achievements' `data` column.
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
   deploy's first command). It interrupts no game running when it starts; only one created during the
@@ -201,3 +202,5 @@ the user's request.
   Past `0016_player_stats_by_opponents` the totals stay, but every old game with a bot shows as mixed and the recent
   games chart is empty until it runs, so run it right after that deploy. The migration itself levels the bot accounts that
   had played by then, the retired ones included, so nothing has to reconnect first.
+  Past `0017_achievement_days` every achievement earned in games is missing until it runs, so run it right after that deploy.
+  After any later change to the achievement catalogue it brings back the days of the old unlocks.

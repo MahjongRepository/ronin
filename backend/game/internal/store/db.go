@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS player_recent_places (
 
 CREATE TABLE IF NOT EXISTS player_achievements (
     user_id TEXT PRIMARY KEY,
-    data TEXT NOT NULL
+    progress BLOB NOT NULL,
+    days BLOB NOT NULL
 ) WITHOUT ROWID;
 `
 

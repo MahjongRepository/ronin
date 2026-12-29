@@ -544,6 +544,13 @@
     }
 }
 
+.achievement-day {
+    grid-column: 2 / -1;
+    color: var(--pico-muted-color);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .achievement-part {
     --achievement-part-height: 1.25rem;
 

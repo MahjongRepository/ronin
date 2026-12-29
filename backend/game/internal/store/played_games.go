@@ -176,7 +176,7 @@ func (db *DB) recordCompleted(
 		return nil, nil
 	}
 
-	unlocked, err = db.addPlayerTotals(ctx, tx, start, result)
+	unlocked, err = db.addPlayerTotals(ctx, tx, start, end.endedAt, result)
 	if err != nil {
 		return nil, fmt.Errorf("record player totals of game %s: %w", start.GameID, err)
 	}

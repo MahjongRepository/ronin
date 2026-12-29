@@ -1,6 +1,8 @@
 package achievements_test
 
 import (
+	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -11,19 +13,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 )
-
-func unmarshalProgress(t *testing.T, data []byte) achievements.Progress {
-	t.Helper()
-
-	var progress achievements.Progress
-
-	err := json.Unmarshal(data, &progress)
-	if err != nil {
-		t.Fatalf("unmarshal progress: %v", err)
-	}
-
-	return progress
-}
 
 func TestProgressAdd_WhenModesAlternate_ShouldKeepAStreakUntilAWorsePlaceAndTheBestFourPlayerScore(t *testing.T) {
 	var tonpuu, hanchan [achievements.SlotCount]int
@@ -112,12 +101,26 @@ func TestNewlyUnlocked_WhenAGameReachesAGradeAndASetOfParts_ShouldNameOnlyWhatIt
 }
 
 func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testing.T) {
-	stored, err := os.ReadFile("testdata/progress.json")
+	fixture, err := os.ReadFile("testdata/progress.hex")
 	if err != nil {
 		t.Fatalf("read stored progress: %v", err)
 	}
 
-	progress := unmarshalProgress(t, stored).
+	stored, err := hex.DecodeString(strings.Join(strings.Fields(string(fixture)), ""))
+	if err != nil {
+		t.Fatalf("decode the fixture: %v", err)
+	}
+
+	record, err := achievements.DecodeRecord(stored, nil)
+	if err != nil {
+		t.Fatalf("DecodeRecord: %v", err)
+	}
+
+	if written, _ := record.Encode(); !bytes.Equal(written, stored) {
+		t.Errorf("progress is written as %x, want the stored %x", written, stored)
+	}
+
+	progress := record.Progress.
 		Add(achievements.Game{Place: 1}).
 		Add(achievements.Game{Sanma: true, Place: 1})
 
@@ -151,9 +154,9 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 		t.Errorf("values = %v, want %v", got, want)
 	}
 
-	shorter := unmarshalProgress(t, []byte("[4,5]"))
-	if want := (achievements.Progress{4, 5}); shorter != want {
-		t.Errorf("shorter progress = %v, want %v", shorter, want)
+	shorter, err := achievements.DecodeRecord([]byte{4, 5}, nil)
+	if want := (achievements.Progress{4, 5}); err != nil || shorter.Progress != want {
+		t.Errorf("shorter progress = %v, %v; want %v", shorter.Progress, err, want)
 	}
 }
 

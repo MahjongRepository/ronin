@@ -42,7 +42,11 @@ func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted 
 
 		_, txErr = tx.ExecContext(ctx, "INSERT INTO achievement_marks (user_id, learn_completed) VALUES (?, ?) "+
 			"ON CONFLICT (user_id) DO UPDATE SET learn_completed = excluded.learn_completed", userID, string(stored))
-		return txErr
+		if txErr != nil {
+			return txErr
+		}
+
+		return a.dateNewMarks(ctx, tx, userID, &state)
 	})
 	if err != nil {
 		return state, fmt.Errorf("save learn progress: %w", err)

@@ -282,7 +282,24 @@ func (f fixture) addToTournament(t *testing.T, gameID, tournamentID string) {
 
 func (f fixture) playerAchievementsRows(t *testing.T) map[string]string {
 	t.Helper()
-	return f.dataByKey(t, "SELECT user_id, data FROM player_achievements")
+	return f.dataByKey(t, "SELECT user_id, hex(progress) || ' ' || hex(days) FROM player_achievements")
+}
+
+func (f fixture) achievementRecord(t *testing.T) achievements.Record {
+	t.Helper()
+	var progress, days []byte
+	err := openConn(t, f.path).QueryRowContext(t.Context(),
+		"SELECT progress, days FROM player_achievements WHERE user_id = ?", humanID).Scan(&progress, &days)
+	if err != nil {
+		t.Fatalf("read player_achievements: %v", err)
+	}
+
+	record, err := achievements.DecodeRecord(progress, days)
+	if err != nil {
+		t.Fatalf("DecodeRecord: %v", err)
+	}
+
+	return record
 }
 
 func (f fixture) dataByKey(t *testing.T, query string) map[string]string {
@@ -473,7 +490,7 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 		replay := played.withGameID(t, game.id)
 		f.saveReplay(t, replay)
 		f.addToTournament(t, game.id, "cup")
-		f.recordLiveAs(t, store.GameTypeHanchan, replay, game.seat, firstStart.Add(time.Duration(i)*2*time.Hour))
+		f.recordLiveAs(t, store.GameTypeHanchan, replay, game.seat, firstStart.Add(time.Duration(i)*22*time.Hour))
 	}
 
 	totals, err := r.Fold(t.Context(), store.Totals{}, snapshot)
@@ -482,10 +499,12 @@ func TestReplacePlayerTotals_WhenAStreakGoesOnAfterTheSnapshot_ShouldRebuildTheL
 	}
 
 	liveStats, livePlaces, liveAchievements := f.playerStatsRows(t), f.recentPlacesRows(t), f.playerAchievementsRows(t)
-	var progress achievements.Progress
-	err = json.Unmarshal([]byte(liveAchievements[humanID]), &progress)
-	if err != nil || progress[achievements.SlotFourPlayerFirstStreak] != 3 {
-		t.Fatalf("live player_achievements = %v, %v; want a 1st streak of 3", liveAchievements, err)
+	live := f.achievementRecord(t)
+	const fourthPlaceGame, firstWin, thirdFirst = 4009, 4035, 1002
+	firstDay := store.UTCDay(firstStart)
+	if live.Progress[achievements.SlotFourPlayerFirstStreak] != 3 || live.Days[fourthPlaceGame] != firstDay ||
+		live.Days[firstWin] != live.Days[thirdFirst] || live.Days[thirdFirst] <= firstDay+1 {
+		t.Fatalf("live record = %+v, want a 1st streak of 3 reached days after the first game", live)
 	}
 
 	f.clearTotals(t)

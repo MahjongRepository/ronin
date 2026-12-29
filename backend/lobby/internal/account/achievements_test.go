@@ -2,8 +2,8 @@ package account_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -54,15 +54,10 @@ func TestVisits_WhenTheSessionIsReadOnSeveralDays_ShouldCountEachCookieDayOnce(t
 }
 
 func TestAchievements_WhenSeenIDsArePosted_ShouldKeepOnlyTheOtherUnlockedOnesNew(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "game-first.db")
-	loadDump(t, path, filepath.Join("..", "..", "..", "internal", "testdata", "game_server_rows.sql"))
-	l := lobbytest.New(t, lobbytest.Options{DatabasePath: path})
+	l := lobbytest.New(t, lobbytest.Options{})
 	c := l.NewClient(t)
 	c.Register("collector", "collector-password")
-	_, err := l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET user_id = ?", l.UserID(t, "collector"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	insertGameServerAchievements(t, l, "collector")
 
 	checkNew := func(when string, want ...int) {
 		t.Helper()
@@ -92,12 +87,7 @@ func TestAchievements_WhenSeenIDsArePosted_ShouldKeepOnlyTheOtherUnlockedOnesNew
 	postSeen(false, 2001, 4015, 4030, 5001)
 	checkNew("after all were seen")
 
-	_, err = l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET data = json_set(data, ?, 50)",
-		fmt.Sprintf("$[%d]", achievements.SlotRiichi))
-	if err != nil {
-		t.Fatal(err)
-	}
-
+	addGame(t, l, "collector", achievements.SlotRiichi, 49, time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC))
 	checkNew("after another was unlocked", lockedID)
 }
 
@@ -183,17 +173,12 @@ func TestLearn_WhenTheBuildIsAReleaseOne_ShouldNotBeServedOrOffered(t *testing.T
 }
 
 func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSecretTexts(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "game-first.db")
-	loadDump(t, path, filepath.Join("..", "..", "..", "internal", "testdata", "game_server_rows.sql"))
-	l := lobbytest.New(t, lobbytest.Options{DatabasePath: path})
+	l := lobbytest.New(t, lobbytest.Options{})
 	owner := l.NewClient(t)
 	owner.Register("collector", "collector-password")
 	owner.Get("/api/lobby/session", nil)
-	_, err := l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET user_id = ?, data = json_set(data, ?, 1)",
-		l.UserID(t, "collector"), fmt.Sprintf("$[%d]", achievements.SlotFinishedAtZero))
-	if err != nil {
-		t.Fatal(err)
-	}
+	insertGameServerAchievements(t, l, "collector")
+	addGame(t, l, "collector", achievements.SlotFinishedAtZero, 1, time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC))
 
 	viewer := l.NewClient(t)
 	viewer.Register("viewer", "viewer-password")
@@ -249,7 +234,7 @@ func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSe
 	}
 
 	want = []any{
-		map[string]any{"id": finishedAtZero, "target": 1.0, "tier": "bronze", "unlocked": true, "new": true, "value": 1.0},
+		map[string]any{"id": finishedAtZero, "target": 1.0, "tier": "bronze", "unlocked": true, "day": "2026-12-24", "new": true, "value": 1.0},
 		map[string]any{"secret": true},
 	}
 	if diff := cmp.Diff(want, secretsOf(ownGroups)); diff != "" {
@@ -261,28 +246,114 @@ func TestPlayerAchievements_WhenAnotherPlayerLooks_ShouldHideVisitsNewMarksAndSe
 	}
 }
 
-func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {
+func TestAchievements_WhenUnlockedByGamesVisitsAndLessons_ShouldShowTheDayOfEachAndDateOldVisitsOnTheNextOne(t *testing.T) {
+	start := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	l := lobbytest.New(t, lobbytest.Options{Start: start, DevMode: true})
+	c := l.NewClient(t)
+	c.Register("collector", "collector-password")
+	insertGameServerAchievements(t, l, "collector")
+	c.Get("/api/lobby/session", nil)
+
+	_, err := l.DB.ExecContext(t.Context(), "UPDATE achievement_marks SET unlock_days = x''")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if day, isShown := achievementDays(t, c)[5001]; isShown {
+		t.Errorf("a visit from before the days were kept shows %s, want no day", day)
+	}
+
+	for visit := 1; visit <= 2; visit++ {
+		l.Clock.Set(start.Add(time.Duration(visit) * day))
+		c.Get("/api/lobby/session", nil)
+	}
+
+	l.Clock.Set(start.Add(3 * day))
+	c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{"how-to-win"}})
+	c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{}})
+
+	want := map[int]string{
+		2001: "2026-11-19", 4009: "2026-11-19", 4015: "2026-11-19", 4030: "2026-11-19",
+		5001: "2026-12-02", 5002: "2026-12-03", 5014: "2026-12-03", 6001: "2026-12-04", 6002: "2026-12-04",
+	}
+	if diff := cmp.Diff(want, achievementDays(t, c)); diff != "" {
+		t.Errorf("days by achievement (-want +got):\n%s", diff)
+	}
+}
+
+func achievementDays(t *testing.T, c *lobbytest.Client) map[int]string {
 	t.Helper()
-	var ids []int
-	collect := func(entry any) {
-		if fields := entry.(map[string]any); fields["new"] == true {
-			ids = append(ids, int(fields["id"].(float64)))
+	days := map[int]string{}
+	for _, entry := range achievementEntries(t, c) {
+		if shown, isShown := entry["day"].(string); isShown {
+			days[int(entry["id"].(float64))] = shown
 		}
 	}
 
-	var secrets []any
-	for _, group := range c.Get("/api/lobby/achievements", nil).JSON(t)["groups"].([]any) {
-		for _, series := range group.(map[string]any)["series"].([]any) {
-			for _, grade := range series.(map[string]any)["grades"].([]any) {
-				collect(grade)
-			}
+	return days
+}
+
+func insertGameServerAchievements(t *testing.T, l *lobbytest.Lobby, username string) {
+	t.Helper()
+	rows, err := os.ReadFile(filepath.Join("..", "..", "..", "internal", "testdata", "game_server_rows.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for line := range strings.Lines(string(rows)) {
+		if !strings.HasPrefix(line, "INSERT INTO player_achievements ") {
+			continue
 		}
 
-		for _, single := range group.(map[string]any)["singles"].([]any) {
-			collect(single)
-			if single.(map[string]any)["secret"] != nil {
-				secrets = append(secrets, single)
-			}
+		_, err = l.DB.ExecContext(t.Context(), line)
+		if err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+	}
+
+	_, err = l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET user_id = ?", l.UserID(t, username))
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func addGame(t *testing.T, l *lobbytest.Lobby, username string, slot achievements.Slot, count int, endedAt time.Time) {
+	t.Helper()
+	var progress, days []byte
+	userID := l.UserID(t, username)
+	err := l.DB.QueryRowContext(t.Context(), "SELECT progress, days FROM player_achievements WHERE user_id = ?", userID).
+		Scan(&progress, &days)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	record, err := achievements.DecodeRecord(progress, days)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	game := achievements.Game{Place: 4}
+	game.Counts[slot] = count
+	record, _ = record.Add(game, int(endedAt.Unix()/86400))
+	progress, days = record.Encode()
+	_, err = l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET progress = ?, days = ? WHERE user_id = ?",
+		progress, days, userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {
+	t.Helper()
+	var ids []int
+	var secrets []any
+	for _, entry := range achievementEntries(t, c) {
+		if entry["new"] == true {
+			ids = append(ids, int(entry["id"].(float64)))
+		}
+
+		if entry["secret"] != nil {
+			secrets = append(secrets, entry)
 		}
 	}
 
@@ -291,4 +362,22 @@ func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {
 	}
 
 	return ids
+}
+
+func achievementEntries(t *testing.T, c *lobbytest.Client) []map[string]any {
+	t.Helper()
+	var entries []map[string]any
+	for _, group := range c.Get("/api/lobby/achievements", nil).JSON(t)["groups"].([]any) {
+		for _, series := range group.(map[string]any)["series"].([]any) {
+			for _, grade := range series.(map[string]any)["grades"].([]any) {
+				entries = append(entries, grade.(map[string]any))
+			}
+		}
+
+		for _, single := range group.(map[string]any)["singles"].([]any) {
+			entries = append(entries, single.(map[string]any))
+		}
+	}
+
+	return entries
 }
