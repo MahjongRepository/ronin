@@ -20,12 +20,12 @@ export function formatDate(date: Date): string {
     }).format(date);
 }
 
-export function formatUtcDay(day: string): string {
+export function formatUtcDay(day: string, month: "long" | "short", hasYear: boolean): string {
     return new Intl.DateTimeFormat(pageLocale(), {
         day: "numeric",
-        month: "short",
+        month,
         timeZone: "UTC",
-        year: "numeric",
+        ...(hasYear ? { year: "numeric" } : {}),
     }).format(new Date(day));
 }
 

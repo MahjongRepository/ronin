@@ -443,7 +443,7 @@
 
 .achievement-plate {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(min-content, 1fr) auto;
     align-content: start;
     gap: 0 0.625rem;
     min-height: 3.75rem;
@@ -490,7 +490,7 @@
 }
 
 .achievement-name {
-    min-width: 0;
+    overflow-wrap: break-word;
     color: var(--ronin-text);
     font-size: 0.875rem;
     font-weight: 600;
@@ -545,10 +545,33 @@
 }
 
 .achievement-day {
-    grid-column: 2 / -1;
+    position: relative;
+    z-index: 2;
     color: var(--pico-muted-color);
     font-size: 0.75rem;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
+
+    .achievement-plate > & {
+        padding-top: 0.125rem;
+        text-align: end;
+    }
+
+    .achievement-grade-name > & {
+        white-space: nowrap;
+    }
+}
+
+.achievement-grade-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    min-width: 0;
+
+    .lobby-new-dot {
+        margin-inline-end: 0;
+    }
 }
 
 .achievement-part {

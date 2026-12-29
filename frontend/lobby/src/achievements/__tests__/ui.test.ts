@@ -22,7 +22,7 @@ const HALF_DONE = {
 const FINISHED = {
     grades: [
         { day: "2026-12-01", id: 2016, new: false, target: 1, tier: "bronze", unlocked: true },
-        { day: "2026-12-05", id: 2017, new: true, target: 10, tier: "silver", unlocked: true },
+        { day: "2027-01-05", id: 2017, new: true, target: 10, tier: "silver", unlocked: true },
     ],
     id: 2016,
     value: 12,
@@ -160,12 +160,14 @@ afterEach(() => {
     document.body.replaceChildren();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
 });
 
 describe("mountAchievementsView", () => {
-    it("shows the UTC day of an unlock in a zone behind UTC, and none where the day is unknown", async () => {
+    it("shows the UTC day of an unlock in a zone behind UTC, with the year only when it is another one", async () => {
         vi.stubEnv("TZ", "America/Los_Angeles");
+        vi.useFakeTimers({ now: new Date("2027-01-10"), toFake: ["Date"] });
         stubApi(Response.json({ has_new_achievements: false }));
         const host = newHost();
 
@@ -177,10 +179,9 @@ describe("mountAchievementsView", () => {
             textContent,
         ]);
         expect(shown).toEqual([
-            ["2026-12-05", "Dec 5, 2026"],
             ["2026-12-01", "Dec 1, 2026"],
-            ["2026-12-05", "Dec 5, 2026"],
-            ["2026-12-05", "Dec 5, 2026"],
+            ["2027-01-05", "Jan 5"],
+            ["2027-01-05", "Jan 5"],
         ]);
     });
 

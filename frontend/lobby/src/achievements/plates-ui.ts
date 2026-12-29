@@ -28,9 +28,9 @@ type Condition = string | readonly (string | TemplateResult)[];
 
 interface Plate {
     readonly condition: Condition | null;
-    readonly footer: TemplateResult | typeof nothing;
     readonly isNew: boolean;
     readonly name: string;
+    readonly progress: TemplateResult | typeof nothing;
     readonly tier: Tier | null;
     readonly trailing: TemplateResult | typeof nothing;
 }
@@ -43,18 +43,15 @@ export function newMark(isNew: boolean): TemplateResult | typeof nothing {
         : nothing;
 }
 
-function dayTemplate({ day }: Grade): TemplateResult | typeof nothing {
-    return day === null
-        ? nothing
-        : html`<time class="achievement-day" datetime=${day}>${formatUtcDay(day)}</time>`;
+function dayTemplate(day: string): TemplateResult {
+    const isThisYear = day.startsWith(`${String(new Date().getUTCFullYear())}-`);
+    return html`<time class="achievement-day" datetime=${day} title=${formatUtcDay(day, "long", true)}
+        >${formatUtcDay(day, "short", !isThisYear)}</time
+    >`;
 }
 
-function footerTemplate(value: number, grade: Grade): Plate["footer"] {
-    const { target, unlocked } = grade;
-    if (unlocked) {
-        return dayTemplate(grade);
-    }
-    if (target === 1) {
+function progressTemplate(value: number, { target, unlocked }: Grade): Plate["progress"] {
+    if (unlocked || target === 1) {
         return nothing;
     }
     return html`<span class="achievement-progress"
@@ -99,7 +96,7 @@ function plateContent(plate: Plate, name: string | TemplateResult = plate.name):
                 ? nothing
                 : html`<span class="achievement-condition">${plate.condition}</span>`
         }
-        ${plate.footer}`;
+        ${plate.progress}`;
 }
 
 function flatPlate(plate: Plate): TemplateResult {
@@ -112,6 +109,10 @@ function tierLabel({ tier, unlocked }: Pick<Grade, "tier" | "unlocked">): Templa
     return html`<span class="achievement-tier" data-tier=${tier} aria-hidden=${unlocked ? "true" : "false"}
         >${tierName(tier)}</span
     >`;
+}
+
+function dayOrTier(grade: Grade): TemplateResult {
+    return grade.day === null ? tierLabel(grade) : dayTemplate(grade.day);
 }
 
 function partCount({ target, unlocked, value }: Part): string | null {
@@ -134,11 +135,11 @@ function conditionOf(achievements: Achievements, id: number): Condition {
 export function earnedPlate(achievements: Achievements, grade: Grade): TemplateResult {
     return flatPlate({
         condition: conditionOf(achievements, grade.id),
-        footer: dayTemplate(grade),
         isNew: grade.isNew,
         name: achievementName(grade.id),
+        progress: nothing,
         tier: grade.tier,
-        trailing: tierLabel(grade),
+        trailing: dayOrTier(grade),
     });
 }
 
@@ -163,7 +164,8 @@ function listRow(
     return html`<li data-unlocked=${grade.unlocked ? "true" : "false"}>
         ${pip(grade)}
         <span class="achievement-grade-name"
-            >${achievementName(grade.id)}${newMark(grade.isNew)}</span
+            ><span>${achievementName(grade.id)}${newMark(grade.isNew)}</span
+            >${grade.day === null ? nothing : dayTemplate(grade.day)}</span
         >
         ${unlockedText(grade.unlocked ? grade.tier : null)}
         ${count === null ? nothing : html`<span class="achievement-count">${count}</span>`}
@@ -172,7 +174,6 @@ function listRow(
                 ? nothing
                 : html`<span class="achievement-condition">${condition}</span>`
         }
-        ${dayTemplate(grade)}
     </li>`;
 }
 
@@ -183,11 +184,11 @@ function partRow(part: Part): TemplateResult {
 function openSinglePlate(achievements: Achievements, single: OpenSingle): TemplateResult {
     const plate: Plate = {
         condition: conditionOf(achievements, single.id),
-        footer: footerTemplate(single.value, single),
         isNew: single.isNew,
         name: achievementName(single.id),
+        progress: progressTemplate(single.value, single),
         tier: single.unlocked ? single.tier : null,
-        trailing: tierLabel(single),
+        trailing: dayOrTier(single),
     };
     const parts = conditionNamesParts(single.id) ? [] : partsOf(achievements, single.id);
     return parts.length === 0 ? flatPlate(plate) : openablePlate(plate, parts.map(partRow));
@@ -197,9 +198,9 @@ export function singlePlate(achievements: Achievements, single: Single): Templat
     return isMaskedSecret(single)
         ? flatPlate({
               condition: null,
-              footer: nothing,
               isNew: false,
               name: t("achievements.secret"),
+              progress: nothing,
               tier: single.maskedTier,
               trailing:
                   single.maskedTier === null
@@ -214,9 +215,9 @@ export function seriesPlate(series: Series): TemplateResult {
     return openablePlate(
         {
             condition: catalogueText("condition", next.id),
-            footer: footerTemplate(series.value, next),
             isNew: hasNewGrade(series),
             name: catalogueText("series", series.id),
+            progress: progressTemplate(series.value, next),
             tier: latestUnlockedGrade(series)?.tier ?? null,
             trailing: html`<span class="achievement-pips">${series.grades.map(pip)}</span>`,
         },
