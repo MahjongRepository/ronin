@@ -53,6 +53,19 @@
     }
 }
 
+.stats-opponents-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--ronin-text-secondary);
+    font-weight: 600;
+}
+
+.stats-opponents-note {
+    margin: 0.5rem 0 0;
+    color: var(--pico-muted-color);
+    font-size: 0.875rem;
+}
+
 .stats-recent-header {
     align-items: center;
     justify-content: space-between;
@@ -523,7 +536,7 @@
         width: 36rem;
         max-width: 100%;
         height: calc(2.825rem + 2px);
-        margin-bottom: 1.25rem;
+        margin-block: 2rem 3.0625rem;
         border-radius: var(--ronin-corner-panel);
 
         @media (width <= breakpoints.$laptop) {

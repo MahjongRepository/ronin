@@ -133,12 +133,12 @@ const FIGURE_HINTS: Partial<Record<MessageKey, MessageKey>> = {
     "stats.win_income_per_round": "stats.hint.win_income_per_round",
 };
 
-const OPPONENTS_TEXTS: Readonly<Record<Opponents, { footnote: MessageKey; label: MessageKey }>> = {
-    easy: { footnote: "stats.opponents.footnote.easy", label: "stats.opponents.easy" },
-    hard: { footnote: "stats.opponents.footnote.hard", label: "stats.opponents.hard" },
-    medium: { footnote: "stats.opponents.footnote.medium", label: "stats.opponents.medium" },
-    mixed: { footnote: "stats.opponents.footnote.mixed", label: "stats.opponents.mixed" },
-    people: { footnote: "stats.opponents.footnote.people", label: "stats.opponents.people" },
+const OPPONENTS_TEXTS: Readonly<Record<Opponents, { label: MessageKey; note: MessageKey }>> = {
+    easy: { label: "stats.opponents.easy", note: "stats.opponents.note.easy" },
+    hard: { label: "stats.opponents.hard", note: "stats.opponents.note.hard" },
+    medium: { label: "stats.opponents.medium", note: "stats.opponents.note.medium" },
+    mixed: { label: "stats.opponents.mixed", note: "stats.opponents.note.mixed" },
+    people: { label: "stats.opponents.people", note: "stats.opponents.note.people" },
 };
 
 function percentText(rate: number | null): string {
@@ -607,6 +607,7 @@ export function renderPlayersList(
 
 function opponentsFilter(
     shown: Opponents | null,
+    allGames: MessageKey,
     select: (opponents: Opponents | null) => void,
 ): TemplateResult {
     const choices = [null, ...OPPONENTS].map((opponents) => ({
@@ -617,7 +618,11 @@ function opponentsFilter(
         pressed: opponents === shown,
     }));
     return html`<div class="stats-opponents">
+        <span class="stats-opponents-label" aria-hidden="true">${t("stats.opponents.label")}</span>
         ${segmentsTemplate(choices, t("stats.opponents.label"))}
+        <p class="stats-opponents-note" role="status">
+            ${t(shown === null ? allGames : OPPONENTS_TEXTS[shown].note)}
+        </p>
     </div>`;
 }
 
@@ -649,10 +654,9 @@ function cardTemplate(
     const { opponents } = state;
     const slice = sliceOf(category, opponents);
     const texts = MODE_TEXTS[choice.shown.gameType];
-    const allFootnote = own ? texts.ownFootnote : texts.footnote;
     return html`<section class="lobby-section stats-category">
             ${cardTools(card.username, slice === undefined ? 0 : statsFigures(slice).games, choice)}
-            ${opponentsFilter(opponents, view.selectOpponents)}
+            ${opponentsFilter(opponents, own ? texts.ownFootnote : texts.footnote, view.selectOpponents)}
             ${
                 slice === undefined
                     ? emptyNote("stats.opponents.empty")
@@ -662,10 +666,7 @@ function cardTemplate(
                       })}
                       ${totalsTemplate(slice, choice.shown)}`
             }
-        </section>
-        <p class="stats-footnote">
-            ${t(opponents === null ? allFootnote : OPPONENTS_TEXTS[opponents].footnote)}
-        </p>`;
+    </section>`;
 }
 
 function playerGamesUrl(username: string, gameType: HistoryGameType): string {
