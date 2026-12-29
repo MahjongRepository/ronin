@@ -189,7 +189,7 @@ func TestMigrate_WhenATournamentStoresTheRemovedTimer_ShouldMoveItAndItsGamesToT
 	}
 }
 
-func TestMigrate_WhenStatsAreKeptByBotsAtTheTable_ShouldKeepEveryRowUnderItsOpponents(t *testing.T) {
+func TestMigrate_WhenStatsAreKeptByBotsAtTheTable_ShouldKeepEveryRowUnderItsOpponentsAndLevelTheBotsThatPlayed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "stats.db")
 	conn := open(t, path)
 	for _, statement := range []string{
@@ -200,6 +200,8 @@ func TestMigrate_WhenStatsAreKeptByBotsAtTheTable_ShouldKeepEveryRowUnderItsOppo
 		"DROP TABLE player_stats",
 		"CREATE TABLE player_stats (user_id TEXT NOT NULL, game_type TEXT NOT NULL, with_bots INTEGER NOT NULL, " +
 			"data TEXT NOT NULL, PRIMARY KEY (user_id, game_type, with_bots)) WITHOUT ROWID",
+		"INSERT INTO players (id, username, account_type) VALUES ('1', 'ai-vega', 'bot'), ('2', 'ai-teffi', 'bot'), " +
+			"('3', 'ai-other', 'bot'), ('4', 'ai-zeus', 'human')",
 		"INSERT INTO player_stats VALUES ('alice', 'hanchan', 0, '[[1]]'), ('alice', 'hanchan', 1, '[[2]]')",
 	} {
 		if _, err := conn.ExecContext(t.Context(), statement); err != nil {
@@ -214,6 +216,11 @@ func TestMigrate_WhenStatsAreKeptByBotsAtTheTable_ShouldKeepEveryRowUnderItsOppo
 	want := [][]any{{"alice", "hanchan", "mixed", "[[2]]"}, {"alice", "hanchan", "people", "[[1]]"}}
 	if diff := cmp.Diff(want, query(t, conn, "SELECT user_id, game_type, opponents, data FROM player_stats")); diff != "" {
 		t.Errorf("player_stats (-want +got):\n%s", diff)
+	}
+
+	wantLevels := [][]any{{"1", "hard"}, {"2", "medium"}, {"3", nil}, {"4", nil}}
+	if diff := cmp.Diff(wantLevels, query(t, conn, "SELECT id, bot_level FROM registered_accounts ORDER BY id")); diff != "" {
+		t.Errorf("bot levels (-want +got):\n%s", diff)
 	}
 }
 

@@ -199,4 +199,5 @@ the user's request.
   `-skip-unreadable` skips exactly those games.
   Past `0014_player_stats_slices` every stats page is empty until it runs, so run it right after that deploy.
   Past `0016_player_stats_by_opponents` the totals stay, but every old game with a bot shows as mixed and the recent
-  games chart is empty until it runs. Run it once the standby bots have reconnected: that is when their levels are saved.
+  games chart is empty until it runs, so run it right after that deploy. The migration itself levels the bot accounts that
+  had played by then, the retired ones included, so nothing has to reconnect first.

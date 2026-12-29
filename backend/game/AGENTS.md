@@ -254,8 +254,8 @@ them is deleted. A release that changes a stored format ships a command of its o
 `player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
 achievement reader, which take the number of seats from the replay's game start. Run it to backfill and after any
 change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
-genuine data. It sorts old bot games by the level the bot's account has now, so a bot that never stood by since
-that level is saved leaves its games in `mixed`.
+genuine data. It sorts old bot games by the level the bot's account has now, the one it last
+declared on standby or, for the accounts older than the column, the one the lobby's `0016_player_stats_by_opponents` gave it.
 
 * A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
   appended after the whole array, and none is ever moved or removed.
