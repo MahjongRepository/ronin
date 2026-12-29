@@ -193,8 +193,8 @@ const RIVER_OVERFLOW: Readonly<Record<SeatPosition, RiverOverflow>> = {
 };
 
 /**
- * A seat's river: its area the turned footprint of a normal river at its place in the pinwheel, its frame turned to the
- * seat from the area's corner where the first row starts.
+ * A seat's river: its area the turned footprint of a normal river at its place in the pinwheel. The top one's frame is
+ * turned to the seat; a side one's stands unturned, its rows laid along the screen's axes from the centre's corner.
  */
 function River(seat: SeatPosition, player: BoardPlayerDisplay | null): TemplateResult {
     const underStack = seat === "top" && meldShapes(player).some(isStacked);

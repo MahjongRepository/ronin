@@ -305,6 +305,31 @@ $round-list-clear: 8px;
     clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
+.game-board--marks-tsumogiri .board-river--left .discard-tile[data-tsumogiri="true"]::after {
+    top: calc(var(--board-tile-w, 60px) * 0.05);
+    bottom: auto;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.game-board--marks-tsumogiri .board-river--right .discard-tile[data-tsumogiri="true"]::after {
+    right: calc(var(--board-tile-w, 60px) * 0.05);
+    left: auto;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.game-board--marks-tsumogiri .board-river--left .discard-tile-riichi[data-tsumogiri="true"]::after {
+    right: calc(var(--board-tile-w, 60px) * 0.05);
+    left: auto;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.game-board--marks-tsumogiri
+    .board-river--right
+    .discard-tile-riichi[data-tsumogiri="true"]::after {
+    inset: auto auto calc(var(--board-tile-w, 60px) * 0.05) calc(var(--board-tile-w, 60px) * 0.05);
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
 /* A replay's seating views the board from the seat whose name is pressed. */
 .seating__pick {
     display: inline-flex;

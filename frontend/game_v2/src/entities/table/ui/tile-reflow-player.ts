@@ -59,7 +59,7 @@ export interface ReflowScene {
 
 /** How far a tile starts from its slot in its frame (px): the screen's offset of their centres, unscaled and turned. */
 function localOffset(from: MotionRect, target: TileSnapshot): readonly [number, number] {
-    const angle = (SEAT_TURNS[target.seat] * Math.PI) / 180;
+    const angle = (target.frameTurn * Math.PI) / 180;
     const dx =
         (from.left + from.width / 2 - target.rect.left - target.rect.width / 2) /
         target.scales.across;

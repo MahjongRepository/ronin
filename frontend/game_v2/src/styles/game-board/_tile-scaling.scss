@@ -41,10 +41,45 @@
         gap: 0;
     }
 
+    .board-river--left {
+        .discards {
+            flex-direction: row-reverse;
+        }
+
+        .discard-row {
+            flex-direction: column;
+            align-items: flex-end;
+        }
+    }
+
+    .board-river--right {
+        .discards {
+            flex-direction: row;
+            align-items: flex-end;
+            height: 100%;
+        }
+
+        .discard-row {
+            flex-direction: column-reverse;
+        }
+    }
+
     .meld-tile-sideways,
     .discard-tile-riichi {
         width: calc(var(--board-tile-h) * var(--slot-across-share, 1));
         height: calc(var(--board-tile-w) * var(--slot-down-share, 1));
+    }
+
+    :is(.board-river--left, .board-river--right) {
+        .discard-tile:not(.discard-tile-riichi) > .tile {
+            width: calc(var(--tile-w) * 4 / 3 * var(--slot-down-share, 1));
+            height: calc(var(--tile-w) * var(--slot-across-share, 1));
+        }
+
+        .discard-tile-riichi {
+            width: calc(var(--board-tile-w) * var(--slot-down-share, 1));
+            height: calc(var(--board-tile-h) * var(--slot-across-share, 1));
+        }
     }
 
     .meld-tile-stacked {
@@ -66,8 +101,22 @@
         translate: var(--latest-discard-gap) calc(var(--latest-discard-gap) + var(--latest-lip));
     }
 
-    :is(.board-river--left, .board-river--right) .discard-tile--last.discard-tile--bordered {
-        translate: calc(var(--latest-discard-gap) + var(--latest-lip)) var(--latest-discard-gap);
+    .board-river--left .discard-tile--last {
+        translate: calc(-1 * var(--latest-discard-gap)) var(--latest-discard-gap);
+
+        &.discard-tile--bordered {
+            translate: calc(-1 * var(--latest-discard-gap))
+                calc(var(--latest-discard-gap) + var(--latest-lip));
+        }
+    }
+
+    .board-river--right .discard-tile--last {
+        translate: var(--latest-discard-gap) calc(-1 * var(--latest-discard-gap));
+
+        &.discard-tile--bordered {
+            translate: var(--latest-discard-gap)
+                calc(-1 * (var(--latest-discard-gap) + var(--latest-lip)));
+        }
     }
 
     .board-river--under-stack .discard-row:nth-child(3) .discard-tile--last.discard-tile {

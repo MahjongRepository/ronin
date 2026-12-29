@@ -256,8 +256,10 @@ export function measureBoard(page: Page): Promise<BoardMeasure> {
         // eslint-disable-next-line unicorn/consistent-function-scoping -- runs in the page, outside the script's scope
         function tileWidth(tile: HTMLElement): number {
             const share = Number.parseFloat(tile.style.getPropertyValue("--slot-across-share"));
-            const width = Number.parseFloat(getComputedStyle(tile).width);
-            return width / (Number.isFinite(share) && share > 0 ? share : 1);
+            const { height, width } = getComputedStyle(tile);
+            const inSideRiver = tile.closest(".board-river--left, .board-river--right") !== null;
+            const across = Number.parseFloat(inSideRiver ? height : width);
+            return across / (Number.isFinite(share) && share > 0 ? share : 1);
         }
         function measureRestingRiver(within: Element): GroupedBox[] {
             const resting = document.createElement("style");

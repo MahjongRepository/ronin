@@ -73,8 +73,7 @@ $max-melds: 4;
     }
 }
 
-/* The rivers' pinwheel: each starts at the centre's corner on its seat's left, a gap from the centre. A river's area is
-   a normal river's turned footprint, its frame turned to the seat from the area's corner where the first row starts. */
+/* The rivers' pinwheel: each starts at the centre's corner on its seat's left, a gap from the centre. */
 .board-river {
     --board-tile-w: var(--rw);
     --board-tile-h: var(--rh);
@@ -93,13 +92,13 @@ $max-melds: 4;
 
     &--right,
     &--left {
+        --frame-turn: 0deg;
+
         width: var(--side-river-across);
         height: var(--side-river-along);
     }
 
     &--right {
-        --frame-turn: -90deg;
-
         left: calc(var(--cx) + var(--hx) + var(--g));
         top: calc(var(--cy) + var(--h) - var(--river-right-lift) - var(--side-river-along));
     }
@@ -112,8 +111,6 @@ $max-melds: 4;
     }
 
     &--left {
-        --frame-turn: 90deg;
-
         left: calc(var(--cx) - var(--hx) - var(--g) - var(--side-river-across));
         top: calc(var(--cy) - var(--h));
     }
@@ -130,21 +127,13 @@ $max-melds: 4;
 }
 
 :is(.board-river--right, .board-river--left) > .board-river__frame {
-    width: var(--side-river-along);
-    height: var(--side-river-across);
-}
-
-.board-river--right > .board-river__frame {
-    top: 100%;
+    width: var(--side-river-across);
+    height: var(--side-river-along);
 }
 
 .board-river--top > .board-river__frame {
     left: 100%;
     top: 100%;
-}
-
-.board-river--left > .board-river__frame {
-    left: 100%;
 }
 
 /* An opponent's strip: its frame turned to the seat from its line's start, its hand and melds where `stripLayout` places

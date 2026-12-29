@@ -1,6 +1,6 @@
 import { type MotionRect, type MotionTile } from "@/entities/table/lib/board-motion";
 import { SEAT_POSITIONS, SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
-import { DRAWN_SLOT_CLASS } from "@/entities/tile";
+import { DRAWN_SLOT_CLASS, type SeatTurn } from "@/entities/tile";
 
 export interface TilePose {
     readonly width: number;
@@ -21,6 +21,7 @@ export type TileSite = Pick<MotionTile, "concealed" | "key" | "region" | "seat">
 };
 
 export interface TileSnapshot extends MotionTile {
+    readonly frameTurn: SeatTurn;
     readonly pose: TilePose;
     readonly scales: TileScales;
     readonly element: HTMLElement;
@@ -89,10 +90,15 @@ function createImage(tile: HTMLElement, pose: TilePose): HTMLElement {
     return image;
 }
 
-function measureScales(tile: HTMLElement, rect: MotionRect, seat: SeatPosition): TileScales {
+function frameTurnOf({ region, seat }: TileLocation): SeatTurn {
+    const turn = SEAT_TURNS[seat];
+    return region === "discards" && turn % 180 !== 0 ? 0 : turn;
+}
+
+function measureScales(tile: HTMLElement, rect: MotionRect, frameTurn: SeatTurn): TileScales {
     const style = getComputedStyle(tile);
     const [width, height] = [style.width, style.height].map((length) => Number.parseFloat(length));
-    const upright = SEAT_TURNS[seat] % 180 === 0;
+    const upright = frameTurn % 180 === 0;
     const [drawnWidth, drawnHeight] = upright
         ? [rect.width, rect.height]
         : [rect.height, rect.width];
@@ -162,6 +168,7 @@ function captureTile(
     const { drawn, id, key } = nameTile(element, tile, location);
     const place = measurePlace(element, tile);
     const pose = capturePose(tile, place.rect, location.seat);
+    const frameTurn = frameTurnOf(location);
     const concealed = tile.classList.contains("tile-back");
     return [
         {
@@ -170,11 +177,12 @@ function captureTile(
             concealed,
             drawn,
             element: tile,
+            frameTurn,
             id,
             key,
             ...place,
             pose,
-            scales: measureScales(tile, place.rect, location.seat),
+            scales: measureScales(tile, place.rect, frameTurn),
             tsumogiri: element.dataset.tsumogiri === "true",
         },
     ];

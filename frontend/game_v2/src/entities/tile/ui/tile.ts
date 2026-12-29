@@ -132,6 +132,7 @@ interface TileLayout {
     readonly lay?: TileLay;
     readonly sideways?: boolean;
     readonly turn?: SeatTurn;
+    readonly unturnedSlot?: boolean;
     readonly unevenTurnDegrees?: number;
     /** The face lies head to foot, its body and edge as they are: an added kan's added tile. */
     readonly upended?: boolean;
@@ -166,7 +167,7 @@ function bodyStyle(body: TileBody, layout: TileLayout): string {
         `--body-down: ${roundShare(body.top + body.edge)}`,
         `--cast-across: ${roundShare(body.cast.across)}`,
         `--cast-start: ${roundShare(body.cast.start)}`,
-        `--body-turn: ${-(layout.turn ?? 0)}deg`,
+        `--body-turn: ${layout.unturnedSlot === true ? 0 : -(layout.turn ?? 0)}deg`,
         ...(layout.beside === true ? ["--cast-left-reach: 0%"] : []),
         ...(layout.unevenTurnDegrees === undefined
             ? []

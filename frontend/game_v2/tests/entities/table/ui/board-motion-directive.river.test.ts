@@ -22,6 +22,7 @@ import {
     tearDownBoardMotion,
 } from "#tests/fixtures/board-motion";
 import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
+import { SEAT_TURNS, type SeatPosition } from "@/entities/table/model/board-types";
 import { type TableState } from "@/entities/table/model/types";
 import { BoardMotionPlayer } from "@/entities/table/ui/board-motion-player";
 import { snapshotPlaces, snapshotTiles } from "@/entities/table/ui/board-motion-snapshot";
@@ -38,13 +39,14 @@ function flightCentres(): readonly (readonly string[])[] {
     ]);
 }
 
-function renderLatestRiver(tileIds: readonly number[]): void {
+function renderLatestRiver(tileIds: readonly number[], seat: SeatPosition = "bottom"): void {
+    const tiles = tileIds.map((tileId) => ({ face: "3m", last: tileId === 8, tileId }) as const);
     render(
-        html`<div data-area="bottom-hand">
+        html`<div data-area=${`${seat}-hand`}>
         ${Hand({ tiles: [{ face: "1m", show: "face", tileId: 0 }] })}
       </div>
-      <div data-area="bottom-discards">
-        ${Discards(tileIds.map((tileId) => ({ face: "3m", last: tileId === 8, tileId })))}
+      <div data-area=${`${seat}-discards`}>
+        ${Discards(tiles, "run-on", SEAT_TURNS[seat])}
       </div>`,
         host,
     );
@@ -154,6 +156,22 @@ describe("latest discard gap", () => {
             ),
         ).toEqual([[32, 0]]);
         player.cancel();
+    });
+
+    it("moves a side river's discard along the screen's axes, as its slots lie unturned", () => {
+        for (const seat of ["left", "right"] as const) {
+            renderLatestRiver([4, 8], seat);
+            const before = snapshotTiles(host);
+            renderLatestRiver([8], seat);
+            const after = snapshotTiles(host);
+            const player = new BoardMotionPlayer(host);
+            player.play(planTileMotion(before, after), before, after);
+            const [start] = getAnimationFrames(animations.at(-1)!);
+
+            expect(translationOf(start.transform)).toEqual([32, 0]);
+            expect(after.at(-1)?.element.style.getPropertyValue("--body-turn")).toBe("0deg");
+            player.cancel();
+        }
     });
 
     it("keeps a riichi discard's one flight and gap target when the next draw clears the mark mid-flight, and holds the draw past the return's beat", async () => {
