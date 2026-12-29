@@ -294,5 +294,6 @@ func (g *game) followAIPlayer(seat tile.Seat, action play.Action, events []play.
 		p.unattended.count(action)
 	}
 
+	g.planBotSticker(seat, action)
 	return g.followEngine(events, play.Some(seat))
 }

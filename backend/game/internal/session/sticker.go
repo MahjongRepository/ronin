@@ -3,6 +3,7 @@ package session
 import (
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
@@ -43,13 +44,17 @@ func (g *game) sticker(conn Connection, sticker int) error {
 	}
 
 	p.stickerReadyAt = now.Add(stickerCooldown)
-	err := g.broadcast(messaging.Sticker(p.seat, shown, sticker))
+	return g.showSticker(p.seat, shown, sticker)
+}
+
+func (g *game) showSticker(seat tile.Seat, shown character.ID, sticker int) error {
+	err := g.broadcast(messaging.Sticker(seat, shown, sticker))
 	if err != nil {
 		return err
 	}
 
 	if g.replay != nil {
-		g.observed.annotate(ObservedSticker{Seat: p.seat, Character: shown, Sticker: sticker}, now)
+		g.observed.annotate(ObservedSticker{Seat: seat, Character: shown, Sticker: sticker}, g.clock.Now())
 	}
 
 	return nil

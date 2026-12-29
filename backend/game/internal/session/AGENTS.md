@@ -260,6 +260,9 @@ order.
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's
   guards the registry of timelines and their expiry, and neither is taken under the other.
+* An easy or medium bot sends a random sticker now and then after its own discard, a few in a game at most and none on a
+  Turbo timer (`bot_sticker.go`, `Config.BotSticker`, nil for none). It keeps the players' cooldown, and a round's end drops one
+  still due. Tsumogiri sends none.
 * Stickers are session messages only, never in `ReplayLog`: they reach spectators only as the
   timeline's own sticker entries, which keep their place among the records and are served apart from
   them as `stickers`.

@@ -113,6 +113,7 @@ type game struct {
 	observed      *observerTimeline
 	pending       delayed
 	asked         [tile.MaxSeats]agentRequest
+	botStickers   [tile.MaxSeats]botStickers
 	hold          discardHold
 	end           ending
 	answerTimes   [tile.MaxSeats]answerTimes

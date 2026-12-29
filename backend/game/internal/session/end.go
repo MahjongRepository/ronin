@@ -85,6 +85,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	g.pending.cancel()
 	g.hold.drop()
 	g.dropRequests()
+	g.dropBotStickers()
 	close(g.ended)
 }
 
@@ -110,6 +111,7 @@ func (g *game) vanish() {
 	g.pending.cancel()
 	g.hold.drop()
 	g.dropRequests()
+	g.dropBotStickers()
 	close(g.ended)
 }
 

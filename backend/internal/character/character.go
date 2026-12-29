@@ -30,12 +30,17 @@ func IsKnown(id int) bool {
 	return false
 }
 
-func IsKnownSticker(id ID, sticker int) bool {
+// StickerCount returns how many stickers the character has, numbered from 1; none for an unknown one.
+func StickerCount(id ID) int {
 	for _, c := range All() {
 		if c.ID == id {
-			return sticker >= 1 && sticker <= c.Stickers
+			return c.Stickers
 		}
 	}
 
-	return false
+	return 0
+}
+
+func IsKnownSticker(id ID, sticker int) bool {
+	return sticker >= 1 && sticker <= StickerCount(id)
 }

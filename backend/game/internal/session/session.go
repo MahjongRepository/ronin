@@ -168,6 +168,7 @@ type Config struct {
 	DiscardHold  func() time.Duration
 	Pick         func(n int) int
 	MoveDelay    func(pace MovePace, baseTurn time.Duration) time.Duration
+	BotSticker   func() play.Option[time.Duration]
 	ObserveDelay time.Duration
 }
 

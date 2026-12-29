@@ -215,6 +215,7 @@ func (g *game) openWait(events []play.Emitted, awaiting wait) {
 	g.resetBanksOnDeal(events)
 
 	if awaiting.kind == waitRoundOver {
+		g.dropBotStickers()
 		g.openRoundOverPause(events)
 	}
 
