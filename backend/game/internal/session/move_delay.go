@@ -28,10 +28,9 @@ const (
 const (
 	thinkingSpread = 0.4
 
-	shortTurn        = 3 * time.Second
-	regularTurnScale = 0.85
-	shortTurnScale   = 0.665
-	turboTurnScale   = 0.45
+	shortTurn      = 3 * time.Second
+	shortTurnScale = 0.665
+	turboTurnScale = 0.45
 
 	afterDiscardLands = 210 * time.Millisecond
 )
@@ -86,21 +85,15 @@ func span(shortest, median, longest, turboHold int) thinkingTime {
 }
 
 func regularThinkingOf(pace MovePace) thinkingTime {
-	if pace == PaceRiichiTsumogiri {
-		return span(875, 900, 928, 0)
+	if pace == PaceTsumo {
+		return span(170, 470, 1230, 0)
 	}
 
 	if pace == PaceTsumogiri {
-		return span(500, 900, 1700, 0)
+		return span(340, 850, 1700, 0)
 	}
 
-	thinking := thinkingOf(pace)
-
-	return thinkingTime{
-		shortest: scaled(thinking.shortest, regularTurnScale),
-		median:   scaled(thinking.median, regularTurnScale),
-		longest:  scaled(thinking.longest, regularTurnScale),
-	}
+	return thinkingOf(pace)
 }
 
 func thinkingOf(pace MovePace) thinkingTime {

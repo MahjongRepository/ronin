@@ -206,8 +206,8 @@ order.
   * tsumogiri, a test game's bots and a participant's stand-in alike, keeps a flat one: `Timing.AITurnDelay` on a turn, on
     every timer, and nothing on a call;
   * an easy or medium bot takes a human-like time that depends on its move (`Config.MoveDelay`; nil gives it the flat pace):
-    `move_delay.go` has the kinds of move and their times, shorter on a 3 s turn and on Turbo. None but a pass is shorter than the client's discard flight (`DISCARD_LANDING_MS`), so no bot moves before the
-    last discard lands. Its passes are instant, and
+    `move_delay.go` has the kinds of move and their times, shorter on a 3 s turn and on Turbo. On those two none but a pass is shorter than the client's discard flight
+    (`DISCARD_LANDING_MS`), so no bot moves before the last discard lands. Its passes are instant, and
     the move played for a failed bot takes that move's time.
 * The delay never weighs one answer against another: each reaches the engine at its own time, and the engine alone settles
   which call wins and when. A held answer is still its seat's request, dropped by whatever drops one.
