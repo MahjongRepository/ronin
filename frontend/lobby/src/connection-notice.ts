@@ -9,6 +9,17 @@ const TEXTS: Readonly<Record<ConnectionProblem, MessageKey>> = {
 
 let shown: { readonly element: HTMLElement; readonly problem: ConnectionProblem } | null = null;
 
+/** Put the notice where the player can read it: in the open dialog, which makes the rest of the page inert, else on the page. */
+export function placeConnectionNotice(): void {
+    if (shown === null) {
+        return;
+    }
+    const host = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
+    if (shown.element.parentElement !== host) {
+        host.append(shown.element);
+    }
+}
+
 export function redrawConnectionNotice(): void {
     if (shown !== null) {
         shown.element.textContent = t(TEXTS[shown.problem]);
@@ -30,7 +41,7 @@ export function showConnectionProblem(problem: ConnectionProblem | null): void {
     if (!element.isConnected) {
         element.className = "connection-notice";
         element.setAttribute("role", "alert");
-        document.body.append(element);
+        placeConnectionNotice();
     }
     redrawConnectionNotice();
 }

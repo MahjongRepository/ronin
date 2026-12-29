@@ -13,6 +13,8 @@ export type ConnectionStatus = Exclude<SessionStatus, "retrying">;
 
 export interface SocketPage {
     readonly hasEnded: () => boolean;
+    /** The first message of each socket: only it shows that the server is back, since an open alone may lead nowhere. */
+    readonly onFirstMessage?: () => void;
     readonly onMessage: MessageHandler;
     readonly onStatus: (status: SessionStatus, attempts: number) => void;
     readonly restore: () => void;
@@ -20,6 +22,7 @@ export interface SocketPage {
 
 export class SocketSession {
     private attempts = 0;
+    private isHeard = false;
     private joinRetryPending = false;
     private lostNoticeTimer: ReturnType<typeof setTimeout> | null = null;
     private stalled = false;
@@ -33,7 +36,7 @@ export class SocketSession {
         this.url = url;
         this.page = page;
         this.socket = new LobbySocket(
-            page.onMessage,
+            (message) => this.takeMessage(message),
             (status) => this.onSocketStatus(status),
             (stalled) => this.showStall(stalled),
         );
@@ -89,6 +92,15 @@ export class SocketSession {
         }
     }
 
+    private takeMessage(message: Record<string, unknown>): void {
+        if (!this.isHeard) {
+            this.isHeard = true;
+            this.clearNotice();
+            this.page.onFirstMessage?.();
+        }
+        this.page.onMessage(message);
+    }
+
     private showStall(stalled: boolean): void {
         this.stalled = stalled;
         showConnectionProblem(stalled ? "interrupted" : null);
@@ -112,6 +124,7 @@ export class SocketSession {
     }
 
     private openSocket(): void {
+        this.isHeard = false;
         this.noticeLoss();
         this.page.onStatus("connecting", this.attempts);
         this.socket.connect(this.url);
@@ -127,7 +140,6 @@ export class SocketSession {
 
     private onSocketStatus(status: SocketStatus): void {
         if (status === "connected") {
-            this.clearNotice();
             this.page.onStatus("connected", this.attempts);
             return;
         }

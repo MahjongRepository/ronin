@@ -60,6 +60,8 @@ type fakeGameServer struct {
 	playing          map[string]string
 	blockLookup      chan struct{}
 	lookupBegan      chan struct{}
+	blockCreate      chan struct{}
+	createBegan      chan struct{}
 	nextCreateStatus int
 	created          []createdGame
 	botLevels        []string
@@ -96,6 +98,14 @@ func (f *fakeGameServer) blockNextLookup() (began, release chan struct{}) {
 
 	f.lookupBegan, f.blockLookup = make(chan struct{}), make(chan struct{})
 	return f.lookupBegan, f.blockLookup
+}
+
+func (f *fakeGameServer) blockNextCreate() (began, release chan struct{}) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.createBegan, f.blockCreate = make(chan struct{}), make(chan struct{})
+	return f.createBegan, f.blockCreate
 }
 
 func (f *fakeGameServer) handler() http.Handler {
@@ -149,7 +159,14 @@ func (f *fakeGameServer) handler() http.Handler {
 		f.created = append(f.created, game)
 		status := f.nextCreateStatus
 		f.nextCreateStatus = 0
+		began, release := f.createBegan, f.blockCreate
+		f.createBegan, f.blockCreate = nil, nil
 		f.mu.Unlock()
+
+		if began != nil {
+			close(began)
+			<-release
+		}
 
 		if status != 0 {
 			w.WriteHeader(status)

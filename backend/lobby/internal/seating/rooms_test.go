@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -191,6 +192,49 @@ func TestRoomStart_WhenTheOwnerStartsWithBots_ShouldGiveEachHumanItsOwnOpaqueTic
 	if game.Authorization != "Bearer test-internal-secret" || len(game.Bots) != 1 {
 		t.Errorf("creation bearer %q with %d server bots, want the internal bearer and 1", game.Authorization, len(game.Bots))
 	}
+}
+
+func TestRoomStart_WhenAGuestReplacesItsSocketDuringAFailedStart_ShouldKeepTheGuestsSeat(t *testing.T) {
+	const replacedByItsPage websocket.StatusCode = 4100
+	gameServer := newFakeGameServer()
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
+	alice, bob := signedIn(t, lobby, "alice"), signedIn(t, lobby, "bob")
+	roomID := createRoom(t, alice, struct{}{})
+	owner := joinRoom(t, alice, roomID)
+	awaitServerBots(t, owner, "easy")
+	guest := joinRoom(t, bob, roomID)
+	pickBot(t, owner, 2, "easy")
+	pickBot(t, owner, 3, "easy")
+	send(t, guest, map[string]any{"type": "set_ready", "ready": true})
+	readMessageOfType(t, owner, "player_ready_changed")
+
+	gameServer.mu.Lock()
+	gameServer.nextCreateStatus = http.StatusServiceUnavailable
+	gameServer.mu.Unlock()
+	began, release := gameServer.blockNextCreate()
+	var releaseOnce sync.Once
+	releaseCreate := func() { releaseOnce.Do(func() { close(release) }) }
+	t.Cleanup(releaseCreate)
+	send(t, owner, map[string]any{"type": "start_game"})
+	select {
+	case <-began:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the start never reached the game server")
+	}
+
+	if err := guest.Close(replacedByItsPage, ""); err != nil {
+		t.Fatalf("close the guest's socket: %v", err)
+	}
+	releaseCreate()
+
+	readMessageOfType(t, owner, "error")
+	send(t, owner, map[string]any{"type": "change_settings", "table": map[string]any{"timer": "3+5"}})
+	seats := seatsOf(readMessageOfType(t, owner, "settings_changed"))
+	if diff := cmp.Diff([]any{"alice", "bob", "easy", "easy"}, seats); diff != "" {
+		t.Errorf("seats after the failed start (-want +got):\n%s", diff)
+	}
+	joinRoom(t, bob, roomID)
 }
 
 func pickBot(t *testing.T, owner *websocket.Conn, seat int, bot string) {

@@ -527,7 +527,7 @@ func (s *Seating) endRoomConnection(c *socket.Conn, roomID string, leaving bool)
 	switch {
 	case m == nil:
 		return
-	case !leaving && !r.transitioning:
+	case !leaving:
 		m.disconnectedAt = time.Now()
 		s.logAfterUnlock(s.log.Info, "room seat held for reconnect", "room_id", roomID, "username", c.Principal.Username, "close_code", c.EndStatus())
 		return

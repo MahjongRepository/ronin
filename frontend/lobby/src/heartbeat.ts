@@ -3,7 +3,7 @@ export const PING_INTERVAL_MS = 3000;
 export const STALL_NOTICE_MS = 3000;
 /** How long a ping may go unanswered before the connection is taken for lost. */
 export const GIVE_UP_MS = 12_000;
-/** A timer this late ran over a sleep or a throttled page, whose waiting frames are not read yet. */
+/** A timer this late ran over a sleep, whose waiting frames are not read yet, so one is excused until an answer comes. */
 const LATE_TIMER_MS = 2000;
 
 export interface HeartbeatListeners {
@@ -18,6 +18,7 @@ export interface HeartbeatListeners {
  */
 export class Heartbeat {
     private readonly listeners: HeartbeatListeners;
+    private mayOversleep = true;
     private pingedAt: number | null = null;
     private stalled = false;
     private timer: ReturnType<typeof setTimeout> | null = null;
@@ -35,6 +36,7 @@ export class Heartbeat {
             clearTimeout(this.timer);
             this.timer = null;
         }
+        this.mayOversleep = true;
         this.pingedAt = null;
         this.stalled = false;
     }
@@ -44,6 +46,7 @@ export class Heartbeat {
             return;
         }
         const inTime = performance.now() - this.pingedAt <= STALL_NOTICE_MS;
+        this.mayOversleep = true;
         this.pingedAt = null;
         if (!inTime) {
             this.setStalled(true);
@@ -83,7 +86,8 @@ export class Heartbeat {
         const dueAt = performance.now() + delayMs;
         this.timer = setTimeout(() => {
             this.timer = null;
-            if (performance.now() - dueAt > LATE_TIMER_MS) {
+            if (this.mayOversleep && performance.now() - dueAt > LATE_TIMER_MS) {
+                this.mayOversleep = false;
                 this.ping();
             } else {
                 run();

@@ -82,13 +82,13 @@ export function watchLobbyFeed(url: string, listeners: LobbyFeedListeners): Lobb
     });
     const session: SocketSession = new SocketSession(url, {
         hasEnded: () => false,
+        onFirstMessage: () => session.resetAttempts(),
         onMessage: (message) => handleMessage(handlers, message),
         onStatus: (status) => {
             if (status === "connecting") {
                 attempts += 1;
             }
             if (status === "connected") {
-                session.resetAttempts();
                 if (attempts > 1) {
                     listeners.onReconnected();
                 }

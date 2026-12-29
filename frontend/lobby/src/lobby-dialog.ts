@@ -1,3 +1,5 @@
+import { placeConnectionNotice } from "@/connection-notice";
+
 const dismissals = new Set<() => void>();
 
 export function registerDialogDismissal(dismiss: () => void): void {
@@ -33,11 +35,13 @@ export function openLobbyDialog(options: LobbyDialogOptions): HTMLDialogElement 
     dialog.className = "lobby-dialog";
     closeOnOutsidePressAndClick(dialog);
     dialog.addEventListener("close", () => {
+        placeConnectionNotice();
         dialog.remove();
         options.onClose();
     });
     document.body.append(dialog);
     options.draw(dialog);
     dialog.showModal();
+    placeConnectionNotice();
     return dialog;
 }

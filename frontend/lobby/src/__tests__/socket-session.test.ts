@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket, buildSession, loseConnection } from "@/__tests__/test-helpers";
 import { GIVE_UP_MS, PING_INTERVAL_MS, STALL_NOTICE_MS } from "@/heartbeat";
+import { openLobbyDialog } from "@/lobby-dialog";
 import { CONNECT_TIMEOUT_MS } from "@/lobby-socket";
 import { STOPPED_NAVIGATION_GRACE_MS } from "@/page-lifetime";
 import { LOST_NOTICE_MS, RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
@@ -23,6 +24,7 @@ function openedSocket(): FakeWebSocket {
         throw new Error("no socket was opened");
     }
     ws.open();
+    ws.receive({ type: "joined" });
     return ws;
 }
 
@@ -77,6 +79,23 @@ describe("SocketSession on a bad network", () => {
 
         vi.advanceTimersByTime(CONNECT_TIMEOUT_MS - LOST_NOTICE_MS + RECONNECT_FIRST_DELAY_MS);
         expect(FakeWebSocket.latest).not.toBe(stuck);
+    });
+
+    it("tells of sockets that open and drop before a word from the server, also over a dialog opened meanwhile", () => {
+        buildSession().connect();
+        openedSocket();
+        loseConnection();
+        for (let drops = 0; drops < 3; drops += 1) {
+            vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS * 2 ** drops);
+            FakeWebSocket.latest?.open();
+            loseConnection();
+        }
+        expect(shownNotice()).toBe("Connection lost. Reconnecting…");
+
+        const dialog = openLobbyDialog({ draw: vi.fn(), onClose: vi.fn() });
+        expect(dialog.querySelector(".connection-notice")).not.toBeNull();
+        dialog.close();
+        expect(shownNotice()).toBe("Connection lost. Reconnecting…");
     });
 
     it("shows nothing for a drop that is back at once, nor once the page is closed", () => {
