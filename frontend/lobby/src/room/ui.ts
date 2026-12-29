@@ -470,12 +470,12 @@ function actionButtonTemplate(
     const enabled = canAct(state);
     const describedBy = hint === null ? nothing : "room-action-hint";
     if (state.isOwner) {
-        const starting = state.startPending !== null;
+        const starting = state.startPending === "start_game";
         return html`
             <button class="room-start-btn"
                     ?disabled=${
                         !enabled ||
-                        starting ||
+                        state.startPending !== null ||
                         !canSendStart(state) ||
                         findShortLevel(state) !== undefined
                     }
@@ -501,11 +501,18 @@ function testPlayButtonTemplate(
     state: RoomState,
     actions: ActionCallbacks,
 ): TemplateResult | typeof nothing {
-    return offersTestPlay(state)
-        ? html`<button type="button" class="room-test-play-btn outline secondary"
-                    ?disabled=${!canEditSeats(state)}
-                    @click=${actions.handleTestPlay}>${t("room.test_play")}</button>`
-        : nothing;
+    if (!offersTestPlay(state)) {
+        return nothing;
+    }
+    const starting = state.startPending === "start_test_play";
+    return html`
+        <button type="button" class="room-test-play-btn outline secondary"
+                ?disabled=${!canEditSeats(state)}
+                aria-busy=${starting ? "true" : "false"}
+                @click=${actions.handleTestPlay}>
+            ${starting ? t("room.starting") : t("room.test_play")}
+        </button>
+    `;
 }
 
 function actionBarTemplate(page: RoomPage): TemplateResult {

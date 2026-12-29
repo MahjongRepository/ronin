@@ -297,7 +297,6 @@ function findShortLevel(state: RoomState): BotLevel | undefined {
     return BOT_LEVELS.find((level) => countPicks(state, level) > state.botsAvailable[level]);
 }
 
-/** Whether the start may be sent: the server allows it and has confirmed a pick for every open seat. */
 function isHosting(state: RoomState): boolean {
     return state.isOwner || state.preview !== null;
 }
@@ -306,6 +305,7 @@ function offersTestPlay(state: RoomState): boolean {
     return isHosting(state) && countSeated(state) === 1;
 }
 
+/** Whether the start may be sent: the server allows it and has confirmed a pick for every open seat. */
 function canSendStart(state: RoomState): boolean {
     return state.canStart && state.unconfirmedBots.size === 0 && countUnpickedSeats(state) === 0;
 }

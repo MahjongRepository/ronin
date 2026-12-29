@@ -216,7 +216,7 @@ function askTestPlay(state: RoomState, render: RenderRoom, session: SocketSessio
         detail: t("room.test_play_question.detail"),
         harmless: true,
         onConfirm: () => {
-            if (!canEditSeats(state)) {
+            if (!canEditSeats(state) || !offersTestPlay(state)) {
                 return;
             }
             state.startFailure = null;

@@ -1,0 +1,52 @@
+package games
+
+import (
+	"log/slog"
+	"net/url"
+	"path/filepath"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+)
+
+func TestHistory_WhenABotPlaysUnderItsLevel_ShouldFindTheGamesOfAnExactNameByItsAccount(t *testing.T) {
+	conn, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "lobby.db"), slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	t.Cleanup(func() { closeChecked(t, conn) })
+
+	_, err = conn.ExecContext(t.Context(), `
+		INSERT INTO players (id, username, account_type) VALUES ('bot-1', 'ai-chekhov', 'bot');
+		INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES
+			('own-name', '2026-12-01T10:00:00Z', '2026-12-01T11:00:00Z', 'completed',
+			 '{"game_id": "own-name", "standings": [{"name": "ai-chekhov", "seat": 0, "user_id": "bot-1"}]}'),
+			('level-name', '2026-12-02T10:00:00Z', '2026-12-02T11:00:00Z', 'completed',
+			 '{"game_id": "level-name", "standings": [{"name": "ai-hard-1", "seat": 0, "user_id": "bot-1"}]}'),
+			('guest', '2026-12-03T10:00:00Z', '2026-12-03T11:00:00Z', 'completed',
+			 '{"game_id": "guest", "standings": [{"name": "Nanashi-1234", "seat": 0, "user_id": "guest-1"}]}');`)
+	if err != nil {
+		t.Fatalf("insert the games: %v", err)
+	}
+
+	for player, want := range map[string][]string{
+		"AI-Chekhov":   {"level-name", "own-name"},
+		"Nanashi-1234": {"guest"},
+	} {
+		query := url.Values{"player": {player}, "exact": {"1"}, "scope": {"all"}}
+		page, listErr := listHistoryGames(t.Context(), conn, historyFilterOf(query, ""), "")
+		if listErr != nil {
+			t.Fatalf("listHistoryGames(%s): %v", player, listErr)
+		}
+
+		var found []string
+		for _, entry := range page.games {
+			found = append(found, entry.game.GameID)
+		}
+		if diff := cmp.Diff(want, found); diff != "" {
+			t.Errorf("games of %s (-want +got):\n%s", player, diff)
+		}
+	}
+}

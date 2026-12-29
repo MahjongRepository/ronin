@@ -275,7 +275,8 @@ What the rest of the system depends on:
   bots of its mode at each level, all or none. It then calls the shared `seating.StartGame` (Game start).
   The table settings become the game's length, timer, observe delay, hints and rules.
   A standby bot plays as `ai-<level>-<number>`, numbered at the table as the game server numbers its own, while the game's row, stats and
-  playing state stay its account's; only a tournament seats a bot under its account's name.
+  playing state stay its account's, and so do the games its stats card links to. A bot in a tournament or seated in the room as a member
+  plays under its account's name.
   A bot account that joins a sanma room as a member is refused as `room_full`.
 * `start_test_play` starts a test game instead (`test_play` of `POST /games`): the owner, the room's only member, against tsumogiri
   bots, whatever the picks, on the room's mode and table settings. A second member refuses it as `seats_changed`.
@@ -430,8 +431,8 @@ clients rely on:
   ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
   completed, at once when the last participant leaves.
 * Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
-  participant left a game with no server-run bots or a test game, or that the server was stopped during the game (both rows say
-  `abandoned`, with no replay, scores or stats).
+  participant left a game with no server-run bots, or that the server was stopped during the game (both rows say
+  `abandoned`, with no replay, scores or stats). A test game its player left is abandoned too, but has no row to say so.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
 * A JOIN_GAME or RECONNECT for a participant whose socket the server still holds replaces that socket, which

@@ -156,8 +156,11 @@ func (f historyFilter) where() (string, []any) {
 	switch {
 	case f.playerName != "" && f.playerNameExact:
 		conditions = append(conditions,
-			"played_games.id IN (SELECT game_id FROM played_game_players WHERE name = ? COLLATE NOCASE)")
-		args = append(args, f.playerName)
+			"played_games.id IN (SELECT game_id FROM played_game_players "+
+				"WHERE user_id = (SELECT id FROM players WHERE username = ? COLLATE NOCASE) "+
+				"UNION ALL SELECT game_id FROM played_game_players WHERE name = ? COLLATE NOCASE "+
+				"AND NOT EXISTS (SELECT 1 FROM players WHERE username = ? COLLATE NOCASE))")
+		args = append(args, f.playerName, f.playerName, f.playerName)
 	case f.playerName != "":
 		conditions = append(conditions,
 			`played_games.id IN (SELECT game_id FROM played_game_players WHERE name LIKE ? ESCAPE '\')`)

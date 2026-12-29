@@ -994,12 +994,20 @@ describe("renderRoom test play", () => {
         expect(sentOnRefusal).toBe(0);
         expect(send.mock.calls).toEqual([[{ type: "start_test_play" }]]);
         expect(startButton(container)?.disabled).toBe(true);
+        expect(
+            [".room-test-play-btn", ".room-start-btn"].map((button) =>
+                container.querySelector(button)?.getAttribute("aria-busy"),
+            ),
+        ).toEqual(["true", "false"]);
 
         handleMessage(handlersFor(state, draw), { message: "seats_changed", type: "error" });
         expect(startFailure(container)).toBe(t("room.error.seats_changed"));
 
+        click(container, ".room-test-play-btn");
         state.players[1] = { is_bot: false, is_owner: false, name: "guest", ready: false };
         draw();
+        click(document.body, ".lobby-question button:not(.secondary)");
+        expect(send).toHaveBeenCalledTimes(1);
         expect(container.querySelector(".room-test-play-btn")).toBeNull();
     });
 });
