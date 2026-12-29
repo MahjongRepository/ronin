@@ -13,36 +13,40 @@ source "${RONIN_DIR}/.env.system"
 set +a
 export RESTIC_REPOSITORY="${REPO}"
 
+exec 9>/run/ronin-backup.lock
+flock 9
+
 cleanup() { rm -rf "${STAGING}"; }
 trap cleanup EXIT
 
 echo "Restoring snapshot: ${SNAPSHOT}"
+
+# Restore into staging directory
+mkdir -p "${STAGING}"
+restic restore "${SNAPSHOT}" --target "${STAGING}"
+
+STAGED_DB="${STAGING}/opt/ronin/data/backup-staging/db/ronin.db"
+STAGED_REPLAYS="${STAGING}/opt/ronin/data/replays"
+if [ ! -f "${STAGED_DB}" ] || [ ! -d "${STAGED_REPLAYS}" ]; then
+  echo "ERROR: Snapshot ${SNAPSHOT} lacks the database or the replays, nothing was changed"
+  exit 1
+fi
 
 # Stop application containers
 cd "${RONIN_DIR}"
 docker compose stop lobby game
 echo "Stopped lobby and game containers"
 
-# Restore into staging directory
-mkdir -p "${STAGING}"
-restic restore "${SNAPSHOT}" --target "${STAGING}"
-
 # Restore database (remove WAL/SHM to avoid stale state)
-STAGED_DB="${STAGING}/opt/ronin/data/backup-staging/db"
-if [ -f "${STAGED_DB}/ronin.db" ]; then
-  rm -f "${RONIN_DIR}/data/db/ronin.db-wal" "${RONIN_DIR}/data/db/ronin.db-shm"
-  cp "${STAGED_DB}/ronin.db" "${RONIN_DIR}/data/db/ronin.db"
-  echo "Restored ronin DB"
-fi
+rm -f "${RONIN_DIR}/data/db/ronin.db-wal" "${RONIN_DIR}/data/db/ronin.db-shm"
+cp "${STAGED_DB}" "${RONIN_DIR}/data/db/ronin.db"
+echo "Restored ronin DB"
 
 # Restore replays (clear first to remove files not in the snapshot)
-STAGED_REPLAYS="${STAGING}/opt/ronin/data/replays"
-if [ -d "${STAGED_REPLAYS}" ]; then
-  rm -rf "${RONIN_DIR}/data/replays"
-  mkdir -p "${RONIN_DIR}/data/replays"
-  cp -a "${STAGED_REPLAYS}/." "${RONIN_DIR}/data/replays/"
-  echo "Restored replays"
-fi
+rm -rf "${RONIN_DIR}/data/replays"
+mkdir -p "${RONIN_DIR}/data/replays"
+cp -a "${STAGED_REPLAYS}/." "${RONIN_DIR}/data/replays/"
+echo "Restored replays"
 
 # Fix ownership to match the app user in the Docker container
 chown -R 1000:1000 "${RONIN_DIR}/data"

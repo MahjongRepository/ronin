@@ -40,12 +40,3 @@ mkdir -p "${RONIN_DIR}/data/metrics"
 touch "${RONIN_DIR}/data/metrics/last-backup"
 
 echo "Backup complete"
-
-restic forget \
-  --keep-within 7d \
-  --keep-daily 7 \
-  --keep-weekly 4 \
-  --keep-monthly 3 \
-  --prune
-
-echo "Retention policy applied"

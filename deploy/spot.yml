@@ -321,6 +321,15 @@ tasks:
           chmod +x /opt/ronin/scripts/backup.sh
           rm -f /tmp/ronin-backup.sh
 
+      - name: upload backup maintenance script
+        copy: {src: "scripts/backup-maintenance.sh", dst: "/tmp/ronin-backup-maintenance.sh"}
+
+      - name: install backup maintenance script
+        script: |
+          cp /tmp/ronin-backup-maintenance.sh /opt/ronin/scripts/backup-maintenance.sh
+          chmod +x /opt/ronin/scripts/backup-maintenance.sh
+          rm -f /tmp/ronin-backup-maintenance.sh
+
       - name: upload restore script
         copy: {src: "scripts/restore.sh", dst: "/tmp/ronin-restore.sh"}
 
@@ -336,8 +345,19 @@ tasks:
       - name: upload systemd timer
         copy: {src: "scripts/systemd/ronin-backup.timer", dst: "/etc/systemd/system/ronin-backup.timer"}
 
-      - name: enable backup timer
-        script: systemctl daemon-reload && systemctl enable --now ronin-backup.timer
+      - name: upload systemd maintenance service
+        copy: {src: "scripts/systemd/ronin-backup-maintenance.service", dst: "/etc/systemd/system/ronin-backup-maintenance.service"}
+
+      - name: upload systemd maintenance timer
+        copy: {src: "scripts/systemd/ronin-backup-maintenance.timer", dst: "/etc/systemd/system/ronin-backup-maintenance.timer"}
+
+      - name: enable backup timers
+        script: |
+          set -e
+          systemctl daemon-reload
+          systemctl enable ronin-backup.timer ronin-backup-maintenance.timer
+          systemctl restart ronin-backup.timer ronin-backup-maintenance.timer
+          systemctl list-timers --no-pager 'ronin-backup*'
 
   - name: setup-monitoring
     commands:

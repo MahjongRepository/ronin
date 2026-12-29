@@ -180,17 +180,23 @@ the user's request.
   never in `/tmp`.
 * Host-side ops use no Python, and the host has no `jq`: a host-side script reads JSON with the `sqlite3` CLI's JSON
   functions (deploy's live-game gate), and refuses anything that is not the expected value.
-* A daily systemd timer backs up the database and replays with restic to a repository on the
+* An hourly systemd timer backs up the database and replays with restic to a repository on the
   **same host**, so a backup made by this repo does not leave the box (`README.md`).
   Production also syncs that restic repository to Dropbox through a hand-made rclone unit and a
   systemd drop-in on the host, outside this repo and outside deploy: provisioning a new server does
-  not recreate it.
+  not recreate it. The drop-in hangs off `ronin-backup.service`, so keep that unit's name; a snapshot a
+  deploy takes reaches Dropbox with the next hourly run.
+* **Retention and the repository check are their own daily unit** (`ronin-backup-maintenance`), so a failed
+  prune or check never stops a backup or its Dropbox copy.
 * **Deploy backs up first.** The lobby migrates the database on start, so `deploy` (after its
   live-game gate) and `update` run `backup.sh` before touching the services and stop if it fails;
   retention keeps every snapshot of the last 7 days, so a second deploy on the same day does not
-  prune the first one's. `data/backup-staging` belongs to `backup.sh`, which holds a lock for its run
-  and deletes the directory on exit, and `restore.sh` reads that path from a snapshot; anything else
-  that stages files uses its own directory.
+  prune the first one's. `data/backup-staging` belongs to `backup.sh`, which deletes the directory on
+  exit, and `restore.sh` reads that path from a snapshot; anything else that stages files uses its own
+  directory.
+* **One lock for the repository** (`/run/ronin-backup.lock`): `backup.sh`, `backup-maintenance.sh`,
+  `restore.sh` and the Dropbox sync hold it for their whole run, so no backup reads a half-restored
+  database or replay directory. A new script that touches the repository takes it too.
 
 ## Stats rebuild
 

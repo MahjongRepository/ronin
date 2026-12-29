@@ -67,7 +67,7 @@ cd deploy
 make spot-provision TARGET=<target>
 ```
 
-Disables SSH password authentication, installs Docker, configures the firewall (UFW + iptables DOCKER-USER chain), sets up restic backups with a daily timer, installs the metrics collector, and configures journald for persistent log storage.
+Disables SSH password authentication, installs Docker, configures the firewall (UFW + iptables DOCKER-USER chain), sets up restic backups with an hourly timer, installs the metrics collector, and configures journald for persistent log storage.
 
 ## Deploying changes
 
@@ -123,7 +123,19 @@ Restic backs up SQLite databases and game replays to a local repository at `/opt
 
 SQLite databases are safely snapshotted using `sqlite3 .backup` before each backup run.
 
-A daily systemd timer runs at 04:00 (with 10min jitter), and `spot-deploy` and `spot-update` back up first, stopping if the backup fails. Retention keeps a snapshot if any of these keeps it: every snapshot of the last 7 days, the last of each of 7 days, 4 weeks and 3 months.
+A systemd timer runs every hour, and `spot-deploy` and `spot-update` back up first, stopping if the backup fails.
+
+A second timer, `ronin-backup-maintenance`, runs daily at 04:30: it applies retention and then reads the whole repository back with `restic check --read-data`. Retention keeps a snapshot if any of these keeps it: every snapshot of the last 7 days, the last of each of 14 days, 8 weeks and 6 months.
+
+`spot-deploy` does not touch the backup scripts or timers. After changing them, re-apply them:
+
+```
+make spot-run TASK=setup-restic TARGET=<target>
+```
+
+Check them on the server with `systemctl list-timers 'ronin-backup*'` and `journalctl -u ronin-backup.service -u ronin-backup-maintenance.service`.
+
+Keep a copy of `RESTIC_PASSWORD` off the server: without it no copy of the repository can be read.
 
 ### Manual backup
 
@@ -149,7 +161,7 @@ make spot-restore TARGET=<target>
 make spot-restore TARGET=<target> SNAPSHOT=<snapshot-id>
 ```
 
-Restore stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
+Restore first unpacks the snapshot and refuses one that lacks the database or the replays, with the services still running. It then stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
 
 ## Monitoring
 

@@ -1,9 +1,8 @@
 [Unit]
-Description=Daily ronin backup
+Description=Hourly ronin backup
 
 [Timer]
-OnCalendar=*-*-* 04:00:00
-RandomizedDelaySec=600
+OnCalendar=hourly
 Persistent=true
 
 [Install]
