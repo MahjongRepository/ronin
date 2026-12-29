@@ -110,6 +110,8 @@ export interface ObserveWaitingScreen {
     readonly kind: "observe_waiting";
     readonly stream: ObserveStream;
     readonly countdown: ObserveCountdown | null;
+    /** Whether the page asks if the viewer means to leave; the board the countdown gives way to goes on asking. */
+    readonly confirmingLeave: boolean;
 }
 
 /**
@@ -177,6 +179,13 @@ export type ReplayScreen =
     | ObserveWaitingScreen
     | { readonly kind: "observe_gone" }
     | LoadedReplayScreen;
+
+/** Whether the page shows the leave question, over the board or an observed game's countdown. */
+export function asksToLeave(screen: ReplayScreen): boolean {
+    return (
+        (screen.kind === "loaded" || screen.kind === "observe_waiting") && screen.confirmingLeave
+    );
+}
 
 /** Whether a move of one stop forward arrived at the stop shown (`steppedStop`), so its result stages. */
 export function isSteppedOnto({

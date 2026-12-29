@@ -164,19 +164,24 @@ function observedScreen(
     {
         at,
         opening,
-        sawCountdown,
-    }: { readonly at: number; readonly opening: ObserveOpening; readonly sawCountdown: boolean },
+        waited,
+    }: {
+        readonly at: number;
+        readonly opening: ObserveOpening;
+        readonly waited: ObserveWaitingScreen;
+    },
 ): ReplayPageStep {
-    const cursor = sawCountdown
-        ? replay.opening
-        : (newestStopCursor(replay.navigation) ?? replay.opening);
+    const cursor =
+        waited.countdown === null
+            ? (newestStopCursor(replay.navigation) ?? replay.opening)
+            : replay.opening;
     const screen = loadedScreen(replay, opening, {
         at,
         observe: stream,
         seating: false,
         view: { bottomSeat: replay.firstDealerSeat, cursor },
     });
-    return quiet(followedFrom(screen, at));
+    return quiet(followedFrom({ ...screen, confirmingLeave: waited.confirmingLeave }, at));
 }
 
 /** A loss before the game can be played: it shows the game gone, or opens the stream again later. */
@@ -200,13 +205,13 @@ function onWaitingRecords(
         return observedScreen(read.replay, stream, {
             at,
             opening,
-            sawCountdown: screen.countdown !== null,
+            waited: screen,
         });
     }
     if (stream.ended || !awaitsPlayable(read.unshowable)) {
         return quiet({ failure: read.unshowable, kind: "failed" });
     }
-    return quiet({ countdown: countdownOf(answer, at), kind: "observe_waiting", stream });
+    return quiet({ ...screen, countdown: countdownOf(answer, at), stream });
 }
 
 /** The board on its changed stream, autoplay going on with whatever it brought. */
@@ -267,6 +272,24 @@ function onWaitingTick(screen: ObserveWaitingScreen, at: number): ReplayPageStep
     };
 }
 
+/** The viewer's inputs a countdown takes: the leave question asked, and taken back. */
+function onWaitingInput(screen: ObserveWaitingScreen, event: Timed<LoadedInput>): ReplayPageStep {
+    switch (event.kind) {
+        case "tick": {
+            return onWaitingTick(screen, event.at);
+        }
+        case "ask_leave": {
+            return quiet({ ...screen, confirmingLeave: true });
+        }
+        case "cancel_leave": {
+            return { effects: [focusOn("root")], screen: { ...screen, confirmingLeave: false } };
+        }
+        default: {
+            return quiet(screen);
+        }
+    }
+}
+
 /** An observed game's own transition writes no address: the page names only the game. */
 function withoutAddress(step: LoadedStep): LoadedStep {
     return step.screen.observe === null
@@ -299,10 +322,7 @@ function stepOther(screen: ReplayScreen, event: Timed<LoadedInput>): ReplayPageS
     if (screen.kind === "loaded") {
         return withoutAddress(stepLoaded(screen, event));
     }
-    if (screen.kind === "observe_waiting" && event.kind === "tick") {
-        return onWaitingTick(screen, event.at);
-    }
-    return quiet(screen);
+    return screen.kind === "observe_waiting" ? onWaitingInput(screen, event) : quiet(screen);
 }
 
 /**
@@ -335,7 +355,12 @@ export function stepReplayPage(screen: ReplayScreen, event: ReplayPageEvent): Re
             const opened = openedStream(STREAM_START, event.at);
             return {
                 effects: opened.effects,
-                screen: { countdown: null, kind: "observe_waiting", stream: opened.stream },
+                screen: {
+                    confirmingLeave: false,
+                    countdown: null,
+                    kind: "observe_waiting",
+                    stream: opened.stream,
+                },
             };
         }
         case "observe_answered":

@@ -38,6 +38,7 @@ const REPLAY_STORIES = [
     "round_list",
     "incomplete",
     "live",
+    "observe_countdown",
     "ends_on_result",
     "damaged",
     "loading",
@@ -54,6 +55,8 @@ interface StorySetup {
     readonly load: LoadReplay;
     /** Watches the replay as a game still being played: its observe stream brings every record of `load` at once. */
     readonly observed?: boolean;
+    /** How long an observed game's countdown has left; none when omitted. */
+    readonly availableInMs?: number;
     /** The page's query: the position the story opens at. */
     readonly search: string;
     readonly roundListOpen?: boolean;
@@ -167,6 +170,13 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
     mid: { load: servesFixture(paoReplay), search: "?round=0&step=14" },
     no_round: { load: serves(versionRecord(REPLAY_VERSION)), search: "" },
     not_found: { clock: HURRIED_CLOCK, load: () => Promise.resolve(NOT_FOUND), search: "" },
+    observe_countdown: {
+        availableInMs: 218_000,
+        clock: STILL_CLOCK,
+        load: serves(new Uint8Array()),
+        observed: true,
+        search: "",
+    },
     result_hidden: {
         load: servesFixture(() => import("@/fixtures/replays/double_ron.msgpack?inline")),
         prefs: { ...DEFAULT_REPLAY_PREFS, hideHands: true },
@@ -196,7 +206,7 @@ const STORIES: Readonly<Record<ReplayStory, StorySetup>> = {
 const OBSERVED_PLAYERS = ["Alice", "Bob", "Charlie", "Diana"];
 
 /** An observe stream that brings every record `load` serves in one message, and nothing more. */
-function observesOnce(load: LoadReplay): OpenObserve {
+function observesOnce(load: LoadReplay, availableInMs: number): OpenObserve {
     return (gameId, from, { onAnswer, onLost }) => {
         const abort = new AbortController();
         async function answer(): Promise<void> {
@@ -209,7 +219,7 @@ function observesOnce(load: LoadReplay): OpenObserve {
                 return;
             }
             onAnswer({
-                availableInMs: 0,
+                availableInMs,
                 delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
@@ -272,7 +282,10 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
             sound: SILENT,
             source:
                 story.observed === true
-                    ? { kind: "observe", openObserve: observesOnce(story.load) }
+                    ? {
+                          kind: "observe",
+                          openObserve: observesOnce(story.load, story.availableInMs ?? 0),
+                      }
                     : { kind: "archive", loadReplay: story.load },
             stickerSetting: { load: () => DEFAULT_STICKER_SETTING, save: () => true },
         });

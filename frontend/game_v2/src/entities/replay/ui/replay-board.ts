@@ -276,11 +276,7 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
             },
         ],
     };
-    const leave: LeaveControlProps = {
-        asks: true,
-        label: t("common.back_to_lobby"),
-        onLeave: handlers.askLeave,
-    };
+    const leave = leaveControl(handlers);
     return GameBoard({
         animationsOn: screen.animationsOn,
         callouts: display.callouts,
@@ -323,7 +319,9 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
         overlayHoldMs: panelHoldMs(overlay),
         overlayKey: overlay?.kind === "seating" ? "seating" : "table",
         panelFade: display.panelFade,
-        question: leaveQuestion(props),
+        question: screen.confirmingLeave
+            ? leaveQuestion(props, observing ? "replay.observe.leave" : "replay.leave.title")
+            : undefined,
         replay: {
             controls: html`${controlsTemplate(props)}${wallTemplate(props)}`,
             liveDetail:
@@ -351,14 +349,19 @@ export function ReplayBoard(props: ReplayBoardProps): TemplateResult {
     });
 }
 
-function leaveQuestion({ handlers, links, screen }: ReplayBoardProps): TemplateResult | undefined {
-    return screen.confirmingLeave
-        ? LeaveQuestion({
-              leave: { href: links.lobby, kind: "link" },
-              onStay: handlers.cancelLeave,
-              title: screen.observe === null ? t("replay.leave.title") : t("replay.observe.leave"),
-          })
-        : undefined;
+function leaveControl({ askLeave }: Pick<ReplayBoardHandlers, "askLeave">): LeaveControlProps {
+    return { asks: true, label: t("common.back_to_lobby"), onLeave: askLeave };
+}
+
+function leaveQuestion(
+    { handlers, links }: Pick<ReplayBoardProps, "handlers" | "links">,
+    title: "replay.leave.title" | "replay.observe.leave",
+): TemplateResult {
+    return LeaveQuestion({
+        leave: { href: links.lobby, kind: "link" },
+        onStay: handlers.cancelLeave,
+        title: t(title),
+    });
 }
 
 function countdownTime(remainingMs: number): string {
@@ -379,14 +382,24 @@ function ObserveCountdownControls({ delayMs, remainingMs }: ObserveCountdown): T
     </div>`;
 }
 
-export function ObserveWaitingBoard(countdown: ObserveCountdown): TemplateResult {
+export interface ObserveWaitingBoardProps extends Pick<ReplayBoardProps, "handlers" | "links"> {
+    readonly countdown: ObserveCountdown;
+    readonly confirmingLeave: boolean;
+}
+
+/** An observed game's countdown over the empty table, the way out where the board it gives way to has it. */
+export function ObserveWaitingBoard(props: ObserveWaitingBoardProps): TemplateResult {
+    const { confirmingLeave, countdown, handlers } = props;
     return GameBoard({
         debug: false,
+        inert: confirmingLeave,
+        leave: LeaveButton(leaveControl(handlers)),
         overlay: GameStartDisplay(
             observeSeatingDisplay(countdown.players, countdown.mode, countdown.gameType),
             [],
             { controls: ObserveCountdownControls(countdown) },
         ),
+        question: confirmingLeave ? leaveQuestion(props, "replay.observe.leave") : undefined,
         seatCountWithoutState: countdown.mode.seatCount,
         state: null,
     });

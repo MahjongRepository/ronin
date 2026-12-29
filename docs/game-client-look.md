@@ -565,7 +565,8 @@ usable beside it.
   game's cost nothing, so they only ask. What plays, a result about to show included, goes on behind the question as if
   it were not there.
 - **Leave button.** Decision: the way out stands on the board of a live game, an observed one and a replay, a door in
-  the cog's look and size. It stands at the cog's left wherever the bar, a phone's rail or the felt holds the two side
+  the cog's look and size. An observed game's countdown has it too, without a cog, in the place it keeps once the game
+  shows. It stands at the cog's left wherever the bar, a phone's rail or the felt holds the two side
   by side, else under the cog. Only where a phone's replay controls fill a rail too narrow for both does it stand at the
   left rail's foot. It takes no room from the tiles of a table of four. In a replay the cog stays lit and in use beside a
   result, and so does this button except at the left

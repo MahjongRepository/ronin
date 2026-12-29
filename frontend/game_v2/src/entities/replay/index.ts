@@ -59,7 +59,7 @@ export type {
     ReplayScreen,
     StepDirection,
 } from "./model/replay-page-screen";
-export { loadedReplayDisplay, screensDrawAlike } from "./model/replay-page-screen";
+export { asksToLeave, loadedReplayDisplay, screensDrawAlike } from "./model/replay-page-screen";
 export { COPY_NOTICE_MS, showsHand } from "./model/replay-page-loaded";
 export { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "./model/replay-page-observe-stream";
 export type { PendingSounds } from "./model/replay-page-playback";

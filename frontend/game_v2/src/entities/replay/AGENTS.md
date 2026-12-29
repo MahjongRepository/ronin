@@ -14,7 +14,8 @@ Moving through a recorded game, saved or observed live.
 - A loaded screen maps to its display through `loadedReplayDisplay`, and which of its fields the page draws is
   `screensDrawAlike`'s, beside `LoadedReplayScreen`: a field redraws the page unless named there as never drawn.
 - While the page asks whether to leave (`confirmingLeave`) the reader's own inputs do nothing but answer it
-  (`stepLoaded`); autoplay and an observed game go on behind.
+  (`stepLoaded`); autoplay and an observed game go on behind. Asked over an observed game's countdown, the question
+  stays open as the board takes the countdown's place.
 - The opening seating (`startTable`) is never a stop. A replay whose address names no position opens on it; with the
   sound on every replay does, a linked one included, and the wheel never leaves it (the reason is
   `docs/game-client-look.md`'s, Sound).

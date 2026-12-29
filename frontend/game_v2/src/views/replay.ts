@@ -32,6 +32,7 @@ import {
     TOOLS_TOGGLE_SELECTOR,
     WALL_CLOSE_FOCUS_KEY,
     WALL_PANEL_SELECTOR,
+    asksToLeave,
     canStep,
     pendingSoundsAfter,
     replayAddressSearch,
@@ -600,7 +601,7 @@ class ReplayViewController {
     }
 
     private closeOnEscape(event: KeyboardEvent): void {
-        if (this.screen.kind === "loaded" && this.screen.confirmingLeave) {
+        if (asksToLeave(this.screen)) {
             event.preventDefault();
             this.dispatch({ kind: "cancel_leave" });
         } else if (this.screen.kind === "loaded" && this.screen.settingsOpen) {

@@ -298,6 +298,18 @@ export const PAGES: readonly PageCase[] = [
         prepare: expectHandsHidden,
     },
     replayCase("game_end", [".seating__result--positive"]),
+    {
+        async check({ page }) {
+            await page.locator(".leave-button").click({ timeout: SELECTOR_TIMEOUT_MS });
+            await page.locator(".leave-confirm__stay").click({ timeout: SELECTOR_TIMEOUT_MS });
+            await page.waitForSelector(".leave-confirm", { state: "detached" });
+            return "the countdown's leave button asks";
+        },
+        kind: "own",
+        name: "replay-observe-countdown",
+        path: "/play/storybook/replay?state=observe_countdown",
+        required: { visible: [".leave-button", ".seating__actions--observe"] },
+    },
     replayLoadingCase("loading", { announced: { "#replay-loading": "Loading the replay…" } }),
     replayLoadingCase("waiting", {
         shown: { "#replay-loading": "Waiting for the replay to be saved…" },

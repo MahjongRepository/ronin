@@ -213,9 +213,10 @@ function screenTemplate(
                 : loadingTemplate("replay.loading.loading", false);
         }
         case "observe_waiting": {
-            return screen.countdown === null
+            const { confirmingLeave, countdown } = screen;
+            return countdown === null
                 ? loadingTemplate("replay.observe.loading", false)
-                : html`<div class="board-page__board">${ObserveWaitingBoard(screen.countdown)}</div>`;
+                : html`<div class="board-page__board board-page__board--countdown">${ObserveWaitingBoard({ confirmingLeave, countdown, handlers, links: chrome.links })}</div>`;
         }
         case "observe_gone": {
             return observeGoneTemplate(chrome.links);

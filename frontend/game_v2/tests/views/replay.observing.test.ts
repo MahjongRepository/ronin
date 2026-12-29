@@ -4,11 +4,14 @@ import { type ManualClock } from "#tests/fixtures/clock";
 import { resetPageLanguage } from "#tests/fixtures/language";
 import { encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
 import {
+    LINKS,
     type MountedReplay,
     button,
+    element,
     loaderKept,
     mountReplay,
     mounts,
+    pressKey,
     runTimers,
     textOf,
 } from "#tests/fixtures/replay-view";
@@ -168,6 +171,22 @@ describe("mountReplayView - observing", () => {
             ),
         ).toEqual(["bottom-discards", "right-discards", "top-discards"]);
         expect(host.querySelectorAll(".board-zones__field")).toHaveLength(2);
+    });
+
+    it("asks before leaving the countdown, Escape going back to it and the game's start leaving the question open", () => {
+        const observe = fakeObserve();
+        const { host } = mountReplay("", { openObserve: observe.openObserve });
+        observe.push(observeAnswer(new Uint8Array(), 0, { availableInMs: 60_000 }));
+
+        button(host, ".leave-button").click();
+        pressKey(element(host, ".leave-confirm"), "Escape");
+        expect(host.querySelector(".leave-confirm")).toBeNull();
+
+        button(host, ".leave-button").click();
+        observe.push(observeAnswer(new Uint8Array(), 0, { availableInMs: 30_000 }));
+        observe.push(observeAnswer(engineReplayBytes("full_game"), 7));
+        expect(host.querySelector(".board-center__live")).not.toBeNull();
+        expect(element(host, ".leave-confirm__leave").getAttribute("href")).toBe(LINKS.lobby);
     });
 
     it("lets a discard's clack land on time when the next draw follows before its tile lands", () => {
