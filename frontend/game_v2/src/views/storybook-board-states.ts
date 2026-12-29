@@ -41,12 +41,14 @@ export const BOARD_STORIES = [
     "kans_a",
     "kans_b",
     "kans_c",
+    "early_round",
 ] as const;
 
 export type BoardStory = (typeof BOARD_STORIES)[number];
 
 export const BOARD_STORY_LABELS: Readonly<Record<BoardStory, string>> = {
     concealed_hands: "Concealed hands",
+    early_round: "Early round",
     full_hands: "Full hands",
     full_rivers: "Full rivers",
     kans_a: "Kans A",
@@ -555,6 +557,49 @@ const FULL_RIVERS: BoardDisplayState = {
     ]),
 };
 
+const EARLY_RIVERS: readonly (readonly TileFace[])[] = [
+    ["6z", "1z", "9m", "2p"],
+    ["4z", "9m", "1p", "3z", "8s"],
+    ["1z", "9s", "2z", "1m"],
+    ["3z", "9p", "5z", "1s"],
+];
+
+function earlySeat(index: number): SeatlessPlayer {
+    const river = EARLY_RIVERS[index] ?? [];
+    return capacitySeat(13, {
+        discards: river.map((face, at) => ({
+            face,
+            last: index === 1 && at === river.length - 1,
+        })),
+        drawn: false,
+        melds: [],
+        show: index === 0 ? "face" : "back",
+    });
+}
+
+function earlyRound(): BoardDisplayState {
+    const names = ["Alice", "Bob", "Charlie", "Diana"];
+    const table = {
+        ...createInitialTableState(),
+        currentPlayerSeat: 1,
+        dealerSeat: 1,
+        doraIndicators: [48],
+        firstDealerSeat: 1,
+        players: names.map((name, index) =>
+            createInitialPlayerState({ isAiPlayer: false, name, score: 25_000, seat: index }),
+        ),
+        tilesRemaining: 53,
+    };
+    const display = tableStateToDisplayState(table, { bottomSeat: 0, reveal: "bottom" });
+    if (display === null) {
+        throw new Error("the early round needs four players");
+    }
+    return {
+        ...display,
+        players: fourSeats([earlySeat(0), earlySeat(1), earlySeat(2), earlySeat(3)]),
+    };
+}
+
 export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
     concealed_hands: {
         center: mockCenter,
@@ -586,6 +631,7 @@ export const BOARD_STATES: Readonly<Record<BoardStory, BoardDisplayState>> = {
             }),
         ]),
     },
+    early_round: earlyRound(),
     full_hands: {
         center: { ...mockCenter, tilesRemaining: 0, wallRunningOut: true },
         nameplates: riverPlates,

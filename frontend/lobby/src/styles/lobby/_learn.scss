@@ -417,6 +417,54 @@
     }
 }
 
+.lesson-board {
+    --board-unit: calc(min(100cqi, 25rem) / 400);
+
+    position: relative;
+    width: calc(400 * var(--board-unit));
+    margin: 0 auto var(--lesson-cue-gap);
+    color: #f2efe6;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: var(--ronin-corner-panel);
+    }
+
+    .lesson-seat-wind {
+        position: absolute;
+        top: calc(var(--y) * var(--board-unit));
+        left: calc(var(--x) * var(--board-unit));
+        display: grid;
+        place-items: center;
+        width: calc(18.4 * var(--board-unit));
+        min-width: 0;
+        height: calc(18.4 * var(--board-unit));
+        border: 0;
+        border-radius: 1px;
+        color: inherit;
+        font-size: calc(15 * var(--board-unit));
+        line-height: 1;
+        translate: -50% -50%;
+        rotate: var(--turn);
+    }
+
+    @each $seat, $turn, $x, $y in (you, 0deg, 167.6, 245.7), (right, -90deg, 305.1, 204.3),
+        (across, 180deg, 232.4, 98.2), (left, 90deg, 94.9, 139.6)
+    {
+        [data-seat="#{$seat}"] {
+            --turn: #{$turn};
+            --x: #{$x};
+            --y: #{$y};
+        }
+    }
+
+    [data-seat="right"] .lesson-seat-wind {
+        background: #b23a2e;
+    }
+}
+
 .lesson-faded-tile {
     opacity: 0.4;
 }

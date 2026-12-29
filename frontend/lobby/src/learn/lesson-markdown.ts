@@ -1,6 +1,7 @@
 import { type TileFace } from "@ronin/shared/tile-faces";
 
 import {
+    type BoardShot,
     type ChooseOption,
     type ChooseStep,
     type DiscardRow,
@@ -65,6 +66,7 @@ interface Answer {
 
 interface Task {
     readonly answers: readonly Answer[];
+    readonly board: BoardShot | null;
     readonly discards: readonly DiscardLine[];
     readonly done: string;
     readonly heading: Line;
@@ -215,6 +217,14 @@ function parseScores(heading: Line, lines: readonly Line[]): readonly SeatScore[
     }));
 }
 
+function parseBoard(heading: Line, lines: readonly Line[]): BoardShot | null {
+    const found = matches(lines, /^`board(?<winds> winds)?`$/);
+    if (found.length === 0) {
+        return null;
+    }
+    return takeOne(found, heading, "board").winds === undefined ? "plain" : "winds";
+}
+
 function parseTable(heading: Line, lines: readonly Line[]): readonly TableColumn[] {
     const rows = lines
         .filter(({ text }) => text.startsWith("|"))
@@ -242,8 +252,14 @@ function parseTable(heading: Line, lines: readonly Line[]): readonly TableColumn
           );
 }
 
-function aids({ scores, shown, table }: Task): Pick<ChooseStep, "scores" | "shown" | "table"> {
+function aids({
+    board,
+    scores,
+    shown,
+    table,
+}: Task): Pick<ChooseStep, "board" | "scores" | "shown" | "table"> {
     return {
+        ...(board !== null && { board }),
         ...(scores !== null && { scores }),
         ...(shown.length > 0 && { shown }),
         ...(table.length > 0 && { table }),
@@ -455,6 +471,7 @@ function parseTask({ heading, lines }: Section, answers: readonly Answer[]): Les
     const right = answers.filter(({ isRight }) => isRight);
     const task: Task = {
         answers,
+        board: parseBoard(heading, lines),
         discards: parseDiscardLines(heading, lines),
         done: takeOne(right, heading, "right answer").text,
         heading,
@@ -503,7 +520,7 @@ function parseShownHand({ heading, lines }: Section): ShownHand {
 
 function checkLines(lines: readonly Line[]): void {
     const known =
-        /^(?:### .|> .|`(?:hand|tap) \d[^`]*`(?: .|$)|`(?:tap )?discards [^`]+` .|`shown [^`]+` .|`scores [^`]+`$|\|.+\|$|- \[[ x]\] .+?: .|- \d\S* .+?: .|[^-#>`|])/;
+        /^(?:### .|> .|`(?:hand|tap) \d[^`]*`(?: .|$)|`(?:tap )?discards [^`]+` .|`shown [^`]+` .|`scores [^`]+`$|`board(?: winds)?`$|\|.+\|$|- \[[ x]\] .+?: .|- \d\S* .+?: .|[^-#>`|])/;
     for (const line of lines) {
         if (!known.test(line.text) || /<(?!wbr>)/.test(line.text)) {
             fail(line, `cannot read "${line.text}"`);

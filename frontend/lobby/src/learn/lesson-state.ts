@@ -54,6 +54,8 @@ export interface SeatScore {
     readonly wind: TileFace;
 }
 
+export type BoardShot = "plain" | "winds";
+
 export interface TableColumn {
     readonly heading: string;
     readonly value: string;
@@ -61,6 +63,7 @@ export interface TableColumn {
 
 interface TaskTexts extends StepTexts {
     readonly answers: readonly number[];
+    readonly board?: BoardShot;
     readonly discards?: readonly DiscardRow[];
     readonly done: string;
     readonly handLabel?: string;

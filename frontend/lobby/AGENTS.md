@@ -102,7 +102,11 @@ navigation.
   `'` behind the riichi tile; `` `tap discards …` `` makes them the row to tap, over an optional `hand`.
   Above all of these a question may show tiles under a label (`` `shown 4p` Dora indicator ``, one line each; `` `shown 9'99p 7'68p` `` draws called groups, `` `shown 9s1z / 4z` `` fades the tiles before the slash) and a small
   table: headings, `|---|` and one row, four columns at most. `` `scores 33,000 | east 25,000 | 25,000 | 17,000` `` lays the four
-  players' scores out as they sit, in the order you, right, across, left, with the winds counted from the one marked `east`. A question answered in
+  players' scores out as they sit, in the order you, right, across, left, with the winds counted from the one marked `east`.
+  `` `board` `` is a picture of the game board (`learn/board/`, one per language) without its wind letters; `` `board winds` ``
+  draws them over it, only East until the question is answered. After a change to the board's look, shoot it again from
+  `frontend/game_v2` with the local stack running: `LOBBY_PORT=<port> npm run lesson-board -- <Inter.ttf>`; the places in
+  `_learn.scss` follow its crop. A question answered in
   words needs no hand. A plain list is rows of tiles to explore, `###` headings are hands to look at.
   The last three steps must be questions, since finishing and saving hang on them and the recap text every lesson shares
   says "all three questions". `# Recap` ends the file. The tiles, the answers and their order are repeated in every

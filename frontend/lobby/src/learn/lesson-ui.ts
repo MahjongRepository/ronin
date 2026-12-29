@@ -12,6 +12,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { keyed } from "lit-html/directives/keyed.js";
 import { styleMap } from "lit-html/directives/style-map.js";
 
+import { boardTemplate } from "@/learn/board-ui";
 import { t } from "@/learn/i18n";
 import { checkIcon, crossIcon } from "@/learn/icons-ui";
 import {
@@ -276,8 +277,8 @@ function ownHand(step: ChooseStep | PickStep): HeldTiles | undefined {
     return tiles === undefined ? undefined : { called, tiles };
 }
 
-function hasTilesAbove({ discards, offered, shown }: ChooseStep | PickStep): boolean {
-    return discards !== undefined || offered !== undefined || shown !== undefined;
+function hasTilesAbove({ board, discards, offered, shown }: ChooseStep | PickStep): boolean {
+    return [board, discards, offered, shown].some((above) => above !== undefined);
 }
 
 function hasAnswerRow(step: ChooseStep | PickStep): boolean {
@@ -574,6 +575,7 @@ function stepTemplate(visit: StepVisit, current: number, actions: LessonActions)
     return html`<p class="lesson-text">${step.text}</p>
         ${step.note === undefined ? nothing : html`<p class="lesson-note">${step.note}</p>`}
         <div class="lesson-tiles">
+            ${isTask(step) && step.board !== undefined ? boardTemplate(step.board, isAnswered(visit), windTemplate) : nothing}
             ${isTask(step) ? html`${shownTilesTemplate(step)}${scoresTemplate(step)}${tableTemplate(step)}` : nothing}
             ${tilesTemplate(visit, actions)}
         </div>

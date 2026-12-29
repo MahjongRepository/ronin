@@ -1,3 +1,4 @@
+import { type Locale, pageLocale } from "@ronin/shared/locale";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type Course } from "@/learn/courses";
@@ -66,10 +67,21 @@ function noteBody(note: RecapNote, saveAgain: () => void): TemplateResult {
     }
 }
 
+const RULES_OVERVIEWS: Readonly<Record<Locale, string>> = {
+    en: "https://riichi.wiki/Rules_overview",
+    ja: "https://ja.wikipedia.org/wiki/麻雀のルール",
+    ru: "https://mahjong.click/ru/wiki/rules-overview",
+};
+
+function rulesOverviewLink(): TemplateResult {
+    return html`<a href=${RULES_OVERVIEWS[pageLocale()]} target="_blank" rel="noopener">${t("learn.recap.rules_overview")}</a>`;
+}
+
 function finishedText({ course, learn, played }: LessonPlace): TemplateResult {
     return endsCourse(course, played.lesson, learn.completed)
         ? html`<strong>${checkIcon()}${t("learn.recap.course_finished")}</strong>
-              <span>${t("learn.recap.farewell")}</span>`
+              <span>${t("learn.recap.farewell")}</span>
+              <span>${tParts("learn.recap.read_more", { overview: rulesOverviewLink() })}</span>`
         : html`<strong>${checkIcon()}${t("learn.recap.finished")}</strong>`;
 }
 

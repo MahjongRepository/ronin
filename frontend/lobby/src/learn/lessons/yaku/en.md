@@ -76,9 +76,23 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 - [ ] 678s: This is a finished group. Keep it.
 - [ ] 4m: You would still wait for 3m, but 1m 2m 3m has a 1 in it. That is not Tanyao, so there is still no yaku for ron.
 
+## At the table
+
+Four players sit at the table, each with their discards in front of them. Turns go counterclockwise: right after you comes the player on your right. They have just discarded. Who draws next?
+
+> The middle also shows the round, the scores and the dora. More on those later.
+
+`board`
+
+- [ ] You: Not yet. The player across from you and the player on your left go first.
+- [x] The player across: Right. The order is you, the player on your right, the player across, the player on your left, and then you again.
+- [ ] The player on your left: They go just before you. First comes the player across from you.
+
 ## Your seat wind
 
-Every player has a seat wind. East goes first in a round, then South, West and North, and after North it is East again. The player on your right goes just after you, and right now that player is East. What is your seat wind?
+Every player has a seat wind. East goes first in a round, then South, West and North, and after North it is East again. Right now the player on your right is East. What is your seat wind?
+
+`board winds`
 
 `tap 1234z`
 
