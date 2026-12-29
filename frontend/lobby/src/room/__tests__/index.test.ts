@@ -257,7 +257,7 @@ describe("mountRoomView", () => {
         });
 
         expect(fetch).not.toHaveBeenCalled();
-        expect(mockConnect).toHaveBeenCalledExactlyOnceWith(WS_URL);
+        expect(mockConnect).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(WS_URL));
         expect(firstPaint).toMatchObject({
             actionHint: t("room.hint.connecting"),
             chat: [],
@@ -453,7 +453,7 @@ describe("mountRoomView across the back-forward cache", () => {
 
         capturedLifetime?.restore();
         expect(mockConnect).toHaveBeenCalledTimes(2);
-        expect(mockConnect).toHaveBeenLastCalledWith(WS_URL);
+        expect(mockConnect).toHaveBeenLastCalledWith(expect.stringContaining(WS_URL));
         expect(actionHint(host)).toBe(t("room.hint.connecting"));
         expect(host.querySelector(".room-player-name")?.textContent).toBe(t("room.taking_seat"));
         expect(host.querySelector(".room-player-item.me, .room-chat-entry")).toBeNull();

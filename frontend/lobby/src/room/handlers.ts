@@ -281,7 +281,7 @@ function buildMessageHandlers(
         }
         const reconnected = state.reconnecting;
         state.reconnecting = false;
-        session.resetAttempts();
+        session.confirmJoin();
         state.reconnectAttempts = 0;
         state.joinRetries = 0;
         state.preview = null;

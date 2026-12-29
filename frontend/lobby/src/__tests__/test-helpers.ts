@@ -14,8 +14,11 @@ export class FakeWebSocket extends EventTarget {
         }
     });
 
-    constructor() {
+    readonly url: string;
+
+    constructor(url: string) {
         super();
+        this.url = url;
         FakeWebSocket.latest = this;
     }
 

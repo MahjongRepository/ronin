@@ -104,6 +104,7 @@ func (s *Seating) startBotGame(
 	})
 	if refusal == alreadyInGame {
 		if live, ok := s.liveHandoff(ctx, p); ok {
+			s.sockets.TakePlace(p.UserID, "")
 			return live, ""
 		}
 	}
@@ -122,6 +123,7 @@ func (s *Seating) startBotGame(
 		return gameserver.Handoff{}, startFailureReason(err)
 	}
 
+	s.sockets.TakePlace(p.UserID, "")
 	return started.handoffs[0], ""
 }
 

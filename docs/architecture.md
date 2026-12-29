@@ -150,6 +150,11 @@ admitted wins, which is the one whose playing lookup finished last, not necessar
 keyed by connection (ready, start, leave, chat, cleanup) misses for a taken-over connection, so its buffered
 input and late cleanup change nothing.
 
+Only the player's own act takes a place from another page. A page that slept or lost its connection comes back by
+itself, so it says so (`returning`, with the `page` id it keeps), and once another page of the user has taken the table
+or the game since, it is refused with `replaced_by_new_connection` instead of taking the table back or being handed the
+live game. The lobby remembers only each user's newest page (`backend/lobby/internal/socket/pages.go`), in memory.
+
 A place is never traded for another, except a room seat held for a lost connection, which a successful join
 elsewhere releases (`backend/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is
 taken over: a transitioning room refuses the join as `room_transitioning` and a claimed bot gets

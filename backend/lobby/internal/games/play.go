@@ -61,6 +61,7 @@ func (g *Games) gameSession(w http.ResponseWriter, r *http.Request, p *account.P
 			web.NoStoreJSON(w, http.StatusServiceUnavailable, web.ErrorAnswer{Error: "game_lookup_failed"})
 		}
 	default:
+		g.cfg.OnSeatHandedOut(p.UserID)
 		web.NoStoreJSON(w, http.StatusOK, seat.Handoff(g.cfg.GameServerWSURL, g.cfg.GameClientURL))
 	}
 }

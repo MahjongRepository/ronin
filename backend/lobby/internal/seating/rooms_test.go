@@ -237,6 +237,52 @@ func TestRoomStart_WhenAGuestReplacesItsSocketDuringAFailedStart_ShouldKeepTheGu
 	joinRoom(t, bob, roomID)
 }
 
+func dialRoomPage(t *testing.T, client *lobbytest.Client, roomID, page string) *websocket.Conn {
+	t.Helper()
+	ws, status := client.Dial("/ws/rooms/"+roomID+"?page="+page, browserOrigin)
+	if ws == nil {
+		t.Fatalf("room handshake = %d, want an upgrade", status)
+	}
+
+	return ws
+}
+
+func TestRoomSocket_WhenAPageLeftBehindComesBack_ShouldLeaveTheTableAndItsGameToTheNewerPage(t *testing.T) {
+	gameServer := newFakeGameServer()
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
+	alice := signedIn(t, lobby, "alice")
+	roomID := createRoom(t, alice, struct{}{})
+	expectLeftBehind := func(when, page string) {
+		t.Helper()
+		ws := dialRoomPage(t, alice, roomID, page+"&returning")
+		if diff := cmp.Diff(refusal("replaced_by_new_connection"), lobbytest.ReadJSON(t, ws)); diff != "" {
+			t.Errorf("%s: %s coming back (-want +got):\n%s", when, page, diff)
+		}
+	}
+
+	phone := dialRoomPage(t, alice, roomID, "phone")
+	readMessageOfType(t, phone, "room_joined")
+	awaitServerBots(t, phone, "easy")
+	readMessageOfType(t, dialRoomPage(t, alice, roomID, "laptop"), "room_joined")
+	expectLeftBehind("at the table", "phone")
+	laptop := dialRoomPage(t, alice, roomID, "laptop&returning")
+	readMessageOfType(t, laptop, "room_joined")
+
+	for seat := 1; seat <= 3; seat++ {
+		pickBot(t, laptop, seat, "easy")
+	}
+	send(t, laptop, map[string]any{"type": "start_game"})
+	readMessageOfType(t, laptop, "game_starting")
+	expectLeftBehind("in the game", "phone")
+	readMessageOfType(t, dialRoomPage(t, alice, roomID, "laptop&returning"), "game_starting")
+
+	if answer := alice.Get("/api/game-session", nil); answer.Status != http.StatusOK {
+		t.Fatalf("return to the game = %d, want 200", answer.Status)
+	}
+	expectLeftBehind("after a return to the game from elsewhere", "laptop")
+}
+
 func pickBot(t *testing.T, owner *websocket.Conn, seat int, bot string) {
 	t.Helper()
 	send(t, owner, map[string]any{"type": "pick_bot", "seat": seat, "bot": bot})

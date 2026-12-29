@@ -115,6 +115,10 @@ func (s *Seating) joinRoom(ctx context.Context, c *socket.Conn, roomID string) b
 	var seatedRoomID string
 	userID := c.Principal.UserID
 	refusal := s.admit(ctx, userID, func() string {
+		if s.sockets.IsLeftBehind(c) {
+			return socket.ReplacedByNewConnection
+		}
+
 		r, refusal := s.admitToRoomLocked(roomID, userID)
 		if refusal == alreadyInRoom {
 			seatedRoomID = s.userRoomLocked(userID).id
@@ -130,6 +134,10 @@ func (s *Seating) joinRoom(ctx context.Context, c *socket.Conn, roomID string) b
 
 		return s.seatLocked(r, c)
 	})
+	if refusal == alreadyInGame && s.sockets.IsLeftBehind(c) {
+		refusal = socket.ReplacedByNewConnection
+	}
+
 	switch {
 	case refusal == "":
 		return true
@@ -145,6 +153,7 @@ func (s *Seating) joinRoom(ctx context.Context, c *socket.Conn, roomID string) b
 func (s *Seating) seatLocked(r *room, c *socket.Conn) string {
 	userID := c.Principal.UserID
 	if m := r.memberOfUser(userID); m != nil {
+		s.sockets.TakePlace(userID, c.PageID)
 		displaced := m.conn
 		m.conn, m.disconnectedAt = c, time.Time{}
 		c.SendJSON(s.joinedLocked(r, c))
@@ -163,6 +172,7 @@ func (s *Seating) seatLocked(r *room, c *socket.Conn) string {
 		wake(s.pollGames)
 	}
 
+	s.sockets.TakePlace(userID, c.PageID)
 	r.seat(seat, c)
 	if r.holdIsMet() {
 		s.endHoldLocked(r)

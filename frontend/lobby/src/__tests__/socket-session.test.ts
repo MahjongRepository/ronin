@@ -173,6 +173,23 @@ describe("SocketSession", () => {
         expect(FakeWebSocket.latest).toBe(replacing);
     });
 
+    it("comes back as the page it was, but joins anew when the player reopens it", () => {
+        const session = buildSession();
+        session.connect();
+        const page = FakeWebSocket.latest?.url;
+        loseConnection();
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        expect(FakeWebSocket.latest?.url).toBe(page);
+
+        session.confirmJoin();
+        loseConnection();
+        vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
+        expect(FakeWebSocket.latest?.url).toBe(`${page}&returning`);
+
+        session.connect();
+        expect(FakeWebSocket.latest?.url).toBe(page);
+    });
+
     it("counts as back on the page once reopened by hand after a stopped navigation", () => {
         const restore = vi.fn();
         const session = buildSession({ restore });

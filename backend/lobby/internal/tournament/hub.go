@@ -126,7 +126,15 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 
 	t.mu.Lock()
 	online := t.online[tournamentID]
-	if i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID }); i >= 0 {
+	i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID })
+	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
+	if c.IsReturning && i >= 0 && online[i].PageID != c.PageID || playing && t.sockets.IsLeftBehind(c) {
+		t.mu.Unlock()
+		t.refuseSocket(c, tournamentID, socket.ReplacedByNewConnection)
+		return false, false
+	}
+
+	if i >= 0 {
 		refuse(online[i], socket.ReplacedByNewConnection)
 		online[i] = c
 	} else {
@@ -139,7 +147,6 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 		Settings: found.tournamentSettings,
 	})
 	t.publishLocked(tournamentID, t.presenceLocked(tournamentID), c)
-	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
 	t.mu.Unlock()
 
 	t.log.Info("player online in tournament", "tournament_id", tournamentID, "username", c.Principal.Username)

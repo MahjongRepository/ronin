@@ -120,13 +120,14 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	router.Public("GET /health", health(cfg))
 	accounts.Register(router)
 	gameServer := gameserver.New(cfg.GameServerURL, cfg.InternalAPISecret, logger)
+	sockets := socket.NewServer(accounts, logger)
 	games.New(conn, accounts, site, gameServer, games.Config{
 		ReplayDir:       cfg.ReplayDir,
 		GameServerWSURL: cfg.GameServerWSURL,
 		GameClientURL:   cfg.GameClientURL,
+		OnSeatHandedOut: func(userID string) { sockets.TakePlace(userID, "") },
 	}, logger).Register(router)
 	monitoring.New(conn, gameServer, cfg.MetricsDBPath, site, logger).Register(router)
-	sockets := socket.NewServer(accounts, logger)
 	seats := seating.New(conn, gameServer, sockets, site, seating.Config{
 		GameServerWSURL:          cfg.GameServerWSURL,
 		GameClientURL:            cfg.GameClientURL,

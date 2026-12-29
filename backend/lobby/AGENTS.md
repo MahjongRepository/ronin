@@ -219,7 +219,8 @@ such a leaf.
 * A join refused as `already_in_game` is handed the user's live game: `game_starting` with the ticket
   `GET /players/{id}/game-session` answers, never a new one, and a 1000 close. A join to the place the
   user already holds takes it over; the old connection gets `replaced_by_new_connection` and a 4000
-  close. A claimed bot is refused as `match_starting` until its start settles (`ReleaseBots`).
+  close. A page coming back by itself takes nothing from a newer page (`docs/architecture.md`, Occupancy): whatever gives a
+  user a table or a game calls `socket.Server.TakePlace`. A claimed bot is refused as `match_starting` until its start settles (`ReleaseBots`).
 * A game starts only through `seating.StartGame` (rooms, tournaments) or its core `createGame` (bot games,
   whose human gets the handoff in the HTTP answer). Every attempt
   gets a fresh game id and a fresh random 256-bit ticket per player, which the game server binds to

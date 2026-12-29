@@ -147,6 +147,7 @@ func handOff(c *socket.Conn, handoff gameserver.Handoff) {
 
 // HandOffSeat sends c the game_starting of the user's live seat and closes it, as a start would.
 func (s *Seating) HandOffSeat(c *socket.Conn, seat gameserver.Seat) {
+	s.sockets.TakePlace(c.Principal.UserID, c.PageID)
 	handOff(c, seat.Handoff(s.cfg.GameServerWSURL, s.cfg.GameClientURL))
 }
 
@@ -166,6 +167,7 @@ func (s *Seating) liveHandoff(ctx context.Context, p *account.Principal) (gamese
 func (s *Seating) handBackLiveGame(ctx context.Context, c *socket.Conn) bool {
 	handoff, ok := s.liveHandoff(ctx, c.Principal)
 	if ok {
+		s.sockets.TakePlace(c.Principal.UserID, c.PageID)
 		handOff(c, handoff)
 	}
 

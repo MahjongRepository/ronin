@@ -124,7 +124,7 @@ describe("watchLobbyFeed", () => {
         loseConnection(second);
 
         expect(shown).toEqual([["g1"], ["g1", "g2"], ["g2"]]);
-        expect(second.url).toBe("ws://test/ws/lobby");
+        expect(second.url).toMatch(/^ws:\/\/test\/ws\/lobby\?/);
         expect(second.close).toHaveBeenCalledExactlyOnceWith(1000);
         expect(FakeWebSocket.instances).toHaveLength(2);
     });

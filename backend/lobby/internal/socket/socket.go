@@ -46,6 +46,7 @@ var (
 type Server struct {
 	accounts *account.Accounts
 	log      *slog.Logger
+	pages    pages
 
 	mu      sync.Mutex
 	closing bool
@@ -54,13 +55,14 @@ type Server struct {
 }
 
 func NewServer(accounts *account.Accounts, logger *slog.Logger) *Server {
-	return &Server{accounts: accounts, log: logger, open: map[*Conn]struct{}{}}
+	return &Server{accounts: accounts, log: logger, pages: pages{newest: map[string]string{}}, open: map[*Conn]struct{}{}}
 }
 
 // Serve upgrades the handshake and runs serve until it returns; the socket is held under p's credential
 // from before the accept, so a revocation cuts it off at any point and one revoked meanwhile is not served.
 func (s *Server) Serve(w http.ResponseWriter, r *http.Request, p *account.Principal, serve func(*Conn)) {
 	c := newConn(p, s.log)
+	c.readPage(r)
 	remove, live, err := s.accounts.HoldSocket(r.Context(), p, c.revoke)
 	defer remove()
 
@@ -167,8 +169,10 @@ type incoming struct {
 // Conn is one lobby socket. Sends and closes only enqueue for its writer; the close is the last frame, and
 // an overflowing queue or a send stalled past its deadline drops the socket without one.
 type Conn struct {
-	ID        string
-	Principal *account.Principal
+	ID          string
+	Principal   *account.Principal
+	PageID      string
+	IsReturning bool
 
 	ws  *websocket.Conn
 	ctx context.Context

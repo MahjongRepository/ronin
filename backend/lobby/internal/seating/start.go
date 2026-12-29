@@ -70,6 +70,7 @@ func (s *Seating) StartGame(ctx context.Context, players []*socket.Conn, options
 	}
 
 	for i, p := range players {
+		s.sockets.TakePlace(p.Principal.UserID, p.PageID)
 		handOff(p, started.handoffs[i])
 	}
 

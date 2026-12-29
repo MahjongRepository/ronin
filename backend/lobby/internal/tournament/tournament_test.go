@@ -471,6 +471,45 @@ func TestTournamentPage_WhenAPlayersLiveGameIsAnotherTournaments_ShouldKeepThePa
 	}
 }
 
+func TestTournamentPage_WhenAPageLeftBehindComesBack_ShouldLeaveThePlaceToTheNewerPage(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	tournamentID := newTournament(t, lobby)
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave")
+	alice := lobby.NewClient(t)
+	alice.Login("alice", "alice-password")
+	open := func(page string) *websocket.Conn {
+		t.Helper()
+		ws, status := alice.Dial("/ws/tournaments/"+tournamentID+"?page="+page, browserOrigin)
+		if ws == nil {
+			t.Fatalf("tournament page handshake = %d, want an upgrade", status)
+		}
+
+		return ws
+	}
+	expectLeftBehind := func(when string) {
+		t.Helper()
+		if got := lobbytest.ReadJSON(t, open("phone&returning"))["message"]; got != "replaced_by_new_connection" {
+			t.Errorf("%s: the old page was told %v, want replaced_by_new_connection", when, got)
+		}
+	}
+
+	readMessageOfType(t, open("phone"), "joined")
+	readMessageOfType(t, open("laptop"), "joined")
+	expectLeftBehind("online")
+	laptop := open("laptop&returning")
+	readMessageOfType(t, laptop, "joined")
+
+	table := map[string]any{"games": [][]string{{"alice", "bob", "carol", "dave"}}}
+	if answer := startTables(t, lobby, tournamentID, ownerKey, table); answer.Status != http.StatusOK {
+		t.Fatalf("start answered %d %s, want 200", answer.Status, answer.Body)
+	}
+	readMessageOfType(t, laptop, "game_starting")
+	expectLeftBehind("in the game")
+	readMessageOfType(t, open("laptop&returning"), "game_starting")
+}
+
 func changeSettings(t *testing.T, client *lobbytest.Client, tournamentID string, change map[string]any) lobbytest.Response {
 	t.Helper()
 	return client.PostJSON("/api/lobby/tournaments/"+tournamentID+"/settings", change)

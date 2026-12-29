@@ -114,7 +114,9 @@ or held (`backend/lobby/AGENTS.md`, Rooms, has the classification and the closes
 the page), and a rejoin takes the held seat over (`docs/architecture.md`, Occupancy: one place per
 user). A `replaced_by_new_connection` error is final
 for the page: a newer connection of the same user took its place, so the page ends and does not
-reconnect, or two tabs would take the place from each other forever.
+reconnect, or two tabs would take the place from each other forever. A page that lost its connection may not know that it
+was replaced, so once joined it reconnects as `returning`, which never takes the place from a newer page; `connect()` is
+the player's own act and does.
 
 The room, the tournament and the lobby's feed each name the message types their socket sends in one union, and
 `message-handlers.ts` requires a handler for each and logs a type it does not know. The unions are kept in step with

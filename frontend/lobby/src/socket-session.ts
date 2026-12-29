@@ -20,8 +20,13 @@ export interface SocketPage {
     readonly restore: () => void;
 }
 
+function newPageId(): string {
+    return crypto.getRandomValues(new Uint32Array(4)).join("-");
+}
+
 export class SocketSession {
     private attempts = 0;
+    private hasJoined = false;
     private isHeard = false;
     private joinRetryPending = false;
     private lostNoticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -29,6 +34,7 @@ export class SocketSession {
     private retryTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly binding: PageBinding;
     private readonly page: SocketPage;
+    private readonly pageId = newPageId();
     private readonly socket: LobbySocket;
     private readonly url: string;
 
@@ -47,11 +53,10 @@ export class SocketSession {
         });
     }
 
+    /** Join as the player's own choice, so this page takes the place over from any other page of theirs. */
     connect(): void {
-        this.cancelRetry();
-        this.resetAttempts();
-        this.binding.stay();
-        this.openSocket();
+        this.hasJoined = false;
+        this.reconnect();
     }
 
     retryJoinAfter(delayMs: number): void {
@@ -59,8 +64,10 @@ export class SocketSession {
         this.joinRetryPending = true;
     }
 
-    resetAttempts(): void {
+    /** The server gave this page its place: the retry delays start over, and from now on it only comes back to it. */
+    confirmJoin(): void {
         this.attempts = 0;
+        this.hasJoined = true;
     }
 
     cancelRetry(): void {
@@ -88,8 +95,15 @@ export class SocketSession {
 
     private resume(): void {
         if (!this.page.hasEnded() && !this.joinRetryPending) {
-            this.connect();
+            this.reconnect();
         }
+    }
+
+    private reconnect(): void {
+        this.cancelRetry();
+        this.attempts = 0;
+        this.binding.stay();
+        this.openSocket();
     }
 
     private takeMessage(message: Record<string, unknown>): void {
@@ -127,7 +141,8 @@ export class SocketSession {
         this.isHeard = false;
         this.noticeLoss();
         this.page.onStatus("connecting", this.attempts);
-        this.socket.connect(this.url);
+        const returning = this.hasJoined ? "&returning" : "";
+        this.socket.connect(`${this.url}?page=${this.pageId}${returning}`);
     }
 
     private openSocketAfter(delayMs: number): void {

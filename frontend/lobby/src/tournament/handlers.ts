@@ -133,7 +133,7 @@ function buildMessageHandlers(
 
     function onJoined(message: Record<string, unknown>): void {
         state.reconnecting = false;
-        session.resetAttempts();
+        session.confirmJoin();
         state.joined = true;
         showOnline(state, readNames(message) ?? []);
         state.games = readCurrentGames(message);

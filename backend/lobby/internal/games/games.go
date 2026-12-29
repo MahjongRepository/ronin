@@ -16,6 +16,7 @@ type Config struct {
 	ReplayDir       string
 	GameServerWSURL string
 	GameClientURL   string
+	OnSeatHandedOut func(userID string)
 }
 
 type Games struct {
