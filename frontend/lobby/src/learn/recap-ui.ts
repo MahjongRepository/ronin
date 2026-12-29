@@ -10,7 +10,10 @@ import {
     type LessonOutcome,
     type PlayedLesson,
     coursePath,
+    endsCourse,
     lessonOutcome,
+    lessonPath,
+    nextLesson,
 } from "@/learn/state";
 
 export interface LessonPlace {
@@ -63,7 +66,15 @@ function noteBody(note: RecapNote, saveAgain: () => void): TemplateResult {
     }
 }
 
+function finishedText({ course, learn, played }: LessonPlace): TemplateResult {
+    return endsCourse(course, played.lesson, learn.completed)
+        ? html`<strong>${checkIcon()}${t("learn.recap.course_finished")}</strong>
+              <span>${t("learn.recap.farewell")}</span>`
+        : html`<strong>${checkIcon()}${t("learn.recap.finished")}</strong>`;
+}
+
 function outcomeBody(
+    place: LessonPlace,
     outcome: LessonOutcome,
     note: RecapNote | null,
     saveAgain: () => void,
@@ -74,7 +85,7 @@ function outcomeBody(
     if (outcome === "unfinished") {
         return html`<span>${t("learn.recap.unfinished")}</span>`;
     }
-    return html`<strong>${checkIcon()}${t("learn.recap.finished")}</strong>
+    return html`${finishedText(place)}
         ${
             note === null
                 ? nothing
@@ -95,21 +106,31 @@ export function outcomeTemplate(place: LessonPlace, { saveAgain }: LessonActions
         ${possibleNotes(learn).map(
             (note) =>
                 html`<div class="lesson-feedback-room" aria-hidden="true">
-                    ${outcomeBody("finished", note, saveAgain)}
+                    ${outcomeBody(place, "finished", note, saveAgain)}
                 </div>`,
         )}
         <div role="status" data-tone=${OUTCOME_TONES[outcome] ?? nothing}>
-            ${outcomeBody(outcome, shownNote(place), saveAgain)}
+            ${outcomeBody(place, outcome, shownNote(place), saveAgain)}
         </div>
     </div>`;
 }
 
-function finishedMoves({ course, learn: { session } }: LessonPlace): TemplateResult {
+function moveOn({ course, learn: { session }, played }: LessonPlace): TemplateResult {
+    const next = nextLesson(course, played.lesson);
+    if (next !== null) {
+        return html`<a class="lobby-link-btn lesson-next" href=${lessonPath(course, next)}
+            >${t("learn.recap.next_lesson", { lesson: t(next.title) })}</a
+        >`;
+    }
     const playPath = session?.user === null ? "/login" : "/";
-    return html`<a class="lobby-link-btn secondary" href=${coursePath(course)}
+    return html`<a class="lobby-link-btn" href=${playPath}>${t("learn.recap.play")}</a>`;
+}
+
+function finishedMoves(place: LessonPlace): TemplateResult {
+    return html`<a class="lobby-link-btn secondary" href=${coursePath(place.course)}
             >${t("learn.recap.to_course")}</a
         >
-        <a class="lobby-link-btn" href=${playPath}>${t("learn.recap.play")}</a>`;
+        ${moveOn(place)}`;
 }
 
 function unfinishedMoves(

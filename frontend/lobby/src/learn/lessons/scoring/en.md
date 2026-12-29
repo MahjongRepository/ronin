@@ -2,11 +2,9 @@
 
 Everyone starts with 25,000 points. Only the discarder pays for a ron, but all three other players pay for a tsumo. You won the first round. How?
 
-| You | Right | Across | Left |
-|---|---|---|---|
-| 33,000 | 25,000 | 25,000 | 17,000 |
+`scores 33,000 | east 25,000 | 25,000 | 17,000`
 
-- [x] Ron: Right. Only the player on the left lost points. They discarded your winning tile and paid all 8,000.
+- [x] Ron: Right. Only player 3 lost points. They discarded your winning tile and paid all 8,000.
 - [ ] Tsumo: All three other players pay for a tsumo. Here two of them still have 25,000.
 
 ## Han
@@ -15,7 +13,7 @@ Every yaku is worth some han, and they add up. More han usually means more point
 
 > 1 han each: Riichi, Tanyao (only tiles from 2 to 8), a triplet of dragons, Menzen Tsumo (tsumo with a closed hand). Honitsu is worth more: 3 han, or 2 in an open hand.
 
-`hand 222567m67p34588s + 8p` Discarded by another player
+`hand 222567m67p34588s ^ 8p` Discarded by another player
 
 - [ ] 1 han: Riichi is 1 han, but look at the tiles too. They all run from 2 to 8, so Tanyao adds another.
 - [x] 2 han: Right. Riichi is 1 han. Tanyao is 1 more, since every tile is from 2 to 8.
@@ -62,7 +60,7 @@ A red five is always a dora. If you win after riichi, the tile under the indicat
 
 `shown 6p` Ura dora indicator
 
-`hand 222067m67p34588s + 8p` Discarded by another player
+`hand 222067m67p34588s ^ 8p` Discarded by another player
 
 - [ ] 3 han: Riichi, Tanyao and 5s make 3 han. The red 5m and the ura dora 7p add 1 each.
 - [ ] 4 han: One is missing. Riichi and Tanyao are 2 han, and there are three dora: 5s, the red 5m and 7p.
@@ -70,29 +68,26 @@ A red five is always a dora. If you win after riichi, the tile under the indicat
 
 ## Mangan
 
-1 han is about 1,000 points, and each new han about doubles that, up to Mangan: 5 han, 8,000 points. About how much is 3 han?
+The more han, the more a hand is worth. 1 han is about 1,000 points, 2 han about 2,000 and 3 han about 4,000. A hand of 5 han is called a Mangan and is worth 8,000. You won with Riichi and Tanyao. How much does player 3 pay?
 
-> Above Mangan the points grow more slowly. 6 han is Haneman, 12,000. The rarest hands are Yakuman, 32,000.
+`shown 4s` Dora indicator
 
-| 1 han | 2 han | 3 han | 5 han |
-|---|---|---|---|
-| 1,000 | 2,000 | ? | 8,000 |
+`shown 6p` Ura dora indicator
 
-- [ ] 3,000: One more han does not add 1,000, it doubles the points. 3 han is about twice as much as 2 han.
-- [x] 4,000: Right. The exact number also depends on the tiles in the hand, and the game works it out for you. 4 han is already close to Mangan.
-- [ ] 6,000: That is three times as much as 2 han. One more han only doubles the points.
+`hand 222067m67p34588s ^ 8p` Discarded by player 3
+
+- [ ] 2,000: Riichi and Tanyao give you 2 han. But the hand also has three dora: 5s, the red 5m and the ura dora 7p. That makes 5 han, a Mangan.
+- [x] 8,000: Right. Riichi, Tanyao and three dora make 5 han. That is where the 8,000 points in the first round came from!
 
 ## The dealer
 
 The player in the East seat is the dealer. The dealer wins about 1.5 times as many points, but pays about double for another player's tsumo. Who is the dealer here?
 
-| You | Right | Across | Left |
-|---|---|---|---|
-| −2,000 | −4,000 | +8,000 | −2,000 |
+`scores −2,000 | east −4,000 | +8,000 | −2,000`
 
-- [x] Right: Yes. The player across won a Mangan by tsumo. The dealer, on the right, paid 4,000. You and the player on the left paid 2,000 each.
-- [ ] Across: That player won. If the winner were the dealer, the other three would all pay the same.
-- [ ] Left: The player on the left paid 2,000, the same as you. The dealer pays more.
+- [x] Player 1: Right. They are in the East seat. Player 2 won a Mangan by tsumo, and the dealer paid 4,000. You and player 3 paid 2,000 each.
+- [ ] Player 2: That player won. If the winner were the dealer, the other three would all pay the same.
+- [ ] Player 3: They paid 2,000, the same as you. The dealer pays more.
 
 ## Nobody wins
 
@@ -110,16 +105,16 @@ The dealer stays the dealer if they win, or if they are in tenpai at a draw. If 
 
 > While the dealer stays, the round keeps its name and is played again. When the dealer changes, East 1 becomes East 2, and everyone's seat wind changes.
 
-| You | Right | Across | Left |
-|---|---|---|---|
-| +1,500 | −1,500 | +1,500 | −1,500 |
+`scores east +1,500 | −1,500 | +1,500 | −1,500`
 
 - [x] You: Right. You received points after the draw, so you were in tenpai. You stay the dealer.
-- [ ] Right: That would be so if you were not in tenpai. But you received points after the draw, so you were.
+- [ ] Player 1: They sit on your right, and would be next if you were not in tenpai. But you received points after the draw, so you were.
 
 ## Honba and riichi sticks
 
 A draw or a dealer's win adds 1 honba. The next winner gets 300 points for each honba and all riichi sticks on the table, 1,000 each. You win by ron. How much do you get?
+
+> Every draw adds a honba, even when the dealer changes.
 
 | Hand | Honba | Riichi sticks |
 |---|---|---|
@@ -131,16 +126,14 @@ A draw or a dealer's win adds 1 honba. The next winner gets 300 points for each 
 
 ## The end of the game
 
-The game runs from East 1 to East 4, then from South 1 to South 4. If someone then has at least 30,000, the player with the most points wins. South 4 is over, and the dealer has changed. What now?
+A standard game, a Hanchan, runs from East 1 to East 4, then from South 1 to South 4. The player with the most points at the end wins. Player 1 won the last round, South 4. Who won the game?
 
-> This is a hanchan. In a tonpuu, a short game, the same happens after East 4. Either ends at once if a player drops below 0. If the South 4 dealer stays the dealer, South 4 is played again, unless they are first with at least 30,000.
+> If a player drops below 0, the game ends early.
 
-| You | Right | Across | Left |
-|---|---|---|---|
-| 28,000 | 24,000 | 29,000 | 19,000 |
+`scores 36,000 | 22,000 | 27,000 | east 15,000`
 
-- [ ] The player across wins: They have the most points, but 29,000 is not enough. Someone must have at least 30,000.
-- [x] The game goes on: Right. Nobody has 30,000 yet, so West 1 comes next.
+- [x] You: Right. You have the most points. It does not matter who won the last round.
+- [ ] Player 1: They only won the last round. They have 22,000 points, and you have 36,000.
 
 ## Question 1 of 3
 
@@ -148,7 +141,7 @@ You have not declared riichi. Another player discards 2m, and it completes your 
 
 `shown 8p` Dora indicator
 
-`hand 34678m999p12355s + 2m` Discarded by another player
+`hand 34678m999p12355s ^ 2m` Discarded by another player
 
 - [ ] Yes, I have 3 dora: The three 9p are dora, but dora are not yaku. Without a yaku you cannot win.
 - [x] No, there is no yaku: Right. The three 9p are dora, but dora are not yaku. If you drew 2m yourself, Menzen Tsumo would be the yaku.
@@ -169,9 +162,7 @@ You drew North and want to declare riichi. Two different discards keep you in te
 
 This is South 4. You are in second place and not the dealer. The leader discards your winning tile, and your hand is worth 3,900 points. Does ron put you in first place?
 
-| You | The leader |
-|---|---|
-| 28,000 | 34,000 |
+`scores 28,000 | 20,000 | 34,000 | east 18,000`
 
 - [x] Yes: Right. The leader pays you 3,900. You finish with 31,900, and the leader with 30,100.
 - [ ] No: You are 6,000 behind, but the leader pays for this ron. You gain 3,900, and the leader loses 3,900.
@@ -184,4 +175,4 @@ This is South 4. You are in second place and not the dealer. The leader discards
 - The discarder pays for a ron, all three other players for a tsumo.
 - After a draw, players who are not in tenpai pay those who are.
 - The dealer stays the dealer after winning, or if in tenpai at a draw.
-- The player with the most points at the end wins the game. If nobody has 30,000 after South 4, the game goes on.
+- The player with the most points at the end wins the game. A Hanchan usually ends after South 4.

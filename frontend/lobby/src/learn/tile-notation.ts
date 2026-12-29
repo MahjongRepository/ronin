@@ -2,13 +2,14 @@ import { type TileFace, isTileFace, plainFace } from "@ronin/shared/tile-faces";
 
 export interface CalledGroup {
     readonly faces: readonly TileFace[];
-    readonly taken: number;
+    readonly taken: number | null;
 }
 
 export interface TileRow {
     readonly called: readonly CalledGroup[];
     readonly drawn: TileFace | null;
     readonly groupSizes?: readonly number[];
+    readonly offered: TileFace | null;
     readonly tiles: readonly TileFace[];
 }
 
@@ -35,7 +36,17 @@ function isSequence(faces: readonly TileFace[]): boolean {
     return ranks.every((rank, index) => rank === first + index) && !faces[0]?.endsWith("z");
 }
 
+function parseClosedKan(notation: string): CalledGroup | null {
+    const faces = parseTiles(notation);
+    return faces?.length === 4 && new Set(faces.map(plainFace)).size === 1
+        ? { faces, taken: null }
+        : null;
+}
+
 export function parseCalledGroup(notation: string): CalledGroup | null {
+    if (!notation.includes("'")) {
+        return parseClosedKan(notation);
+    }
     const { rest = "", upToTaken = "" } =
         /^(?<upToTaken>\d+)'(?<rest>\d*[mpsz])$/.exec(notation)?.groups ?? {};
     const faces = parseTiles(upToTaken + rest);
@@ -56,23 +67,25 @@ function parseLine(notation: string): readonly (readonly TileFace[])[] | null {
 
 export function parseTileRow(notation: string): TileRow | null {
     const [own = "", calledNotation, ...moreCalled] = notation.split(" | ");
-    const [held = "", drawnNotation, ...extra] = own.split(" + ");
+    const [held = "", sign, lastNotation, ...extra] = own.split(/ (?<sign>[+^]) /);
     const groups = parseLine(held);
-    const drawn = drawnNotation === undefined ? [] : parseTiles(drawnNotation);
+    const last = lastNotation === undefined ? [] : parseTiles(lastNotation);
     const called = calledNotation?.split(" ").map(parseCalledGroup) ?? [];
-    if (groups === null || drawn === null || drawn.length > 1) {
+    if (groups === null || last === null || last.length > 1) {
         return null;
     }
     if (!called.every((group) => group !== null) || moreCalled.length > 0) {
         return null;
     }
     const isGrouped = groups.length > 1;
-    if (extra.length > 0 || (isGrouped && drawn.length + called.length > 0)) {
+    if (extra.length > 0 || (isGrouped && last.length + called.length > 0)) {
         return null;
     }
+    const [face = null] = last;
     return {
         called,
-        drawn: drawn[0] ?? null,
+        drawn: sign === "+" ? face : null,
+        offered: sign === "^" ? face : null,
         tiles: groups.flat(),
         ...(isGrouped && { groupSizes: groups.map(({ length }) => length) }),
     };

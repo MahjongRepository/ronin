@@ -66,6 +66,16 @@ export function isOpen({ source }: Lesson): boolean {
     return source !== undefined;
 }
 
+export function nextLesson({ lessons = [] }: Course, lesson: Lesson): Lesson | null {
+    const following = lessons.slice(lessons.indexOf(lesson) + 1);
+    return following.find(isOpen) ?? null;
+}
+
+export function endsCourse(course: Course, lesson: Lesson, completed: readonly string[]): boolean {
+    const others = (course.lessons ?? []).filter((other) => isOpen(other) && other !== lesson);
+    return nextLesson(course, lesson) === null && others.every(({ id }) => completed.includes(id));
+}
+
 export function lessonStatus(lesson: Lesson, completed: readonly string[]): EntryStatus {
     if (completed.includes(lesson.id)) {
         return "done";

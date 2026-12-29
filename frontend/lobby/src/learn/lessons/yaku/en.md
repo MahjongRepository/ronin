@@ -2,7 +2,7 @@
 
 Another player discards 8s. You now have four groups and a pair, but no Ron button appears. What is missing?
 
-`hand 999m34588p23467s + 8s` Discarded by another player
+`hand 999m34588p23467s ^ 8s` Discarded by another player
 
 - [ ] A pair: You have one: 8p 8p.
 - [ ] A group: All four are here: 9m 9m 9m, 3p 4p 5p, 2s 3s 4s and 6s 7s 8s.
@@ -12,7 +12,9 @@ Another player discards 8s. You now have four groups and a pair, but no Ron butt
 
 A hand is closed if you took no tiles from other players to build it. Completing a closed hand with your own draw is a yaku, Menzen Tsumo. When does this hand win?
 
-`hand 999m34588p23467s + 8s` Last tile
+`shown 8s` Last tile
+
+`hand 999m34588p23467s`
 
 - [ ] Someone discards 8s: That is what just happened. You did not draw the last tile yourself, so there is no yaku.
 - [x] You draw 8s: Right. The hand is the same and so is the tile, but now Menzen Tsumo is your yaku. You win by tsumo.
@@ -30,7 +32,7 @@ You may take another player's discard to finish a group, but that opens the hand
 
 A closed hand in tenpai can usually declare riichi, which gives you the yaku Riichi. Say this hand is closed and you declared it. Another player discards 8s. Which yaku lets you win?
 
-`hand 999m34588p23467s + 8s` Discarded by another player
+`hand 999m34588p23467s ^ 8s` Discarded by another player
 
 - [ ] Menzen Tsumo: That needs your own draw. This tile is another player's discard.
 - [x] Riichi: Right. This is the hand from the first step, and now you can call ron. Winning by ron does not open the hand. The next lesson is all about riichi.
@@ -76,14 +78,14 @@ You were waiting for 3m, but had no yaku for ron. Now you draw 4m. Which discard
 
 ## Your seat wind
 
-The player who goes first in a round is East. The turn then passes to the right: South, West, North. You play just before East. What is your seat wind?
+Every player has a seat wind. East goes first in a round, then South, West and North, and after North it is East again. The player on your right goes just after you, and right now that player is East. What is your seat wind?
 
 `tap 1234z`
 
-- [ ] 1z: East goes first. Your turn comes just before East's.
-- [ ] 2z: South plays just after East, not before.
-- [ ] 3z: After West comes North, and only then East again.
-- [x] 4z: Right. North is last, and then it is East's turn again. Seat winds change during the game, so check yours every round.
+- [ ] 1z: The player on your right is East. You go just before them.
+- [ ] 2z: South goes just after East, and you go just before East.
+- [ ] 3z: After West comes North, and after you comes East.
+- [x] 4z: Right. After North comes East, and the circle starts again. Seat winds change during the game, so check yours every round.
 
 ## Yakuhai
 
@@ -102,7 +104,7 @@ A triplet of dragons, of the round wind or of your seat wind is a yaku, Yakuhai.
 
 A hand of one suit and honors is a yaku, Honitsu. One suit without any honors is another yaku, Chinitsu. Which yaku does this hand have?
 
-`hand 234s999s67s11444z + 8s` Discarded by another player
+`hand 234s999s67s11444z ^ 8s` Discarded by another player
 
 - [ ] Tanyao: Tanyao allows only numbers from 2 to 8. Here there are 9s and honors.
 - [x] Honitsu: Right. All the number tiles are bamboo, and the rest are honors. Look for Honitsu when you are dealt many tiles of one suit.

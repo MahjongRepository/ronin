@@ -1,31 +1,8 @@
-## No Ron button
-
-Another player discards 8s. It completes your hand, and you have a yaku, but no Ron button appears. The reason is one of your own discards. Tap that tile.
-
-`tap discards 4z8s1p9s3z` Your discards
-
-`hand 12399m456p67s555z + 8s` Discarded by another player
-
-- [ ] 4z: You have no North in your hand, so a single North would not complete it. Discarding it blocks nothing.
-- [x] 8s: Right. You discarded 8s yourself earlier. You cannot call ron on a tile you have already thrown away.
-- [ ] 1p: 4p 5p 6p is already a group. 1p would not complete your hand, so it blocks nothing.
-- [ ] 9s: 6s 7s needs 5s or 8s. 9s would not complete your hand, so it blocks nothing.
-- [ ] 3z: You have no West in your hand, so a single West would not complete it. Discarding it blocks nothing.
-
-## Furiten
-
-A winning tile is one that completes your hand, even if it would give no yaku. If you have discarded one, you are furiten. Now another player discards 5s, your other winning tile. Can you call ron?
-
-`discards 4z8s1p9s3z` Your discards
-
-`hand 12399m456p67s555z + 5s` Discarded by another player
-
-- [ ] Yes: You never discarded 5s, but you did discard 8s, and it is a winning tile too. That one discard blocks ron on both.
-- [x] No: Right. One winning tile among your discards blocks ron on every winning tile, 5s as well as 8s.
-
 ## Find every winning tile
 
-To notice furiten, first find all your winning tiles. This hand has three of them. Tap all three.
+The tiles that complete a hand are its winning tiles. This hand has three. Tap all three.
+
+> A tile that completes the hand is a winning tile even if it would give no yaku.
 
 `hand 34567m 789p 55s 666z`
 
@@ -34,32 +11,32 @@ To notice furiten, first find all your winning tiles. This hand has three of the
 - [ ] 9m: 9m needs both 7m and 8m to make a sequence, and you have no 8m.
 - [ ] 5s: Three 5s would make a triplet, but the hand would have no pair, and two characters would be left over.
 
-## Then check your discards
+## Furiten
 
-This is the same hand. Which of your discards makes you furiten?
+This is the same hand. You cannot always call ron: if even one of your winning tiles is among your discards, ron is forbidden. This is called furiten. Now another player discards 2m, but you cannot call ron. Which of your discards is the reason? Tap it.
 
 > A discard counts even if another player called it and took it away.
 
-`tap discards 9s1z5m6p4z9m` Your discards
+`tap discards 5s1z5m6p4z9m` Your discards
 
-`hand 34567m789p55s666z`
+`hand 34567m789p55s666z ^ 2m` Discarded by another player
 
-- [ ] 9s: Your bamboo tiles are a finished pair. 9s is not a winning tile.
+- [ ] 5s: Your two 5s are already the pair, and a third would not complete the hand. It is not a winning tile.
 - [ ] 1z: You have no East in your hand, so a single East would not complete it. It is not a winning tile.
-- [x] 5m: Right. 5m is one of your three winning tiles, so you cannot call ron on 2m, 5m or 8m.
+- [x] 5m: Right. 5m is a winning tile too, and you discarded it. So you cannot call ron on 2m, 5m or 8m. That is furiten.
 - [ ] 6p: 7p 8p 9p is already a group. 6p is not a winning tile.
 - [ ] 4z: You have no North in your hand, so a single North would not complete it. It is not a winning tile.
 - [ ] 9m: Your winning tiles are 2m, 5m and 8m. 9m is not one of them.
 
 ## Tsumo still wins
 
-Back to the first hand. 8s is among your discards, so you are furiten. On your turn you draw another 8s. What do you do?
+This hand waits for 5s and 8s. 8s is among your discards, so you are furiten. On your turn you draw another 8s. What do you do?
 
 `discards 4z8s1p9s3z` Your discards
 
 `hand 12399m456p67s555z + 8s` You drew it
 
-- [x] Tsumo: Right. Furiten blocks only ron. You drew 8s yourself, and the three white dragons are your yaku, so you win, even though you discarded 8s before.
+- [x] Tsumo: Right. Furiten blocks only ron. You drew 8s yourself, and you even have two yaku: Menzen Tsumo and the three white dragons. So you win, even though you discarded 8s before.
 - [ ] Discard 8s: You would throw away a win. Furiten blocks only ron, and you drew this tile yourself.
 
 ## Getting out of furiten
@@ -78,37 +55,37 @@ Suppose you drew 4s instead. You can now change your winning tiles. Which discar
 - [ ] 555z: This is a finished group, and it is your yaku. Keep it.
 - [ ] 4s: You stay in tenpai, but 6s 7s still needs 5s or 8s, and 8s is among your discards. You are still furiten.
 
-## Passing on a win
+## Temporary furiten
 
-Your winning tiles are 3p and 6p. A player discards 3p, but you pass on it and do not call ron. The next player discards 6p. Can you call ron?
+Furiten can also be temporary. It starts when another player's discard completes your hand and you do not call ron. It ends as soon as you discard a tile on your turn. Your winning tiles are 3p and 6p. Another player discarded 3p, but you passed on the win. Right after that the next player discards 6p. Can you call ron?
 
-> If a discard completes your hand but you have no yaku, that counts as passing too.
+> It also starts when you could not call ron because your hand had no yaku.
 
 `discards 1z9m8p3z` Your discards
 
-`hand 234m45p456s99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z ^ 6p` Discarded by another player
 
-- [ ] Yes: Your discards are fine, but you have just passed on 3p. That makes you furiten too, and blocks 6p as well.
-- [x] No: Right. Passing on a winning tile also makes you furiten, and that blocks ron on all your winning tiles.
+- [ ] Yes: Neither 3p nor 6p is among your discards, but you have just passed on 3p. Until you discard a tile, you cannot call ron on 6p either.
+- [x] No: Right. You passed on 3p and have not discarded since. You are in temporary furiten, so you cannot call ron on 3p or 6p.
 
-## It ends when you discard
+## When it ends
 
-Furiten from passing lasts only until your next discard. Your turn comes. You draw 1m and discard it. Then another player discards 6p. Can you call ron?
+The same round goes on. You passed on the win with 3p, and now it is your turn: you draw 1m and discard it. Then another player discards 6p. Can you call ron?
 
 `discards 1z9m8p3z1m` Your discards
 
-`hand 234m45p456s99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z ^ 6p` Discarded by another player
 
-- [x] Yes: Right. Your discard ended that furiten, and neither 3p nor 6p is among your discards.
-- [ ] No: You passed on 3p before your last discard. That discard ended the furiten, and 1m is not a winning tile.
+- [x] Yes: Right. You discarded a tile, so the temporary furiten is over. And neither 3p nor 6p is among your discards.
+- [ ] No: You passed on 3p before you discarded 1m. That discard ended the temporary furiten, and 1m is not a winning tile.
 
 ## Passing after riichi
 
-The same hand, but this time you declared riichi with West, the tile turned sideways. Then you passed on 3p and later discarded 1m. Now 6p is discarded. Can you call ron?
+The same hand, but this time you declared riichi with West, the tile turned sideways. Then another player discarded 3p, but you passed on the win, and later you discarded 1m. Now 6p is discarded. Can you call ron?
 
 `discards 1z9m8p3z'1m` Your discards
 
-`hand 234m45p456s99s555z + 6p` Discarded by another player
+`hand 234m45p456s99s555z ^ 6p` Discarded by another player
 
 - [ ] Yes: Without riichi, discarding 1m would have ended furiten. After riichi it does not end, so only tsumo can win.
 - [x] No: Right. If you pass on a winning tile after riichi, you are furiten until the end of the round. Only tsumo can win.
@@ -131,18 +108,18 @@ After riichi you cannot change your winning tiles, so check your discards first.
 
 ## Question 1 of 3
 
-You have not passed on any tile. Another player discards 4m, and with it you have Tanyao. Can you call ron?
+You have not passed on a win. Another player discards 4m, and with it you have Tanyao. Can you call ron?
 
 `discards 4z9p1m7z8m` Your discards
 
-`hand 23m34588p234666s + 4m` Discarded by another player
+`hand 23m34588p234666s ^ 4m` Discarded by another player
 
 - [ ] Yes: 4m does give you Tanyao, but 1m completes the hand too, and you discarded it. That blocks ron on both.
 - [x] No: Right. 1m and 4m are both winning tiles, and you discarded 1m. It counts even though 1m would give you no yaku.
 
 ## Question 2 of 3
 
-You declared riichi and then passed on 4m. Two turns later you draw 1m. What do you do?
+You declared riichi. Then another player discarded 4m, but you passed on the win and did not call ron. Two turns later you draw 1m. What do you do?
 
 `discards 2z9p6z'1s5z` Your discards
 
@@ -171,5 +148,5 @@ You drew 9s, and now you want to declare riichi. Which discard leaves you in ten
 - You are furiten if even one of your winning tiles is among your discards.
 - Furiten blocks ron on all your winning tiles, but never tsumo.
 - To get out of it, change your winning tiles.
-- Passing on a win makes you furiten until your next discard, and after riichi until the end of the round.
+- Passing on a win puts you in temporary furiten. It ends with your next discard, but after riichi it lasts until the end of the round.
 - Before riichi, find all your winning tiles and check your discards.
