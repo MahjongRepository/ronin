@@ -1,5 +1,7 @@
 import { build } from "vite";
 
+process.env.APP_VERSION = "release";
+
 await build({
     build: { write: false },
     logLevel: "warn",

@@ -58,9 +58,10 @@ navigation.
   history only once its analysis is shown, a refused one never does, and an address without a hand is replaced by a
   random one's. The last analysis stays on screen until the next answers. Its tiles are the shared flat tile in the tile
   set and labels the settings hold, followed while the page is open.
-* **Learn is not released**: only development builds have it. Here `LEARN_SHOWN` (`app/learn-shown.ts`) gates its links
-  and `learnRoutes` checks `import.meta.env.DEV` itself, since the build drops the Learn chunk only for a check in the
-  module that imports it. In the lobby server `DevMode` gates its pages, its API, the Learning achievements and what the
+* **Learn is not released**: every build but a release has it, a local `npm run build` included. A release is a build
+  with `APP_VERSION` set to anything but `dev`, the lobby server's own `DevMode` test, so pages and server agree. Here
+  `LEARN_SHOWN` (`app/learn-shown.ts`) gates its links and `learnRoutes` checks `import.meta.env.VITE_RELEASE_BUILD`
+  (`vite.config.ts`) itself, since the build drops the Learn chunk only for a check in the module that imports it. In the lobby server `DevMode` gates its pages, its API, the Learning achievements and what the
   rules and privacy pages say about it. Releasing it removes all of these.
 * **Learn** (`learn/`, `/learn`) needs no login. An address of an unknown or upcoming lesson draws its course, of an
   unknown course the hub. The lesson's step in the address replaces the entry, so a reload keeps the step and Back leaves

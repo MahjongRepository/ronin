@@ -195,7 +195,7 @@ function achievementsRoutes(deps: RouteDeps): Route[] {
 }
 
 function learnRoutes(deps: RouteDeps): Route[] {
-    if (!import.meta.env.DEV) {
+    if (import.meta.env.VITE_RELEASE_BUILD) {
         return [];
     }
     let knownSession: Session | null = null;
