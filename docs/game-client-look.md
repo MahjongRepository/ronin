@@ -585,7 +585,8 @@ usable beside it.
   payments; all-tenpai or all-noten is said, not left blank. An abortive draw says why. A nagashi mangan, recorded as
   an exhaustive draw, shows as a win's value.
 - **When it opens.** In live play a result whose round ends on the page opens after a short hold
-  (`HELD_PANEL_DELAY_MS`), so the move that ended the round lands and is seen first. A page that joins or reconnects at
+  (`HELD_PANEL_DELAY_MS`), so the move that ended the round lands and is seen first. On Turbo the hold is 0.3 seconds
+  (`BRIEFLY_HELD_PANEL_DELAY_MS`), so the whole reveal fits the 3 seconds its result screen stays. A page that joins or reconnects at
   a result opens it at once.
 - **Staged or settled.** A result reached as it happens (live play, an observed game, a replay's step of one stop
   forward) with motion on stages its first showing: the scoring rows, the han and fu, the limit and points, the seats'

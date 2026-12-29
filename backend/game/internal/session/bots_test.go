@@ -383,11 +383,11 @@ func TestMoveDelay_WhenTheGameIsTurbo_ShouldBeDrawnForItsOwnTurnTime(t *testing.
 		alice := startTurbo(t, h, "Alice")[0]
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 
-		sleep(2*time.Second - time.Millisecond)
+		sleep(time.Second - time.Millisecond)
 		before := len(ofEvent(alice.messages(), wire.EventDiscard))
 		sleep(time.Millisecond)
 		if after := len(ofEvent(alice.messages(), wire.EventDiscard)); before != 1 || after != 2 {
-			t.Errorf("discards just before and at turbo's 2 s = %d and %d, want 1 and 2", before, after)
+			t.Errorf("discards just before and at turbo's 1 s = %d and %d, want 1 and 2", before, after)
 		}
 	})
 }

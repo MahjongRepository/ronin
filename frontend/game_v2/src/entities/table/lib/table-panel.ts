@@ -13,12 +13,13 @@ import { ABORTIVE_DRAW_TYPE } from "@/shared/protocol";
 
 /** How long a held result's panel stays hidden once it appears over the board, before it fades in. */
 export const HELD_PANEL_DELAY_MS = 1500;
+export const BRIEFLY_HELD_PANEL_DELAY_MS = 300;
 
 /**
  * How a round's result shows: `held` opens after a pause, so the move that ended the round and its call are seen
- * first, then stages its first showing; `staged` stages it from a short fade at once; `settled` shows it final.
+ * first, then stages its first showing, and `held_briefly` after a shorter one, on Turbo; `staged` stages it from a short fade at once; `settled` shows it final.
  */
-export type ResultPresentation = "held" | "staged" | "settled";
+export type ResultPresentation = "held" | "held_briefly" | "staged" | "settled";
 
 /**
  * A panel over the table's board: the seating (a live game's opening screen, a replay's start), a round's result at a
@@ -61,6 +62,9 @@ export function resultHoldMs(presentation: ResultPresentation): number | null {
     switch (presentation) {
         case "held": {
             return HELD_PANEL_DELAY_MS;
+        }
+        case "held_briefly": {
+            return BRIEFLY_HELD_PANEL_DELAY_MS;
         }
         case "staged": {
             return 0;

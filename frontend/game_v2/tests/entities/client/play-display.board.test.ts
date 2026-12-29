@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { compassScores } from "#tests/fixtures/play-display";
 import {
@@ -47,8 +47,10 @@ describe("playDisplay revealed hands", () => {
 });
 
 describe("playDisplay result hold", () => {
-    it("holds a result back on a win or declared draw and opens a reconnected result immediately", () => {
+    it("holds a result back on a win or declared draw, briefly on Turbo, and opens a reconnected result immediately", () => {
         const drawEnd = checkpointState("game_end_reconnect_seat_1", "kyuushu round end");
+        const ronEnd = checkpointState("double_ron_seat_1", "round end");
+        assert(ronEnd.timer !== null);
         function presentation(state: LiveClient): ResultPresentation | null {
             const panel = playDisplay(state, NO_PLAY_UI).overlay?.panel;
             return panel?.kind === "result" ? panel.presentation : null;
@@ -59,9 +61,10 @@ describe("playDisplay result hold", () => {
         ]);
         expect([
             presentation(drawEnd),
-            presentation(checkpointState("double_ron_seat_1", "round end")),
+            presentation(ronEnd),
+            presentation({ ...ronEnd, timer: { ...ronEnd.timer, baseTurnSeconds: 1 } }),
             presentation(checkpointState("double_ron_seat_1", "reconnected")),
-        ]).toEqual(["held", "held", "settled"]);
+        ]).toEqual(["held", "held", "held_briefly", "settled"]);
     });
 });
 

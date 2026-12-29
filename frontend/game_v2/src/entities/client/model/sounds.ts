@@ -13,6 +13,7 @@ import { type LocalStore } from "@/shared/lib";
 import { decisionCountdown } from "./countdown";
 import { decisionOf } from "./pending";
 import { unseenWait } from "./play-switches";
+import { isTurbo } from "./turbo";
 import { type LiveClient, type Offer } from "./types";
 
 /** What a character's voice says: each call but kyuushu, which stays silent, and the yakuman announcement. */
@@ -58,8 +59,6 @@ const CALL_VOICE_KINDS: Readonly<Record<CalloutKind, VoiceKind | null>> = {
 
 /** The seconds of a decision's countdown that beep, each once; a decision no longer than them stays quiet. */
 const BEEP_SECONDS = 5;
-
-const TURBO_TURN_SECONDS = 2;
 
 function laidTileCount(table: TableState): number {
     return table.players.reduce(
@@ -144,10 +143,6 @@ function beepingSeconds(
     }
     const lasts = decision.deadline - decision.openedAt > BEEP_SECONDS * 1000;
     return lasts ? { seconds: countdown.secondsLeft, waitId: decision.waitId } : null;
-}
-
-function isTurbo({ timer }: LiveClient): boolean {
-    return timer !== null && timer.baseTurnSeconds <= TURBO_TURN_SECONDS;
 }
 
 function entersTimeBank(before: LiveClient, after: LiveClient): boolean {

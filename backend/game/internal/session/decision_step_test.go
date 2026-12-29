@@ -41,7 +41,7 @@ func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t
 		h, alice := turboTurnOfferingRiichi(t)
 		waitID := lastWaitID(t, alice)
 
-		sleep(1500 * time.Millisecond)
+		sleep(2 * time.Second)
 		h.decisionStep(alice, waitID)
 		sleep(time.Second)
 		h.m.Resync(alice)
@@ -51,19 +51,19 @@ func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t
 		}
 
 		h.decisionStep(alice, waitID)
-		want := []wire.Map{decisionStepReply(waitID, 3)}
+		want := []wire.Map{decisionStepReply(waitID, 5)}
 		if diff := cmp.Diff(want, ofSession(alice.messages(), "decision_step")); diff != "" {
 			t.Errorf("replies to two steps of one decision differ (-want +got):\n%s", diff)
 		}
 
-		sleep(4*time.Second + timeoutAllowance - time.Millisecond)
+		sleep(5*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the turn timed out before 2 s, the first turn's 3 s and the network allowance from its second step")
+			t.Fatal("the turn timed out before 1 s, the 5 s left past it and the network allowance from its second step")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d at 2 s, the first turn's 3 s and the network allowance from the second step, want 1", got)
+			t.Errorf("TurnTimeouts = %d at 1 s, the 5 s left past it and the network allowance from the second step, want 1", got)
 		}
 	})
 }
@@ -77,8 +77,8 @@ func TestDecisionStep_WhenRiichiIsCancelledAndATileIsDiscardedFast_ShouldEarnNoB
 		h.decisionStep(alice, intOf(t, turn, wire.KeyWaitID))
 		sleep(200 * time.Millisecond)
 		h.act(alice, defaultAnswer(t, turn))
-		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(0), wire.Float(5)} {
-			t.Errorf("alice's bank and its most after a 1.7 s turn = %v, want 0 of 5", settings)
+		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(3), wire.Float(5)} {
+			t.Errorf("alice's bank and its most after a 1.7 s turn = %v, want 3 of 5", settings)
 		}
 	})
 }

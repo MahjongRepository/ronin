@@ -666,7 +666,7 @@
     "table_settings.timer": "Timer",
     "table_settings.timer_hint": "Seconds per turn + time bank per round.",
     "table_settings.timer_turbo": "Turbo",
-    "table_settings.timer_turbo_hint": "2 seconds per turn. The time bank starts each round empty: a turn made within a second adds 1, up to 5.",
+    "table_settings.timer_turbo_hint": "1 second per turn. The time bank starts each round at 3 seconds: a turn made within a second adds 1, up to 5.",
     "table_settings.timer_value": "{timer}s",
     "table_settings.title": "Table settings",
     "table_settings.title_short": "Settings",

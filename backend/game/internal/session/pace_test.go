@@ -181,7 +181,7 @@ func startTurbo(t *testing.T, h *harness, names ...string) []*fakeConn {
 	return conns
 }
 
-func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTimeOutOnTwoSecondsAndTheBank(t *testing.T) {
+func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsBankByTurnsAloneAndTimeOutOnOneSecondAndTheBank(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
@@ -191,16 +191,16 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h.act(carol, defaultAnswer(t, callPrompt(t, carol)))
 
 		bobsTurn := lastDraw(t, bob)
-		if got, _ := bobsTurn.Get(wire.KeyBankSeconds); got != wire.Int(0) {
-			t.Errorf("bob's bank after a quick pass = %v, want the 0 the hand started with", got)
+		if got, _ := bobsTurn.Get(wire.KeyBankSeconds); got != wire.Int(3) {
+			t.Errorf("bob's bank after a quick pass = %v, want the 3 the hand started with", got)
 		}
 
 		h.act(bob, defaultAnswer(t, bobsTurn))
-		if settings := h.reconnectedTimer(t, bob); settings != [2]wire.Value{wire.Float(1), wire.Float(5)} {
-			t.Errorf("bob's bank and its most after a quick turn = %v, want 1 of 5", settings)
+		if settings := h.reconnectedTimer(t, bob); settings != [2]wire.Value{wire.Float(4), wire.Float(5)} {
+			t.Errorf("bob's bank and its most after a quick turn = %v, want 4 of 5", settings)
 		}
 
-		h.requireSavedTimer(t, store.Timer{Turbo: true, TurnSeconds: 2, MaxBankSeconds: 5})
+		h.requireSavedTimer(t, store.Timer{Turbo: true, TurnSeconds: 1, MaxBankSeconds: 5})
 	})
 
 	synctest.Test(t, func(t *testing.T) {
@@ -208,19 +208,19 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits))
 		startTurbo(t, h, "Alice")
 
-		sleep(5*time.Second + timeoutAllowance - time.Millisecond)
+		sleep(7*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the dealer's first turn timed out before its 5 s and the network allowance")
+			t.Fatal("the dealer's first turn timed out before its 7 s and the network allowance")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d after the first turn's 5 s and the network allowance, want 1", got)
+			t.Errorf("TurnTimeouts = %d after the first turn's 7 s and the network allowance, want 1", got)
 		}
 	})
 }
 
-func TestTurbo_WhenAHandIsDealt_ShouldGiveTheDealersFirstTurnAloneThreeSecondsMoreAndEmptyTheBank(t *testing.T) {
+func TestTurbo_WhenAHandIsDealt_ShouldGiveTheDealersFirstTurnAloneThreeSecondsMoreAndResetTheBank(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0, 1, 2)
 		h := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits))
@@ -228,14 +228,14 @@ func TestTurbo_WhenAHandIsDealt_ShouldGiveTheDealersFirstTurnAloneThreeSecondsMo
 		alice, bob, carol := conns[0], conns[1], conns[2]
 
 		firstTurn := lastDraw(t, alice)
-		if got, _ := firstTurn.Get(wire.KeyBankSeconds); got != wire.Int(3) {
-			t.Errorf("the dealer's bank on the first turn = %v, want the 3 s that turn has more", got)
+		if got, _ := firstTurn.Get(wire.KeyBankSeconds); got != wire.Int(6) {
+			t.Errorf("the dealer's bank on the first turn = %v, want the hand's 3 s and the 3 s that turn has more", got)
 		}
 
 		sleep(4 * time.Second)
 		h.act(alice, defaultAnswer(t, firstTurn))
-		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(0), wire.Float(5)} {
-			t.Errorf("alice's bank and its most after a 4 s first turn = %v, want 0 of 5", settings)
+		if settings := h.reconnectedTimer(t, alice); settings != [2]wire.Value{wire.Float(3), wire.Float(5)} {
+			t.Errorf("alice's bank and its most after a 4 s first turn = %v, want 3 of 5", settings)
 		}
 
 		for _, caller := range []*fakeConn{bob, carol} {
@@ -247,8 +247,8 @@ func TestTurbo_WhenAHandIsDealt_ShouldGiveTheDealersFirstTurnAloneThreeSecondsMo
 			t.Fatalf("hands bob saw dealt once the result closed = %d, want 2", got)
 		}
 
-		if got, _ := lastDraw(t, bob).Get(wire.KeyBankSeconds); got != wire.Int(3) {
-			t.Errorf("the next dealer's bank on the first turn = %v, want 3", got)
+		if got, _ := lastDraw(t, bob).Get(wire.KeyBankSeconds); got != wire.Int(6) {
+			t.Errorf("the next dealer's bank on the first turn = %v, want 6", got)
 		}
 	})
 }

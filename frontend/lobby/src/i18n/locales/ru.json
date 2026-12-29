@@ -706,7 +706,7 @@
     "table_settings.timer": "Таймер",
     "table_settings.timer_hint": "Секунды на ход + запас на раздачу.",
     "table_settings.timer_turbo": "Турбо",
-    "table_settings.timer_turbo_hint": "2 секунды на ход. В начале каждой раздачи запас пуст: ход быстрее секунды добавляет 1 секунду, всего до 5.",
+    "table_settings.timer_turbo_hint": "1 секунда на ход. В начале каждой раздачи запас 3 секунды: ход быстрее секунды добавляет 1 секунду, всего до 5.",
     "table_settings.timer_value": "{timer} с",
     "table_settings.title": "Настройки стола",
     "table_settings.title_short": "Настройки",

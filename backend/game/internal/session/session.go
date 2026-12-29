@@ -16,7 +16,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
-const turboBaseTurn = 2 * time.Second
+const turboBaseTurn = time.Second
 
 type Timing struct {
 	BaseTurn         time.Duration
@@ -46,10 +46,10 @@ func DefaultTiming() Timing {
 
 func (t Timing) turbo() Timing {
 	t.BaseTurn = turboBaseTurn
-	t.InitialBank = 0
+	t.InitialBank = 3 * time.Second
 	t.MaxBank = 5 * time.Second
 	t.DealerFirstTurn = 3 * time.Second
-	t.RoundAdvance = 5 * time.Second
+	t.RoundAdvance = 3 * time.Second
 	return t
 }
 

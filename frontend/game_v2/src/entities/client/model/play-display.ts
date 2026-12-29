@@ -14,6 +14,7 @@ import {
     type GameEndAchievement,
     type GameRulesDisplay,
     type PanelFade,
+    type ResultPresentation,
     type SeatPosition,
     type StickerFace,
     type TablePanel,
@@ -90,6 +91,7 @@ import {
     leaveControls,
 } from "./session-end";
 import { type SettingsTab } from "./settings-menu";
+import { isTurbo } from "./turbo";
 import { type LiveClient, type LocalIntent, type PlayIntent, type PlaySwitch } from "./types";
 
 /** A switch on the board: a play switch, or the hand's sorting, which is the view's alone. */
@@ -471,6 +473,13 @@ interface OverlaySource {
     readonly resultPage: number;
 }
 
+function liveResultPresentation(state: LiveClient): ResultPresentation {
+    if (state.boardMotion.mode !== "step") {
+        return "settled";
+    }
+    return isTurbo(state) ? "held_briefly" : "held";
+}
+
 /** The panel over the table that leaves the board playable: the opening screen's seating, else the table's own. */
 function shownTablePanel(
     state: LiveClient,
@@ -483,7 +492,7 @@ function shownTablePanel(
         bottomSeat: state.viewerSeat ?? 0,
         overGameEnd: state.showsLastResult,
         page: resultPage,
-        resultPresentation: state.boardMotion.mode === "step" ? "held" : "settled",
+        resultPresentation: liveResultPresentation(state),
         viewerFuriten: state.furiten,
         viewerSeat: state.viewerSeat,
     });

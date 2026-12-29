@@ -297,7 +297,7 @@ describe("soundCues after bank entry", () => {
         const before = states[scenarioStateIndex(scenario, "first draw") - 1];
         assert(before.timer !== null);
         const opened = stepGameClient(
-            { ...before, timer: { ...before.timer, baseTurnSeconds: 2, maxBankSeconds: 5 } },
+            { ...before, timer: { ...before.timer, baseTurnSeconds: 1, maxBankSeconds: 5 } },
             {
                 at: before.now,
                 kind: "server_message",
