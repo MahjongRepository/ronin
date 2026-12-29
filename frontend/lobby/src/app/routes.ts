@@ -21,6 +21,7 @@ import {
     mountRegisterView,
     mountResetPasswordView,
 } from "@/auth";
+import { watchSlowAnswer } from "@/connection-notice";
 import { t } from "@/i18n";
 import { mountLobbyView } from "@/lobby";
 import { mountRoomView } from "@/room";
@@ -108,6 +109,7 @@ function lazyAchievementsRoute(
                                 latestUrl.searchParams.has("category"),
                             ),
                         nameTab: nameAchievementsTab,
+                        watch: watchSlowAnswer,
                     },
                 ).mount(host, params, url);
             }

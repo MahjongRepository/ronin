@@ -304,14 +304,17 @@ func (t *Tournaments) playersInGame(ctx context.Context, players []*socket.Conn)
 	return busy
 }
 
-// announceStart also closes, for a retry, a player's page that replaced the one the start went to: it joined
-// before the game was tracked, so only its next join hands the game back.
+// announceStart also gives the game to a player's page that replaced the one the start went to: it joined before
+// the game was tracked, so it is closed for a retry and only its next join hands the game back.
 func (t *Tournaments) announceStart(started game, players []*socket.Conn) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	for _, c := range players {
 		t.disconnectLocked(started.TournamentID, c)
+		if newest := t.newestPages[started.TournamentID][c.Principal.UserID]; newest != c.PageID {
+			t.sockets.TakePlace(c.Principal.UserID, newest)
+		}
 	}
 
 	for _, name := range socket.Usernames(players) {

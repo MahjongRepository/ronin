@@ -113,6 +113,10 @@ func (p pageData) DefaultTitle() string {
 	return p.catalogs.translate(p.Locale, keyTitleDefault)
 }
 
+func (p pageData) SlowConnection() string {
+	return p.catalogs.translate(p.Locale, keyConnectionSlow)
+}
+
 func (p pageData) LobbyTextsURLs() []string {
 	return p.lobbyTextsURLs[p.Locale]
 }

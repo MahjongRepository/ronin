@@ -64,6 +64,7 @@ type fakeGameServer struct {
 	mu          sync.Mutex
 	created     []createdGame
 	seatsHidden bool
+	seatsFail   bool
 	onCreate    func()
 	busyUserID  string
 	isFull      bool
@@ -81,6 +82,11 @@ func (f *fakeGameServer) handler() http.Handler {
 		w.WriteHeader(http.StatusNotFound)
 	})
 	mux.HandleFunc("GET /players/{user_id}/game-session", func(w http.ResponseWriter, r *http.Request) {
+		if f.failsSeats() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+
 		seat, ok := f.latestSeat(r.PathValue("user_id"))
 		if !ok {
 			w.WriteHeader(http.StatusNotFound)
@@ -142,6 +148,20 @@ func (f *fakeGameServer) hideSeats(hidden bool) {
 	defer f.mu.Unlock()
 
 	f.seatsHidden = hidden
+}
+
+func (f *fakeGameServer) failSeats(fails bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	f.seatsFail = fails
+}
+
+func (f *fakeGameServer) failsSeats() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.seatsFail
 }
 
 func (f *fakeGameServer) creations() []createdGame {
@@ -498,6 +518,10 @@ func TestTournamentPage_WhenAPageLeftBehindComesBack_ShouldLeaveThePlaceToTheNew
 	readMessageOfType(t, open("phone"), "joined")
 	readMessageOfType(t, open("laptop"), "joined")
 	expectLeftBehind("online")
+	if err := open("laptop&returning").Close(websocket.StatusNormalClosure, ""); err != nil {
+		t.Fatal(err)
+	}
+	expectLeftBehind("while the newer page is offline")
 	laptop := open("laptop&returning")
 	readMessageOfType(t, laptop, "joined")
 
@@ -508,6 +532,52 @@ func TestTournamentPage_WhenAPageLeftBehindComesBack_ShouldLeaveThePlaceToTheNew
 	readMessageOfType(t, laptop, "game_starting")
 	expectLeftBehind("in the game")
 	readMessageOfType(t, open("laptop&returning"), "game_starting")
+}
+
+func TestTournamentPage_WhenOpenedDuringItsTablesStart_ShouldGetTheGameOnItsRetries(t *testing.T) {
+	gameServer := &fakeGameServer{}
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+	ownerKey := http.Header{"X-Api-Key": {apiToken(t, signedIn(t, lobby, "owner"))}}
+	tournamentID := newTournament(t, lobby)
+	goOnline(t, lobby, tournamentID, "alice", "bob", "carol", "dave")
+	alice := lobby.NewClient(t)
+	alice.Login("alice", "alice-password")
+	open := func(page string) *websocket.Conn {
+		ws, _ := alice.Dial("/ws/tournaments/"+tournamentID+"?page="+page, browserOrigin)
+		return ws
+	}
+
+	var reloaded *websocket.Conn
+	gameServer.onCreate = func() {
+		reloaded = open("reloaded")
+		lobbytest.ReadJSON(t, reloaded)
+		lobbytest.ReadJSON(t, reloaded)
+	}
+	table := map[string]any{"games": [][]string{{"alice", "bob", "carol", "dave"}}}
+	if answer := startTables(t, lobby, tournamentID, ownerKey, table); answer.Status != http.StatusOK {
+		t.Fatalf("start answered %d %s, want 200", answer.Status, answer.Body)
+	}
+
+	gameServer.failSeats(true)
+	for _, ws := range []*websocket.Conn{reloaded, open("reloaded&returning"), open("by-hand")} {
+		if code := readCloseCode(t, ws); code != websocket.StatusTryAgainLater {
+			t.Fatalf("page closed with %d, want %d to be retried", code, websocket.StatusTryAgainLater)
+		}
+	}
+	gameServer.failSeats(false)
+	readMessageOfType(t, open("by-hand&returning"), "game_starting")
+}
+
+func readCloseCode(t *testing.T, ws *websocket.Conn) websocket.StatusCode {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+
+	for {
+		if _, _, err := ws.Read(ctx); err != nil {
+			return websocket.CloseStatus(err)
+		}
+	}
 }
 
 func changeSettings(t *testing.T, client *lobbytest.Client, tournamentID string, change map[string]any) lobbytest.Response {

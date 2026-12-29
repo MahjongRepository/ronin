@@ -2,6 +2,7 @@ import { type LoadingPage, type ViewRoute, lazyRoute } from "@ronin/shared/route
 import { html, render } from "lit-html";
 
 import { pageCodeFailedView } from "@/app/page-failed";
+import { watchSlowAnswer } from "@/connection-notice";
 import { t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 
@@ -40,6 +41,7 @@ export function lazyPages<Page>(
                 nameTab: (params) => {
                     document.title = t("page.title.with_page", { page: title(params) });
                 },
+                watch: watchSlowAnswer,
             },
         );
         return {

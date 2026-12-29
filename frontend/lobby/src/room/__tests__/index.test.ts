@@ -451,7 +451,7 @@ describe("mountRoomView across the back-forward cache", () => {
         capturedLifetime?.release();
         expect(mockDisconnect).toHaveBeenCalledTimes(1);
 
-        capturedLifetime?.restore();
+        capturedLifetime?.restore("reopened");
         expect(mockConnect).toHaveBeenCalledTimes(2);
         expect(mockConnect).toHaveBeenLastCalledWith(expect.stringContaining(WS_URL));
         expect(actionHint(host)).toBe(t("room.hint.connecting"));
@@ -464,7 +464,7 @@ describe("mountRoomView across the back-forward cache", () => {
         refuseWhileTheGameStarts();
 
         capturedLifetime?.release();
-        capturedLifetime?.restore();
+        capturedLifetime?.restore("reopened");
         joinAsHost();
         vi.advanceTimersByTime(JOIN_RETRY_DELAY_MS);
 
@@ -477,7 +477,7 @@ describe("mountRoomView across the back-forward cache", () => {
         receive({ message: "replaced_by_new_connection", type: "error" });
 
         capturedLifetime?.release();
-        capturedLifetime?.restore();
+        capturedLifetime?.restore("reopened");
 
         expect(mockConnect).toHaveBeenCalledTimes(1);
         expect(alertText(host)).toContain(t("room.occupancy.replaced_by_new_connection"));

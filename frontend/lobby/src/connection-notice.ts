@@ -58,21 +58,30 @@ export function showConnectionProblem(problem: ConnectionProblem | null): void {
     drawNotice();
 }
 
-/** Tell the player while `answer` takes long, since a page still loading has no socket to notice a dead link by. */
-export async function noticeSlowAnswer<Answer>(answer: Promise<Answer>): Promise<Answer> {
+/** Tell the player once an answer awaited from now on is long in coming, until the returned function is called. */
+export function watchSlowAnswer(): () => void {
     let isSlow = false;
     const timer = setTimeout(() => {
         isSlow = true;
         slowRequests += 1;
         drawNotice();
     }, SLOW_REQUEST_MS);
-    try {
-        return await answer;
-    } finally {
+    return () => {
         clearTimeout(timer);
         if (isSlow) {
+            isSlow = false;
             slowRequests -= 1;
             drawNotice();
         }
+    };
+}
+
+/** Watch `answer`, since a page still loading has no socket to notice a dead link by. */
+export async function noticeSlowAnswer<Answer>(answer: Promise<Answer>): Promise<Answer> {
+    const stopWatching = watchSlowAnswer();
+    try {
+        return await answer;
+    } finally {
+        stopWatching();
     }
 }

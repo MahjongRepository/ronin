@@ -115,8 +115,8 @@ func (t *Tournaments) refuseSocket(c *socket.Conn, tournamentID, reason string) 
 	refuse(c, reason)
 }
 
-// join puts c online on the page and answers whether its user plays a watched game of the tournament, read in
-// the same step as the registration so a game announced after it finds c among the player's current sockets.
+// join puts c online and answers whether to hand it a watched game its user plays and went on with nowhere else,
+// read in the same step so a game announced after it finds c among the player's current sockets.
 func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID string) (bool, bool) {
 	found, refusal := t.findOpen(ctx, c, tournamentID, false)
 	if refusal != "" {
@@ -127,13 +127,19 @@ func (t *Tournaments) join(ctx context.Context, c *socket.Conn, tournamentID str
 	t.mu.Lock()
 	online := t.online[tournamentID]
 	i := slices.IndexFunc(online, func(o *socket.Conn) bool { return o.Principal.UserID == c.Principal.UserID })
-	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username)
-	if c.IsReturning && i >= 0 && online[i].PageID != c.PageID || playing && t.sockets.IsLeftBehind(c) {
+	newest, known := t.newestPages[tournamentID][c.Principal.UserID]
+	if known && c.IsReturning && newest != c.PageID {
 		t.mu.Unlock()
 		t.refuseSocket(c, tournamentID, socket.ReplacedByNewConnection)
 		return false, false
 	}
 
+	if t.newestPages[tournamentID] == nil {
+		t.newestPages[tournamentID] = map[string]string{}
+	}
+
+	t.newestPages[tournamentID][c.Principal.UserID] = c.PageID
+	playing := t.playsWatchedGameLocked(tournamentID, c.Principal.Username) && !t.sockets.IsLeftBehind(c)
 	if i >= 0 {
 		refuse(online[i], socket.ReplacedByNewConnection)
 		online[i] = c
@@ -193,6 +199,7 @@ func (t *Tournaments) handBackLiveGame(ctx context.Context, c *socket.Conn, tour
 			"tournament_id", tournamentID, "username", c.Principal.Username, "error", err)
 		t.mu.Lock()
 		if t.takeOffPageLocked(c, tournamentID) {
+			t.sockets.TakePlace(c.Principal.UserID, c.PageID)
 			c.Close(websocket.StatusTryAgainLater, "")
 		}
 
@@ -477,5 +484,6 @@ func (t *Tournaments) closeTournament(tournamentID, reason string) {
 
 	delete(t.history, tournamentID)
 	delete(t.online, tournamentID)
+	delete(t.newestPages, tournamentID)
 	delete(t.subscribers, tournamentID)
 }

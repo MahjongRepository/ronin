@@ -54,6 +54,8 @@ function asMountedView(mounted: Unmount | MountedView): MountedView {
 export interface LoadingPage {
     readonly draw: (host: HTMLElement, params: Record<string, string>, url: URL) => void;
     readonly nameTab: (params: Record<string, string>) => void;
+    /** Told that a load begins; what it answers is called once the load settles or the page is left. */
+    readonly watch?: () => () => void;
 }
 
 /**
@@ -73,8 +75,9 @@ export function lazyRoute(
             let mounted: MountedView | null = null;
             let disposed = false;
             let saysFailed = false;
+            const stopWatching = loading?.watch?.();
             async function mountLoaded(): Promise<void> {
-                const mount = await load();
+                const mount = await load().finally(() => stopWatching?.());
                 if (!disposed) {
                     mounted = asMountedView(mount(host, params, url));
                 }
@@ -122,6 +125,7 @@ export function lazyRoute(
                 },
                 unmount: () => {
                     disposed = true;
+                    stopWatching?.();
                     mounted?.unmount();
                 },
                 get update() {

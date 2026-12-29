@@ -174,7 +174,7 @@ describe("SocketSession", () => {
     });
 
     it("comes back as the page it was, but joins anew when the player reopens it", () => {
-        const session = buildSession();
+        const session = buildSession({ restore: () => session.rejoin() });
         session.connect();
         const page = FakeWebSocket.latest?.url;
         loseConnection();
@@ -186,6 +186,15 @@ describe("SocketSession", () => {
         vi.advanceTimersByTime(RECONNECT_FIRST_DELAY_MS);
         expect(FakeWebSocket.latest?.url).toBe(`${page}&returning`);
 
+        window.dispatchEvent(new Event("beforeunload"));
+        window.dispatchEvent(new Event("focus"));
+        vi.advanceTimersByTime(STOPPED_NAVIGATION_GRACE_MS);
+        expect(FakeWebSocket.latest?.url).toBe(`${page}&returning`);
+
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+        expect(FakeWebSocket.latest?.url).toBe(page);
+
+        session.confirmJoin();
         session.connect();
         expect(FakeWebSocket.latest?.url).toBe(page);
     });

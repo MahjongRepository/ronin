@@ -17,6 +17,7 @@ export interface SocketPage {
     readonly onFirstMessage?: () => void;
     readonly onMessage: MessageHandler;
     readonly onStatus: (status: SessionStatus, attempts: number) => void;
+    /** Back on a page that gave its place up as it was left: rejoin, unless the page has ended. */
     readonly restore: () => void;
 }
 
@@ -48,7 +49,12 @@ export class SocketSession {
         );
         this.binding = bindToPageLifetime({
             release: () => this.release(),
-            restore: page.restore,
+            restore: (cause) => {
+                if (cause === "reopened") {
+                    this.hasJoined = false;
+                }
+                page.restore();
+            },
             resume: () => this.resume(),
         });
     }
@@ -56,7 +62,15 @@ export class SocketSession {
     /** Join as the player's own choice, so this page takes the place over from any other page of theirs. */
     connect(): void {
         this.hasJoined = false;
-        this.reconnect();
+        this.rejoin();
+    }
+
+    /** Join again without the player having asked for it, so a newer page of theirs keeps the place. */
+    rejoin(): void {
+        this.cancelRetry();
+        this.attempts = 0;
+        this.binding.stay();
+        this.openSocket();
     }
 
     retryJoinAfter(delayMs: number): void {
@@ -95,15 +109,8 @@ export class SocketSession {
 
     private resume(): void {
         if (!this.page.hasEnded() && !this.joinRetryPending) {
-            this.reconnect();
+            this.rejoin();
         }
-    }
-
-    private reconnect(): void {
-        this.cancelRetry();
-        this.attempts = 0;
-        this.binding.stay();
-        this.openSocket();
     }
 
     private takeMessage(message: Record<string, unknown>): void {

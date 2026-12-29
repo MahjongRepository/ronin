@@ -812,7 +812,7 @@ describe("renderRoom bot seats", () => {
             vi.unstubAllGlobals();
         });
         const session = buildSession({ onStatus: buildStatusHandler(state, draw) });
-        const rejoin = vi.spyOn(session, "connect");
+        const rejoin = vi.spyOn(session, "rejoin");
         const handlers = handlersFor(state, draw, session);
         pickButtons(container, "medium")[0]?.click();
         confirmBots();

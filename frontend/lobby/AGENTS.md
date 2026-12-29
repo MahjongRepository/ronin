@@ -116,7 +116,7 @@ user). A `replaced_by_new_connection` error is final
 for the page: a newer connection of the same user took its place, so the page ends and does not
 reconnect, or two tabs would take the place from each other forever. A page that lost its connection may not know that it
 was replaced, so once joined it reconnects as `returning`, which never takes the place from a newer page; `connect()` is
-the player's own act and does.
+the player's own act and does, while whatever the page does by itself goes through `rejoin()`.
 
 The room, the tournament and the lobby's feed each name the message types their socket sends in one union, and
 `message-handlers.ts` requires a handler for each and logs a type it does not know. The unions are kept in step with
@@ -177,6 +177,8 @@ to the page:
   retries are spent, the page's own alert takes over. The join retry of a starting table is no connection problem and shows
   none. A page still loading has no socket, so the same notice tells of any GET of `api.ts` left unanswered for
   `SLOW_REQUEST_MS`; a POST may take long on the server's side and shows none.
+  The code of a page that loads on first use is watched the same way. Before the app's own code and texts are here, the
+  shell's notice (`data-shell-notice`) shows by CSS alone, after as long.
 
 A page leaves for the game with `location.replace` (the bot shortcut aside, see Bot shortcut), and the room's Leave table goes to the lobby with
 an in-place navigation that replaces the history entry, so Back never restores a page whose rejoin

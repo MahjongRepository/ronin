@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
@@ -86,6 +87,33 @@ func TestBotGame_WhenAskedForALevel_ShouldSeatTheUserWithThreeOfItsBotsAndHandEa
 	again := alice.PostJSON(botGamesPath, ask).JSON(t)
 	if again["game_id"] != "game-live" || again["game_ticket"] != handoff["game_ticket"] {
 		t.Errorf("a second ask while playing = %v, want the live game handed back with its ticket", again)
+	}
+}
+
+func TestBotGame_WhenStartedAwayFromATableLeftBehind_ShouldNotBeHandedToThatTablesPage(t *testing.T) {
+	gameServer := newFakeGameServer()
+	gameServer.runBots("easy")
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), GamesPoll: 10 * time.Millisecond})
+	alice := signedIn(t, lobby, "alice")
+	roomID := createRoom(t, alice, struct{}{})
+	phone := dialRoomPage(t, alice, roomID, "phone")
+	readMessageOfType(t, phone, "room_joined")
+	awaitServerBots(t, phone, "easy")
+	if err := phone.CloseNow(); err != nil {
+		t.Fatal(err)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for alice.PostJSON(botGamesPath, map[string]string{"level": "easy"}).Status != http.StatusCreated {
+		if time.Now().After(deadline) {
+			t.Fatal("the bot game never started beside the held seat")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	back := dialRoomPage(t, alice, roomID, "phone&returning")
+	if diff := cmp.Diff(refusal("replaced_by_new_connection"), lobbytest.ReadJSON(t, back)); diff != "" {
+		t.Errorf("the table's page coming back (-want +got):\n%s", diff)
 	}
 }
 

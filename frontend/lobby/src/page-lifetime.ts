@@ -1,6 +1,9 @@
+/** Back on the page through the browser's history, or by a navigation away from it that never went through. */
+export type RestoreCause = "reopened" | "stayed";
+
 export interface PageLifetime {
     readonly release: () => void;
-    readonly restore: () => void;
+    readonly restore: (cause: RestoreCause) => void;
     readonly resume: () => void;
 }
 
@@ -57,13 +60,13 @@ export function bindToPageLifetime({ release, restore, resume }: PageLifetime): 
         presence = "left";
         release();
     }
-    function returnToPage(): void {
+    function returnToPage(cause: RestoreCause): void {
         stay();
-        restore();
+        restore(cause);
     }
     function onPageShow(event: PageTransitionEvent): void {
         if (event.persisted) {
-            returnToPage();
+            returnToPage("reopened");
         }
     }
     function isLeavingInView(): boolean {
@@ -76,7 +79,7 @@ export function bindToPageLifetime({ release, restore, resume }: PageLifetime): 
         graceTimer = setTimeout(() => {
             graceTimer = null;
             if (isLeavingInView()) {
-                returnToPage();
+                returnToPage("stayed");
             }
         }, STOPPED_NAVIGATION_GRACE_MS);
     }

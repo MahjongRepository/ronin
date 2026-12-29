@@ -74,12 +74,13 @@ func qualityOf(params string) (float64, bool) {
 }
 
 const (
+	keyConnectionSlow  = "connection.slow"
 	keyGamePageLoading = "game_page.loading"
 	keyTitleDefault    = "page.title.default"
 	keyTitleWithPage   = "page.title.with_page"
 )
 
-var keysTheLobbyUses = [...]string{keyGamePageLoading, keyTitleDefault, keyTitleWithPage}
+var keysTheLobbyUses = [...]string{keyConnectionSlow, keyGamePageLoading, keyTitleDefault, keyTitleWithPage}
 
 //go:embed locales/*.json
 var localeFiles embed.FS

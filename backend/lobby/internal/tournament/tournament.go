@@ -39,6 +39,7 @@ type Tournaments struct {
 
 	mu          sync.Mutex
 	online      map[string][]*socket.Conn
+	newestPages map[string]map[string]string
 	subscribers map[string]map[*socket.Conn]struct{}
 	history     map[string][]chatEntry
 	tracked     map[string]game
@@ -73,6 +74,7 @@ func New(ctx context.Context, deps Deps, logger *slog.Logger) (*Tournaments, err
 		pollInterval: deps.PollInterval,
 		log:          logger,
 		online:       map[string][]*socket.Conn{},
+		newestPages:  map[string]map[string]string{},
 		subscribers:  map[string]map[*socket.Conn]struct{}{},
 		history:      map[string][]chatEntry{},
 		tracked:      map[string]game{},

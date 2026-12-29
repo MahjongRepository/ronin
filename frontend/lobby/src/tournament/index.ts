@@ -172,7 +172,7 @@ function createSession(
         hasEnded: () => hasEnded(state),
         onMessage: (message) => handleMessage(handlers, message),
         onStatus: buildStatusHandler(state, draw),
-        restore: () => rejoinOnPageShow(state, () => session.connect()),
+        restore: () => rejoinOnPageShow(state, () => session.rejoin()),
     });
     const handlers = buildMessageHandlers(state, draw, session, loads);
     return session;

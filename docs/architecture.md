@@ -153,7 +153,10 @@ input and late cleanup change nothing.
 Only the player's own act takes a place from another page. A page that slept or lost its connection comes back by
 itself, so it says so (`returning`, with the `page` id it keeps), and once another page of the user has taken the table
 or the game since, it is refused with `replaced_by_new_connection` instead of taking the table back or being handed the
-live game. The lobby remembers only each user's newest page (`backend/lobby/internal/socket/pages.go`), in memory.
+live game. The lobby remembers only each user's newest page (`backend/lobby/internal/socket/pages.go`), in memory. A
+tournament page holds no place, so each tournament remembers the newest page of its own; one the user's game has left
+for another page stays online there and is not handed that game. A page that never got to join is an exception: the
+lobby cannot tell when it was opened, so its retries still count as the player's act.
 
 A place is never traded for another, except a room seat held for a lost connection, which a successful join
 elsewhere releases (`backend/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is

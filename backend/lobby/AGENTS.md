@@ -243,7 +243,7 @@ such a leaf.
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
   sanma bot leaves a lobby that ignored it. A room counts and claims idle bots of its own mode only.
 * An admitted bot is answered `standby_joined` and waits idle in the pool at its level, in memory only.
-  It sends nothing and its frames, a `ping` aside (Contracts), are read and discarded; the socket's pings keep it alive.
+  It sends nothing and its frames, a `ping` aside (Rules), are read and discarded; the socket's pings keep it alive.
 * After `standby_joined` the socket is sent only `game_starting` and its close, or
   `replaced_by_new_connection` and a 4000 close when a newer connection of the account takes its entry
   over. Room errors never reach it, because the bot ends its wait on any `error`.
@@ -367,7 +367,8 @@ such a leaf.
 * The external API takes exact tables, or a `random` or `swiss` draw, which is the page's `playRound` with its rules.
 * The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
   tournament, and validates the whole batch before any table starts; tables then start in order, each
-  failing alone. A page holds one connection per user: a new one replaces the old with 4000.
+  failing alone. A page holds one connection per user: a new one replaces the old with 4000, unless
+  it comes back by itself and another page of the user joined the tournament since (`newestPages`), when it is the one refused.
 * The owner also starts games from the page (`.../games`, `round.go`): the request names who plays and a seating
   (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API's exact tables it starts
   nothing unless every named player is online and free; then each table starts through the same `startTable` and fails

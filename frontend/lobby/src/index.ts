@@ -9,6 +9,7 @@ if (import.meta.env.DEV) {
 
 async function start(): Promise<void> {
     await loadPageLanguage();
+    document.querySelector("[data-shell-notice]")?.remove();
     const spaHost = document.getElementById("lobby-spa");
     if (spaHost) {
         startLobbyApp(spaHost);

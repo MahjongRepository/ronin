@@ -390,7 +390,7 @@ function buildMessageHandlers(
         }
         appendError(code);
         if (state.unconfirmedBots.size > 0) {
-            session.connect();
+            session.rejoin();
         }
     }
 
