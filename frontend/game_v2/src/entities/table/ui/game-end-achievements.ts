@@ -27,13 +27,13 @@ function CoinStack(achievements: readonly GameEndAchievement[]): TemplateResult 
         .slice(0, STACKED_COINS)
         .map(
             ({ tier }) =>
-                html`<span class="unlocks__coin" data-tier=${tier}>${coinTemplate()}</span>`,
+                html`<span class="unlocks__coin" data-tier=${tier}>${coinTemplate(tier)}</span>`,
         )}</span>`;
 }
 
 function NamedUnlock({ id, tier }: GameEndAchievement, index: number): TemplateResult {
     return html`<li class="unlocks__item" data-tier=${tier} style=${turn(index)}>
-        <span class="unlocks__coin">${coinTemplate()}</span>
+        <span class="unlocks__coin">${coinTemplate(tier)}</span>
         <span class="unlocks__name">${achievementName(id)}</span>
         <span class="unlocks__tier">${t(TIER_NAMES[tier])}</span>
     </li>`;

@@ -613,7 +613,8 @@ usable beside it.
   the seats, one alone too, and under them only on a desktop board too narrow for both; by name, the total in their
   heading: gold first, at most four rows, the last one counting the rest. Each row's coin stamps as a result's value
   does while its name slides in, one row a beat, all landed within two seconds of the panel opening; a gold one gets
-  nothing extra. The coin's colour alone shows the tier, whose word is left to a screen reader. The heading's row ends
+  nothing extra. The coin shows the tier by its colour and by the small holes around its square, none on bronze, two on
+  silver and four on gold, so it reads without the colour too; the word is left to a screen reader. The heading's row ends
   in a small gold text link to the page of all the player's achievements; it is no button, so OK stays the one primary
   way on. A game that unlocked nothing shows nothing, the link included, and neither does one whose player turned
   achievements off in the lobby's settings.

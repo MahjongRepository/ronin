@@ -86,7 +86,7 @@ function nameWithChevron(name: string): TemplateResult {
 }
 
 function plateContent(plate: Plate, name: string | TemplateResult = plate.name): TemplateResult {
-    return html`${coinTemplate()}
+    return html`${coinTemplate(plate.tier)}
         <span class="achievement-name"
             >${name}${newMark(plate.isNew)}${unlockedText(plate.tier)}</span
         >

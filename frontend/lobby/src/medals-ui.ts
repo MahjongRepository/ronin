@@ -22,7 +22,7 @@ export function medalsTemplate(medals: Medals | null): TemplateResult {
                 ? nothing
                 : TIERS.toReversed().map(
                       (tier) => html`<span data-tier=${tier}>
-                          ${coinTemplate()}
+                          ${coinTemplate(tier)}
                           <b>${formatNumber(medals[tier])}</b> ${tierName(tier)}
                       </span>`,
                   )
