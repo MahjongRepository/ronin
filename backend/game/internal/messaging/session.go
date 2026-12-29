@@ -34,6 +34,7 @@ const (
 	seatControlType          = "seat_control"
 	stickerType              = "sticker"
 	callClosedType           = "call_closed"
+	startConfirmedType       = "start_confirmed"
 	decisionStepType         = "decision_step"
 	achievementsUnlockedType = "achievements_unlocked"
 	pongType                 = "pong"
@@ -97,6 +98,10 @@ func Sticker(seat tile.Seat, characterID character.ID, sticker int) wire.Map {
 
 func CallClosed() wire.Map {
 	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(callClosedType)}}
+}
+
+func StartConfirmed() wire.Map {
+	return wire.Map{{Key: wire.KeySessionType, Value: wire.Str(startConfirmedType)}}
 }
 
 func DecisionStep(waitID int, bank Seconds) wire.Map {

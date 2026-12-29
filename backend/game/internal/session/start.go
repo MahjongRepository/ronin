@@ -235,8 +235,15 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 		return errRefusedBegin
 	}
 
+	if g.timing.DealPause > 0 {
+		err := g.broadcast(messaging.StartConfirmed())
+		if err != nil {
+			return err
+		}
+	}
+
 	g.engine = next
-	return g.followEngine(events, actor)
+	return g.followDeal(nil, events, actor)
 }
 
 func SeatPlayers(

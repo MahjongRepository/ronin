@@ -157,7 +157,8 @@ order.
   events shown since (`engine.Follow`), with no decision. The next wait opens, and its timers start,
   only when the held events are shown, and no seat's bank pays for the hold.
 * A deal pause (`Timing.DealPause`, turbo only) runs on the same hold: the deal goes out at once and the dealer's first draw
-  when the pause ends. It needs no `Config.DiscardHold`. The first hand has none: the client keeps its start screen up until the first draw.
+  when the pause ends. It needs no `Config.DiscardHold`. The first hand's
+  starts once the start is confirmed, with a `start_confirmed` that closes the client's start screen, so the pause shows the hand.
 * A leave or a reconnect while the game end is held hands no seat over and records no seat control
   (the returning seat's own snapshot alone shows it played by itself): the game ends completed at
   the hold's deadline, or at once when its last connected participant leaves.

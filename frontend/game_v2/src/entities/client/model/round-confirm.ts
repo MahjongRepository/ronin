@@ -115,9 +115,16 @@ export function openedRoundConfirm(
     }
 }
 
+export function endsStartConfirm(message: ParsedServerMessage): boolean {
+    return (
+        message.type === "start_confirmed" ||
+        message.type === "draw" ||
+        message.type === "draw_notice"
+    );
+}
+
 /**
- * The round confirm after a message that opens none: closed by the first draw, which starts play after the start
- * confirm (a round result's confirm closes on the next deal, which opens its own), and a sent one reopened as owed
+ * The round confirm after a message that opens none: closed by the start confirm's end (`endsStartConfirm`) (a round result's confirm closes on the next deal, which opens its own), and a sent one reopened as owed
  * only by a refusal that names its wait id. A late refusal of an earlier move names that move's wait, and the
  * confirm's own stale reply follows the deal or the draw that closed it already.
  */
@@ -125,7 +132,7 @@ export function followRoundConfirm(
     confirm: RoundConfirm,
     message: ParsedServerMessage,
 ): RoundConfirm | null {
-    if (message.type === "draw" || message.type === "draw_notice") {
+    if (endsStartConfirm(message)) {
         return null;
     }
     if (confirm.kind === "sent" && refusalOf(message)?.waitId === confirm.waitId) {

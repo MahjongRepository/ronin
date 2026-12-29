@@ -33,7 +33,9 @@ func turboTurnOfferingRiichi(t *testing.T) (*harness, *fakeConn) {
 		junkHand(t, 1),
 	}, copies(t, 0, "1z"))
 	h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(wall), withTiming(noWaits))
-	return h, startTurbo(t, h, "Alice")[0]
+	alice := startTurbo(t, h, "Alice")[0]
+	sleep(2 * time.Second)
+	return h, alice
 }
 
 func TestDecisionStep_WhenRiichiIsPressedInTurbo_ShouldGiveTheBaseTimeOnceMore(t *testing.T) {

@@ -555,7 +555,7 @@ No notice changes a panel's box or its tile size. Off a phone a panel stands in 
 usable beside it.
 
 - **Opening seating.** The game's length (a sanma game's name, with Tonpuu beside it when it is one) and round, every seat's wind, player and score, the dealer, AI players and the
-  viewer. Live, it stands over the dealt table until play starts, its one OK the seat's start confirm. A page that joins
+  viewer. Live, it stands over the dealt table until every seat confirmed the start, its one OK the seat's start confirm. A page that joins
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since

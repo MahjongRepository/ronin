@@ -186,6 +186,7 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withWalls(ronAndPonWall(t)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
+		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 		h.act(bob, defaultAnswer(t, callPrompt(t, bob)))
 		h.act(carol, defaultAnswer(t, callPrompt(t, carol)))
@@ -208,14 +209,44 @@ func TestTurbo_WhenTurnsAndCallsAreQuick_ShouldFillItsEmptyBankByTurnsAloneAndTi
 		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withTiming(noWaits))
 		startTurbo(t, h, "Alice")
 
-		sleep(2*time.Second + timeoutAllowance - time.Millisecond)
+		sleep(4*time.Second + timeoutAllowance - time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 0 {
-			t.Fatal("the first turn timed out before its 2 s and the network allowance")
+			t.Fatal("the first turn timed out before the deal's pause, its 2 s and the network allowance")
 		}
 
 		sleep(time.Millisecond)
 		if got := h.m.Stats().TurnTimeouts; got != 1 {
-			t.Errorf("TurnTimeouts = %d after 2 s and the network allowance, want 1", got)
+			t.Errorf("TurnTimeouts = %d after the deal's pause, 2 s and the network allowance, want 1", got)
+		}
+	})
+}
+
+func TestTurbo_WhenTheStartIsConfirmed_ShouldCloseTheStartScreenTwoSecondsBeforeTheFirstDraw(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t, withSeed(seedSeating(t, 0, 1)))
+		conns := startTurbo(t, h, "Alice", "Bob")
+		alice, bob := conns[0], conns[1]
+
+		h.confirm(alice)
+		if got := len(ofSession(alice.messages(), "start_confirmed")); got != 0 {
+			t.Fatal("the start screen closed before every seat confirmed")
+		}
+
+		h.confirm(bob)
+		sleep(2*time.Second - time.Millisecond)
+		for _, conn := range conns {
+			if got := len(ofSession(conn.messages(), "start_confirmed")); got != 1 {
+				t.Errorf("start_confirmed %s got = %d, want 1", conn.id, got)
+			}
+		}
+
+		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 0 {
+			t.Fatal("the dealer drew before the deal's pause ended")
+		}
+
+		sleep(time.Millisecond)
+		if got := len(ofEvent(alice.messages(), wire.EventDraw)); got != 1 {
+			t.Errorf("the dealer's draws after the deal's pause = %d, want 1", got)
 		}
 	})
 }
@@ -226,6 +257,7 @@ func TestTurbo_WhenTheNextHandIsDealt_ShouldShowItTwoSecondsBeforeTheFirstDrawAn
 		h := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits))
 		conns := startTurbo(t, h, "Alice", "Bob", "Carol")
 		alice, bob, carol := conns[0], conns[1], conns[2]
+		sleep(2 * time.Second)
 		h.act(alice, defaultAnswer(t, lastDraw(t, alice)))
 		for _, caller := range []*fakeConn{bob, carol} {
 			h.act(caller, answer(intOf(t, callPrompt(t, caller), wire.KeyWaitID), play.RonAction()))

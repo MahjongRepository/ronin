@@ -219,6 +219,18 @@ describe("stepGameClient - opening screen", () => {
         expect(decisionOf(scenario.state)?.waitId).toBe(2);
     });
 
+    it("closes the start screen and its confirm when the server has every start confirm, leaving the dealt hand in view before the first draw", () => {
+        const scenario = startConfirmScenario();
+        scenario.step(confirmOpening(1000));
+
+        scenario.step(message(1500, { [WIRE_KEY.SESSION_TYPE]: "start_confirmed" }));
+        expect(shownSeating(scenario.state)).toBeNull();
+        expect(roundConfirmOf(scenario.state)).toBeNull();
+        expect(scenario.state.table.phase).toBe("in_round");
+        scenario.step(message(3500, WIRE_FIRST_DRAW));
+        expect(decisionOf(scenario.state)?.waitId).toBe(2);
+    });
+
     it("sends the start confirm on the OK once by its wait id, then waits for the others with its time still counting, and a refusal naming it reopens the OK", () => {
         const scenario = startConfirmScenario();
 

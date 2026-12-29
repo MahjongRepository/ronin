@@ -128,6 +128,7 @@ export const SESSION_MESSAGE_TYPE = {
     GAME_RECONNECTED: "game_reconnected",
     PONG: "pong",
     SEAT_CONTROL: "seat_control",
+    START_CONFIRMED: "start_confirmed",
     STICKER: "sticker",
 } as const;
 
