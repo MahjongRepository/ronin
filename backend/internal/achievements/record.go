@@ -179,7 +179,7 @@ func listGameUnlocks() ([]int, uint16) {
 }
 
 func unlockedByGames(progress Progress) []int {
-	unlocked := Evaluate(progress, Visits{}, Learning{}).Unlocked
+	unlocked := Evaluate(progress, Visits{}, nil).Unlocked
 
 	return slices.DeleteFunc(slices.Clone(gameUnlockIDs), func(id int) bool { return !unlocked.Has(id) })
 }

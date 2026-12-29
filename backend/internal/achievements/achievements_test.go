@@ -72,7 +72,7 @@ func TestEvaluate_WhenOnePartIsMissing_ShouldCountTheOthersAndStayLocked(t *test
 		achievements.SlotUraDora:      5,
 	}
 
-	got := achievements.Evaluate(allButNorthDora, achievements.Visits{}, achievements.Learning{})
+	got := achievements.Evaluate(allButNorthDora, achievements.Visits{}, nil)
 
 	value, isUnlocked := got.Values[everyOneHanYakuAndDora], got.Unlocked.Has(everyOneHanYakuAndDora)
 	if value != 18 || isUnlocked {
@@ -125,7 +125,7 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 		Add(achievements.Game{Sanma: true, Place: 1})
 
 	got := achievements.Evaluate(progress, achievements.Visits{Days: 700, BestStreak: 500},
-		achievements.Learning{Visited: true, Lessons: []string{achievements.LessonHowToWin}}).Values
+		[]string{"how-to-win", "defense"}).Values
 	want := map[int]int{
 		1001: 154, 1004: 158, 1007: 162, 1010: 166, 1013: 170,
 
@@ -148,7 +148,7 @@ func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testi
 
 		5001: 700, 5014: 500,
 
-		6001: 1, 6002: 1,
+		6001: 2,
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("values = %v, want %v", got, want)

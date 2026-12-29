@@ -480,7 +480,7 @@ deadline the sockets still open are dropped and the store's context is cancelled
 | `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents | Lobby stats API, the recent games chart |
 | `tournament_player_stats` (SQLite) | Game server: with `player_stats`, in the same transactions; the lobby deletes a tournament's with it | Lobby tournament page, My stats |
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions. The counters and the UTC day of each unlock, packed | Lobby session answer, achievements API and the medals of the stats card |
-| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the opening of Learn, the finished lessons and the UTC days of the unlocks these give | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
+| `achievement_marks` (SQLite) | Lobby: the day's visit with the session answer, the ids the achievements page has shown, the finished lessons and the UTC days of the unlocks these give | Lobby session answer, achievements API, the medals of the stats card and the Learn progress answer |
 | `metrics.db` (SQLite, its own file) | Host collector (`ronin-metrics.timer`), one sample per minute | Lobby admin monitoring page, read-only |
 | Replay files | Game server finalizer, completed and failed games (abandoned ones are discarded) | Lobby `/api/replays/{game_id}` and `/play/history/{game_id}`; game server's internal Tenhou exports, behind the lobby's `/api/replays/{game_id}/tenhou.xml` and `tenhou.json` |
 
@@ -571,8 +571,8 @@ honours this contract can replace it.
   discard that followed as `d`. `/play/analysis` redirects there with its query.
 * **Learn progress** (development builds only until Learn is released, `frontend/lobby/AGENTS.md`): `POST /api/lobby/learn/progress`, body `{completed: [lesson ids]}`, for registered players only (a
   guest gets 403 `guest_account`), answers `{completed, has_new_achievements}`. It is idempotent: ids the server does not know
-  are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list reads the progress and
-  still records that Learn was opened. The server takes the page's word that a lesson was finished. The pages, `/learn` and
+  are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list only reads the
+  progress. The server takes the page's word that a lesson was finished. The pages, `/learn` and
   below, are the lobby's and open without a login; without an account the finished lessons stay in the browser.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the

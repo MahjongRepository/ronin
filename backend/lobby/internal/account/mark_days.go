@@ -28,7 +28,7 @@ func (s accountState) unlockDays() achievements.Days {
 // unlocked before the days were kept included.
 func (a *Accounts) dateNewMarks(ctx context.Context, tx *sql.Tx, userID string, state *accountState) error {
 	dated := maps.Clone(state.MarkDays)
-	unlocked := achievements.Evaluate(achievements.Progress{}, state.Visits, state.Learning).Unlocked
+	unlocked := achievements.Evaluate(achievements.Progress{}, state.Visits, state.FinishedLessons).Unlocked
 	for _, id := range unlockedCatalogueIDs(unlocked) {
 		if _, isDated := dated[id]; !isDated {
 			dated[id] = int(a.today())

@@ -10,11 +10,6 @@ type Visits struct {
 	BestStreak int
 }
 
-type Learning struct {
-	Visited bool
-	Lessons []string
-}
-
 type IDSet []byte
 
 func bitOf(id int) (int, byte) {
@@ -117,13 +112,13 @@ func catalogueSize() (int, int) {
 	return values, grades
 }
 
-func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
+func Evaluate(progress Progress, visits Visits, finishedLessons []string) Evaluation {
 	values := make(map[int]int, catalogueValues)
 	reached := make([]int, 0, catalogueGrades)
 
 	for _, group := range catalogue {
 		for _, series := range group.Series {
-			value := series.rule.value(&progress, visits, &learning)
+			value := series.rule.value(&progress, visits, finishedLessons)
 			values[series.ID()] = value
 
 			for _, grade := range series.Grades {
@@ -138,7 +133,7 @@ func Evaluate(progress Progress, visits Visits, learning Learning) Evaluation {
 				continue
 			}
 
-			value := single.rule.value(&progress, visits, &learning)
+			value := single.rule.value(&progress, visits, finishedLessons)
 			values[single.ID] = value
 
 			if value >= single.Target {
@@ -175,7 +170,7 @@ type Unlock struct {
 }
 
 func NewlyUnlocked(before, after Progress) []Unlock {
-	gained := Evaluate(after, Visits{}, Learning{}).Unlocked.Without(Evaluate(before, Visits{}, Learning{}).Unlocked)
+	gained := Evaluate(after, Visits{}, nil).Unlocked.Without(Evaluate(before, Visits{}, nil).Unlocked)
 
 	var unlocks []Unlock
 
@@ -211,7 +206,7 @@ func (s IDSet) count(ids []int) int {
 	return count
 }
 
-func (r rule) value(progress *Progress, visits Visits, learning *Learning) int {
+func (r rule) value(progress *Progress, visits Visits, finishedLessons []string) int {
 	value := 0
 
 	switch r.kind {
@@ -223,13 +218,11 @@ func (r rule) value(progress *Progress, visits Visits, learning *Learning) int {
 		value = visits.Days
 	case bestVisitStreak:
 		value = visits.BestStreak
-	case learnVisited:
-		if learning.Visited {
-			value = 1
-		}
-	case lessonFinished:
-		if slices.Contains(learning.Lessons, r.lesson) {
-			value = 1
+	case lessonsFinished:
+		for _, lesson := range r.lessons {
+			if slices.Contains(finishedLessons, lesson) {
+				value++
+			}
 		}
 	}
 

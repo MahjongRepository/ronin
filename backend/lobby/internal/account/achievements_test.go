@@ -103,7 +103,7 @@ func TestAchievements_WhenTheCallerIsAGuest_ShouldShowEveryAchievementLocked(t *
 	}
 }
 
-func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAchievements(t *testing.T) {
+func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheCourseWithTheLast(t *testing.T) {
 	l := lobbytest.New(t, lobbytest.Options{DevMode: true})
 	c := l.NewClient(t)
 	c.Register("student", "student-password")
@@ -115,7 +115,7 @@ func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAch
 			t.Errorf("status of the answer to %v = %d, want 200", posted, answer.Status)
 		}
 
-		want := map[string]any{"completed": wantCompleted, "has_new_achievements": true}
+		want := map[string]any{"completed": wantCompleted, "has_new_achievements": len(wantNew) > 0}
 		if diff := cmp.Diff(want, answer.JSON(t)); diff != "" {
 			t.Errorf("answer to %v (-want +got):\n%s", posted, diff)
 		}
@@ -125,9 +125,12 @@ func TestLearnProgress_WhenLessonsArePosted_ShouldKeepKnownOnesAndUnlockTheirAch
 		}
 	}
 
-	post([]string{}, []any{}, 6001)
-	post([]string{"how-to-win", "unknown"}, []any{"how-to-win"}, 6001, 6002)
-	post([]string{}, []any{"how-to-win"}, 6001, 6002)
+	post([]string{}, []any{})
+	post([]string{"defense", "how-to-win", "unknown"}, []any{"how-to-win", "defense"})
+	post([]string{}, []any{"how-to-win", "defense"})
+
+	allLessons := []any{"how-to-win", "yaku", "riichi", "calls", "furiten", "scoring", "defense"}
+	post([]string{"yaku", "riichi", "calls", "furiten", "scoring"}, allLessons, 6001)
 
 	guest := l.NewClient(t)
 	guest.LoginAsGuest()
@@ -269,12 +272,12 @@ func TestAchievements_WhenUnlockedByGamesVisitsAndLessons_ShouldShowTheDayOfEach
 	}
 
 	l.Clock.Set(start.Add(3 * day))
-	c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{"how-to-win"}})
+	c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": achievements.BasicsLessons()})
 	c.PostJSON("/api/lobby/learn/progress", map[string]any{"completed": []string{}})
 
 	want := map[int]string{
 		2001: "2026-11-19", 4009: "2026-11-19", 4015: "2026-11-19", 4030: "2026-11-19",
-		5001: "2026-12-02", 5002: "2026-12-03", 5014: "2026-12-03", 6001: "2026-12-04", 6002: "2026-12-04",
+		5001: "2026-12-02", 5002: "2026-12-03", 5014: "2026-12-03", 6001: "2026-12-04",
 	}
 	if diff := cmp.Diff(want, achievementDays(t, c)); diff != "" {
 		t.Errorf("days by achievement (-want +got):\n%s", diff)
