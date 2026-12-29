@@ -644,7 +644,7 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
 - A riichi stick the server has just accepted drops into its place, never crossing the seat's score, so the acceptance
   reads apart from the declaration. A replay and a watched game show the acceptance on its discard's stop, and the
   stick drops whether it came with the discard or after it, once the discard has landed. Revealed hands replace their
-  backs tile by tile, without a flip.
+  backs tile by tile, without a flip, once the last discard has settled: the beat a next draw would wait.
 - The Animations switch off disables travel and staged reveals. A face-down tedashi still leaves its hole for the
   same beat, since it tells the read; the hand then shuts at once, without the slide. Until the player flips the switch, it follows the
   system's reduced motion; their choice then wins over the system. A fresh page, a reconnect, a replay jump or a

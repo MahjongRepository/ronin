@@ -271,13 +271,17 @@ export class BoardMotionPlayer {
         for (const seat of handsClosingNow(plan, scene)) {
             this.reflow.releaseHand(seat);
         }
-        for (const motion of plan.filter(({ kind }) => kind !== "hold")) {
+        for (const motion of plan.filter(({ kind }) => kind !== "hold" && kind !== "reveal")) {
             this.playTile(
                 motion.kind === "return"
                     ? { ...motion, delay: returnDelay }
                     : this.finishSlide(motion, scene),
                 scene,
             );
+        }
+        const settlesIn = this.remainingHold(BOARD_MOTION.drawHold);
+        for (const motion of plan.filter(({ kind }) => kind === "reveal")) {
+            this.playTile({ ...motion, delay: motion.delay + settlesIn }, scene);
         }
         return Math.max(
             0,

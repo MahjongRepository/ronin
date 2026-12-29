@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
     animations,
+    discardDraw,
     draw,
     drawn,
     getAnimationFrames,
@@ -18,7 +19,7 @@ import {
     tileBoxReads,
 } from "#tests/fixtures/board-motion";
 import { tableStateToDisplayState } from "@/entities/table/lib/board-mapper";
-import { planTileMotion } from "@/entities/table/lib/board-motion";
+import { BOARD_MOTION, planTileMotion } from "@/entities/table/lib/board-motion";
 import {
     type BoardMotionCue,
     type BoardPerspective,
@@ -144,6 +145,32 @@ describe("shared tile depth", () => {
             expect(back.classList).toContain("tile-back");
         }
     });
+});
+
+describe("hands shown at the round's end", () => {
+    it.each([false, true])(
+        "stay face down until the last discard has settled, the result coming in the same task: %s",
+        async (sameTask) => {
+            vi.spyOn(performance, "now").mockReturnValue(1000);
+            const view = { bottomSeat: 0, reveal: "bottom" } as const;
+            const dealt = table(true);
+            await show(drawn(dealt), { mode: "reset", sequence: 0 }, { view });
+            const discarded = discardDraw(dealt);
+            await (sameTask ? draw : show)(discarded, { mode: "step", sequence: 1 }, { view });
+            await show(
+                { ...discarded, revealedSeats: [1] },
+                { mode: "step", sequence: 2 },
+                { view },
+            );
+            const coveredFor = animations
+                .filter((animation) => getAnimationFrames(animation)[0]?.visibility === "hidden")
+                .map((animation) => Number(animation.effect?.getTiming().duration));
+            expect(coveredFor).toHaveLength(13);
+            expect(Math.min(...coveredFor)).toBeGreaterThan(
+                BOARD_MOTION.landing + BOARD_MOTION.returnHold,
+            );
+        },
+    );
 });
 
 describe("side hand depth", () => {
