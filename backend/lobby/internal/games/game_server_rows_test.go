@@ -140,7 +140,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	wantCard := &statsCard{userID: aliceID, Username: "alice", Categories: []statsCategory{
 		onlyMixed("hanchan", statsSlice{Stats: stats, Recent: []int{2}}),
 		onlyMixed("sanma_hanchan", statsSlice{Stats: sanmaStats, Recent: []int{1}}),
-	}}
+	}, Ranks: []rankedRecord{{Seats: 4, Rank: "1k", Total: 100, PeopleGames: 1, PeoplePlaceSum: 2}}}
 	if diff := cmp.Diff(wantCard, card, cmp.AllowUnexported(statsCard{}, statsCategory{})); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
 	}
@@ -205,7 +205,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 
 	sanmaCounters := playersTableCounters{Places: [4]int{1, 0, 0, 0}, Rounds: 7, WinsDama: 1}
 	wantTable := []playersTableRow{
-		{Username: "alice", GameType: "hanchan", playersTableCounters: counters},
+		{Username: "alice", GameType: "hanchan", Rank: "1k", playersTableCounters: counters},
 		{Username: "alice", GameType: "sanma_hanchan", playersTableCounters: sanmaCounters},
 	}
 	if diff := cmp.Diff(wantTable, table, cmp.AllowUnexported(playersTableRow{})); diff != "" {

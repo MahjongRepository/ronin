@@ -197,6 +197,81 @@
     }
 }
 
+.stats-ranked {
+    margin-bottom: 1.25rem;
+
+    table {
+        width: 100%;
+        margin: 0;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    th,
+    td {
+        padding: 0.5rem 0 0.5rem 0.5rem;
+        text-align: right;
+    }
+
+    th:first-child {
+        width: 34%;
+        padding-left: 0;
+        text-align: left;
+    }
+
+    thead th {
+        padding-top: 0;
+        color: var(--ronin-text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    tbody > tr > * {
+        border-top: 1px solid var(--ronin-border-subtle);
+    }
+
+    tbody th {
+        color: var(--ronin-text-secondary);
+        font-size: 0.9rem;
+        font-weight: 400;
+    }
+
+    tbody tr:last-child > * {
+        padding-bottom: 0;
+    }
+
+    @media (width <= breakpoints.$laptop) {
+        td {
+            font-size: 0.875rem;
+            white-space: normal;
+        }
+
+        tbody tr:nth-child(n + 2) > * {
+            height: 3.75rem;
+        }
+
+        tbody tr:last-child > * {
+            height: 3.25rem;
+        }
+    }
+}
+
+.stats-ranked-progress {
+    color: var(--ronin-gold);
+    font-weight: 600;
+}
+
+.stats-ranked-place {
+    margin-left: 0.75rem;
+    color: var(--ronin-text-secondary);
+    font-size: 0.9em;
+
+    @media (width <= breakpoints.$laptop) {
+        display: block;
+        margin-left: 0;
+    }
+}
+
 .stats-value {
     color: var(--ronin-text);
     font-variant-numeric: tabular-nums;
@@ -514,6 +589,10 @@
 }
 
 .list-loading--stats {
+    .stats-ranked td {
+        color: transparent;
+    }
+
     .stats-loading-heading {
         min-height: 1.4375rem;
         align-items: center;

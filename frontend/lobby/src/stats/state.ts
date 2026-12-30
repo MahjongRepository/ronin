@@ -2,6 +2,7 @@ import { isCount, isRecord } from "@/api";
 import { type ColumnSort, nextColumnSort } from "@/column-sort";
 import { FOUR_PLAYER, type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
+import { RANKS, type Rank, readRank } from "@/ranks";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -100,10 +101,16 @@ export interface StatsFigures {
 export interface StatsPlayer {
     readonly category: StatsCategory;
     readonly isBot: boolean;
+    readonly rank: Rank | null;
     readonly username: string;
 }
 
+export interface PlayerRowFigures extends StatsFigures {
+    readonly rank: Rank | null;
+}
+
 const PLAYER_FIGURES = [
+    "rank",
     "games",
     "avgPlace",
     "topTwoRate",
@@ -112,7 +119,7 @@ const PLAYER_FIGURES = [
     "riichiRate",
     "callRate",
     "pointsPerRound",
-] as const satisfies readonly (keyof StatsFigures)[];
+] as const satisfies readonly (keyof PlayerRowFigures)[];
 
 export type PlayerFigure = (typeof PLAYER_FIGURES)[number];
 
@@ -131,7 +138,7 @@ export function playerFigures(mode: GameMode): readonly PlayerFigure[] {
 export type PlayersSort = ColumnSort<PlayerColumn>;
 
 export interface PlayerRow {
-    readonly figures: StatsFigures;
+    readonly figures: PlayerRowFigures;
     readonly username: string;
 }
 
@@ -342,14 +349,21 @@ function compareFigure(left: number | null, right: number | null, descending: bo
     return descending ? right - left : left - right;
 }
 
+function sortValue(figures: PlayerRowFigures, column: PlayerFigure): number | null {
+    if (column !== "rank") {
+        return figures[column];
+    }
+    return figures.rank === null ? null : RANKS.indexOf(figures.rank);
+}
+
 function comparePlayers(sort: PlayersSort): (left: PlayerRow, right: PlayerRow) => number {
     return (left, right) => {
         const byColumn =
             sort.column === "username"
                 ? left.username.localeCompare(right.username) * (sort.descending ? -1 : 1)
                 : compareFigure(
-                      left.figures[sort.column],
-                      right.figures[sort.column],
+                      sortValue(left.figures, sort.column),
+                      sortValue(right.figures, sort.column),
                       sort.descending,
                   );
         return (
@@ -369,11 +383,14 @@ export function playerRows(
             (player) =>
                 player.category.gameType === view.gameType && (view.showBots || !player.isBot),
         )
-        .map((player) => ({ figures: statsFigures(player.category), username: player.username }))
+        .map(({ category, rank, username }) => ({
+            figures: { ...statsFigures(category), rank },
+            username,
+        }))
         .toSorted(comparePlayers(view.sort));
 }
 
-function ratio(part: number, whole: number): number | null {
+export function ratio(part: number, whole: number): number | null {
     return whole === 0 ? null : part / whole;
 }
 
@@ -563,7 +580,14 @@ function parsePlayer(value: unknown): StatsPlayer | null {
         return null;
     }
     const category = parseCategory(value);
-    return category === null ? null : { category, isBot: value.is_bot, username: value.username };
+    return category === null
+        ? null
+        : {
+              category,
+              isBot: value.is_bot,
+              rank: readRank(value.rank),
+              username: value.username,
+          };
 }
 
 export function parsePlayers(data: unknown): readonly StatsPlayer[] | null {

@@ -89,6 +89,7 @@ function renderedCategories(categories: readonly object[]): Element[] {
         categories,
         is_bot: false,
         medals: NO_MEDALS,
+        ranks: [],
         username: "dev",
     });
     state.viewer = "dev";
@@ -293,6 +294,7 @@ describe("mountPlayerStatsView", () => {
                 categories: [HANCHAN, SANMA, unknown],
                 is_bot: false,
                 medals: NO_MEDALS,
+                ranks: [],
                 username: "amy",
             }),
         );
@@ -315,6 +317,7 @@ describe("mountPlayerStatsView", () => {
             categories: [{ ...HANCHAN, by_opponents: { people }, recent: [4, 1] }, SANMA],
             is_bot: false,
             medals: NO_MEDALS,
+            ranks: [],
             username: "amy",
         };
         const host = await mountedPlayerPage("amy", Response.json(card));
@@ -344,6 +347,7 @@ describe("mountPlayerStatsView", () => {
                 categories: [{ ...HANCHAN, by_opponents: { people: few }, recent }],
                 is_bot: false,
                 medals: NO_MEDALS,
+                ranks: [],
                 username: "amy",
             }),
         );
@@ -361,6 +365,7 @@ describe("mountPlayerStatsView", () => {
             categories: [HANCHAN, SANMA],
             is_bot: false,
             medals: NO_MEDALS,
+            ranks: [],
             username: "amy",
         };
         const page = await mountedPlayerPage("amy", Response.json(card));
@@ -383,6 +388,7 @@ describe("mountPlayerStatsView", () => {
                 categories: [HANCHAN],
                 is_bot: false,
                 medals: NO_MEDALS,
+                ranks: [],
                 username: "amy",
             }),
         );
@@ -394,7 +400,13 @@ describe("mountPlayerStatsView", () => {
     });
 
     it("opens on sanma for a player who finished no hanchan and keeps a chosen hanchan in the address", async () => {
-        const card = { categories: [SANMA], is_bot: false, medals: NO_MEDALS, username: "san" };
+        const card = {
+            categories: [SANMA],
+            is_bot: false,
+            medals: NO_MEDALS,
+            ranks: [],
+            username: "san",
+        };
         const host = await mountedPlayerPage("san", Response.json(card));
 
         expect(placeRates(host)).toHaveLength(3);
@@ -404,12 +416,41 @@ describe("mountPlayerStatsView", () => {
         expect(placeRates(reloaded)).toEqual([]);
     });
 
+    it("shows the rank of a player whose only games are three-player tonpuu ones", async () => {
+        const ranked = {
+            people_games: 0,
+            people_place_sum: 0,
+            rank: "1d",
+            seats: 3,
+            solo_games: 4,
+            solo_place_sum: 7,
+            total: 450,
+        };
+        const host = await mountedPlayerPage(
+            "ton",
+            Response.json({
+                categories: [{ ...SANMA, game_type: "sanma_tonpusen" }],
+                is_bot: false,
+                medals: NO_MEDALS,
+                ranks: [ranked],
+                username: "ton",
+            }),
+        );
+
+        expect(placeRates(host)).toEqual([]);
+        const [fourPlayers, threePlayers] = host.querySelectorAll(".stats-ranked tr td");
+        expect(fourPlayers?.textContent).toBe("—");
+        expect(threePlayers?.textContent).toBe("1 dan, 450");
+        expect(host.querySelector(".stats-ranked-place")?.textContent).toBe("avg place 1.75");
+    });
+
     it("moves an old hard bot's address to its level's page, never offering achievements", async () => {
         window.history.replaceState(null, "", "/stats/players/ai-zeus");
         const card = {
             categories: [HANCHAN, SANMA],
             is_bot: true,
             medals: NO_MEDALS,
+            ranks: [],
             username: "ai-hard",
         };
         stubApi({ "/api/lobby/stats/players/ai-zeus": Response.json(card) });
@@ -440,6 +481,7 @@ describe("mountStatsView", () => {
                 categories: [HANCHAN],
                 is_bot: false,
                 medals: NO_MEDALS,
+                ranks: [],
                 username: "dev",
             }),
         });
@@ -464,6 +506,7 @@ describe("mountStatsView", () => {
                 categories: [HANCHAN],
                 is_bot: false,
                 medals: NO_MEDALS,
+                ranks: [],
                 username: "bob",
             }),
         });
@@ -505,6 +548,7 @@ describe("the stats tabs", () => {
             categories: [HANCHAN, SANMA],
             is_bot: false,
             medals: NO_MEDALS,
+            ranks: [],
             username: "dev",
         };
         const page = await mountedPlayerPage("dev", Response.json(card));
@@ -545,6 +589,20 @@ describe("mountPlayersListView", () => {
         );
         clickColumn(host, "stats.players.column.avg_place");
         expect(playerNames(host)).toEqual(["bob", "dev", "amy"]);
+    });
+
+    it("sorts by rank from 7 dan or from 2 kyu, players without one always last", async () => {
+        const ranks = ["1d", "7d", "2k", undefined, "4d", "1k"];
+        const host = await mountedList("/stats/players", {
+            players: crowdOfPlayers(ranks.length).map((player, index) =>
+                Object.assign(player, { rank: ranks[index] }),
+            ),
+        });
+
+        clickColumn(host, "stats.players.column.rank");
+        expect(playerNames(host)).toEqual(["p01", "p04", "p00", "p05", "p02", "p03"]);
+        clickColumn(host, "stats.players.column.rank");
+        expect(playerNames(host)).toEqual(["p02", "p05", "p00", "p04", "p01", "p03"]);
     });
 
     it("lists only the chosen game type's players, in its URL and their links too", async () => {
@@ -598,7 +656,13 @@ describe("mountPlayersListView", () => {
         expect(window.location.search).toBe("?sort=avgPlace&order=asc");
         const page = await mountedPlayerPage(
             "amy",
-            Response.json({ categories: [], is_bot: false, medals: NO_MEDALS, username: "amy" }),
+            Response.json({
+                categories: [],
+                is_bot: false,
+                medals: NO_MEDALS,
+                ranks: [],
+                username: "amy",
+            }),
         );
         expect(sectionLinks(page)[1]).toBe("/stats/players?sort=avgPlace&order=asc");
     });

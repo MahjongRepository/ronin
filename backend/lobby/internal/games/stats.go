@@ -58,6 +58,17 @@ type statsCard struct {
 	IsBot      bool                `json:"is_bot"`
 	Medals     achievements.Medals `json:"medals"`
 	Categories []statsCategory     `json:"categories"`
+	Ranks      []rankedRecord      `json:"ranks"`
+}
+
+type rankedRecord struct {
+	Seats          int    `json:"seats"`
+	Rank           string `json:"rank"`
+	Total          int    `json:"total"`
+	SoloGames      int    `json:"solo_games"`
+	SoloPlaceSum   int    `json:"solo_place_sum"`
+	PeopleGames    int    `json:"people_games"`
+	PeoplePlaceSum int    `json:"people_place_sum"`
 }
 
 func statsCardWhere(ctx context.Context, conn *database.DB, where, value string) (*statsCard, error) {
@@ -102,7 +113,36 @@ func cardWithCategories(ctx context.Context, conn *database.DB, card *statsCard)
 	}
 
 	slices.SortFunc(card.Categories, compareCategories)
+
+	card.Ranks, err = rankedRecords(ctx, conn, card.userID)
+	if err != nil {
+		return nil, fmt.Errorf("read the ranks of %s: %w", card.Username, err)
+	}
+
 	return card, nil
+}
+
+func rankedRecords(ctx context.Context, conn *database.DB, userID string) (records []rankedRecord, err error) {
+	rows, err := conn.QueryContext(ctx, "SELECT seats, rank, total, solo_games, solo_places, people_games, people_places "+
+		"FROM player_ranks WHERE user_id = ? ORDER BY seats DESC", userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+
+	records = []rankedRecord{}
+	for rows.Next() {
+		var record rankedRecord
+		err = rows.Scan(&record.Seats, &record.Rank, &record.Total,
+			&record.SoloGames, &record.SoloPlaceSum, &record.PeopleGames, &record.PeoplePlaceSum)
+		if err != nil {
+			return nil, err
+		}
+
+		records = append(records, record)
+	}
+
+	return records, rows.Err()
 }
 
 func statsCategories(ctx context.Context, conn *database.DB, userID string) (categories []statsCategory, err error) {
@@ -192,10 +232,21 @@ func levelIDsJSON() string {
 	return string(ids)
 }
 
+func seatsByGameTypeJSON() string {
+	seats := map[string]int{}
+	for _, known := range knownGameTypes {
+		seats[known.name] = known.mode.SeatCount()
+	}
+
+	encoded, _ := json.Marshal(seats)
+	return string(encoded)
+}
+
 type playersTableRow struct {
 	Username string `json:"username"`
 	IsBot    bool   `json:"is_bot"`
 	GameType string `json:"game_type"`
+	Rank     string `json:"rank,omitempty"`
 	playersTableCounters
 }
 
@@ -240,12 +291,13 @@ type playersTableAnswer struct {
 }
 
 const selectPlayersTableSQL = "SELECT coalesce(p.username, s.user_id) AS username, coalesce(p.account_type, 'bot') = 'bot', " +
-	"s.game_type, s.data " +
+	"s.game_type, coalesce(r.rank, ''), s.data " +
 	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
+	"LEFT JOIN player_ranks r ON r.user_id = s.user_id AND r.seats = ? ->> s.game_type " +
 	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) ORDER BY username, s.game_type"
 
 func playersTableRows(ctx context.Context, conn *database.DB) (table []playersTableRow, err error) {
-	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, levelIDsJSON())
+	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, seatsByGameTypeJSON(), levelIDsJSON())
 	if err != nil {
 		return nil, fmt.Errorf("read the players table: %w", err)
 	}
@@ -255,7 +307,7 @@ func playersTableRows(ctx context.Context, conn *database.DB) (table []playersTa
 	for rows.Next() {
 		var row playersTableRow
 		var data sql.RawBytes
-		err = rows.Scan(&row.Username, &row.IsBot, &row.GameType, &data)
+		err = rows.Scan(&row.Username, &row.IsBot, &row.GameType, &row.Rank, &data)
 		if err != nil {
 			return nil, fmt.Errorf("read the players table: %w", err)
 		}

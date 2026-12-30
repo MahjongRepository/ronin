@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 
 import { pageFailedView } from "@/app/page-failed";
-import { type GameMode } from "@/game-modes";
+import { GAME_MODES, type GameMode } from "@/game-modes";
 import { guestWarningTemplate } from "@/guest-warning-ui";
 import { hintedText } from "@/hint";
 import { type HistoryGameType, historyUrl } from "@/history/state";
@@ -12,6 +12,7 @@ import { listLoadingTemplate } from "@/list-loading";
 import { type Medals } from "@/medals";
 import { medalsTemplate } from "@/medals-ui";
 import { modeSwitchTemplate, segmentsTemplate } from "@/mode-switch";
+import { RANK_NAMES } from "@/ranks";
 import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
 import { placeLabels } from "@/stats/place-labels";
@@ -20,6 +21,8 @@ import {
     type Opponents,
     type PlayerStatsCard,
     type PlayerStatsState,
+    type RankedGames,
+    type RankedRecord,
     type RecentSize,
     categoryOfMode,
     isOwnPage,
@@ -31,6 +34,7 @@ import {
     type PlayerColumn,
     type PlayerFigure,
     type PlayerRow,
+    type PlayerRowFigures,
     type PlayersListState,
     type PlayersPage,
     type StatsFigures,
@@ -105,8 +109,8 @@ const MODE_TEXTS: Readonly<Record<GameMode["gameType"], ModeTexts>> = {
 
 interface PlayerFigureColumn {
     readonly label: MessageKey;
-    readonly text: (figures: StatsFigures) => string;
-    readonly title: MessageKey;
+    readonly text: (figures: PlayerRowFigures) => string;
+    readonly title?: MessageKey;
 }
 
 const NO_VALUE = "—";
@@ -195,6 +199,10 @@ const PLAYER_FIGURE_COLUMNS: Readonly<Record<PlayerFigure, PlayerFigureColumn>> 
         label: "stats.players.column.points_per_round",
         text: (figures) => signedText(figures.pointsPerRound),
         title: "stats.points_per_round",
+    },
+    rank: {
+        label: "stats.players.column.rank",
+        text: (figures) => (figures.rank === null ? NO_VALUE : t(RANK_NAMES[figures.rank])),
     },
     riichiRate: {
         label: "stats.players.column.riichi_rate",
@@ -700,6 +708,57 @@ function playerHeader({
     </div>`;
 }
 
+function rankedProgress({ rank, total }: RankedRecord): TemplateResult {
+    const progress = { rank: t(RANK_NAMES[rank]), total: formatNumber(total) };
+    return html`<span class="stats-ranked-progress">${t("ranked.progress", progress)}</span>`;
+}
+
+function rankedGames({ avgPlace, games }: RankedGames): TemplateResult {
+    return html`${t("stats.games_count", { count: games })}
+        ${
+            avgPlace === null
+                ? nothing
+                : html`<span class="stats-ranked-place"
+                      >${t("stats.ranked.avg_place", { place: decimalText(avgPlace, 2) })}</span
+                  >`
+        }`;
+}
+
+const RANKED_ROWS: readonly {
+    readonly cell: (record: RankedRecord) => TemplateResult;
+    readonly label: MessageKey;
+}[] = [
+    { cell: rankedProgress, label: "stats.ranked.rank" },
+    { cell: ({ solo }) => rankedGames(solo), label: "stats.ranked.solo" },
+    { cell: ({ people }) => rankedGames(people), label: "stats.ranked.people" },
+];
+
+function rankedBlock(ranks: readonly RankedRecord[]): TemplateResult {
+    const records = GAME_MODES.map((mode) => ranks.find(({ seats }) => seats === mode.seatCount));
+    return html`<section class="stats-block stats-ranked">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">${t("ranked.title")}</th>
+                    ${GAME_MODES.map((mode) => html`<th scope="col">${t(mode.playersKey)}</th>`)}
+                </tr>
+            </thead>
+            <tbody>
+                ${RANKED_ROWS.map(
+                    ({ cell, label }) =>
+                        html`<tr>
+                            <th scope="row">${t(label)}</th>
+                            ${records.map(
+                                (record) =>
+                                    html`<td class="stats-value">${record === undefined ? NO_VALUE : cell(record)}</td>`,
+                            )}
+                        </tr>`,
+                )}
+            </tbody>
+        </table>
+    </section>`;
+}
+
 function loadingPanel(className: string): TemplateResult {
     return html`<div class="list-loading-card ${className}">
         <span class="list-loading-bar list-loading-bar--lead"></span>
@@ -734,6 +793,7 @@ function statsLoadingTemplate(username: string | null, showsAchievements: boolea
                           </div>`
                         : nothing
                 }
+                ${username !== null && BOT_NAME.test(username) ? nothing : rankedBlock([])}
                 <div class="stats-tools">
                     <span class="list-loading-bar stats-loading-switch"></span>
                 </div>
@@ -757,7 +817,8 @@ function playerStatsTemplate(state: PlayerStatsState, view: PlayerStatsView): Te
     if (card === null) {
         return statsLoadingTemplate(username, showsAchievements);
     }
-    return html`${playerHeader({ ...card, showsAchievements })} ${cardTemplate(card, state, view)}`;
+    return html`${playerHeader({ ...card, showsAchievements })}
+        ${card.isBot ? nothing : rankedBlock(card.ranks)} ${cardTemplate(card, state, view)}`;
 }
 
 function playerPageTemplate(state: PlayerStatsState, view: PlayerStatsView): TemplateResult {
