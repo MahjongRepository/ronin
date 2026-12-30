@@ -3,14 +3,19 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { chatLogTemplate } from "@/chat";
 import { type CurrentGame, currentGamesTemplate } from "@/current-games";
 import { FOUR_PLAYER } from "@/game-modes";
-import { type MessageKey, t } from "@/i18n";
+import { type MessageKey, formatDate, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { tableSummaryTemplate } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { TOURNAMENT_TABS, type TournamentTab } from "@/tournament/tabs";
-import { knownTournamentName } from "@/tournaments/known-names";
+import { type KnownTournament, knownTournament } from "@/tournaments/listed";
 
 type Part = TemplateResult | typeof nothing;
+
+interface TabsAudience {
+    readonly isFinished: boolean;
+    readonly isOwner: boolean;
+}
 
 interface TabBar {
     /** Null while the tournament is unknown, which holds the tabs. */
@@ -88,6 +93,18 @@ function connectingTemplate(isConnecting: boolean): TemplateResult {
             <span class="connection-status-sizer" aria-hidden="true">${t("tournament.connecting")}</span>
         </span>
     </span>`;
+}
+
+function finishedTemplate(finishedAt: Date): TemplateResult {
+    return html`<span class="tournament-finished">
+        ${t("tournament.finished_on", { date: formatDate(finishedAt) })}
+    </span>`;
+}
+
+function tabsFor({ isFinished, isOwner }: TabsAudience): readonly TournamentTab[] {
+    return isOwner || !isFinished
+        ? TOURNAMENT_TABS
+        : TOURNAMENT_TABS.filter((tab) => tab !== "settings");
 }
 
 function summaryTemplate(line: TemplateResult): TemplateResult {
@@ -204,13 +221,19 @@ function frameTemplate({ header, otherPanel, panel }: Frame): TemplateResult {
     </div>`;
 }
 
-function loadingHeader(tournamentId: string): FrameHeader {
+function loadingHeader(known: KnownTournament | null): FrameHeader {
+    const finishedAt = known?.finishedAt ?? null;
+    const isFinished = finishedAt !== null;
     const noTable = tableSummaryTemplate(null, FOUR_PLAYER, null);
     return {
-        name: knownTournamentName(tournamentId) ?? nameLoadingTemplate(),
-        status: connectingTemplate(false),
-        summary: summaryTemplate(noTable),
-        tabs: { select: null, shown: "tournament", tabs: TOURNAMENT_TABS },
+        name: known?.name ?? nameLoadingTemplate(),
+        status: isFinished ? finishedTemplate(finishedAt) : connectingTemplate(false),
+        summary: isFinished ? nothing : summaryTemplate(noTable),
+        tabs: {
+            select: null,
+            shown: "tournament",
+            tabs: tabsFor({ isFinished, isOwner: known?.isOwn === true }),
+        },
     };
 }
 
@@ -225,11 +248,15 @@ function loadingSideTemplate(): TemplateResult {
     return sideTemplate({ chat, isPending: true, online: onlineTemplate(null, "") });
 }
 
-function loadingPanelsTemplate(): TemplateResult {
+function loadingPanelsTemplate(isFinished: boolean): TemplateResult {
     const body = pastGamesLoadingTemplate();
+    const pastGames = pastGamesTemplate({ body, count: nothing, notice: nothing });
+    if (isFinished) {
+        return pastGames;
+    }
     return panelsTemplate({
         currentGames: tournamentGamesTemplate(null, nothing),
-        pastGames: pastGamesTemplate({ body, count: nothing, notice: nothing }),
+        pastGames,
         side: loadingSideTemplate(),
     });
 }
@@ -239,12 +266,13 @@ function loadingPanelsTemplate(): TemplateResult {
  * and nothing fades in twice.
  */
 function renderTournamentLoading(host: HTMLElement, tournamentId: string): void {
+    const known = knownTournament(tournamentId);
     const page = frameTemplate({
-        header: loadingHeader(tournamentId),
+        header: loadingHeader(known),
         otherPanel: nothing,
         panel: {
             announcement: nothing,
-            content: loadingPanelsTemplate(),
+            content: loadingPanelsTemplate(known !== null && known.finishedAt !== null),
             isShown: true,
             notice: nothing,
         },
@@ -255,6 +283,7 @@ function renderTournamentLoading(host: HTMLElement, tournamentId: string): void 
 export {
     chatFoldTemplate,
     connectingTemplate,
+    finishedTemplate,
     frameTemplate,
     isChatFirstOpen,
     nameLoadingTemplate,
@@ -265,6 +294,7 @@ export {
     renderTournamentLoading,
     sideTemplate,
     summaryTemplate,
+    tabsFor,
     tournamentGamesTemplate,
 };
 export type { FrameHeader, Part };

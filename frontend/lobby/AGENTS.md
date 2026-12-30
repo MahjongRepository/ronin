@@ -18,7 +18,7 @@ navigation.
   loaded rows and cards draw without an entrance animation. While new filters load, the games history keeps its old
   cards, dimmed, and a late *Loading…* takes the count's own box; an empty answer never stays as the new filters'
   result. The tournament page draws one frame from the first paint until its socket joins (`tournament/frame-ui.ts`, loaded
-  with every page), its boxes in place and its name at once when the tournaments list showed it. The loaded page draws from
+  with every page), its boxes in place, and at once with the name and layout the tournaments list showed (`tournaments/listed.ts`). The loaded page draws from
   the same templates, so lit keeps the elements and nothing fades in twice. *Connecting…* there means a lost connection only. The lobby's current games, empty more often than not, wait in their empty box and grow
   only for real rows.
 * An unknown list never reads as empty: a failed request, a feed that gave up reconnecting or no games message by the

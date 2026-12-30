@@ -7,7 +7,7 @@ import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLate
 import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
-import { LOCALES, type Locale, formatDate, formatList, t } from "@/i18n";
+import { LOCALES, type Locale, formatList, t } from "@/i18n";
 import { loadFailedTemplate } from "@/list-loading";
 import { gameLoaderTemplate } from "@/session";
 import {
@@ -22,6 +22,7 @@ import {
     type Part,
     chatFoldTemplate,
     connectingTemplate,
+    finishedTemplate,
     frameTemplate,
     nameLoadingTemplate,
     onlineTemplate,
@@ -30,6 +31,7 @@ import {
     pastGamesTemplate,
     sideTemplate,
     summaryTemplate,
+    tabsFor,
     tournamentGamesTemplate,
 } from "@/tournament/frame-ui";
 import { ownStatsTemplate } from "@/tournament/own-stats-ui";
@@ -47,7 +49,7 @@ import {
     isFinished,
     isLive,
 } from "@/tournament/state";
-import { TOURNAMENT_TABS, type TournamentTab } from "@/tournament/tabs";
+import { type TournamentTab } from "@/tournament/tabs";
 import {
     EARLIEST_START,
     LATEST_START,
@@ -225,12 +227,6 @@ function sideSection(page: TournamentPage): TemplateResult {
     });
 }
 
-function finishedTemplate(finishedAt: Date): TemplateResult {
-    return html`<span class="tournament-finished">
-        ${t("tournament.finished_on", { date: formatDate(finishedAt) })}
-    </span>`;
-}
-
 function statusTemplate(state: TournamentState): Part {
     if (state.finishedAt !== null) {
         return finishedTemplate(state.finishedAt);
@@ -263,9 +259,7 @@ function tabsOf({ config, state }: TournamentPage): readonly TournamentTab[] {
     if (state.pageError !== null) {
         return [];
     }
-    return config?.isOwner === true || !isFinished(state)
-        ? TOURNAMENT_TABS
-        : TOURNAMENT_TABS.filter((tab) => tab !== "settings");
+    return tabsFor({ isFinished: isFinished(state), isOwner: config?.isOwner === true });
 }
 
 function shownTab(page: TournamentPage): TournamentTab {

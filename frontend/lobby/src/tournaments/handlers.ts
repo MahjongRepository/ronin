@@ -1,5 +1,5 @@
 import { apiGet, apiPost, logFailedRequest } from "@/api";
-import { rememberTournamentName } from "@/tournaments/known-names";
+import { rememberListedTournaments } from "@/tournaments/listed";
 import {
     type NewTournament,
     type TournamentsState,
@@ -28,9 +28,7 @@ export async function loadTournaments(
         state.loadFailed = true;
     } else {
         state.lists = lists;
-        for (const { id, name } of [...lists.own, ...lists.others]) {
-            rememberTournamentName(id, name);
-        }
+        rememberListedTournaments(lists);
     }
     context.render();
 }
