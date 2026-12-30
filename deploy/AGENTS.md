@@ -10,7 +10,9 @@ the user's request.
 ## Architecture
 
 * `.github/workflows/release.yml` is the only path that builds the image (`Dockerfile`) and pushes it
-  to GHCR as a public package, so the deploy never builds, pushes or runs `docker login`.
+  to GHCR as a public package, so the deploy never builds, pushes or runs `docker login`. It refuses a
+  commit other than the one tagged with its `VERSION`, or a manual run on `main` between releases would replace
+  the released image and `latest`.
 * `.github/workflows/create-release.yml` cuts a release of the version `main` is already at (the
   release skill sets it; the workflow never commits) and then calls `release.yml` itself: its pushes
   use `GITHUB_TOKEN`, which starts no workflow, so that call is the only thing that builds a release
@@ -88,11 +90,11 @@ the user's request.
   numbers at `/sys/fs/cgroup/ronin.slice/ronin-<service>.slice/` (systemd reads `-` in a slice name
   as nesting). A new service gets its own slice.
 * **Containers run locked down**: a read-only root file system, no capabilities, no privilege gain. An app
-  writes only to its mounts and to `/tmp`, a small tmpfs SQLite needs for large sorts, so a new writable path
-  needs a mount. Traefik runs as root and keeps two capabilities; without `DAC_OVERRIDE` it cannot create
+  writes only to its mounts, so a new writable path needs one. `/tmp` is a volume on disk, not a tmpfs: SQLite
+  sorts there, and the 30-day monitoring report spills hundreds of MB, which a tmpfs would charge to the memory limit. Traefik runs as root and keeps two capabilities; without `DAC_OVERRIDE` it cannot create
   `acme.json` on a new server, whose data directory belongs to uid 1000. `backend/docker-compose.local.yml`
   repeats the game's lockdown, so change the two together.
-* **Memory limits**: `mem_limit` caps a container with everything run in it: the bots' worker, `/tmp`, a
+* **Memory limits**: `mem_limit` caps a container with everything run in it: the bots' worker, a
   `docker compose exec` command such as `stats-rebuild`. Go does not read that cap, so `GOMEMLIMIT` sits
   below it: change them together.
 * **Traefik's metrics port is loopback-only.** The Prometheus endpoint has its own `metrics`

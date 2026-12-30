@@ -1,7 +1,5 @@
 x-app-limits: &app-limits
   read_only: true
-  tmpfs:
-    - /tmp:size=64m
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   mem_limit: 1g
@@ -93,6 +91,7 @@ services:
       - ./data/db:/app/data/db
       - ./data/replays:/app/data/replays:ro
       - ./data/metrics:/app/data/metrics:ro
+      - lobby-tmp:/tmp
     depends_on:
       game:
         condition: service_started
@@ -131,6 +130,7 @@ services:
       - ./data/db:/app/data/db
       - ./data/replays:/app/data/replays
       - ./bots:/app/bots:ro
+      - game-tmp:/tmp
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8711/health"]
@@ -143,3 +143,7 @@ services:
       options:
         syslog-address: "unixgram:///run/systemd/journal.ronin/dev-log"
         tag: "{{.Name}}"
+
+volumes:
+  lobby-tmp:
+  game-tmp:
