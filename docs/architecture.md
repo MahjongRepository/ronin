@@ -88,7 +88,8 @@ Key facts the diagram cannot show:
   state; the engine is synchronous and stateless across games and knows nothing of sockets, accounts or time.
   Every step is committed to SQLite before anyone sees it, and a restarted game server reruns the saved steps, so
   each game goes on from its exact move (Game server: a game's life). Only the same binary does that: another one could deal
-  other tiles from the same steps, so a deploy still loses the live games. Pending games are never saved.
+  other tiles from the same steps, so a deploy that changes the game server's binary loses the live games. Pending and
+  test games are never saved, and a game whose save failed plays on unsaved.
 * **The engine sits behind one seam.** Everything else reaches the rules engine only through the `backend/game/internal/engine/`
   facade, and the engine never learns who answers a seat: the session owns who plays each seat, the timers,
   the seed and the roster (`backend/game/AGENTS.md`, The seam).
@@ -448,8 +449,8 @@ clients rely on:
   ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
   completed, at once when the last participant leaves.
 * Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
-  participant left a game with no server-run bots, that nobody came back to such a game after a restart, or that the
-  server was stopped during a game it had failed to save (these rows say
+  participant left a game with no server-run bots, that nobody was connected to such a game when
+  its wait after a restart ran out, or that the server was stopped, not crashed, during a game whose save had failed (these rows say
   `abandoned`, with no replay, scores or stats). A test game its player left is abandoned too, but has no row to say so.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
@@ -476,7 +477,7 @@ leaving seat to an AI player, and ends as abandoned (no replay), at its last lea
 deadline the sockets still open are dropped and the store's context is cancelled.
 
 A game server that starts, after a graceful stop, a crash or a power cut alike, puts the playing games its own binary
-saved back in play before it answers anyone. Each stands still until the players who held their seats when the server
+saved, if it runs their bot levels, back in play before it answers anyone. Each stands still until the players who held their seats when the server
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
 each missing seat, whose player may still come back. The lobby and the tournament API see one uninterrupted game.
 
@@ -551,8 +552,9 @@ honours this contract can replace it.
   the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
   could reach the server as the player leaving, which hands the seat to an AI player, or abandons a game with no server-run bots when nobody else is connected.
 * **Restored games:** after a restart the reconnect snapshot carries `RETURN_WAIT`, the seconds the table still waits for
-  its players at most, and no decision. Nothing else comes until the table goes on, which a second snapshot without the
-  key opens, so the client must not take the silence for a lost connection.
+  its players at most, and no decision. The server may stay silent for that long, which is no lost connection, and
+  answers a RESYNC with another such snapshot. The first snapshot without the key ends the wait; a seat control
+  message may come just before it.
 * **Freezes:** the client may send FREEZE for a time the game stood still for its player (`FREEZE_CAUSE` `network` or
   `page`, for a network one `FREEZE_LINK` `dead`, `one_way` or `slow`, `FREEZE_MS`, `FREEZE_OUTCOME` `recovered`
   or `reconnected`, `FREEZE_ENDED_AGO_MS`, `FREEZES_OMITTED`). The game server only logs it, as `client froze` with the game, seat, player, the connection that told it and when it began, and
@@ -616,8 +618,8 @@ honours this contract can replace it.
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
   (`docs/replay-format.md`). The `next` cursor counts records and stickers alike: a page that lost its
   socket opens it again from there. Close 1000 follows the game's end, 4010 says the game server observes no
-  such game (it never started, or it ended longer ago than the delay plus a minute) or that `from` predates a restart,
-  after which only a reload, from 0, watches the restored game; after any other the
+  such game (it never started, or it ended longer ago than the delay plus a minute) or, for a game
+  restored after a restart, that `from` is above what is shown at that moment, which a reload mends; after any other the
   page comes back. It plays each event on arrival in the replay viewer
   (`frontend/game_v2/src/entities/replay/AGENTS.md`, Observed game).
 * **Language:** the game client follows the lobby's language contract and shares its `lang` cookie

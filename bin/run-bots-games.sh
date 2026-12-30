@@ -145,6 +145,7 @@ start_game_container() {
     echo "starting game server (Go container) on port $GAME_PORT..."
     make -sC "$PROJECT_ROOT" stop-game-docker
     free_port "$GAME_PORT"
+    (cd "$PROJECT_ROOT" && drop_saved_games)
     GAME_CONTAINER_STARTED=1
     if ! GAME_LOG_LEVEL="$LOG_LEVEL" make -sC "$PROJECT_ROOT" run-game-docker; then
         echo "game server container failed to start, see the output above"
@@ -236,6 +237,7 @@ start_lobby_server() {
 
 start_go_game_server() {
     echo "starting game server (Go) on port $GAME_PORT..."
+    (cd "$PROJECT_ROOT" && drop_saved_games)
     local profile_args=()
     if [[ $PROFILE == 1 ]]; then
         mkdir -p "$PROFILE_DIR/game"

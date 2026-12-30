@@ -223,19 +223,21 @@ order.
 * With `Config.Build` set, a playing game is saved: its start, then every accepted engine call and seat control in order,
   with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
   spectator learns of it, so nobody can use what a power cut would take back. Test games are never saved.
-* The engine is a pure function of the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
+* The engine is a pure function of the ruleset, the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
   build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
   must be saved too, or no game after it can be rebuilt.
-* A change with no engine step, a decision's second step or a resync, is not saved: a restored decision is timed from the
-  release. Restored wait ids start `waitIDsSkippedByRestore` above the saved ones, past any id a client saw.
-* A failed save never stops a table: it is logged, the game's live rows are dropped and the game plays on unsaved.
+* A seat claim's change is saved without an engine step; a decision's second step and a resync are not saved, so a
+  restored decision is timed from the release. Restored wait ids start `waitIDsSkippedByRestore` above the saved ones, past any id a client saw.
+* A failed save never stops a table: the game plays on unsaved, and one error line tells the failure and whether
+  its live rows could be dropped.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
 * A restored game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
   returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.
 * It waits only for the players who held their seats when the server went down, until all are connected at once or
-  `Config.ReturnWait` after the start. The release hands over the seats that changed, sends everyone a snapshot
-  without the key and then opens the decision. With nobody back, a game with no server-run bot ends abandoned.
+  `Config.ReturnWait` after the start. The release hands over the seats that changed, starts the
+  clocks and sends each seat a snapshot without the key, followed at once by its opening. With nobody connected at that
+  moment, a game with no server-run bot ends abandoned.
 
 ## Observer timeline
 

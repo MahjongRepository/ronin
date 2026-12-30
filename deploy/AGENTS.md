@@ -38,8 +38,10 @@ the user's request.
   * Past a migration that rebuilds a table the older image reads or writes
     (`0006_players_flattened`, `0014_player_stats_slices`, `0016_player_stats_by_opponents`,
     `0017_achievement_days`): the backup taken before that migration, restored first (`restore.sh`).
-* **Deploy refuses live games.** A restart keeps the running games, but only for the same binary: one
-  that changed ends them all as `error`, and pending games are lost either way, so
+* **Deploy refuses live games.** A restart of the `game` service alone keeps the running games, but only for the
+  same binary: one that changed ends them all as `error`, and pending games are lost either way. `make stop`, `restart` and
+  `down` act on the whole stack: the proxy can go down before the game server, which drops every player and can
+  abandon their tables. So
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`,
   `refuse while games are live`); `spot-update`, `spot-restart` and the box's `make` targets have no
   such gate. The deploy interrupts no game running when it starts; only one created during the

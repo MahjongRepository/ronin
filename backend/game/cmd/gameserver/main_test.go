@@ -328,7 +328,7 @@ func callInternal(t *testing.T, cfg config, method, url string, body io.Reader) 
 
 	request.Header.Set("Authorization", "Bearer "+cfg.internalSecret)
 
-	response, err := http.DefaultClient.Do(request)
+	response, err := (&http.Client{Timeout: 5 * time.Second}).Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -102,7 +102,7 @@ To install or replace the binary:
    ssh root@<server> 'cd /opt/ronin/bots && chmod 755 ronin-bots.new && mv ronin-bots.new ronin-bots'
    ```
 
-3. Restart the game server, which looks for the levels only when it starts. **A restart keeps the running games but makes every table wait for its players, and loses the pending ones**, so first check that `active_games` and `pending_games` are both 0:
+3. Restart the game server, which looks for the levels only when it starts. **A running game comes back only on the same game server binary, and only if every bot level it seats is offered again; otherwise it ends as `error` for good.** Pending games are always lost. So first check that `active_games` and `pending_games` are both 0:
 
    ```
    curl -s http://localhost:8711/status
@@ -115,7 +115,7 @@ To install or replace the binary:
    journalctl --namespace=ronin -t ronin-game-1 --since "10 minutes ago" -o cat -g 'server-run bots'
    ```
 
-To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game server the same way.
+To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game server the same way, with no game running: one that seats a bot would end as `error`.
 
 ## Backups
 
@@ -161,7 +161,7 @@ make spot-restore TARGET=<target>
 make spot-restore TARGET=<target> SNAPSHOT=<snapshot-id>
 ```
 
-Restore first unpacks the snapshot and refuses one that lacks the database or the replays, with the services still running. It then stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
+Restore first unpacks the snapshot and refuses one that lacks the database or the replays, with the services still running. It then stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. A backup taken during play brings its running games back when the game server binary is unchanged. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
 
 ## Monitoring
 

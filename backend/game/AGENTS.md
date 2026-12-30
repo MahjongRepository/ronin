@@ -119,7 +119,8 @@ wait the seat is not part of, whether another seat still owes an answer.
 
 * The worker's binary is private and optional: it is never in this repo, the image or a deploy. `GAME_BOT_BINARY` names
   it; unset, missing or failing its handshake, the server starts with no bot levels. The levels are decided once, at start:
-  a crash later respawns the worker and withdraws nothing.
+  a crash later respawns the worker and withdraws nothing. A saved game that seats a level missing at the start is not
+  restored and ends as `error`.
 * Requests carry no ids, so `Host` always reads a written request's reply, whether or not its caller still waits.
   `cmd/gameserver` closes the host after the session has shut down.
 * The session sees it only as `session.Bots` (levels, decide, release), nil when there are no levels, and seats the bots a
@@ -336,11 +337,11 @@ formats the lobby reads.
   game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed) leaves no claim in the store.
 * At startup, once its listener is bound and before it serves, the server restores the games its own build saved
   (`Manager.Restore`), then closes every other row with no end as `error`, as
-  `RecordFailed` would, and drops its live rows. If the saved games cannot be read, or the closing fails, it does not start, and
-  a retry can still restore them. The build is the SHA-256 of the running executable, since a local rebuild keeps its version
+  `RecordFailed` would, and drops its live rows. If the saved games cannot be read, it closes nothing and does not
+  start, so a retry can still restore them; a failed closing stops the start too. The build is the SHA-256 of the running executable, since a local rebuild keeps its version
   and commit. All this holds only while exactly one game server writes a database
-  (`AUTH_DATABASE_PATH`): a second server on another address would have its live games closed, and
-  nothing guards that; the bind only stops a second launch on the same address before the sweep.
+  (`AUTH_DATABASE_PATH`): a second server on another address would close the live games of the
+  first, or, being the same build, restore them and play the same tables twice. Nothing guards that; the bind only stops a second launch on the same address before the sweep.
 * `live_games` and `live_game_steps` hold the seeds, tickets and moves of running games, and so does every backup
   taken meanwhile: whoever reads them knows every hand and wall. The finish deletes them in its transaction.
 * Replay files keep their layout, gzip, owner-only modes and 1 MiB read cap; every path goes

@@ -8,3 +8,8 @@ export LOBBY_GAME_SERVER_WS_URL="${LOBBY_GAME_SERVER_WS_URL:-ws://localhost:$GAM
 export GAME_REPLAY_DIR="${GAME_REPLAY_DIR:-var/replays}"
 export GAME_CORS_ORIGINS="http://localhost:$LOBBY_PORT"
 export COMMAND_LOG_FILE="${COMMAND_LOG_FILE:-var/logs/commands.log}"
+
+drop_saved_games() {
+    python3 -c 'import sqlite3, sys
+sqlite3.connect(sys.argv[1]).executescript("DROP TABLE IF EXISTS live_game_steps; DROP TABLE IF EXISTS live_games")' "$AUTH_DATABASE_PATH"
+}
