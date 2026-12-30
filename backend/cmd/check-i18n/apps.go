@@ -37,6 +37,7 @@ var apps = []app{
 			"nav.beta",
 			"page.title.default",
 			"page.title.with_page",
+			"ranked.progress",
 			"room.seat.bot_mark",
 		},
 	},

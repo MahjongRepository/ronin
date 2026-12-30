@@ -24,6 +24,7 @@ import {
 import { watchSlowAnswer } from "@/connection-notice";
 import { t } from "@/i18n";
 import { mountLobbyView } from "@/lobby";
+import { mountRankedView } from "@/ranked";
 import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
 import type * as StatsPages from "@/stats";
@@ -335,6 +336,13 @@ export function lobbyRoutes(deps: RouteDeps): Route[] {
             mount: (host, params) =>
                 mountRoomView(host, params.id ?? "", { navigate: deps.navigate }),
             pattern: /^\/rooms\/(?<id>[^/]+)\/?$/,
+        },
+        {
+            mount: (host, params, url) =>
+                mountSignedInOnly(url, deps, () =>
+                    mountRankedView(host, params.gameType ?? "", { navigate: deps.navigate }),
+                ),
+            pattern: /^\/ranked\/(?<gameType>[^/]+)\/?$/,
         },
         ...gamesRoutes(deps),
         {

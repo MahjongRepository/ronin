@@ -1,0 +1,77 @@
+import { type MountedView } from "@ronin/shared/router";
+
+import { makeInertOutside } from "@/inert-outside";
+import { handleMessage } from "@/message-handlers";
+import {
+    type Navigate,
+    type RankedTimers,
+    buildActions,
+    buildMessageHandlers,
+    buildStatusHandler,
+    rejoinOnPageShow,
+} from "@/ranked/handlers";
+import { createRankedState, hasEnded, readRankedGameType } from "@/ranked/state";
+import { renderRankedPage } from "@/ranked/ui";
+import { SocketSession } from "@/socket-session";
+
+export interface RankedViewDeps {
+    readonly navigate: Navigate;
+}
+
+const COUNTDOWN_REDRAW_MS = 250;
+
+function rankedSocketUrl(gameType: string): string {
+    const origin = window.location.origin.replace(/^http/, "ws");
+    return `${origin}/ws/ranked/${gameType}`;
+}
+
+export function mountRankedView(
+    host: HTMLElement,
+    gameTypeName: string,
+    { navigate }: RankedViewDeps,
+): MountedView {
+    const state = createRankedState(readRankedGameType(gameTypeName));
+    const timers: RankedTimers = { gameReopen: null };
+    let disposed = false;
+    let freeCoveredPage: (() => void) | null = null;
+    const session: SocketSession = new SocketSession(rankedSocketUrl(gameTypeName), {
+        hasEnded: () => hasEnded(state),
+        onMessage: (message) => handleMessage(handlers, message),
+        onStatus: buildStatusHandler(state, draw),
+        restore: () => rejoinOnPageShow(state, session),
+    });
+    const handlers = buildMessageHandlers(state, draw, session, timers);
+    const actions = buildActions(state, draw, session, navigate);
+
+    function draw(): void {
+        if (disposed) {
+            return;
+        }
+        renderRankedPage(host, state, actions);
+        if (state.handedOff) {
+            freeCoveredPage ??= makeInertOutside(host);
+        }
+    }
+
+    draw();
+    if (!hasEnded(state)) {
+        session.connect();
+    }
+    const countdown = setInterval(() => {
+        if (state.queue !== null && !hasEnded(state)) {
+            draw();
+        }
+    }, COUNTDOWN_REDRAW_MS);
+    return {
+        rerender: draw,
+        unmount: () => {
+            disposed = true;
+            clearInterval(countdown);
+            if (timers.gameReopen !== null) {
+                clearTimeout(timers.gameReopen);
+            }
+            session.close();
+            freeCoveredPage?.();
+        },
+    };
+}

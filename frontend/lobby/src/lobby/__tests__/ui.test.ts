@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type SessionUser } from "@/app/session";
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
+import { parseRankedModes } from "@/lobby/ranked";
 import { type LobbyRooms, type LobbyState, createLobbyState, roomPath } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { takeJoinedMode } from "@/room/joined-mode";
@@ -47,6 +48,20 @@ function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
             live_delay_minutes: 0,
             timer: "600+0",
         },
+    };
+}
+
+function rankedMode(seats: number, gameType: string, last: object): object {
+    return {
+        games: [
+            {
+                game_type: gameType,
+                outcomes: [{ change: "up", rank: "5d", total: 1600 }, last],
+                schedule: [200, 100, -200],
+            },
+        ],
+        progress: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+        seats,
     };
 }
 
@@ -218,6 +233,24 @@ describe("renderLobby", () => {
         renderLobby(host, state, NO_ACTIONS);
 
         expect(document.activeElement?.getAttribute("href")).toBe("/play/observe/b");
+    });
+
+    it("warns that the next last place loses the rank exactly when the server's outcome says it goes down", () => {
+        const state = lobbyStateOf(ACCOUNT);
+        state.ranked = parseRankedModes({
+            is_guest: false,
+            modes: [
+                rankedMode(4, "hanchan", { change: "down", rank: "3d", total: 1000 }),
+                rankedMode(3, "sanma_hanchan", { rank: "4d", total: 1000 }),
+            ],
+        });
+        const host = document.createElement("main");
+        renderLobby(host, state, NO_ACTIONS);
+
+        const warnings = [...host.querySelectorAll(".lobby-mode")].map((mode) =>
+            mode.querySelector(".lobby-ranked-warning")?.textContent?.trim(),
+        );
+        expect(warnings).toEqual([t("ranked.last_drops", { rank: t("rank.3d") }), undefined]);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

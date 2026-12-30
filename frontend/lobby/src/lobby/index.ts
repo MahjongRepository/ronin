@@ -9,6 +9,7 @@ import {
     type LobbyViewContext,
     createRoom,
     loadAccount,
+    loadRanked,
     loadRooms,
     pickCharacter,
     startBotGame,
@@ -62,11 +63,19 @@ function loadLobby(
                 state.gamesUnavailable = false;
                 state.botsAvailable = botsAvailable;
                 state.maintenance = maintenance;
+                const wasPlaying = state.liveGame.playing;
                 if (playing !== null) {
                     showPlaying(state.liveGame, playing);
                 }
+                if (wasPlaying && !state.liveGame.playing) {
+                    void loadRanked(state, context);
+                }
                 context.render();
                 preloadGameOnce();
+            },
+            showRankedWaiting: (waiting) => {
+                state.rankedWaiting = waiting;
+                context.render();
             },
             showRooms: (rooms) => {
                 state.rooms = rooms;
@@ -75,6 +84,7 @@ function loadLobby(
             },
             showUnavailable: (lists) => {
                 if (lists === "all") {
+                    state.rankedWaiting = {};
                     state.games = null;
                     state.rooms = null;
                 }
@@ -85,6 +95,7 @@ function loadLobby(
         });
     }
     void loadRoomsAndWatch();
+    void loadRanked(state, context);
     return {
         retry: () => {
             if (stopped) {
@@ -161,6 +172,7 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
         if (event.persisted) {
             state.botGame = null;
             reloadLastTable();
+            void loadRanked(state, context);
         }
     }
 

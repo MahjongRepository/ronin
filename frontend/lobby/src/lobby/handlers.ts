@@ -6,6 +6,7 @@ import { saveCharacter } from "@/character/picker";
 import { type BotLevel, type GameMode } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 import { afterGameStartSound } from "@/lobby-sounds";
+import { parseRankedModes } from "@/lobby/ranked";
 import {
     type BotGameStart,
     type LobbyRooms,
@@ -72,6 +73,20 @@ export async function loadRooms(
     }
     context.render();
     return answer?.lobbyWsUrl ?? null;
+}
+
+export async function loadRanked(state: LobbyState, context: LobbyViewContext): Promise<void> {
+    const result = await apiGet("/api/lobby/ranked");
+    if (context.isDisposed()) {
+        return;
+    }
+    const ranked = result.ok ? parseRankedModes(result.data) : null;
+    if (ranked === null) {
+        console.error("ranks not loaded", result.ok ? "invalid answer" : result.error);
+        return;
+    }
+    state.ranked = ranked;
+    context.render();
 }
 
 interface NewRoom {

@@ -3,10 +3,70 @@ import { type TemplateResult, html, render } from "lit-html";
 
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
+import { type RankNextStep, type RankedGame, type RankedMode } from "@/lobby/ranked";
+import { rankedTemplate } from "@/lobby/ranked-ui";
 import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
+import { type RankedState, createRankedState } from "@/ranked/state";
+import { rankedPageTemplate } from "@/ranked/ui";
+import { type Rank } from "@/ranks";
 import { turboBadge } from "@/turbo-badge";
 
 const STORYBOOK_TITLE = "Lobby storybook";
+
+function rankedGameSample(
+    schedule: readonly number[],
+    step: RankNextStep,
+    drop?: Rank,
+): RankedGame {
+    return { lastDropsTo: drop ?? null, nextStep: step, schedule };
+}
+
+const TO_TWO_DAN = { pointsMissing: 250, rank: "2d", worstPlace: null } as const;
+
+const TO_FIVE_DAN = { pointsMissing: 600, rank: "5d", worstPlace: null } as const;
+
+const ONE_DAN: RankedMode = {
+    games: new Map([
+        ["hanchan", rankedGameSample([200, 100, 0, -100], { ...TO_TWO_DAN, firstPays: 200 })],
+        ["tonpusen", rankedGameSample([100, 50, 0, -50], { ...TO_TWO_DAN, firstPays: 100 })],
+    ]),
+    progressUnlessGuest: { bar: { end: 700, start: 100 }, rank: "1d", total: 450 },
+};
+
+const FOUR_DAN_ON_THE_LINE: RankedMode = {
+    games: new Map([
+        [
+            "sanma_hanchan",
+            rankedGameSample([200, 100, -200], { ...TO_FIVE_DAN, firstPays: 200 }, "3d"),
+        ],
+        [
+            "sanma_tonpusen",
+            rankedGameSample([100, 50, -100], { ...TO_FIVE_DAN, firstPays: 100 }, "3d"),
+        ],
+    ]),
+    progressUnlessGuest: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+};
+
+function rankedWaitSample(change: Partial<RankedState>): TemplateResult {
+    const now = Date.now();
+    const state = {
+        ...createRankedState({ length: "hanchan", mode: FOUR_PLAYER }),
+        queue: {
+            botsAvailable: true,
+            botsJoinAt: now + 47_000,
+            players: ["dev", "Nanashi-0421"],
+            seats: 4,
+        },
+        ...change,
+    };
+    const actions = {
+        cancel: () => {},
+        reopenGame: () => {},
+        startWithBots: () => {},
+        waitAgain: () => {},
+    };
+    return rankedPageTemplate(state, actions, now);
+}
 
 function storybookTemplate(): TemplateResult {
     return html`
@@ -146,6 +206,19 @@ function storybookTemplate(): TemplateResult {
                     <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1 1 11"/></svg>
                 </button>
             </div>
+        </section>
+
+        <section class="lobby-section storybook-section">
+            <div class="lobby-section-header">
+                <h2>Ranked</h2>
+                <small class="lobby-table-count">.lobby-ranked, .ranked-wait</small>
+            </div>
+            ${rankedTemplate(FOUR_PLAYER, { closed: false, isGuest: false, modeUnlessLoading: ONE_DAN, waiting: { hanchan: 2 } })}
+            <p class="lobby-muted storybook-caption">On the line after two last places.</p>
+            ${rankedTemplate(SANMA, { closed: false, isGuest: false, modeUnlessLoading: FOUR_DAN_ON_THE_LINE, waiting: {} })}
+            <p class="lobby-muted storybook-caption">The waiting page, and a start that failed.</p>
+            ${rankedWaitSample({})}
+            ${rankedWaitSample({ pageError: { code: "game_server_full", seatedRoomId: null } })}
         </section>
 
         <section class="lobby-section storybook-section">

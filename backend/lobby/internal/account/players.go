@@ -134,34 +134,37 @@ func Characters(ctx context.Context, conn *database.DB, userIDs []string) (map[s
 func LowestRank(ctx context.Context, conn *database.DB, userIDs []string, seats int) (ranks.Rank, error) {
 	lowest := ranks.Dan7
 	for _, userID := range userIDs {
-		rank, err := savedRank(ctx, conn, userID, seats)
+		progress, err := RankProgress(ctx, conn, userID, seats)
 		if err != nil {
 			return ranks.Kyu2, err
 		}
 
-		lowest = min(lowest, rank)
+		lowest = min(lowest, progress.Rank)
 	}
 
 	return lowest, nil
 }
 
-func savedRank(ctx context.Context, conn *database.DB, userID string, seats int) (ranks.Rank, error) {
+func RankProgress(ctx context.Context, conn *database.DB, userID string, seats int) (ranks.Progress, error) {
+	var progress ranks.Progress
 	var code string
-	err := conn.QueryRowContext(ctx, "SELECT rank FROM player_ranks WHERE user_id = ? AND seats = ?", userID, seats).Scan(&code)
+	err := conn.QueryRowContext(ctx, "SELECT rank, total, lasts_in_a_row FROM player_ranks WHERE user_id = ? AND seats = ?", userID, seats).
+		Scan(&code, &progress.Total, &progress.LastsInARow)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ranks.Kyu2, nil
+		return ranks.Progress{}, nil
 	}
 
 	if err != nil {
-		return ranks.Kyu2, fmt.Errorf("read a player's rank: %w", err)
+		return ranks.Progress{}, fmt.Errorf("read a player's rank: %w", err)
 	}
 
 	rank, isKnown := ranks.ByCode(code)
 	if !isKnown {
-		return ranks.Kyu2, fmt.Errorf("%w: %q", errUnknownRank, code)
+		return ranks.Progress{}, fmt.Errorf("%w: %q", errUnknownRank, code)
 	}
 
-	return rank, nil
+	progress.Rank = rank
+	return progress, nil
 }
 
 // IssueBotAPIKey gives the bot named name a fresh API key, registering it when missing, and returns the

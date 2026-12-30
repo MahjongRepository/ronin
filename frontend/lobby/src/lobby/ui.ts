@@ -7,6 +7,8 @@ import { currentGamesTemplate } from "@/current-games";
 import { BOT_LEVELS, BOT_RANK_NAMES, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
 import { hintControl } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
+import { type RankedModes, type RankedWaiting } from "@/lobby/ranked";
+import { rankedTemplate } from "@/lobby/ranked-ui";
 import {
     type LobbyRoom,
     type LobbyRooms,
@@ -41,9 +43,12 @@ interface ActionsView {
     readonly botsAvailable: ModeBotCounts | null;
     readonly creating: GameMode | null;
     readonly held: boolean;
+    readonly isGuest: boolean;
     readonly lastTable: LastTable | null;
     readonly maintenance: boolean;
     readonly playing: boolean;
+    readonly ranked: RankedModes | null;
+    readonly rankedWaiting: RankedWaiting;
     readonly returning: boolean;
     readonly seated: boolean;
 }
@@ -278,6 +283,12 @@ function modeTemplate(mode: GameMode, view: ActionsView, actions: LobbyActions):
             ${HOME_BOT_LEVELS.map((level) => playWithBotsChoice(mode, level, view, actions))}
             ${createTableChoice(mode, view, actions)}
         </div>
+        ${rankedTemplate(mode, {
+            closed: view.maintenance || view.creating !== null,
+            isGuest: view.isGuest,
+            modeUnlessLoading: view.ranked?.[mode.gameType] ?? null,
+            waiting: view.rankedWaiting,
+        })}
     </section>`;
 }
 
@@ -447,9 +458,12 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
                 botsAvailable: state.botsAvailable,
                 creating: state.creating?.mode ?? null,
                 held,
+                isGuest: state.account.kind === "loaded" && state.account.user?.isGuest === true,
                 lastTable: state.lastTable,
                 maintenance: state.maintenance,
                 playing: state.liveGame.playing,
+                ranked: state.ranked,
+                rankedWaiting: state.rankedWaiting,
                 returning: state.liveGame.returning,
                 seated: seated !== null,
             },

@@ -78,7 +78,7 @@ package only when one is needed.
   instead, which is how to open a link locally.
 * `gameserver`: the game server's REST client and `Mode` (`mode.go`), the game mode a creation names: its seat
   count and whether a bot account may join its rooms as a member. Code asks the mode for the property, never which mode it is.
-* `games`: history, stats, replays, the game-server proxies, play pages and the seat redirect,
+* `games`: history, stats, the viewer's ranks, replays, the game-server proxies, play pages and the seat redirect,
   game-session recovery.
 * `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
   tournament sockets share (frame problems, the per-connection rate limit's settings, chat text).

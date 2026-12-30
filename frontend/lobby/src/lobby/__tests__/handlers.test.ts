@@ -150,7 +150,7 @@ describe("createRoom", () => {
             [...host.querySelectorAll<HTMLButtonElement>(".lobby-choice-btn")].map(
                 (tile) => tile.disabled,
             ),
-        ).toEqual(Array.from({ length: 8 }, () => true));
+        ).toEqual(Array.from({ length: 12 }, () => true));
         expect(navigate).not.toHaveBeenCalled();
     });
 

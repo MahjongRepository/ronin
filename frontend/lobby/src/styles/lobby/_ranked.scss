@@ -1,0 +1,137 @@
+@use "@/styles/breakpoints";
+
+.lobby-ranked {
+    margin-top: 0.875rem;
+
+    .lobby-choice {
+        min-height: 5.25rem;
+
+        @media (width <= breakpoints.$tablet) {
+            min-height: 4.75rem;
+        }
+    }
+
+    .lobby-choices > :first-child {
+        border-top: 0;
+    }
+
+    &[aria-busy="true"] .lobby-ranked-loaded {
+        visibility: hidden;
+    }
+}
+
+.lobby-ranked-header {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+    min-height: 1.75rem;
+    margin-bottom: 0.375rem;
+
+    &:has(.lobby-ranked-guest-note) {
+        flex-wrap: wrap;
+    }
+
+    h3 {
+        margin: 0;
+        font-size: 1.0625rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    > .lobby-ranked-loaded {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+.lobby-ranked-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .lobby-progress-bar {
+        flex: 0 1 8rem;
+        height: 0.375rem;
+    }
+}
+
+.lobby-ranked-rank {
+    white-space: nowrap;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ronin-gold);
+}
+
+.lobby-ranked-guest-note {
+    display: block;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ronin-text-secondary);
+}
+
+.lobby-ranked-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.625rem;
+}
+
+.lobby-ranked-waiting {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--ronin-success);
+}
+
+.lobby-ranked-warning {
+    margin: 0.5rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--ronin-warning);
+}
+
+.ranked-wait {
+    max-width: 30rem;
+    margin: 1rem auto 2rem;
+}
+
+.ranked-wait-status {
+    min-height: 3rem;
+    margin: 0 0 0.75rem;
+    color: var(--ronin-text-secondary);
+
+    &.late {
+        animation: appear-late 0.2s ease-out 1s both;
+    }
+}
+
+.ranked-wait-clock {
+    font-family: var(--ronin-font-display);
+    font-size: 2rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--ronin-text);
+}
+
+.ranked-wait-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+    color: var(--ronin-text-secondary);
+}
+
+.ranked-wait-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+
+    > :is(button, .lobby-link-btn) {
+        width: auto;
+        margin: 0;
+    }
+
+    > .ranked-wait-start {
+        flex: 1 1 14rem;
+    }
+}

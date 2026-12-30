@@ -45,6 +45,7 @@ func New(conn *database.DB, accounts *account.Accounts, site *web.Site, gameServ
 
 func (g *Games) Register(router *account.Router) {
 	router.ProtectedJSON("GET /api/lobby/history", g.history)
+	router.ProtectedJSON("GET /api/lobby/ranked", g.ranked)
 	router.ProtectedJSON("GET /api/lobby/stats", g.ownStats)
 	router.ProtectedJSON("GET /api/lobby/stats/players", g.playersTable)
 	router.ProtectedJSON("GET /api/lobby/stats/yakuman", g.yakuman)

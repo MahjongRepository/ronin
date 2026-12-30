@@ -111,7 +111,7 @@ reconnect, or two tabs would take the place from each other forever. A page that
 was replaced, so once joined it reconnects as `returning`, which never takes the place from a newer page; `connect()` is
 the player's own act and does, while whatever the page does by itself goes through `rejoin()`.
 
-The room, the tournament and the lobby's feed each name the message types their socket sends in one union, and
+The room, the tournament, the ranked wait and the lobby's feed each name the message types their socket sends in one union, and
 `message-handlers.ts` requires a handler for each and logs a type it does not know. The unions are kept in step with
 `backend/lobby` by hand: a new message goes into the page's union first.
 
@@ -252,6 +252,18 @@ user sees lobby, loader, board.
   table a bot choice already starts (bots of one level with the standard settings). The card says nothing of idle bots:
   the server refuses the start while the mix lacks any. Its cross empties the slot, so the card follows the slot across
   tabs and returns: it never clears a table it does not show.
+
+## Ranked
+
+Under each mode's choices the home page has a Ranked group of its own (`lobby/ranked-ui.ts`): the player's rank and one
+choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game.
+
+* Points, ranks, bars and next steps come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
+  The numbers load again when the player's game ends. Until they are here, a hidden sample holds their room.
+* The waiting page (`ranked/`) holds a place only while its socket is open, so a lost connection joins again by itself
+  and leaving asks nothing. Any error but `match_starting` ends the wait for good; after a failed start the page
+  offers to wait again, never by itself.
+* It hands off with `location.replace` like the room, and never writes the last table, which stays unranked.
 
 ## Conventions
 

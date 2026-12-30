@@ -134,6 +134,9 @@ beforeEach(async () => {
             if (path === "/api/lobby/rooms") {
                 return Response.json({ lobby_ws_url: "ws://lobby", my_room: null, rooms: [] });
             }
+            if (path === "/api/lobby/ranked") {
+                return new Promise<Response>(() => {});
+            }
             return new Promise<Response>((resolve, reject) => {
                 settleStart = resolve;
                 init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
@@ -387,6 +390,7 @@ describe("the tables request", () => {
         const attachFeed = vi.spyOn(lobbyFeed, "watchLobbyFeed");
         mounted?.unmount();
         vi.mocked(fetch)
+            .mockRejectedValueOnce(new TypeError("offline"))
             .mockRejectedValueOnce(new TypeError("offline"))
             .mockResolvedValueOnce(
                 Response.json({

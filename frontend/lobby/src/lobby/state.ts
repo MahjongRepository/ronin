@@ -3,6 +3,7 @@ import { type SessionUser } from "@/app/session";
 import { type CurrentGame } from "@/current-games";
 import { FOUR_PLAYER, type GameMode, SANMA, gameModeOfRoom } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
+import { type RankedModes, type RankedWaiting } from "@/lobby/ranked";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { type BotCounts, readBotCounts } from "@/room/state";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
@@ -66,6 +67,8 @@ export interface LobbyState {
     maintenance: boolean;
     readonly notice: MessageKey | null;
     readonly liveGame: LiveGameReturn;
+    ranked: RankedModes | null;
+    rankedWaiting: RankedWaiting;
     rooms: LobbyRooms | null;
 }
 
@@ -89,6 +92,8 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         loadFailed: false,
         maintenance: false,
         notice,
+        ranked: null,
+        rankedWaiting: {},
         rooms: null,
     };
 }
