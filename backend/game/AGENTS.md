@@ -256,7 +256,7 @@ genuine data. It counts an old game of a bot whose seat name holds no level for 
 * Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
   snapshot on top of the snapshot's progress. Two progress sums never merge.
 * `stats-rebuild` holds the write lock only for its final replace, so the game server's writes never wait past their
-  busy timeout.
+  busy timeout, but a running game saves every step and stands still meanwhile.
 
 ## Security requirements
 
@@ -303,7 +303,8 @@ genuine data. It counts an old game of a bot whose seat name holds no level for 
 The lobby reads what the game server writes, so `store` and the shared `replayfile`, `playerstats` and `achievements` keep the
 formats the lobby reads.
 
-* The tables the game server creates (`backend/AGENTS.md`, Shared database) carry the lobby's DDL. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
+* The tables the game server creates (`backend/AGENTS.md`, Shared database) carry the lobby's DDL, but for
+  `live_games` and `live_game_steps`, which the lobby does not know. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   Its `timer` is the one the game was played under; rows older than the key have none, so their timer is unknown.
   The lobby's views say which seats are accounts (`registered_accounts`; guests and server-run bots have none) and
   which tournament a game belongs to (`tournament_of_game`). The finish that first completes a game's row adds its seats'
@@ -333,11 +334,15 @@ formats the lobby reads.
 * A game's row is its id's durable claim: the start insert keeps an existing row and returns
   `store.ErrGameRecorded`, so once a game's start row is written its id is never played again. A
   game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed) leaves no claim in the store.
-* At startup, once its listener is bound, the server closes every row with no end as `error`, as
-  `RecordFailed` would: no game survives a restart, so such a row is a game a crash or a stop past its deadline
-  left unfinished. This holds only while exactly one game server writes a database
+* At startup, once its listener is bound and before it serves, the server restores the games its own build saved
+  (`Manager.Restore`), then closes every other row with no end as `error`, as
+  `RecordFailed` would, and drops its live rows. If the saved games cannot be read, or the closing fails, it does not start, and
+  a retry can still restore them. The build is the SHA-256 of the running executable, since a local rebuild keeps its version
+  and commit. All this holds only while exactly one game server writes a database
   (`AUTH_DATABASE_PATH`): a second server on another address would have its live games closed, and
   nothing guards that; the bind only stops a second launch on the same address before the sweep.
+* `live_games` and `live_game_steps` hold the seeds, tickets and moves of running games, and so does every backup
+  taken meanwhile: whoever reads them knows every hand and wall. The finish deletes them in its transaction.
 * Replay files keep their layout, gzip, owner-only modes and 1 MiB read cap; every path goes
   through an `os.Root`, so no id or link leaves the replay directory.
 * A game ticket is an opaque token the lobby mints per seat and sends in the game's creation. The

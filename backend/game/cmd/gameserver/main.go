@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -152,22 +155,39 @@ func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host
 func startServer(
 	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, error) {
-	closed, err := db.CloseUnfinished(storeCtx, time.Now(), nil)
+	srv, manager, err := newServer(storeCtx, cfg, db, host, logger)
 	if err != nil {
 		return nil, err
 	}
 
+	restored, err := manager.Restore(storeCtx)
+	if err != nil {
+		return nil, err
+	}
+
+	closed, err := db.CloseUnfinished(storeCtx, time.Now(), restored)
+	if err != nil {
+		return nil, err
+	}
+
+	logger.Info("restored saved games", "count", len(restored))
 	logger.Info("closed unfinished games", "count", closed)
-	return newServer(storeCtx, cfg, db, host, logger)
+	return srv, nil
 }
 
 func newServer(
 	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
-) (*server.Server, error) {
+) (*server.Server, *session.Manager, error) {
+	build, err := runningBuild()
+	if err != nil {
+		return nil, nil, fmt.Errorf("identify the running build: %w", err)
+	}
+
 	replays := replayfile.New(cfg.replayDir)
 	sessionCfg := session.Config{
 		Timing:   session.DefaultTiming(),
 		Capacity: cfg.capacity,
+		Build:    build,
 		DB:       db,
 		Replays:  replays,
 		Logger:   logger,
@@ -183,7 +203,7 @@ func newServer(
 
 	manager, err := session.New(storeCtx, sessionCfg)
 	if err != nil {
-		return nil, fmt.Errorf("start session: %w", err)
+		return nil, nil, fmt.Errorf("start session: %w", err)
 	}
 
 	srv, err := server.New(server.Config{
@@ -198,10 +218,31 @@ func newServer(
 		AnalyzeHand:    engine.AnalyzeHand,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("start server: %w", err)
+		return nil, nil, fmt.Errorf("start server: %w", err)
 	}
 
-	return srv, nil
+	return srv, manager, nil
+}
+
+func runningBuild() (build string, err error) {
+	path, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+
+	executable, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, executable.Close()) }()
+
+	hash := sha256.New()
+	_, err = io.Copy(hash, executable)
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", path, err)
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 func serve(

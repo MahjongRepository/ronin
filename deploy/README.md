@@ -102,7 +102,7 @@ To install or replace the binary:
    ssh root@<server> 'cd /opt/ronin/bots && chmod 755 ronin-bots.new && mv ronin-bots.new ronin-bots'
    ```
 
-3. Restart the game server, which looks for the levels only when it starts. **A restart drops every live game**, so first check that `active_games` and `pending_games` are both 0:
+3. Restart the game server, which looks for the levels only when it starts. **A restart keeps the running games but makes every table wait for its players, and loses the pending ones**, so first check that `active_games` and `pending_games` are both 0:
 
    ```
    curl -s http://localhost:8711/status
@@ -121,7 +121,7 @@ To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game
 
 Restic backs up SQLite databases and game replays to a local repository at `/opt/ronin/backups`.
 
-SQLite databases are safely snapshotted using `sqlite3 .backup` before each backup run.
+SQLite databases are safely snapshotted using SQLite's `VACUUM INTO` before each backup run.
 
 A systemd timer runs every hour, and `spot-deploy` and `spot-update` back up first, stopping if the backup fails.
 

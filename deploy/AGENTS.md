@@ -38,7 +38,8 @@ the user's request.
   * Past a migration that rebuilds a table the older image reads or writes
     (`0006_players_flattened`, `0014_player_stats_slices`, `0016_player_stats_by_opponents`,
     `0017_achievement_days`): the backup taken before that migration, restored first (`restore.sh`).
-* **Deploy refuses live games.** Recreating the game container drops every game on it, so
+* **Deploy refuses live games.** A restart keeps the running games, but only for the same binary: one
+  that changed ends them all as `error`, and pending games are lost either way, so
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`,
   `refuse while games are live`); `spot-update`, `spot-restart` and the box's `make` targets have no
   such gate. The deploy interrupts no game running when it starts; only one created during the
@@ -213,7 +214,8 @@ the user's request.
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
   deploy that changes the stat counters, their slices, what an achievement slot counts or the
-  achievement catalogue (`backend/game/AGENTS.md`, Stats rebuild). It is safe while games run. Without
+  achievement catalogue (`backend/game/AGENTS.md`, Stats rebuild). Not while games run: it holds the database's write
+  lock for its final replace, and every move waits for that lock. Without
   flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
 * When a migration empties or re-keys a stats table (`0014_player_stats_slices`,
@@ -231,7 +233,7 @@ its old names. It renames the bots of old games outside tournaments (`ai-tolstoy
 the stored replays, so nothing else may write them meanwhile. The games of a tournament deleted since count as ordinary
 ones and are renamed. Only a restored backup undoes it, and that loses every game played after that backup.
 
-1. Stopping the game server drops its live games: with maintenance mode on, wait until `curl -s localhost:8711/status` shows
+1. A saved game would go on after the stop with its old names: with maintenance mode on, wait until `curl -s localhost:8711/status` shows
    no active or pending game.
 2. `cd /opt/ronin && docker compose exec game /app/rename-bots -dry-run` lists the renames and the games that would
    fail, and writes nothing.

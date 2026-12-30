@@ -20,8 +20,10 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/server"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
 func TestRunLogged_WhenTheAddressIsTaken_ShouldFailBeforeClosingUnfinishedGames(t *testing.T) {
@@ -50,6 +52,65 @@ func TestRunLogged_WhenTheAddressIsTaken_ShouldFailBeforeClosingUnfinishedGames(
 	}
 	if got := unfinishedRows(t, cfg.databasePath); got != 1 {
 		t.Errorf("unfinished rows = %d, want the seeded 1", got)
+	}
+}
+
+func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndCloseTheOthersAsErrors(t *testing.T) {
+	const restorable, ofAnotherBuild, malformed = "game-0001", "game-0002", "game-0003"
+	cfg := config{
+		capacity:       1,
+		databasePath:   filepath.Join(t.TempDir(), "games.db"),
+		replayDir:      t.TempDir(),
+		internalSecret: "internal-secret",
+		socket:         server.DefaultSocketConfig(),
+	}
+	base, stop := startLogged(t, cfg)
+	startGame(t, base, cfg)
+	stop()
+
+	conn, err := sql.Open("sqlite", cfg.databasePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeChecked(t, conn)
+
+	for id, damage := range map[string]string{
+		ofAnotherBuild: "UPDATE live_games SET build = 'another-build' WHERE game_id = ?1",
+		malformed:      "UPDATE live_games SET start = '{' WHERE game_id = ?1",
+	} {
+		for _, statement := range []string{
+			"INSERT INTO played_games SELECT ?1, started_at, ended_at, end_reason, data FROM played_games WHERE id = ?2",
+			"INSERT INTO live_games SELECT ?1, build, start, state FROM live_games WHERE game_id = ?2",
+			damage,
+		} {
+			_, err = conn.ExecContext(t.Context(), statement, id, restorable)
+			if err != nil {
+				t.Fatalf("%s: %v", statement, err)
+			}
+		}
+	}
+
+	base, stop = startLogged(t, cfg)
+	defer stop()
+
+	for id, want := range map[string]string{
+		restorable: "open, 1 live", ofAnotherBuild: "error, 0 live", malformed: "error, 0 live",
+	} {
+		var got string
+		err = conn.QueryRowContext(t.Context(),
+			"SELECT COALESCE(end_reason, 'open') || ', ' || (SELECT COUNT(*) FROM live_games WHERE game_id = id) || ' live' "+
+				"FROM played_games WHERE id = ?", id).Scan(&got)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("rows of %s after the start = %s, want %s", id, got, want)
+		}
+	}
+
+	status, seat := callInternal(t, cfg, http.MethodGet, base+"/players/user-alice/game-session", http.NoBody)
+	if status != http.StatusOK || !strings.Contains(seat, restorable) || !strings.Contains(seat, "ticket-alice") {
+		t.Errorf("alice's seat lookup after the start = %d %s, want her seat in %s", status, seat, restorable)
 	}
 }
 
@@ -158,6 +219,129 @@ func TestServe_WhenARequestIsStillOpenAtShutdown_ShouldCloseSocketsWithoutWaitin
 	}
 }
 
+func startLogged(t *testing.T, cfg config) (base string, stop func()) {
+	t.Helper()
+	ready := make(chan string, 1)
+	logger := slog.New(slog.NewTextHandler(io.Discard, &slog.HandlerOptions{
+		ReplaceAttr: func(_ []string, attr slog.Attr) slog.Attr {
+			if attr.Key == "addr" {
+				ready <- attr.Value.String()
+			}
+
+			return attr
+		},
+	}))
+	ctx, cancel := context.WithCancel(t.Context())
+	stopped := make(chan error, 1)
+	go func() { stopped <- runLogged(ctx, "127.0.0.1:0", cfg, logger) }()
+
+	select {
+	case addr := <-ready:
+		base = "http://" + addr
+	case err := <-stopped:
+		cancel()
+		t.Fatalf("runLogged error = %v before it was ready", err)
+	}
+
+	return base, func() {
+		t.Helper()
+		cancel()
+		err := <-stopped
+		if err != nil {
+			t.Errorf("runLogged error = %v, want a clean stop", err)
+		}
+	}
+}
+
+func startGame(t *testing.T, base string, cfg config) {
+	t.Helper()
+	status, body := callInternal(t, cfg, http.MethodPost, base+"/games", gameRequest(t))
+	if status != http.StatusCreated {
+		t.Fatalf("POST /games = %d %s, want 201", status, body)
+	}
+
+	var sockets []*websocket.Conn
+	for _, name := range []string{"alice", "bob", "carol", "dave"} {
+		ws, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(base, "http")+"/ws/game-0001", nil) //nolint:bodyclose // websocket.Dial closes the response body itself
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = ws.CloseNow() })
+
+		join, err := wire.Encode(wire.Map{
+			{Key: wire.KeyEventType, Value: wire.Int(messaging.ClientJoinGame)},
+			{Key: wire.KeyGameTicket, Value: wire.Str("ticket-" + name)},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		err = ws.Write(t.Context(), websocket.MessageBinary, join)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		sockets = append(sockets, ws)
+	}
+
+	for _, ws := range sockets {
+		awaitGameStarted(t, ws)
+		go answerCloseHandshake(t.Context(), ws)
+	}
+}
+
+func awaitGameStarted(t *testing.T, ws *websocket.Conn) {
+	t.Helper()
+	for {
+		_, data, err := ws.Read(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		message, err := wire.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_, ofSession := message.Get(wire.KeySessionType)
+		if event, _ := message.Get(wire.KeyEventType); !ofSession && event == wire.Int(wire.EventGameStarted) {
+			return
+		}
+	}
+}
+
+func answerCloseHandshake(ctx context.Context, ws *websocket.Conn) {
+	for {
+		_, _, err := ws.Read(ctx)
+		if err != nil {
+			return
+		}
+	}
+}
+
+func callInternal(t *testing.T, cfg config, method, url string, body io.Reader) (status int, answer string) {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), method, url, body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	request.Header.Set("Authorization", "Bearer "+cfg.internalSecret)
+
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeChecked(t, response.Body)
+
+	content, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return response.StatusCode, string(content)
+}
+
 func testServer(t *testing.T) (*server.Server, config) {
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
@@ -173,7 +357,7 @@ func testServer(t *testing.T) (*server.Server, config) {
 	}
 	t.Cleanup(func() { closeChecked(t, db) })
 
-	srv, err := newServer(t.Context(), cfg, db, nil, logger)
+	srv, _, err := newServer(t.Context(), cfg, db, nil, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

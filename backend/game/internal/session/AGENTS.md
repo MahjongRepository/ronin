@@ -218,6 +218,25 @@ order.
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none.
 
+## Saving and restoring
+
+* With `Config.Build` set, a playing game is saved: its start, then every accepted engine call and seat control in order,
+  with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
+  spectator learns of it, so nobody can use what a power cut would take back. Test games are never saved.
+* The engine is a pure function of the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
+  build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
+  must be saved too, or no game after it can be rebuilt.
+* A change with no engine step, a decision's second step or a resync, is not saved: a restored decision is timed from the
+  release. Restored wait ids start `waitIDsSkippedByRestore` above the saved ones, past any id a client saw.
+* A failed save never stops a table: it is logged, the game's live rows are dropped and the game plays on unsaved.
+* A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
+  hands a seat over or abandons the game. One whose end is held is finished instead.
+* A restored game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
+  returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.
+* It waits only for the players who held their seats when the server went down, until all are connected at once or
+  `Config.ReturnWait` after the start. The release hands over the seats that changed, sends everyone a snapshot
+  without the key and then opens the decision. With nobody back, a game with no server-run bot ends abandoned.
+
 ## Observer timeline
 
 * A playing game keeps an observer timeline: the replay's records in their order, append-only, each
@@ -229,6 +248,9 @@ order.
   goroutine. A creation's delay (`GameSettings.ObserveDelay`) of 0 shows the table live, every hand included, on
   purpose, while a `Config.ObserveDelay` of 0 means the default. The timeline outlives the game's release, so
   a spectator follows the game to its end. It lives in memory only.
+* A restored game's timeline starts over, without the stickers sent before the restart, and its past joins it at the
+  release, stamped then. So a request for more entries than are shown is from before the restart and is refused
+  (`Observe` answers false), while any other game shows such a request what it has.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's

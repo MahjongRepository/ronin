@@ -47,6 +47,8 @@ Each table has one writer:
 * The game server owns the writes of `played_games`, `player_stats`, `player_recent_places` and
   `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
+* `live_games` and `live_game_steps`, the running games, are the game server's alone: it creates them, and the lobby
+  neither migrates nor reads them.
 * A time in `played_games` is written and read through `internal/gametime` alone: the columns are compared as
   text, so another spelling of the same instant sorts wrong.
 * Fixtures in `internal/testdata`, read by tests on both sides, pin these seams.
