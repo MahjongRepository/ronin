@@ -1,6 +1,7 @@
 package session
 
 import (
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -146,6 +147,10 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 		return err
 	}
 
+	if g.options.Hints {
+		snapshot = messaging.StampNoYakuWaits(snapshot, engine.NoYakuWaits(view.Record))
+	}
+
 	reconnected := messaging.GameReconnected(snapshot, p.decisionID, g.pausePart(p), g.timerSettings(p))
 	err = send(conn, messaging.StampGameOptions(reconnected, g.options))
 	if err != nil {
@@ -156,7 +161,7 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 		return nil
 	}
 
-	opening := messaging.BuildOpening(view.Decision.Value)
+	opening := g.openingOf(view)
 	return send(conn, messaging.StampOpening(opening.Payload, p.decisionID, seconds(p.timer.pastBase()), p.timer.elapsed()))
 }
 

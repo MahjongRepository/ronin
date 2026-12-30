@@ -11,7 +11,7 @@
     {"at": 3000, "kind": "sent", "label": "start confirmed", "message": {"1": 3, "72": 9, "109": 1}},
     {"at": 3000, "kind": "received", "payload": {"1": 13, "50": 0}},
     {"at": 3000, "kind": "received", "payload": {"1": 2, "6": 656}},
-    {"at": 3000, "kind": "received", "label": "riichi offer", "payload": {"1": 1, "6": 256, "73": [{"60": [120], "72": 1}], "76": 20, "109": 2}},
+    {"at": 3000, "kind": "received", "label": "riichi offer", "payload": {"1": 1, "6": 256, "73": [{"60": [120], "72": 1}], "76": 20, "109": 2, "139": [[30, 23, 26]]}},
     {"at": 5000, "kind": "sent", "label": "riichi chosen", "message": {"1": 3, "59": 120, "72": 1, "109": 2}},
     {"at": 5000, "kind": "received", "payload": {"1": 2, "6": 1888}},
     {"at": 5000, "kind": "received", "payload": {"1": 5, "40": 1, "50": 1, "51": 240}},

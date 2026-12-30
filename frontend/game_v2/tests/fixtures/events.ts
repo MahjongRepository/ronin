@@ -124,6 +124,7 @@ export function makeDrawEvent(overrides: Partial<RecordedDrawEvent> = {}): Recor
         availableActions: [],
         bankSeconds: null,
         elapsedSeconds: null,
+        noYakuDiscards: [],
         seat: 0,
         source: "replay",
         tileId: 52,

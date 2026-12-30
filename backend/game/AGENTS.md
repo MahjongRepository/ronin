@@ -90,6 +90,9 @@ a contract.
   `play.SeatRecord` beside what the session names (the roster, the stand-ins, `ReplayLog`'s wall hash),
   so a live wait and its re-send match and the wire never follows the engine's internals. Engine
   refusals map to the wire's own game error codes; a refusal no client builds has none.
+* The waits a seat's ron scores no yaku on (`engine.NoYakuWaits`, `engine.NoYakuDiscards`) are judged from its
+  `SeatRecord`, so a snapshot during a discard hold tells nothing its events have not. The session stamps them, only in
+  a game that gives hints: every discard's on the seat's own turn, the settled hand's on its snapshot.
 * The wire tells an integer from a float. A time whose wire type follows its value (the bank, a
   pause's timeout) is a `messaging.Seconds`, whole or fractional; a time the wire always carries as
   a float (timer settings, the pending game timeout, elapsed times) is a `float64`.

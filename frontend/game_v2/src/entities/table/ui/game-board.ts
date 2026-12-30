@@ -49,7 +49,6 @@ import { animateBoard } from "./board-motion-directive";
 import { type BoardNotice, BoardNotices, NoticeAnnouncements } from "./board-notices";
 import { DORA_FOCUS_KEY } from "./board-parts";
 import { WallTileIcon } from "./center-count-icons";
-import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { markPointedKinds } from "./match-tint-directive";
 import { Nameplates, type SeatView } from "./nameplate";
@@ -59,6 +58,7 @@ import { RiichiStickIcon } from "./riichi-stick-icon";
 import { alignShine } from "./shine-sync";
 import { StickerMenus, type StickerMutesProps } from "./sticker-mutes";
 import { TileCountsPanel } from "./tile-counts-panel";
+import { FuritenLabel, NoYakuLabel } from "./wait-labels";
 
 /** How the bottom seat's hand is played: what a selectable tile does and where its tap goes. */
 interface LocalHandInput {
@@ -590,10 +590,10 @@ function Stickers(stickers: BoardStickers): TemplateResult {
 function WaitsRow({ isFuriten, position, tiles }: BoardWaits, rackNorths: number): TemplateResult {
     return html`<div class="board-waits board-waits--${position}${rackNorths > 0 ? ` board-waits--norths-${rackNorths}` : ""}">
         <div class="board-waits__tiles">${tiles.map(
-            ({ face, left }) =>
-                html`<div class="board-waits__tile" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
+            ({ face, lacksYaku, left }) =>
+                html`<div class="board-waits__tile${lacksYaku === true ? " board-wait-tile--no-yaku" : ""}" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
         )}</div>
-        ${isFuriten ? FuritenLabel() : nothing}
+        <div class="board-waits__labels">${tiles.some(({ lacksYaku }) => lacksYaku === true) ? NoYakuLabel() : nothing}${isFuriten ? FuritenLabel() : nothing}</div>
     </div>`;
 }
 

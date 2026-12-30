@@ -865,7 +865,9 @@
     "ACHIEVEMENTS": 134,
     "ACHIEVEMENT_ID": 135,
     "ACHIEVEMENT_TIER": 136,
-    "TEST_PLAY": 137
+    "TEST_PLAY": 137,
+    "NO_YAKU_WAITS": 138,
+    "NO_YAKU_DISCARDS": 139
   },
   "characters": {
     "1": {

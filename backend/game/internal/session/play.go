@@ -6,6 +6,7 @@ import (
 	"iter"
 	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -276,15 +277,24 @@ func (g *game) openings(awaiting wait) ([]messaging.Opening, error) {
 			continue
 		}
 
-		decision, ok := g.engine.Decision(seat)
-		if !ok {
+		view := g.engine.View(seat)
+		if !view.Decision.OK {
 			return nil, errNoDecision
 		}
 
-		openings = append(openings, messaging.BuildOpening(decision))
+		openings = append(openings, g.openingOf(view))
 	}
 
 	return openings, nil
+}
+
+func (g *game) openingOf(view play.SeatView) messaging.Opening {
+	opening := messaging.BuildOpening(view.Decision.Value)
+	if g.options.Hints {
+		opening.Payload = messaging.StampNoYakuDiscards(opening.Payload, engine.NoYakuDiscards(view.Record))
+	}
+
+	return opening
 }
 
 func (g *game) lazyTable() func() messaging.Table {

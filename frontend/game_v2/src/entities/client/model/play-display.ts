@@ -71,6 +71,7 @@ import { projectedTable } from "./discard-preview";
 import { type HandOrder, arrangedHand, currentHandOrder } from "./hand-order";
 import { takesIntent } from "./intents";
 import { type LetterKey, keyCapLabel, keyCaps, letterKeys, spacePick } from "./letter-keys";
+import { noYakuLeftBy } from "./no-yaku";
 import { northOfferedForRon } from "./nuki";
 import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
@@ -561,9 +562,23 @@ function pointedTile(
     return pointed !== null && intentsOf(plays).has(pointed) ? pointed : null;
 }
 
+function waitTiles(
+    kinds: readonly number[],
+    noYaku: readonly number[],
+    seen: ReadonlySet<number>,
+): TileCounts["tiles"] {
+    return kinds.map((kind) => ({
+        face: kindFace(kind),
+        lacksYaku: noYaku.includes(kind),
+        left: copiesLeft(kind, seen),
+    }));
+}
+
+/** Riichi is a yaku, so a riichi discard being picked leaves no wait without one. */
 function waitsAfterDiscard(
-    { furiten, table, viewerSeat }: LiveClient,
+    { furiten, noYaku, table, viewerSeat }: LiveClient,
     discarded: number | null,
+    picksRiichi: boolean,
 ): TileCounts | null {
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     if (viewer === undefined || discarded === null || table.options?.hints !== true) {
@@ -577,8 +592,19 @@ function waitsAfterDiscard(
     const seen = seenTiles(table, [viewer.seat]);
     return {
         isFuriten: isViewerFuriten(kinds, left, { isFuriten: furiten, isRiichi: viewer.isRiichi }),
-        tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
+        tiles: waitTiles(kinds, picksRiichi ? [] : noYakuLeftBy(noYaku, discarded), seen),
     };
+}
+
+/** None while the viewer is offered a win, whose yaku may be one of the moment or the self-draw's own. */
+function shownNoYaku(state: LiveClient, preview: PlayUi["discardPreview"]): readonly number[] {
+    if (preview !== null) {
+        return preview.isRiichi ? [] : noYakuLeftBy(state.noYaku, preview.tileId);
+    }
+    const isOfferedWin = decisionOf(state)?.offers.some(
+        ({ kind }) => kind === "ron" || kind === "tsumo",
+    );
+    return isOfferedWin === true ? [] : state.noYaku.settled;
 }
 
 function isViewerShownFuriten({ furiten, viewerSeat }: LiveClient, table: TableState): boolean {
@@ -599,7 +625,7 @@ function isViewerShownFuriten({ furiten, viewerSeat }: LiveClient, table: TableS
 function viewerWaits(
     { viewerSeat }: LiveClient,
     table: TableState,
-    isFuriten: boolean,
+    { isFuriten, noYaku }: { readonly isFuriten: boolean; readonly noYaku: readonly number[] },
 ): BoardWaits[] {
     const viewer = table.players.find((player) => player.seat === viewerSeat);
     if (viewer === undefined || table.phase !== "in_round" || table.options?.hints !== true) {
@@ -614,7 +640,7 @@ function viewerWaits(
         {
             isFuriten,
             position: "bottom",
-            tiles: kinds.map((kind) => ({ face: kindFace(kind), left: copiesLeft(kind, seen) })),
+            tiles: waitTiles(kinds, noYaku, seen),
         },
     ];
 }
@@ -632,7 +658,10 @@ function shownBoard(
         discardPreview === null ? state.table : projectedTable(state.table, discardPreview);
     const order = currentHandOrder(state, handOrder);
     const isFuriten = isViewerShownFuriten(state, table);
-    const waits = viewerWaits(state, table, isFuriten);
+    const waits = viewerWaits(state, table, {
+        isFuriten,
+        noYaku: shownNoYaku(state, discardPreview),
+    });
     return {
         board: viewerBoard(state, table, { order, plays }),
         showsFuritenMark: isFuriten && waits.length === 0,
@@ -830,7 +859,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         switches: switchControls(state, ui),
         testPlay: table.options?.testPlay === true,
         tileAction: picking ? "riichi_discard" : "discard",
-        tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays)),
+        tileCounts: waitsAfterDiscard(state, pointedTile(state, ui, plays), picking),
         tileIntents,
         unlocked: ui.achievementsShown ? state.unlocked : [],
         waits: shown.waits,

@@ -31,6 +31,7 @@
     "game.board.furiten": "フリテン",
     "game.board.furiten_title": "フリテン：捨て牌ではロンできません",
     "game.board.honba": "本場",
+    "game.board.no_yaku": "役なし",
     "game.board.riichi_sticks": "供託",
     "game.board.riichi_sticks_title": "卓上の供託",
     "game.board.wall": "牌数",

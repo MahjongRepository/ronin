@@ -48,6 +48,7 @@ import {
     toggleKeepAutoWinStep,
     toggleSwitchStep,
 } from "./intents";
+import { NO_YAKU_JUDGED_NOWHERE, noYakuAfter } from "./no-yaku";
 import { keptNotice, submittedWaitId, withNotice } from "./notices";
 import { confirmOpeningStep, openingAt, openingDeadline, withOpening } from "./opening";
 import {
@@ -300,7 +301,9 @@ function takeMessage(
     message: ParsedServerMessage,
 ): ClientStep<LiveClient> {
     const tabled = withStickerMessage(applyMessageTable(stepped, message), message);
-    const viewed = withSwitches(withViewer(tabled, message), before.table, message);
+    const viewer = withViewer(tabled, message);
+    const judged = { ...viewer, noYaku: noYakuAfter(before.noYaku, message, viewer.viewerSeat) };
+    const viewed = withSwitches(judged, before.table, message);
     const owed = withPendingAfter(viewed, message);
     const shown = { ...owed, showsLastResult: showsLastResultAfter(owed, message) };
     const noticeBefore = { session: before.session, submitted: submittedWaitId(viewed) };
@@ -523,6 +526,7 @@ export function startGameClient(
         highestOpenedWaitId: null,
         keepAutoWin: false,
         kind: "live",
+        noYaku: NO_YAKU_JUDGED_NOWHERE,
         notice: null,
         now: at,
         opening: { kind: "unseen" },

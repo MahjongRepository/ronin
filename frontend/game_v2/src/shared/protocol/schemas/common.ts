@@ -20,6 +20,12 @@ export const tileIdSchema = z.int().check(z.gte(0), z.lte(135));
 
 export const tileTypeSchema = z.int().check(z.gte(0), z.lte(33));
 
+/** The discards that leave waits an ordinary ron scores no yaku on: each tile kind, then those waits' kinds. */
+export const noYakuDiscardsSchema = z.pipe(
+    z.optional(z.array(z.tuple([tileTypeSchema, tileTypeSchema], tileTypeSchema))),
+    z.transform((raw) => (raw ?? []).map(([discard, ...waits]) => ({ discard, waits }))),
+);
+
 export const seatSchema = z.int().check(z.gte(0), z.lte(MAX_SEATS - 1));
 
 export const waitIdSchema = z.int().check(z.gte(0));

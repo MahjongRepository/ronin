@@ -108,9 +108,13 @@ interface BoardStickerMute {
 /** The stickers a board shows at once, at most one a seat. */
 type BoardStickers = readonly BoardSticker[];
 
-/** A tile kind and how many of its copies are not yet seen. */
+/**
+ * A tile kind and how many of its copies are not yet seen; for the live viewer's own waits, whether the server scores
+ * an ordinary ron on it no yaku.
+ */
 interface TileLeft {
     readonly face: TileFace;
+    readonly lacksYaku?: boolean;
     readonly left: number;
 }
 

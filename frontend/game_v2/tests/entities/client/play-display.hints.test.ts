@@ -1,12 +1,15 @@
 import { assert, describe, expect, it } from "vitest";
 
 import { viewerTiles } from "#tests/fixtures/play-display";
-import { checkpointState } from "#tests/fixtures/seat-transcripts";
+import { checkpointState, loadSeatScenario } from "#tests/fixtures/seat-transcripts";
 import {
     type LiveClient,
     NO_PLAY_UI,
     type PlayDisplay,
+    type PlayUi,
+    decisionOf,
     playDisplay,
+    scenarioCheckpoint,
     stepPlayUi,
     stepPreviewedClient,
 } from "@/entities/client";
@@ -33,10 +36,12 @@ describe("playDisplay - hints", () => {
     });
 });
 
-function sentDiscardOf(state: LiveClient, face: string): PlayDisplay {
+function sentDiscardOf(state: LiveClient, face: string, asRiichi = false): PlayDisplay {
     const tileId = viewerTiles(state).find((held) => tile136toString(held) === face);
     assert(tileId !== undefined);
-    const intent = { tileId, type: "discard" } as const;
+    const intent = asRiichi
+        ? ({ offer: { kind: "riichi", tileId }, type: "choose" } as const)
+        : ({ tileId, type: "discard" } as const);
     const sent = stepPreviewedClient(state, { at: state.now, intent, kind: "intent" });
     const input = { ...sent.preview, kind: "discard_preview", motion: true } as const;
     return playDisplay(sent.state, stepPlayUi(sent.state, NO_PLAY_UI, input));
@@ -133,10 +138,14 @@ describe("playDisplay - own furiten", () => {
     });
 });
 
-function pointedCounts(state: LiveClient, face: string): PlayDisplay["tileCounts"] {
+function pointedCounts(
+    state: LiveClient,
+    face: string,
+    ui: PlayUi = NO_PLAY_UI,
+): PlayDisplay["tileCounts"] {
     const hoveredTileId = viewerTiles(state).find((tileId) => tile136toString(tileId) === face);
     assert(hoveredTileId !== undefined);
-    return playDisplay(state, { ...NO_PLAY_UI, hoveredTileId }).tileCounts;
+    return playDisplay(state, { ...ui, hoveredTileId }).tileCounts;
 }
 
 function pointedWaits(state: LiveClient, face: string): string[] | null {
@@ -196,5 +205,55 @@ describe("playDisplay - pointed tile", () => {
                 pointedCounts({ ...reconnected, furiten: false }, "4z"),
             ].map((counts) => counts?.isFuriten),
         ).toEqual([true, false, true, false]);
+    });
+});
+
+function yakuless(tiles: PlayDisplay["waits"][number]["tiles"] | undefined): string[] {
+    return (tiles ?? []).filter(({ lacksYaku }) => lacksYaku).map(({ face }) => face);
+}
+
+function plateYakuless({ waits }: PlayDisplay): string[] {
+    return waits.flatMap(({ tiles }) => yakuless(tiles));
+}
+
+describe("playDisplay - waits with no yaku", () => {
+    it("names them by the plate before the draw, for a sent discard, once the server takes it, and takes them from a snapshot", () => {
+        const { scenario } = loadSeatScenario("bank_reconnect_seat_1");
+        const sentAt = scenario.steps.findIndex(({ label }) => label === "discarded");
+        const taken = { ...scenario.steps[sentAt + 1], label: "taken" };
+        const played = { ...scenario, steps: [...scenario.steps.slice(0, sentAt + 1), taken] };
+        const drawn = checkpointState("bank_reconnect_seat_1", "draw re-sent");
+        const settled = scenarioCheckpoint(played, "taken");
+        const snapshot = checkpointState("bank_reconnect_seat_1", "reconnected");
+
+        expect(
+            [
+                playDisplay(drawn, NO_PLAY_UI),
+                sentDiscardOf(drawn, "1m"),
+                playDisplay(settled, NO_PLAY_UI),
+            ].map(plateYakuless),
+        ).toEqual([
+            ["6s", "9s"],
+            ["6s", "9s"],
+            ["6s", "9s"],
+        ]);
+        expect(snapshot.noYaku.settled).toEqual(settled.noYaku.settled);
+    });
+
+    it("names those a pointed discard leaves, but not for a riichi discard", () => {
+        const drawn = checkpointState("bank_reconnect_seat_1", "draw re-sent");
+        const picking = { ...NO_PLAY_UI, riichiPickWaitId: decisionOf(drawn)?.waitId ?? null };
+
+        expect(yakuless(pointedCounts(drawn, "1m")?.tiles)).toEqual(["6s", "9s"]);
+        expect(pointedCounts(drawn, "1m", picking)?.tiles).toHaveLength(2);
+        expect(yakuless(pointedCounts(drawn, "1m", picking)?.tiles)).toEqual([]);
+        expect(plateYakuless(sentDiscardOf(drawn, "1m", true))).toEqual([]);
+    });
+
+    it("names none by the plate while a win is offered", () => {
+        const state = checkpointState("full_turn_seat_1", "win offer");
+
+        expect(state.noYaku.settled).not.toEqual([]);
+        expect(plateYakuless(playDisplay(state, NO_PLAY_UI))).toEqual([]);
     });
 });

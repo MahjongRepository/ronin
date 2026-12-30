@@ -216,3 +216,27 @@ func StampOpening(payload wire.Map, waitID int, bank Seconds, elapsed play.Optio
 
 	return withAll(payload, stamps...)
 }
+
+// StampNoYakuDiscards adds to a turn's opening the discards that leave its seat waits with no yaku,
+// each as its kind and those waits' kinds after it; nothing when there are none.
+func StampNoYakuDiscards(payload wire.Map, discards []play.NoYakuDiscard) wire.Map {
+	if len(discards) == 0 {
+		return payload
+	}
+
+	values := make(wire.Array, 0, len(discards))
+	for _, d := range discards {
+		values = append(values, kindsValue(slices.Insert(slices.Collect(d.Waits.All()), 0, d.Discard)))
+	}
+
+	return with(payload, wire.KeyNoYakuDiscards, values)
+}
+
+// StampNoYakuWaits adds to a seat's snapshot the waits of its hand with no yaku; nothing when there are none.
+func StampNoYakuWaits(snapshot wire.Map, waits tile.Kinds) wire.Map {
+	if waits.IsEmpty() {
+		return snapshot
+	}
+
+	return with(snapshot, wire.KeyNoYakuWaits, kindsValue(slices.Collect(waits.All())))
+}

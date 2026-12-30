@@ -73,6 +73,13 @@ type SeatRecord struct {
 	History          []FinishedRound
 }
 
+// NoYakuDiscard is a discard that leaves its seat tenpai with Waits, some or all of the hand's, that an
+// ordinary ron scores no yaku on.
+type NoYakuDiscard struct {
+	Discard tile.Kind
+	Waits   tile.Kinds
+}
+
 // SeatView is what one seat may see of the game now: the facts it knows, and its prompt, absent
 // when the game does not await it. It never holds another seat's concealed tiles, decision,
 // furiten or pending call answer.

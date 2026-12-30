@@ -4,16 +4,17 @@ import { guard } from "lit-html/directives/guard.js";
 import { type TileCounts } from "@/entities/table/model/board-types";
 import { FlatTile } from "@/entities/tile";
 
-import { FuritenLabel } from "./furiten-label";
 import { TileCountsFrame } from "./tile-counts-frame";
+import { FuritenLabel, NoYakuLabel } from "./wait-labels";
 
 export function TileCountsPanel({ heading, isFuriten, tiles }: TileCounts): TemplateResult {
+    const showsNoYaku = tiles.some(({ lacksYaku }) => lacksYaku === true);
     return html`<div class="board-tile-counts">
         ${guard([], TileCountsFrame)}
-        ${heading === undefined && !isFuriten ? nothing : html`<div class="board-tile-counts__heading">${heading}${isFuriten ? FuritenLabel() : nothing}</div>`}
+        ${heading === undefined && !isFuriten && !showsNoYaku ? nothing : html`<div class="board-tile-counts__heading">${heading}${showsNoYaku ? NoYakuLabel() : nothing}${isFuriten ? FuritenLabel() : nothing}</div>`}
         <div class="board-tile-counts__tiles">${tiles.map(
-            ({ face, left }) =>
-                html`<div class="board-tile-counts__tile">${FlatTile(face)}<span class="board-tile-counts__left">${left}</span></div>`,
+            ({ face, lacksYaku, left }) =>
+                html`<div class="board-tile-counts__tile${lacksYaku === true ? " board-wait-tile--no-yaku" : ""}">${FlatTile(face)}<span class="board-tile-counts__left">${left}</span></div>`,
         )}</div>
     </div>`;
 }

@@ -3,9 +3,9 @@
 
 $plate-waits-a-row: 7;
 $plate-waits-gap: 1px;
-$plate-waits-furiten-gap: 4px;
-$plate-waits-furiten-text-min: 10px;
-$plate-waits-furiten-text-scale: 0.75;
+$plate-waits-label-gap: 4px;
+$plate-waits-label-text-min: 10px;
+$plate-waits-label-text-scale: 0.75;
 $plate-waits-left-text-min: 9px;
 $plate-waits-left-text-scale: 0.46;
 $plate-waits-left-text-max: 15px;
@@ -18,15 +18,15 @@ $plate-waits-left-width: 1.3em;
     z-index: layer(stickers);
     display: flex;
     align-items: center;
-    gap: $plate-waits-furiten-gap;
+    gap: $plate-waits-label-gap;
     width: max-content;
     pointer-events: none;
     translate: 0 -50%;
 
-    .board-furiten-label {
+    .board-wait-label {
         font-size: max(
-            #{$plate-waits-furiten-text-min},
-            calc(var(--geo-plate-text) * #{$plate-waits-furiten-text-scale})
+            #{$plate-waits-label-text-min},
+            calc(var(--geo-plate-text) * #{$plate-waits-label-text-scale})
         );
     }
 }
@@ -48,6 +48,17 @@ $plate-waits-left-width: 1.3em;
         > .tile {
             pointer-events: auto;
         }
+    }
+}
+
+.board-waits__labels {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: $plate-waits-gap;
+
+    &:empty {
+        display: none;
     }
 }
 

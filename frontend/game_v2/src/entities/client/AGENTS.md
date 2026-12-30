@@ -147,6 +147,10 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   the table unchanged, since the projection throws on a tile not in the hand. Its step's outcome (`stepDiscardPreview`) travels beside the
   motion cue. A sent discard or riichi keeps its decision's `decisionCapacity` until the answer
   closes the decision, so the send re-solves no board geometry in the render its flight starts.
+- Which own waits have no yaku is the server's (`model/no-yaku.ts`), never judged here: its turn message says it for
+  every discard, and the snapshot for the settled hand. The client reads the hand before a draw from the drawn tile's
+  own entry, and keeps the entry of the discard the server resolves. A hand dealt tenpai is unjudged until its first
+  turn, so nothing is marked then.
 - The own row's order is the view's (`PlayUi.handOrder`, `model/hand-order.ts`), keyed by the deal, never the table's
   or the server's: a drag (`ui/hand-drag.ts`, driven by `playInput`) or turning *Auto sort* sets it, and `playDisplay`
   lays the row by it. A drag sends nothing and never plays or lifts a tile

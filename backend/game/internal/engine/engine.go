@@ -21,6 +21,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/efficiency"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/game"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/hand"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/offer"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/record"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/rng"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/internal/shanten"
@@ -152,6 +153,17 @@ func (g Game) View(seat tile.Seat) play.SeatView {
 // an event seen's seat may not see changes nothing.
 func Follow(seen play.SeatRecord, event play.Emitted) play.SeatRecord {
 	return record.Apply(seen, event)
+}
+
+// NoYakuWaits returns the waits of seen's hand, its draw left out, that an ordinary ron scores no yaku
+// on: none in riichi, and no yaku of the moment counted (houtei, chankan, renhou).
+func NoYakuWaits(seen play.SeatRecord) tile.Kinds {
+	return offer.NoYakuWaits(seen)
+}
+
+// NoYakuDiscards returns, by kind, the discards that leave seen's hand waits NoYakuWaits would name.
+func NoYakuDiscards(seen play.SeatRecord) []play.NoYakuDiscard {
+	return offer.NoYakuDiscards(seen)
 }
 
 // Standings returns the final standings once the game is over.

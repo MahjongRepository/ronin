@@ -30,6 +30,6 @@
     {"at": 14000, "kind": "received", "payload": {"1": 2, "6": 1084}},
     {"at": 14000, "kind": "received", "payload": {"1": 13, "50": 0}},
     {"at": 14000, "kind": "received", "payload": {"1": 2, "6": 672}},
-    {"at": 14000, "kind": "received", "label": "next turn", "payload": {"1": 1, "6": 208, "76": 18, "109": 5}}
+    {"at": 14000, "kind": "received", "label": "next turn", "payload": {"1": 1, "6": 208, "76": 18, "109": 5, "139": [[3, 20]]}}
   ]
 }

@@ -382,7 +382,7 @@ control; a replay's views the table from that seat.
   a live game from what the player sees. The latest discard from a hidden hand counts once it settles, with the wall
   count: at the next draw shown, a call or the end of the round, never while it is still open to ron. Hovering a wait
   tile tints the tiles of its kind as Match tint above says. A live game that gives hints shows the player's own waits
-  the same way, the label included. The rows take no input but a hovering pointer, reserve no
+  the same way, the label included, and marks those with no yaku (below). The rows take no input but a hovering pointer, reserve no
   room and may cover the edge of a river or a hand.
 - **Pointed tile's waits.** In a live game that gives hints, pointing at a discardable tile that leaves the hand tenpai
   shows the waits it leaves and the copies left of each (counted from what the player sees before the discard; a wait
@@ -390,6 +390,13 @@ control; a replay's views the table from that seat.
   room and may cover the rivers and the centre. It is the one ornamented thing on the board (a thin gilt frame). A
   discard that leaves the seat in furiten, the pointed tile itself a wait included, says Furiten over the waits. In a
   replay with Show hints on the same panel shows the pointed discard's uke ire, counted from what the bottom seat sees.
+- **Waits with no yaku.** In a live game that gives hints, the player's own waits an ordinary ron scores no yaku on are
+  greyed, like a tile held back by a rule, and the words No yaku stand once beside them, in both places above. A wait that has
+  one keeps its colours, so a hand with a yaku on one side only shows which. Decisions: a silent closed hand is
+  marked too, because the panel is where the player still chooses riichi over it; it stands beside Furiten, which can
+  pass while the missing yaku stays; it never shows in riichi, for a riichi discard being picked, or by the plate while
+  a win is offered. Yaku of the moment (houtei, chankan, haitei, rinshan, renhou) and those of a self-draw do not
+  count, so it never says that tsumo is unavailable. A replay and the watch page do not show it.
 
 ### Decisions
 

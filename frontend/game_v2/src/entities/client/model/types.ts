@@ -14,6 +14,8 @@ import {
     type TimerSettings,
 } from "@/shared/protocol";
 
+import { type NoYaku } from "./no-yaku";
+
 /**
  * A choice the server offered at a decision, resolved to what answering it sends: a turn's tsumo, riichi with one
  * of its tenpai-keeping discards, a closed or added kan, kyuushu; a call prompt's ron, pon or chi with one of its
@@ -328,6 +330,7 @@ export interface LiveClient extends ClientBase {
     readonly viewerSeat: number | null;
     /** The furiten the server last reported to the viewer's seat; a new deal clears it. */
     readonly furiten: boolean;
+    readonly noYaku: NoYaku;
     readonly timer: TimerSettings | null;
     /**
      * How long the server holds the pending game the seat joined for its players before it starts, from its
