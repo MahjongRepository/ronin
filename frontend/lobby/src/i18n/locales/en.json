@@ -681,6 +681,7 @@
     "tournament.chat_title": "Chat",
     "tournament.connecting": "Connecting…",
     "tournament.connection_lost": "The connection to the tournament was lost. Reload the page to come back online.",
+    "tournament.current.empty_hint": "Keep this page open: your game opens by itself when it starts.",
     "tournament.error.chat_owner_only": "Only the tournament owner can write in the chat.",
     "tournament.error.game_start_invalid": "Your game started, but it couldn't be opened. Reload the page to join it.",
     "tournament.error.page_setup_failed": "This tournament couldn't be loaded. Reload the page to try again.",

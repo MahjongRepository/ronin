@@ -660,6 +660,7 @@
     "tournament.chat_title": "チャット",
     "tournament.connecting": "接続中…",
     "tournament.connection_lost": "大会との接続が切れました。ページを再読み込みすると戻れます。",
+    "tournament.current.empty_hint": "このページを開いたままお待ちください。自分の対局が始まると自動で開きます。",
     "tournament.error.chat_owner_only": "チャットに書き込めるのは主催者だけです。",
     "tournament.error.game_start_invalid": "対局は始まりましたが、開けませんでした。ページを再読み込みして参加してください。",
     "tournament.error.page_setup_failed": "この大会を読み込めませんでした。ページを再読み込みしてください。",

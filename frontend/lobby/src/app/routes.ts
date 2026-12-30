@@ -28,6 +28,8 @@ import { mountRoomView } from "@/room";
 import { mountSettingsView } from "@/settings";
 import type * as StatsPages from "@/stats";
 import { playerAchievementsPath } from "@/stats/state";
+import { renderTournamentLoading } from "@/tournament/frame-ui";
+import { mountTournamentsView } from "@/tournaments";
 
 export interface RouteDeps {
     readonly navigate: (url: string, options?: NavigateOptions) => void;
@@ -277,12 +279,14 @@ function statsRoutes(deps: RouteDeps): Route[] {
 
 function gamesRoutes({ navigate }: RouteDeps): Route[] {
     return [
-        lazyPages(() => import("@/tournaments"))(
-            /^\/tournaments\/?$/,
-            () => t("nav.tournaments"),
-            (page) => (host) => page.mountTournamentsView(host, { navigate }),
-        ),
-        lazyPages(() => import("@/tournament"))(
+        {
+            mount: (host) => mountTournamentsView(host, { navigate }),
+            pattern: /^\/tournaments\/?$/,
+        },
+        lazyPages(
+            () => import("@/tournament"),
+            (host, params) => renderTournamentLoading(host, params.id ?? ""),
+        )(
             /^\/tournaments\/(?<id>[^/]+)\/?$/,
             () => t("tournament.fallback_name"),
             (page) => (host, params) =>

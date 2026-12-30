@@ -723,6 +723,7 @@
     "tournament.chat_title": "Чат",
     "tournament.connecting": "Подключение…",
     "tournament.connection_lost": "Связь с турниром потеряна. Обновите страницу, чтобы вернуться.",
+    "tournament.current.empty_hint": "Не закрывайте страницу: ваша игра откроется сама, когда начнётся.",
     "tournament.error.chat_owner_only": "Писать в чат может только владелец турнира.",
     "tournament.error.game_start_invalid": "Игра началась, но её не удалось открыть. Обновите страницу, чтобы войти в неё.",
     "tournament.error.page_setup_failed": "Не удалось загрузить турнир. Обновите страницу.",

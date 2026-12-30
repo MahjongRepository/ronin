@@ -4,20 +4,34 @@ import { type TemplateResult, html, nothing, render } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
-import { currentGamesTemplate } from "@/current-games";
 import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
-import { LOCALES, type Locale, type MessageKey, formatDate, formatList, t } from "@/i18n";
-import { listLoadingTemplate, loadFailedTemplate } from "@/list-loading";
+import { LOCALES, type Locale, formatDate, formatList, t } from "@/i18n";
+import { loadFailedTemplate } from "@/list-loading";
+import { gameLoaderTemplate } from "@/session";
 import {
     tableControlsTemplate,
     tableSettingsTemplate,
     tableSummaryTemplate,
 } from "@/table-settings-ui";
-import { selectTabByKey } from "@/tablist";
 import { announcementTemplate } from "@/tournament/announcement-ui";
 import { describeTournamentError } from "@/tournament/errors";
+import {
+    type FrameHeader,
+    type Part,
+    chatFoldTemplate,
+    connectingTemplate,
+    frameTemplate,
+    nameLoadingTemplate,
+    onlineTemplate,
+    panelsTemplate,
+    pastGamesLoadingTemplate,
+    pastGamesTemplate,
+    sideTemplate,
+    summaryTemplate,
+    tournamentGamesTemplate,
+} from "@/tournament/frame-ui";
 import { ownStatsTemplate } from "@/tournament/own-stats-ui";
 import { type ResultsActions, resultsTemplate } from "@/tournament/results-ui";
 import {
@@ -25,16 +39,15 @@ import {
     PAGE_ERROR,
     type SettingsDrafts,
     type SettingsForm,
-    TOURNAMENT_TABS,
     type TournamentConfig,
     type TournamentSettings,
     type TournamentState,
-    type TournamentTab,
     hasUnsaved,
     isConnectionLost,
     isFinished,
     isLive,
 } from "@/tournament/state";
+import { TOURNAMENT_TABS, type TournamentTab } from "@/tournament/tabs";
 import {
     EARLIEST_START,
     LATEST_START,
@@ -133,7 +146,7 @@ function pastGamesBodyTemplate(
 ): TemplateResult | typeof nothing {
     const { loadFailed, page } = list;
     if (page === null) {
-        return loadFailed ? nothing : listLoadingTemplate("cards", 4);
+        return loadFailed ? nothing : pastGamesLoadingTemplate();
     }
     if (page.games.length === 0) {
         if (loadFailed) {
@@ -146,32 +159,18 @@ function pastGamesBodyTemplate(
     return gamesListTemplate(list, page, actions);
 }
 
-function pastGamesTemplate({ actions, state }: TournamentPage): TemplateResult {
+function pastGamesSection({ actions, state }: TournamentPage): TemplateResult {
     const { loadFailed, page } = state.pastGames;
-    return html`<section class="lobby-section tournament-past" aria-labelledby="tournament-past-title">
-        <div class="lobby-section-header">
-            <h2 id="tournament-past-title">${t("tournament.past.title")}</h2>
-            ${
-                page === null || page.games.length === 0
-                    ? nothing
-                    : html`<small class="lobby-table-count">${shownGamesText(page)}</small>`
-            }
-        </div>
-        ${loadFailed ? loadFailedTemplate("tournament.past.load_failed", actions.refreshPastGames) : nothing}
-        ${pastGamesBodyTemplate(state.pastGames, actions)}
-    </section>`;
-}
-
-function onlineTemplate(state: TournamentState): TemplateResult {
-    const names = formatList(state.players);
-    return html`<details class="tournament-fold tournament-online">
-        <summary>
-            <span class="tournament-fold-title">${t("tournament.online_title")}</span>
-            <span class="tournament-fold-count">${state.players.length}</span>
-            <span class="tournament-fold-peek" aria-hidden="true">${names}</span>
-        </summary>
-        <p class="tournament-roster">${names}</p>
-    </details>`;
+    return pastGamesTemplate({
+        body: pastGamesBodyTemplate(state.pastGames, actions),
+        count:
+            page === null || page.games.length === 0
+                ? nothing
+                : html`<small class="lobby-table-count">${shownGamesText(page)}</small>`,
+        notice: loadFailed
+            ? loadFailedTemplate("tournament.past.load_failed", actions.refreshPastGames)
+            : nothing,
+    });
 }
 
 function chatPeekTemplate(
@@ -187,45 +186,43 @@ function chatPeekTemplate(
 
 function chatTemplate(page: TournamentPage): TemplateResult {
     const { actions, config, state } = page;
-    function toggle(event: Event): void {
-        if (event.currentTarget instanceof HTMLDetailsElement) {
-            actions.setChatOpen(event.currentTarget.open);
-        }
-    }
     const canWrite = config?.isOwner === true || state.settings?.players_can_chat === true;
     const humanLines = state.chatMessages.filter((entry) => entry.kind === "player");
-    return html`<details class="tournament-fold tournament-chat" ?open=${state.chatOpen} @toggle=${toggle}>
-        <summary>
-            <span class="tournament-fold-title">${t("tournament.chat_title")}</span>
-            ${
-                state.chatOpen && config?.isOwner && state.settings?.players_can_chat === false
-                    ? html`<span class="tournament-chat-mode">${t("tournament.chat.only_you")}</span>`
-                    : nothing
-            }
-            ${
-                state.chatUnread === 0
-                    ? nothing
-                    : html`<span class="tournament-unread">${t("tournament.chat.unread", { count: state.chatUnread })}</span>`
-            }
-            ${state.chatOpen ? nothing : chatPeekTemplate(humanLines.at(-1))}
-        </summary>
-        ${chatLogTemplate(state.chatMessages)}
-        <div ?hidden=${!canWrite}>
-            ${chatComposerTemplate({
-                chatMaxLength: config?.chatMaxLength ?? 0,
-                enabled: canWrite && isLive(state),
-                send: actions.sendChat,
-            })}
-        </div>
-        ${canWrite ? nothing : html`<p class="tournament-chat-note">${t("tournament.error.chat_owner_only")}</p>`}
-    </details>`;
+    return chatFoldTemplate({
+        content: html`${chatLogTemplate(state.chatMessages)}
+            <div ?hidden=${!canWrite}>
+                ${chatComposerTemplate({
+                    chatMaxLength: config?.chatMaxLength ?? 0,
+                    enabled: canWrite && isLive(state),
+                    send: actions.sendChat,
+                })}
+            </div>
+            ${canWrite ? nothing : html`<p class="tournament-chat-note">${t("tournament.error.chat_owner_only")}</p>`}`,
+        isOpen: state.chatOpen,
+        summary: html`${
+            state.chatOpen && config?.isOwner && state.settings?.players_can_chat === false
+                ? html`<span class="tournament-chat-mode">${t("tournament.chat.only_you")}</span>`
+                : nothing
+        }
+        ${
+            state.chatUnread === 0
+                ? nothing
+                : html`<span class="tournament-unread">${t("tournament.chat.unread", { count: state.chatUnread })}</span>`
+        }
+        ${state.chatOpen ? nothing : chatPeekTemplate(humanLines.at(-1))}`,
+        toggle: actions.setChatOpen,
+    });
 }
 
-function sideTemplate(page: TournamentPage): TemplateResult {
-    return html`<div class="tournament-side">
-        ${isConnectionLost(page.state) ? nothing : onlineTemplate(page.state)}
-        ${chatTemplate(page)}
-    </div>`;
+function sideSection(page: TournamentPage): TemplateResult {
+    const { state } = page;
+    return sideTemplate({
+        chat: chatTemplate(page),
+        isPending: !state.joined,
+        online: isConnectionLost(state)
+            ? nothing
+            : onlineTemplate(state.joined ? state.players.length : null, formatList(state.players)),
+    });
 }
 
 function finishedTemplate(finishedAt: Date): TemplateResult {
@@ -234,48 +231,33 @@ function finishedTemplate(finishedAt: Date): TemplateResult {
     </span>`;
 }
 
-function connectingTemplate(state: TournamentState): TemplateResult | typeof nothing {
+function statusTemplate(state: TournamentState): Part {
     if (state.finishedAt !== null) {
         return finishedTemplate(state.finishedAt);
     }
     if (state.pageError) {
         return nothing;
     }
-    const connecting = !isLive(state) && !isConnectionLost(state);
-    return html`<span class="connection-status tournament-connecting ${connecting ? "" : "is-idle"}" role="status">
-        <span class="connection-status-text">
-            <span class="connection-status-label">${connecting ? t("tournament.connecting") : nothing}</span>
-            <span class="connection-status-sizer" aria-hidden="true">${t("tournament.connecting")}</span>
-        </span>
-    </span>`;
+    return connectingTemplate(state.joined && !isLive(state) && !isConnectionLost(state));
 }
 
-function panelsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
+function panelsSection(page: TournamentPage): Part {
     const { state } = page;
     if (isFinished(state)) {
-        return pastGamesTemplate(page);
+        return pastGamesSection(page);
     }
     if (!state.joined && isConnectionLost(state)) {
         return nothing;
     }
-    return html`
-        ${currentGamesTemplate(
+    return panelsTemplate({
+        currentGames: tournamentGamesTemplate(
             state.joined ? state.games : null,
-            "tournament-games-title",
-            null,
             startGamesTemplate(page),
-        )}
-        ${state.joined ? sideTemplate(page) : nothing}
-        ${pastGamesTemplate(page)}
-    `;
+        ),
+        pastGames: pastGamesSection(page),
+        side: sideSection(page),
+    });
 }
-
-const TAB_LABELS: Record<TournamentTab, MessageKey> = {
-    results: "tournament.tab.results",
-    settings: "tournament.tab.settings",
-    stats: "tournament.tab.stats",
-    tournament: "tournament.tab.tournament",
-};
 
 function tabsOf({ config, state }: TournamentPage): readonly TournamentTab[] {
     if (state.pageError !== null) {
@@ -291,48 +273,17 @@ function shownTab(page: TournamentPage): TournamentTab {
     return tabsOf(page).includes(tab) ? tab : "tournament";
 }
 
-function tabsTemplate(page: TournamentPage): TemplateResult | typeof nothing {
-    const { actions, config } = page;
-    const tabs = tabsOf(page);
-    const shown = shownTab(page);
-    if (tabs.length === 0) {
-        return nothing;
-    }
-    return html`
-        <div class="lobby-tabs" role="tablist" @keydown=${selectTabByKey}>
-            ${tabs.map(
-                (tab) => html`
-                    <button type="button" role="tab" id="tournament-tab-${tab}"
-                            aria-controls=${tab !== "tournament" && tab !== shown ? nothing : `tournament-tabpanel-${tab}`}
-                            aria-selected=${tab === shown ? "true" : "false"}
-                            tabindex=${tab === shown ? "0" : "-1"}
-                            ?disabled=${config === null}
-                            @click=${() => actions.selectTab(tab)}>
-                        ${t(TAB_LABELS[tab])}
-                    </button>
-                `,
-            )}
-        </div>
-    `;
-}
-
-function isEntering(state: TournamentState): boolean {
-    return (
-        !state.joined && !isFinished(state) && state.pageError === null && !isConnectionLost(state)
-    );
-}
-
 function nameTemplate(state: TournamentState): TemplateResult | string {
     if (state.settings !== null) {
         return state.settings.name;
     }
     if (state.pageError === null) {
-        return html`<span class="list-loading-bar tournament-name-loading" aria-hidden="true"></span>`;
+        return nameLoadingTemplate();
     }
     return t("tournament.fallback_name");
 }
 
-function summaryTemplate(page: TournamentPage): TemplateResult {
+function summarySection(page: TournamentPage): TemplateResult {
     const { actions, config, container, state } = page;
     function open(): void {
         actions.selectTab("settings");
@@ -342,21 +293,21 @@ function summaryTemplate(page: TournamentPage): TemplateResult {
         config === null || shownTab(page) === "settings"
             ? null
             : { editable: config.isOwner, open };
-    return html`<div class="tournament-summary">${tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, link)}</div>`;
+    return summaryTemplate(tableSummaryTemplate(state.settings?.table ?? null, FOUR_PLAYER, link));
 }
 
-function headerTemplate(page: TournamentPage): TemplateResult {
-    const { state } = page;
-    return html`
-        <section class="lobby-section">
-            <div class="lobby-section-header tournament-header">
-                <h2 class="tournament-name">${nameTemplate(state)}</h2>
-                ${connectingTemplate(state)}
-            </div>
-            ${state.pageError || isFinished(state) ? nothing : summaryTemplate(page)}
-            ${tabsTemplate(page)}
-        </section>
-    `;
+function headerOf(page: TournamentPage): FrameHeader {
+    const { actions, config, state } = page;
+    return {
+        name: nameTemplate(state),
+        status: statusTemplate(state),
+        summary: state.pageError || isFinished(state) ? nothing : summarySection(page),
+        tabs: {
+            select: config === null ? null : actions.selectTab,
+            shown: shownTab(page),
+            tabs: tabsOf(page),
+        },
+    };
 }
 
 function failureTemplate(
@@ -600,17 +551,6 @@ function settingsTemplate(
     `;
 }
 
-function tournamentPanelTemplate(page: TournamentPage, shown: boolean): TemplateResult {
-    const { state } = page;
-    const isTabbed = tabsOf(page).length > 0;
-    return html`
-        <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${isTabbed ? "tabpanel" : nothing} aria-labelledby=${isTabbed ? "tournament-tab-tournament" : nothing}>
-            ${noticeTemplate(state)}
-            ${state.pageError ? nothing : html`${announcementTemplate(state)}${panelsTemplate(page)}`}
-        </div>
-    `;
-}
-
 function resultsPanelTemplate({ actions, state }: TournamentPage): TemplateResult {
     return html`
         <section class="lobby-section tournament-results" id="tournament-tabpanel-results" role="tabpanel" aria-labelledby="tournament-tab-results">
@@ -629,7 +569,7 @@ function statsPanelTemplate({ actions, state }: TournamentPage): TemplateResult 
     `;
 }
 
-function otherPanelTemplate(page: TournamentPage): TemplateResult | null {
+function otherPanelTemplate(page: TournamentPage): Part {
     const { config, state } = page;
     const tab = shownTab(page);
     if (tab === "results") {
@@ -640,12 +580,25 @@ function otherPanelTemplate(page: TournamentPage): TemplateResult | null {
     }
     return tab === "settings" && config !== null && state.settings !== null
         ? settingsTemplate(page, config, state.settings)
-        : null;
+        : nothing;
 }
 
-function bodyTemplate(page: TournamentPage): TemplateResult {
-    const other = otherPanelTemplate(page);
-    return html`${other} ${tournamentPanelTemplate(page, other === null)}`;
+function pageTemplate(page: TournamentPage): TemplateResult {
+    const { state } = page;
+    if (state.handedOff) {
+        return gameLoaderTemplate(state.reopenGame);
+    }
+    const otherPanel = otherPanelTemplate(page);
+    return frameTemplate({
+        header: headerOf(page),
+        otherPanel,
+        panel: {
+            announcement: state.pageError ? nothing : announcementTemplate(state),
+            content: state.pageError ? nothing : panelsSection(page),
+            isShown: otherPanel === nothing,
+            notice: noticeTemplate(state),
+        },
+    });
 }
 
 function renderTournament(page: TournamentPage): void {
@@ -653,13 +606,7 @@ function renderTournament(page: TournamentPage): void {
     document.title = t("page.title.with_page", {
         page: state.settings?.name ?? t("tournament.fallback_name"),
     });
-    render(
-        html`<div class="tournament-page ${isEntering(state) ? "tournament-page--entering" : ""}">
-            ${headerTemplate(page)}
-            ${bodyTemplate(page)}
-        </div>`,
-        container,
-    );
+    render(pageTemplate(page), container);
     scrollChatToLatest(container, state.chatMessages.length);
 }
 

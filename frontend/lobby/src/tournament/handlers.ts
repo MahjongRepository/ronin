@@ -8,7 +8,7 @@ import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { afterGameStartSound, playChatSound } from "@/lobby-sounds";
 import { type MessageHandlers } from "@/message-handlers";
 import { OCCUPANCY } from "@/occupancy-errors";
-import { enterGame, readGameStart } from "@/session";
+import { type GameStart, enterGame, readGameStart } from "@/session";
 import { type SessionStatus, type SocketSession } from "@/socket-session";
 import {
     TOURNAMENT_DELETED,
@@ -24,9 +24,9 @@ import {
     type TournamentState,
     createTournamentState,
     endOwnerAction,
+    hasEnded,
     hasUnsaved,
     isChatShown,
-    isFinished,
     isLive,
     parseFinishedAt,
     readTournamentConfigAnswer,
@@ -110,6 +110,7 @@ function showFinished(state: TournamentState, render: RenderTournament, reload: 
 }
 
 interface TournamentLoads {
+    readonly offerReopen: (start: GameStart) => void;
     readonly refreshLists: () => void;
     readonly reload: () => void;
 }
@@ -118,7 +119,7 @@ function buildMessageHandlers(
     state: TournamentState,
     render: RenderTournament,
     session: SocketSession,
-    { refreshLists, reload }: TournamentLoads,
+    { offerReopen, refreshLists, reload }: TournamentLoads,
 ): MessageHandlers<TournamentMessageType> {
     function endPage(code: string): void {
         session.cancelRetry();
@@ -226,6 +227,7 @@ function buildMessageHandlers(
         }
         state.handedOff = true;
         dismissLobbyDialogs();
+        offerReopen(start);
         render();
         afterGameStartSound(() => enterGame(start));
     }
@@ -262,7 +264,7 @@ function sendChat(state: TournamentState, session: SocketSession, text: string):
 }
 
 function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
-    if (state.pageError || isFinished(state)) {
+    if (hasEnded(state)) {
         return;
     }
     Object.assign(state, createTournamentState(), {

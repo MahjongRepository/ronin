@@ -10,6 +10,7 @@ import { type TableSettings, readTableSettings, savedTableStore } from "@/table-
 import { NO_OWN_STATS, type OwnStats } from "@/tournament/own-stats";
 import { NO_RESULTS, type TournamentResults } from "@/tournament/results";
 import { NO_ROUND, type RoundDraft, withNewcomers } from "@/tournament/round";
+import { type TournamentTab } from "@/tournament/tabs";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -17,10 +18,6 @@ const PAGE_ERROR = {
 } as const;
 
 const TOURNAMENT_NOT_FOUND = "tournament_not_found";
-
-const TOURNAMENT_TABS = ["tournament", "results", "stats", "settings"] as const;
-
-type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 
 interface TournamentProfile {
     readonly name: string;
@@ -85,6 +82,8 @@ interface TournamentState {
     readonly pastGames: GamesListState;
     players: string[];
     reconnecting: boolean;
+    /** Opens the started game again; null until the page should have left for it. */
+    reopenGame: (() => void) | null;
     results: TournamentResults;
     round: RoundDraft;
     tab: TournamentTab;
@@ -110,6 +109,7 @@ function createTournamentState(): TournamentState {
         pastGames: createGamesListState(),
         players: [],
         reconnecting: false,
+        reopenGame: null,
         results: NO_RESULTS,
         round: NO_ROUND,
         savedForm: null,
@@ -311,7 +311,6 @@ function readTournamentConfigAnswer(result: ApiResult): TournamentConfigAnswer {
 export {
     PAGE_ERROR,
     TOURNAMENT_NOT_FOUND,
-    TOURNAMENT_TABS,
     createTournamentState,
     hasEnded,
     isChatShown,
@@ -337,5 +336,4 @@ export type {
     TournamentConfig,
     TournamentConfigAnswer,
     TournamentState,
-    TournamentTab,
 };

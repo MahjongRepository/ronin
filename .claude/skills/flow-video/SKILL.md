@@ -10,7 +10,7 @@ works in any checkout or worktree.
 
 | Script | Does |
 |---|---|
-| `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby and game server on this checkout's video ports, opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
+| `record.py record OUT_DIR [--network all \| none fast-4g slow-4g 3g] [--flow guest \| tournament \| tournament-link] [--name flow] [--size 1280x720] [--hold 2.5] [--skip-build]` | builds both frontends once, then per network mode starts a fresh lobby and game server on this checkout's video ports, opens a fresh Chromium context with Chrome's throttling profile over CDP, plays the flow, writes `OUT_DIR/<name>-<mode>.mp4`, stops the stack; finally writes `<name>-timeline.md`, every milestone's seconds side by side per mode, with a status row |
 | `record.py serve [--skip-build]` | the same stack in the foreground until Ctrl+C, to explore by hand or with `agent-browser`; it prints where the internal API secret is, for the game server's own routes such as `POST /games` |
 | `record_bot_game.py OUT_DIR [--want call kan riichi win] [--max-rounds 12] [--name bot-game] [--size 1440x900] [--skip-build]` | the same stack unthrottled, one game of four bots at human pace, watched live: films the first round holding everything in `--want` (default `call riichi win`; a bare `--want` takes any), from just before its deal until the page has left its result, plus 5 s (so never the game's first, dealt before the page opens), into `OUT_DIR/<name>.mp4`, and writes `<name>-events.md`: the commit, the measured frame rate and every event at its second of the video |
 | `record_profile.py lobby\|hanchan OUT_DIR [--size 1440x900] [--seed 0]` | the same stack unthrottled, with readable function names: records a Chrome performance trace (`<scenario>-trace.json.gz`), a HAR with the socket's messages (`<scenario>.har`) and a summary (`<scenario>.md`) of a new guest's visit to the lobby, about 10 s, or of a whole hanchan against three bots, 15 to 20 minutes |
@@ -29,7 +29,7 @@ S=$(mktemp -d)
 
 **Prerequisites**: Linux, `uv`, Go and Node through `mise`, `make install-frontend`, ffmpeg with libx264, and the
 browser of the pinned Playwright: `uv run --no-project --with playwright==1.66.1 playwright install chromium`
-(the Python scripts run through `uv` themselves, PEP 723). `record.py record` fills the table with easy server-run bots, so it needs
+(the Python scripts run through `uv` themselves, PEP 723). `record.py record` with the guest flow fills the table with easy server-run bots, so it needs
 the private worker `ronin-bots`: `$GAME_BOT_BINARY`, else `$BOT_ROOT/rust/target/release/ronin-bots`; without it the run stops before the build.
 `record.py serve` starts without it and then offers no easy or medium bots. `record_bot_game.py` also needs Xvfb, and it and `record_profile.py hanchan` need the bot built in
 `$BOT_ROOT` (default `~/work/mahjong-bot`). The bots also write logs under that repo's `var/logs`, which nothing here removes.
@@ -71,6 +71,9 @@ the private worker `ronin-bots`: `$GAME_BOT_BINARY`, else `$BOT_ROOT/rust/target
 - **Human pauses** (0.5–0.7 s before each click) keep the video watchable. Keep them identical between runs you compare,
   and subtract them when quoting durations.
 - **Polling, not `wait_for_function(<string>)`**: the lobby CSP has no `unsafe-eval`; `poll()` uses `page.evaluate`.
+- **Flows** (`--flow`): `guest`, a new guest's own table with bots; `tournament`, a registered player's login, the tournaments
+  list, the wait and the game the host starts; `tournament-link`, the same from the shared link. The host and three other players
+  act in unfilmed, unthrottled contexts, so the tournament flows need no bots; for a phone add `--size 390x844`.
 - **Another flow**: copy this directory to the scratchpad and replace `play_guest_to_game`; run the copy from the
   checkout. Take selectors from the source (`frontend/lobby/src/**/ui.ts`, routes in `frontend/lobby/src/app/routes.ts`)
   and `clock.mark()` each milestone.

@@ -17,8 +17,9 @@ navigation.
   `list-loading.ts`'s placeholder, sized like its loaded rows or cards and fading in only after a short delay, and
   loaded rows and cards draw without an entrance animation. While new filters load, the games history keeps its old
   cards, dimmed, and a late *Loading…* takes the count's own box; an empty answer never stays as the new filters'
-  result. The tournament page fades in the same way until its socket joins, so a fast load never shows the fallback
-  name or a lone *Connecting…*. The lobby's current games, empty more often than not, wait in their empty box and grow
+  result. The tournament page draws one frame from the first paint until its socket joins (`tournament/frame-ui.ts`, loaded
+  with every page), its boxes in place and its name at once when the tournaments list showed it. The loaded page draws from
+  the same templates, so lit keeps the elements and nothing fades in twice. *Connecting…* there means a lost connection only. The lobby's current games, empty more often than not, wait in their empty box and grow
   only for real rows.
 * An unknown list never reads as empty: a failed request, a feed that gave up reconnecting or no games message by the
   first-games deadline shows the list as unavailable, with one Try again (`lobby/index.ts`, `lobby/lobby-feed.ts`).
@@ -184,8 +185,8 @@ Use the system font stacks in `styles/_theme.scss`; the lobby makes no external 
 
 ## Handoff
 
-Every page hands off to a started game only through `session/` (`enterGame`, `enterGameKeepingPage`), and the room draws
-the game page's own loader (`@ronin/shared/page-loader.css`) in its place meanwhile. Should the page stay (the user
+Every page hands off to a started game only through `session/` (`enterGame`, `enterGameKeepingPage`), and the room and the
+tournament draw the game page's own loader (`@ronin/shared/page-loader.css`) in their place meanwhile. Should the page stay (the user
 stopped the navigation), the loader offers to open the game again: the same credential-free URL with the claim already
 stored, never a second claim or start. The seats stay locked while a sent Start is unanswered. The storage key and shape
 are the handoff contract in `docs/architecture.md`; change them only together with the game client.
@@ -259,8 +260,8 @@ user sees lobby, loader, board.
   `backend/internal/achievements`. What the stats card also draws, the medals, lives outside the folder (`medals.ts`,
   `medals-ui.ts`) with the lobby's texts, and their coin in `frontend/shared` (`achievement-coin.ts`), since the game's
   end draws it too.
-* The tournament pages, games history, stats and hand analysis load when first opened too (`app/lazy-page.ts`), because
-  few first visits need them. What the chrome or another page needs of theirs (addresses, `stats/ui`'s section
+* A tournament's page, games history, stats and hand analysis load when first opened too (`app/lazy-page.ts`), because
+  few first visits need them; the tournaments list is too small to wait a round trip for. What the chrome or another page needs of theirs (addresses, `stats/ui`'s section
   links) comes from a `state` or template module, never from the folder's `index.ts`, which would pull the page back
   into the entry.
 * A page in a lazy chunk opened in a tab left open during a deploy asks for a file the new

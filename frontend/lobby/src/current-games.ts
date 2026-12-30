@@ -135,15 +135,15 @@ function currentGameRowsTemplate(games: readonly CurrentGame[]): TemplateResult 
     </ul>`;
 }
 
-function emptyGamesLines(): TemplateResult {
+function emptyGamesLines(hint: string): TemplateResult {
     return html`<p class="lobby-empty-title">${t("current_games.empty")}</p>
-        <p class="lobby-empty-hint">${t("current_games.empty_hint")}</p>`;
+        <p class="lobby-empty-hint">${hint}</p>`;
 }
 
-function gamesPendingTemplate(): TemplateResult {
+function gamesPendingTemplate(emptyHint: string): TemplateResult {
     return html`<div class="lobby-empty lobby-empty--boxed current-games-pending" role="status">
         <p class="current-games-pending-note">${t("common.loading")}</p>
-        <div class="current-games-pending-lines" aria-hidden="true">${emptyGamesLines()}</div>
+        <div class="current-games-pending-lines" aria-hidden="true">${emptyGamesLines(emptyHint)}</div>
     </div>`;
 }
 
@@ -158,30 +158,42 @@ function gamesUnavailableTemplate(retry: () => void): TemplateResult {
     </div>`;
 }
 
-function unknownGamesTemplate(retryUnavailable: (() => void) | null): TemplateResult {
+function unknownGamesTemplate(
+    retryUnavailable: (() => void) | null,
+    emptyHint: string,
+): TemplateResult {
     return retryUnavailable === null
-        ? gamesPendingTemplate()
+        ? gamesPendingTemplate(emptyHint)
         : gamesUnavailableTemplate(retryUnavailable);
 }
 
-function gamesListTemplate(games: readonly CurrentGame[]): TemplateResult {
+function gamesListTemplate(games: readonly CurrentGame[], emptyHint: string): TemplateResult {
     if (games.length === 0) {
-        return html`<div class="lobby-empty lobby-empty--boxed">${emptyGamesLines()}</div>`;
+        return html`<div class="lobby-empty lobby-empty--boxed">${emptyGamesLines(emptyHint)}</div>`;
     }
     return currentGameRowsTemplate(games);
+}
+
+interface CurrentGamesOptions {
+    readonly emptyHint?: string;
+    readonly headerAction?: TemplateResult | typeof nothing;
+    readonly retryUnavailable?: (() => void) | null;
 }
 
 export function currentGamesTemplate(
     games: readonly CurrentGame[] | null,
     titleId: string,
-    retryUnavailable: (() => void) | null = null,
-    headerAction: TemplateResult | typeof nothing = nothing,
+    {
+        emptyHint = t("current_games.empty_hint"),
+        headerAction = nothing,
+        retryUnavailable = null,
+    }: CurrentGamesOptions = {},
 ): TemplateResult {
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
             ${hintControl(t("current_games.delay_hint"))} ${headerAction}
         </div>
-        ${games === null ? unknownGamesTemplate(retryUnavailable) : gamesListTemplate(games)}
+        ${games === null ? unknownGamesTemplate(retryUnavailable, emptyHint) : gamesListTemplate(games, emptyHint)}
     </section>`;
 }

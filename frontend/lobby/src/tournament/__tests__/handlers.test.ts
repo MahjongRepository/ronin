@@ -16,12 +16,12 @@ import {
 import {
     TOURNAMENT_NOT_FOUND,
     type TournamentState,
-    type TournamentTab,
     createTournamentState,
     hasEnded,
     isConnectionLost,
     readTournamentConfigAnswer,
 } from "@/tournament/state";
+import { type TournamentTab } from "@/tournament/tabs";
 import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
 vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
@@ -52,7 +52,7 @@ const NO_ACTIONS: TournamentActions = {
 };
 
 function buildLoads(): TournamentLoads {
-    return { refreshLists: vi.fn(), reload: vi.fn() };
+    return { offerReopen: vi.fn(), refreshLists: vi.fn(), reload: vi.fn() };
 }
 
 function buildTournament() {
@@ -214,7 +214,7 @@ function joinOverSocket() {
         onStatus: buildStatusHandler(state, render),
     });
     const handlers = buildMessageHandlers(state, vi.fn(), session, {
-        refreshLists: vi.fn(),
+        ...buildLoads(),
         reload,
     });
     session.connect();
@@ -367,7 +367,6 @@ describe("renderTournament", () => {
         expect(squeezedText(page.container.querySelector(".tournament-name"))).toBe(
             t("tournament.fallback_name"),
         );
-        expect(page.container.querySelector(".tournament-page--entering")).toBeNull();
     });
 });
 

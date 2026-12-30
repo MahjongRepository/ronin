@@ -395,7 +395,7 @@ function listsTemplate(
         ${currentGamesTemplate(
             state.account.kind === "loaded" ? state.games : null,
             "lobby-games-title",
-            state.gamesUnavailable ? actions.retryGames : null,
+            { retryUnavailable: state.gamesUnavailable ? actions.retryGames : null },
         )}`;
 }
 

@@ -20,9 +20,11 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Error as PlaywrightError
 
 
 def read_worktree_settings() -> dict[str, str]:
@@ -60,6 +62,15 @@ NETWORKS: dict[str, dict[str, float] | None] = {
 LIVE = ':not([disabled]):not([aria-disabled="true"])'
 CREATE_HANCHAN = f".lobby-actions:not([inert]) [data-mode=hanchan] .lobby-create-btn{LIVE}"
 BOARD_READY = "() => !!document.querySelector('.game-board') && document.documentElement.dataset.tileSprite === 'ready'"
+OTHERS_VIEWPORT = {"width": 800, "height": 600}
+STEP_TIMEOUT_MS = 60_000
+OTHERS_TIMEOUT_MS = 30_000
+ACCOUNT_PASSWORD = "mahjong-night"
+TOURNAMENT_NAME = "Friday Night Cup"
+TOURNAMENT_HOST = "Tanaka"
+TOURNAMENT_PLAYER = "Sakura"
+TOURNAMENT_OTHERS = ("Mori", "Kenji", "Yuki")
+TOURNAMENT_JOINED = ".tournament-side:not([inert])"
 
 
 class StackError(Exception):
@@ -78,6 +89,10 @@ class Clock:
 
     def note(self, detail: str) -> None:
         print(f"{time.monotonic() - self.start:6.2f}s    {detail}", flush=True)
+
+
+type Play = Callable[[Page, Clock], None]
+type Flow = Callable[[Browser], contextlib.AbstractContextManager[Play]]
 
 
 @dataclass
@@ -433,6 +448,13 @@ def enter_lobby_as_guest(page: Page, clock: Clock) -> None:
     clock.mark("lobby live")
 
 
+def wait_for_board(page: Page, clock: Clock) -> None:
+    page.wait_for_url("**/play/**", wait_until="commit")
+    clock.mark("game page", page.url)
+    poll(page, BOARD_READY)
+    clock.mark("board ready")
+
+
 def play_guest_to_game(page: Page, clock: Clock) -> None:
     enter_lobby_as_guest(page, clock)
     page.wait_for_timeout(700)
@@ -459,10 +481,132 @@ def play_guest_to_game(page: Page, clock: Clock) -> None:
     page.wait_for_timeout(600)
     clock.mark("start click")
     start.click()
-    page.wait_for_url("**/play/**", wait_until="commit")
-    clock.mark("game page", page.url)
-    poll(page, BOARD_READY)
-    clock.mark("board ready")
+    wait_for_board(page, clock)
+
+
+def open_visitor(browser: Browser) -> Page:
+    page = browser.new_context(viewport=OTHERS_VIEWPORT).new_page()
+    page.set_default_timeout(OTHERS_TIMEOUT_MS)
+    return page
+
+
+def register_account(page: Page, username: str) -> None:
+    page.goto(f"{BASE_URL}/register")
+    page.locator("#username").fill(username)
+    page.locator("#password").fill(ACCOUNT_PASSWORD)
+    page.locator("#confirm_password").fill(ACCOUNT_PASSWORD)
+    page.locator(f'form:has(#confirm_password) button[type="submit"]{LIVE}').click()
+    page.wait_for_url(f"{BASE_URL}/")
+    page.locator(".character-picker__option").first.click()
+    page.locator(CREATE_HANCHAN).wait_for(state="visible")
+
+
+def create_tournament(host: Page) -> str:
+    host.goto(f"{BASE_URL}/tournaments")
+    host.locator(".lobby-tournaments-create").click()
+    host.locator(".create-tournament input[name=name]").fill(TOURNAMENT_NAME)
+    host.locator(f'.create-tournament button[type="submit"]{LIVE}').click()
+    host.locator(TOURNAMENT_JOINED).wait_for(state="visible")
+    return host.url
+
+
+def start_tournament_table(host: Page) -> None:
+    host.locator(f".tournament-start-games{LIVE}").click()
+    host.locator(f'.tournament-round input[name=player][value="{TOURNAMENT_HOST}"]').uncheck()
+    host.locator(f'.tournament-round button[type="submit"]{LIVE}').click()
+
+
+def write_in_chat(page: Page, text: str) -> None:
+    page.locator(".room-chat-input input").fill(text)
+    page.locator(f'.room-chat-input button[type="submit"]{LIVE}').click()
+
+
+def log_in(page: Page, clock: Clock) -> None:
+    submit = page.locator(f'form:has(#password) button[type="submit"]{LIVE}')
+    submit.wait_for(state="visible")
+    clock.mark("login live", page.url)
+    page.wait_for_timeout(700)
+    page.locator("#username").press_sequentially(TOURNAMENT_PLAYER, delay=60)
+    page.locator("#password").press_sequentially(ACCOUNT_PASSWORD, delay=40)
+    page.wait_for_timeout(500)
+    clock.mark("login click")
+    submit.click()
+
+
+def open_tournament_from_lobby(page: Page, clock: Clock) -> None:
+    clock.mark("open /login")
+    page.goto(f"{BASE_URL}/login", wait_until="commit")
+    log_in(page, clock)
+    page.locator(CREATE_HANCHAN).wait_for(state="visible")
+    clock.mark("lobby live")
+    page.wait_for_timeout(1000)
+    clock.mark("tournaments click")
+    page.locator('.lobby-nav-link[href="/tournaments"]').click()
+    row = page.locator(".lobby-tournament-list a").first
+    row.wait_for(state="visible")
+    clock.mark("tournaments list")
+    page.wait_for_timeout(1000)
+    clock.mark("tournament click")
+    row.click()
+
+
+def open_tournament_from_link(page: Page, clock: Clock, tournament_url: str) -> None:
+    clock.mark("open tournament link")
+    page.goto(tournament_url, wait_until="commit")
+    log_in(page, clock)
+
+
+@contextlib.contextmanager
+def tournament_flow(browser: Browser, *, from_link: bool) -> Iterator[Play]:
+    """tournament_flow has a host and three players at work off camera, on an unthrottled network, around the player filmed."""
+    host = open_visitor(browser)
+    register_account(host, TOURNAMENT_HOST)
+    tournament_url = create_tournament(host)
+    filmed_account = open_visitor(browser)
+    register_account(filmed_account, TOURNAMENT_PLAYER)
+    filmed_account.context.close()
+    others = [open_visitor(browser) for _ in TOURNAMENT_OTHERS]
+    for page, name in zip(others, TOURNAMENT_OTHERS, strict=True):
+        register_account(page, name)
+    others[0].goto(tournament_url)
+
+    def play(page: Page, clock: Clock) -> None:
+        if from_link:
+            open_tournament_from_link(page, clock, tournament_url)
+        else:
+            open_tournament_from_lobby(page, clock)
+        page.locator(TOURNAMENT_JOINED).wait_for(state="visible")
+        clock.mark("tournament joined", page.url)
+        for other, name in zip(others[1:], TOURNAMENT_OTHERS[1:], strict=True):
+            page.wait_for_timeout(2000)
+            other.goto(tournament_url)
+            other.locator(TOURNAMENT_JOINED).wait_for(state="visible")
+            clock.mark(f"{name} joined")
+        page.wait_for_timeout(1500)
+        write_in_chat(host, "Everyone is here, the first round starts now. Good luck!")
+        clock.mark("host wrote")
+        page.wait_for_timeout(2500)
+        start_tournament_table(host)
+        clock.mark("host started the game")
+        wait_for_board(page, clock)
+
+    try:
+        yield play
+    finally:
+        for page in (host, *others):
+            page.context.close()
+
+
+@contextlib.contextmanager
+def guest_flow(_: Browser) -> Iterator[Play]:
+    yield play_guest_to_game
+
+
+FLOWS: dict[str, Flow] = {
+    "guest": guest_flow,
+    "tournament": partial(tournament_flow, from_link=False),
+    "tournament-link": partial(tournament_flow, from_link=True),
+}
 
 
 def convert_to_mp4(webm: Path, mp4: Path) -> None:
@@ -488,7 +632,9 @@ def convert_to_mp4(webm: Path, mp4: Path) -> None:
     )
 
 
-def record_mode(browser: Browser, *, network: str, mp4: Path, size: tuple[int, int], hold_s: float) -> ModeResult:
+def record_mode(
+    browser: Browser, play: Play, *, network: str, mp4: Path, size: tuple[int, int], hold_s: float
+) -> ModeResult:
     width, height = size
     result = ModeResult(clock=Clock())
     with tempfile.TemporaryDirectory(prefix="flow-video-raw-") as raw_dir:
@@ -499,7 +645,7 @@ def record_mode(browser: Browser, *, network: str, mp4: Path, size: tuple[int, i
         )
         try:
             page = context.new_page()
-            page.set_default_timeout(180_000)
+            page.set_default_timeout(STEP_TIMEOUT_MS)
 
             conditions = NETWORKS[network]
             if conditions is not None:
@@ -509,7 +655,7 @@ def record_mode(browser: Browser, *, network: str, mp4: Path, size: tuple[int, i
 
             result.clock = Clock()
             page.on("websocket", lambda ws: result.clock.note(f"websocket {ws.url}"))
-            play_guest_to_game(page, result.clock)
+            play(page, result.clock)
             page.wait_for_timeout(int(hold_s * 1000))
             result.clock.mark("end")
         except Exception as err:
@@ -596,7 +742,9 @@ def make_run_dir(root: Path) -> Path:
 
 
 def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -> bool:
-    require_bot_binary()
+    if args.flow == "guest":
+        require_bot_binary()
+    flow = FLOWS[args.flow]
     networks = list(NETWORKS) if "all" in args.network else list(dict.fromkeys(args.network))
     binaries = build(root, run_dir, skip_frontend=args.skip_build)
 
@@ -608,12 +756,12 @@ def record(args: argparse.Namespace, root: Path, run_dir: Path, out_dir: Path) -
                 mp4 = out_dir / f"{args.name}-{network}.mp4"
                 print(f"== {network} -> {mp4}", flush=True)
                 try:
-                    with running_stack(root, binaries, run_dir / network) as children:
+                    with running_stack(root, binaries, run_dir / network) as children, flow(browser) as play:
                         results[network] = record_mode(
-                            browser, network=network, mp4=mp4, size=args.size, hold_s=args.hold
+                            browser, play, network=network, mp4=mp4, size=args.size, hold_s=args.hold
                         )
                         check_alive(children)
-                except StackError as err:
+                except (StackError, PlaywrightError) as err:
                     print(f"!! {network} failed: {err}", flush=True)
                     failed = results.get(network, ModeResult(clock=Clock()))
                     failed.error = failed.error or f"stack: {str(err).splitlines()[0]}"
@@ -656,6 +804,7 @@ def parse_args() -> argparse.Namespace:
     record_parser = commands.add_parser("record", help="record the flow once per network mode")
     record_parser.add_argument("out_dir", type=Path)
     record_parser.add_argument("--network", nargs="+", choices=[*NETWORKS, "all"], default=["slow-4g"])
+    record_parser.add_argument("--flow", choices=list(FLOWS), default="guest")
     record_parser.add_argument("--name", type=parse_name, default="flow")
     record_parser.add_argument("--size", type=parse_size, default=(1280, 720))
     record_parser.add_argument("--hold", type=parse_hold, default=2.5)

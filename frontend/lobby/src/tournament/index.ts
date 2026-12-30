@@ -6,9 +6,11 @@ import { type GamesListActions } from "@/history/games-list-ui";
 import { createLogCopy } from "@/history/log-copy";
 import { type GamesPage } from "@/history/state";
 import { t } from "@/i18n";
+import { makeInertOutside } from "@/inert-outside";
 import { handleMessage } from "@/message-handlers";
-import { preloadGameOnce } from "@/session";
+import { GAME_REOPEN_OFFER_MS, type GameStart, gamePageUrl, preloadGameOnce } from "@/session";
 import { SocketSession } from "@/socket-session";
+import { isChatFirstOpen, renderTournamentLoading } from "@/tournament/frame-ui";
 import {
     type Navigate,
     type OwnerContext,
@@ -35,20 +37,18 @@ import {
     type TournamentConfig,
     type TournamentConfigAnswer,
     type TournamentState,
-    type TournamentTab,
     createTournamentState,
     editSettings,
     hasEnded,
     isChatShown,
     showSettings,
 } from "@/tournament/state";
+import { type TournamentTab } from "@/tournament/tabs";
 import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
 export interface TournamentViewDeps {
     readonly navigate: Navigate;
 }
-
-const WIDE_CHAT = "(width > 768px)";
 
 interface TournamentMount {
     readonly host: HTMLElement;
@@ -92,7 +92,15 @@ const NO_ACTIONS: TournamentActions = {
     sortResults: () => {},
 };
 
-function showTournamentFrame(mount: TournamentMount, pageError: string | null): TournamentView {
+function showTournamentLoading({ host, tournamentId }: TournamentMount): TournamentView {
+    function draw(): void {
+        renderTournamentLoading(host, tournamentId);
+    }
+    draw();
+    return { rerender: draw, shownLists: () => NO_LISTS, unmount: () => {} };
+}
+
+function showPageError(mount: TournamentMount, pageError: string): TournamentView {
     const state = createTournamentState();
     state.pageError = pageError;
     function draw(): void {
@@ -225,7 +233,7 @@ function createOpenState(config: TournamentConfig, shown: ShownLists): Tournamen
     const state = createTournamentState();
     showSettings(state, config.settings);
     state.finishedAt = config.finishedAt;
-    state.chatOpen = window.matchMedia(WIDE_CHAT).matches;
+    state.chatOpen = isChatFirstOpen();
     state.ownStats = shown.ownStats;
     state.pastGames.page = shown.pastGames;
     state.results = shown.results;
@@ -240,6 +248,8 @@ function openTournament(
 ): TournamentView {
     const state = createOpenState(config, shown);
     let disposed = false;
+    let freeCoveredPage: (() => void) | null = null;
+    let reopenOffer: ReturnType<typeof setTimeout> | null = null;
     const { navigate, reload, tournamentId } = mount;
     const lists = createLists(state, tournamentId, draw);
     const roundDialog = createRoundDialog({ state, tournamentId });
@@ -250,6 +260,7 @@ function openTournament(
     const session =
         config.finishedAt === null
             ? createSession(state, config.wsUrl, draw, {
+                  offerReopen,
                   refreshLists: () => {
                       void refreshThenPreloadGame();
                       roundDialog.refreshLadder();
@@ -272,6 +283,15 @@ function openTournament(
     function draw(): void {
         renderTournament({ actions, config, container: mount.host, state, tournamentId });
         roundDialog.redraw();
+        if (state.handedOff) {
+            freeCoveredPage ??= makeInertOutside(mount.host);
+        }
+    }
+    function offerReopen(start: GameStart): void {
+        reopenOffer = setTimeout(() => {
+            state.reopenGame = () => window.location.replace(gamePageUrl(start));
+            draw();
+        }, GAME_REOPEN_OFFER_MS);
     }
     async function refreshThenPreloadGame(): Promise<void> {
         await lists.refresh();
@@ -300,6 +320,10 @@ function openTournament(
             roundDialog.close();
             session?.close();
             stopRedraws?.();
+            if (reopenOffer !== null) {
+                clearTimeout(reopenOffer);
+            }
+            freeCoveredPage?.();
             lists.dispose();
             logCopy.dispose();
         },
@@ -316,10 +340,10 @@ function showAnswer(
             return openTournament(mount, answer.config, shown);
         }
         case "gone": {
-            return showTournamentFrame(mount, TOURNAMENT_NOT_FOUND);
+            return showPageError(mount, TOURNAMENT_NOT_FOUND);
         }
         case "failed": {
-            return showTournamentFrame(mount, PAGE_ERROR.PAGE_SETUP_FAILED);
+            return showPageError(mount, PAGE_ERROR.PAGE_SETUP_FAILED);
         }
     }
 }
@@ -332,7 +356,7 @@ export function mountTournamentView(
     const mount = { host, navigate: deps.navigate, reload: () => void load(), tournamentId };
     let disposed = false;
     let loadRequest = 0;
-    let shown = showTournamentFrame(mount, null);
+    let shown = showTournamentLoading(mount);
 
     async function load(): Promise<void> {
         loadRequest += 1;

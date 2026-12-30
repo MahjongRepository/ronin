@@ -15,10 +15,6 @@
     }
 }
 
-.tournament-page--entering {
-    animation: appear-late 0.2s ease-out 0.2s both;
-}
-
 .tournament-page .lobby-tabs {
     flex-wrap: wrap;
     row-gap: 0;
@@ -62,6 +58,7 @@
     display: inline-block;
     width: 12rem;
     max-width: 100%;
+    animation: appear-late 0.2s ease-out 0.2s both;
 }
 
 .tournament-header {
@@ -613,7 +610,7 @@ label.round-player:not(.round-player--away) {
 
 .tournament-chat {
     .room-chat-messages {
-        min-height: 0;
+        min-height: 1.67rem;
         max-height: 16rem;
         padding: 0 1rem;
     }

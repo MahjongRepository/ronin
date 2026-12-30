@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeWebSocket } from "@/__tests__/test-helpers";
 import { type MessageKey, formatList, t } from "@/i18n";
+import { GAME_REOPEN_OFFER_MS } from "@/session";
 import { mountTournamentView } from "@/tournament";
+import { renderTournamentLoading } from "@/tournament/frame-ui";
 
 let finishStartSound: (() => void) | null = null;
 
@@ -603,7 +605,57 @@ describe("a player's chat", () => {
     });
 });
 
+describe("the tournament page while it loads", () => {
+    it("keeps its elements from the first frame until the socket joins, so nothing fades in twice", async () => {
+        mounted?.unmount();
+        host.replaceChildren();
+        const loadingHost = document.createElement("main");
+        host.append(loadingHost);
+        renderTournamentLoading(loadingHost, "cup");
+        const parts = [
+            ".tournament-page",
+            ".tournament-online",
+            ".tournament-chat",
+            ".list-loading",
+        ];
+        const drawn = parts.map((part) => loadingHost.querySelector(part));
+        expect(drawn).not.toContain(null);
+
+        requests = [];
+        mounted = mountTournamentView(loadingHost, "cup", { navigate: vi.fn() });
+        await joinOpenTournament();
+
+        expect(parts.filter((part, at) => loadingHost.querySelector(part) !== drawn[at])).toEqual(
+            [],
+        );
+        expect(loadingHost.querySelector(".tournament-side")?.hasAttribute("inert")).toBe(false);
+    });
+});
+
 describe("a starting tournament game", () => {
+    it("covers the page with the game page's loader, which offers the game again when the page stays", async () => {
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        const socket = await joinOpenTournament();
+        socket?.receive({
+            game_client_url: "/play",
+            game_id: "game-1",
+            game_ticket: "ticket-1",
+            seat_version: 2,
+            type: "game_starting",
+            ws_url: "ws://game/ws",
+        });
+
+        expect(host.querySelector("#page-loader")).not.toBeNull();
+        expect(host.querySelector(".tournament-page")).toBeNull();
+        press(".game-reopen-btn");
+        expect(replace).not.toHaveBeenCalled();
+
+        await vi.advanceTimersByTimeAsync(GAME_REOPEN_OFFER_MS);
+        press(".game-reopen-btn");
+
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
+    });
+
     it("is entered once the start sound ends, even when the page was unmounted meanwhile", async () => {
         const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
         const socket = await joinOpenTournament();
