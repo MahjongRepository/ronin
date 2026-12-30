@@ -286,15 +286,11 @@ func openYakulessWaitRobsFourManAddedKan(t *testing.T) (game.Game, []tile.Seat) 
 	return g, fourManCallers
 }
 
-func TestChankan_WhenAnOpenHandHasNoYakuButChankan_ShouldBePossible(t *testing.T) {
-	g, _ := openYakulessWaitRobsFourManAddedKan(t)
-	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 1)))
-	assertEqual(t, "offers", g.LegalActions(seat(t, 1)), []play.Action{play.RonAction(), play.PassAction()})
-}
-
 func TestHandValue_WhenAnOpenHandHasNoYakuButChankan_ShouldScoreWithChankanAlone(t *testing.T) {
 	g, fourManCallers := openYakulessWaitRobsFourManAddedKan(t)
 	assertEqual(t, "four man callers", fourManCallers, []tile.Seat{seat(t, 2)})
+	assertEqual(t, "awaiting", g.Awaiting(), awaitingCall(seat(t, 1)))
+	assertEqual(t, "offers", g.LegalActions(seat(t, 1)), []play.Action{play.RonAction(), play.PassAction()})
 
 	_, events := script(t, g, act(seat(t, 1), play.RonAction()))
 

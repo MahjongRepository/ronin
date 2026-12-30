@@ -1,11 +1,22 @@
 package wire
 
 import (
+	"encoding/hex"
 	"errors"
 	"reflect"
 	"strings"
 	"testing"
 )
+
+func hexBytes(t *testing.T, text string) []byte {
+	t.Helper()
+	content, err := hex.DecodeString(text)
+	if err != nil {
+		t.Fatalf("hex %q: %v", text, err)
+	}
+
+	return content
+}
 
 func nested(depth int) Value {
 	var v Value = Int(1)

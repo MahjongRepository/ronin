@@ -106,13 +106,6 @@ func deliverEvents(batch []play.Emitted, seated agents, sink eventSink) error {
 	return nil
 }
 
-type until uint8
-
-const (
-	untilRoundOver until = iota + 1
-	untilGameOver
-)
-
 type checking bool
 
 const (
@@ -125,7 +118,7 @@ func playGame(g *engine.Game, initial []play.Emitted, seated agents, sink eventS
 		return play.Standings{}, err
 	}
 
-	if err := playUntil(g, seated, sink, maxSteps, untilGameOver, checkOff); err != nil {
+	if err := playUntil(g, seated, sink, maxSteps, checkOff); err != nil {
 		return play.Standings{}, err
 	}
 
@@ -141,7 +134,7 @@ func playGameChecked(g *engine.Game, initial []play.Emitted, seated agents, sink
 		return play.Standings{}, err
 	}
 
-	if err := playUntil(g, seated, sink, maxSteps, untilGameOver, checkEveryBatch); err != nil {
+	if err := playUntil(g, seated, sink, maxSteps, checkEveryBatch); err != nil {
 		return play.Standings{}, err
 	}
 
@@ -165,7 +158,7 @@ func check(g engine.Game, step int) error {
 	return nil
 }
 
-func playUntil(g *engine.Game, seated agents, sink eventSink, maxSteps int, end until, checked checking) error {
+func playUntil(g *engine.Game, seated agents, sink eventSink, maxSteps int, checked checking) error {
 	delivered := func(step int) error {
 		if checked == checkOff {
 			return nil
@@ -178,10 +171,6 @@ func playUntil(g *engine.Game, seated agents, sink eventSink, maxSteps int, end 
 		var s tile.Seat
 		switch awaiting := g.Awaiting().(type) {
 		case play.AwaitingRoundOver:
-			if end == untilRoundOver {
-				return nil
-			}
-
 			if err := dealNext(g, seated, sink); err != nil {
 				return err
 			}
@@ -223,14 +212,8 @@ func playUntil(g *engine.Game, seated agents, sink eventSink, maxSteps int, end 
 		}
 	}
 
-	switch g.Awaiting().(type) {
-	case play.AwaitingGameOver:
+	if _, over := g.Awaiting().(play.AwaitingGameOver); over {
 		return nil
-	case play.AwaitingRoundOver:
-		if end == untilRoundOver {
-			return nil
-		}
-	case play.AwaitingDealt, play.AwaitingTurn, play.AwaitingCall:
 	}
 
 	return stepLimitError{}

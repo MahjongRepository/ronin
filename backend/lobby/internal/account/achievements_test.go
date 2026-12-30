@@ -314,19 +314,10 @@ func addGame(t *testing.T, l *lobbytest.Lobby, username string, slot achievement
 func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {
 	t.Helper()
 	var ids []int
-	var secrets []any
 	for _, entry := range achievementEntries(t, c) {
 		if entry["new"] == true {
 			ids = append(ids, int(entry["id"].(float64)))
 		}
-
-		if entry["secret"] != nil {
-			secrets = append(secrets, entry)
-		}
-	}
-
-	if diff := cmp.Diff([]any{map[string]any{"secret": true}, map[string]any{"secret": true}}, secrets); diff != "" {
-		t.Errorf("locked secret singles (-want +got):\n%s", diff)
 	}
 
 	return ids

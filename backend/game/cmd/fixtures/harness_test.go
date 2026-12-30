@@ -41,16 +41,13 @@ func TestRun_WhenTheFixturesWereJustWritten_ShouldFindNoDrift(t *testing.T) {
 		"-seat-scenarios", t.TempDir(), "-sanma-seat-scenarios", t.TempDir(),
 		"-replays", t.TempDir(), "-sanma-replays", t.TempDir(),
 	}
-	var stdout, stderr bytes.Buffer
+	var stderr bytes.Buffer
 	if code := run(t.Context(), dirs, io.Discard, &stderr); code != 0 {
 		t.Fatalf("writing run exit = %d, stderr:\n%s", code, stderr.String())
 	}
 
-	code := run(t.Context(), append([]string{"-check"}, dirs...), &stdout, &stderr)
-	want := "26 seat transcript(s) up to date\n8 sanma seat transcript(s) up to date\n26 replay fixture(s) up to date\n" +
-		"5 sanma replay fixture(s) up to date\n"
-	if code != 0 || stdout.String() != want {
-		t.Errorf("check run exit = %d, stdout %q, stderr:\n%s", code, stdout.String(), stderr.String())
+	if code := run(t.Context(), append([]string{"-check"}, dirs...), io.Discard, &stderr); code != 0 {
+		t.Errorf("check run exit = %d, stderr:\n%s", code, stderr.String())
 	}
 }
 

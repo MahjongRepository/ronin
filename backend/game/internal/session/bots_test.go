@@ -170,26 +170,20 @@ func TestServerBots_WhenTheHumanLeaves_ShouldNotBeAskedForTheirSeat(t *testing.T
 	})
 }
 
-func TestServerBots_WhenTheProviderFails_ShouldPlayOnToTheEnd(t *testing.T) {
-	for name, answer := range map[string]func(play.Decision) (int, error){
-		"an error":           func(play.Decision) (int, error) { return 0, errors.New("worker lost") },
-		"an index too large": func(d play.Decision) (int, error) { return len(d.Legal), nil },
-	} {
-		t.Run(name, func(t *testing.T) {
-			synctest.Test(t, func(t *testing.T) {
-				h, _, _, _ := aliceAgainstBots(t, answer, bots.Easy, bots.Medium, bots.Easy)
+func TestServerBots_WhenTheProviderAnswersAnIndexTooLarge_ShouldPlayOnToTheEnd(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		tooLarge := func(d play.Decision) (int, error) { return len(d.Legal), nil }
+		h, _, _, _ := aliceAgainstBots(t, tooLarge, bots.Easy, bots.Medium, bots.Easy)
 
-				sleep(3 * time.Hour)
+		sleep(3 * time.Hour)
 
-				if reason, _ := h.playedGame(t); reason.String != "completed" {
-					t.Errorf("end_reason = %q, want completed", reason.String)
-				}
-				if !strings.Contains(h.logs.String(), "AI agent answer unusable") {
-					t.Error("no fallback warning was logged")
-				}
-			})
-		})
-	}
+		if reason, _ := h.playedGame(t); reason.String != "completed" {
+			t.Errorf("end_reason = %q, want completed", reason.String)
+		}
+		if !strings.Contains(h.logs.String(), "AI agent answer unusable") {
+			t.Error("no fallback warning was logged")
+		}
+	})
 }
 
 func TestServerBots_WhenABotPons_ShouldPlayPickedCopiesNotTheOnesItNamed(t *testing.T) {

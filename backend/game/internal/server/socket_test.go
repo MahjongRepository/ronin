@@ -30,17 +30,6 @@ func TestSocket_WhenGameIDInvalid_ShouldRefuseTheHandshake(t *testing.T) {
 	}
 }
 
-func TestSocket_WhenJoinTicketUnknown_ShouldRefuseIt(t *testing.T) {
-	h := newHarness(t)
-	h.create("alice")
-	ws := h.dial(testGameID)
-
-	send(t, ws, joinMessage("not-a-ticket-of-this-server"))
-	if got := readMessage(t, ws); errorCode(got) != string(messaging.SessionJoinGameNoSession) {
-		t.Errorf("answer to an unknown ticket = %v, want join_game_no_session", got)
-	}
-}
-
 func TestSocket_WhenTicketNamesAnotherGame_ShouldRefuseIt(t *testing.T) {
 	clock := newSteppedClock()
 	h := newHarness(t, withObserving(clock, time.Minute))

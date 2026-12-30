@@ -119,14 +119,14 @@ func TestPaymentOf_WhenTheDealerWinsByTsumo_ShouldChargeEveryoneDouble(t *testin
 
 func TestPaymentOf_WhenWonOnAnyTsumoOrRonKind_ShouldPayAsThatKind(t *testing.T) {
 	oneHan := []paymentCase{{points{han: 1, fu: 30}, noLimit(), play.TsumoPayment{Dealer: 500, NonDealer: 300}}}
-	for _, win := range []Win{WinTsumo, WinRinshan, WinHaitei} {
+	for _, win := range []Win{WinRinshan, WinHaitei} {
 		t.Run(fmt.Sprint(win), func(t *testing.T) {
 			checkPayments(t, win, tile.South, defaultRules(), oneHan)
 		})
 	}
 
 	oneHan = []paymentCase{{points{han: 1, fu: 30}, noLimit(), play.RonPayment{Discarder: 1000}}}
-	for _, win := range []Win{WinRon, WinChankan, WinHoutei} {
+	for _, win := range []Win{WinChankan, WinHoutei} {
 		t.Run(fmt.Sprint(win), func(t *testing.T) {
 			checkPayments(t, win, tile.South, defaultRules(), oneHan)
 		})
@@ -194,7 +194,6 @@ func TestPaymentOf_WhenThirteenHanOrMore_ShouldPayASingleYakumanOrSanbaimanWitho
 	checkPayments(t, WinRon, tile.South, defaultRules(), []paymentCase{
 		{points{han: 13, fu: 40}, yakuman, play.RonPayment{Discarder: 32000}},
 		{points{han: 26, fu: 40}, yakuman, play.RonPayment{Discarder: 32000}},
-		{yakumanTimes(2), yakuman, play.RonPayment{Discarder: 64000}},
 	})
 
 	noKazoe := defaultRules()

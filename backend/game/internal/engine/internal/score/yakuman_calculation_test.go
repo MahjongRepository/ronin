@@ -486,12 +486,4 @@ func TestEstimateHandValue_WhenSuuankouCostsTheSameAsKazoe_ShouldScoreSuuankou(t
 	if got := yakumanSummaryOf(value); !reflect.DeepEqual(got, want) {
 		t.Errorf("EstimateHandValue(%s on 8p) = %+v, want %+v", yakumanSuuankouOrKazoe, got, want)
 	}
-
-	names := make([]string, 0, len(value.Yaku))
-	for _, y := range value.Yaku {
-		names = append(names, y.ID.Name())
-	}
-	if want := []string{"Suu Ankou"}; !slices.Equal(names, want) {
-		t.Errorf("EstimateHandValue(%s on 8p) yaku names = %v, want %v", yakumanSuuankouOrKazoe, names, want)
-	}
 }

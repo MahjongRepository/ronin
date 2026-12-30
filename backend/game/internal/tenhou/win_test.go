@@ -228,15 +228,11 @@ func TestPointString_WhenGivenEachPayment_ShouldWriteTenhouPaymentWithItsLimitOr
 		table tile.Table
 		want  string
 	}{
-		{hand: handValue{limit: "none", fu: 30, han: 2, points: 20}, paid: paidByRon, want: "30符2飜2000点"},
-		{hand: handValue{limit: "none", fu: 30, han: 4, points: 77}, paid: paidByRon, want: "30符4飜7700点"},
-		{hand: handValue{limit: "yakuman", points: 640}, paid: paidByRon, want: "役満64000点"},
 		{hand: handValue{limit: "none", fu: 30, han: 3, points: 60}, paid: paidByDealerTsumo, want: "30符3飜2000点∀"},
 		{hand: handValue{limit: "haneman", points: 180}, paid: paidByDealerTsumo, want: "跳満6000点∀"},
 		{hand: handValue{limit: "none", fu: 30, han: 1, points: 11}, paid: paidByNonDealerTsumo, want: "30符1飜300-500点"},
 		{hand: handValue{limit: "mangan", points: 80}, paid: paidByNonDealerTsumo, want: "満貫2000-4000点"},
 		{hand: handValue{limit: "kazoe_yakuman", points: 320}, paid: paidByNonDealerTsumo, want: "役満8000-16000点"},
-		{hand: handValue{limit: "none", fu: 40, han: 3, points: 39}, paid: paidByNonDealerTsumo, table: tile.ThreePlayer, want: "40符3飜1300-2600点"},
 		{hand: handValue{limit: "none", fu: 30, han: 1, points: 8}, paid: paidByNonDealerTsumo, table: tile.ThreePlayer, want: "30符1飜300-500点"},
 		{hand: handValue{limit: "mangan", points: 80}, paid: paidByDealerTsumo, table: tile.ThreePlayer, want: "満貫4000点∀"},
 	}

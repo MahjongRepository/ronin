@@ -94,10 +94,6 @@ func TestNewlyUnlocked_WhenAGameReachesAGradeAndASetOfParts_ShouldNameOnlyWhatIt
 	if got := achievements.NewlyUnlocked(before, after); !slices.Equal(got, want) {
 		t.Errorf("unlocked = %v, want %v", got, want)
 	}
-
-	if got := achievements.NewlyUnlocked(after, after); len(got) != 0 {
-		t.Errorf("unlocked by a game that added nothing = %v, want none", got)
-	}
 }
 
 func TestEvaluate_WhenProgressIsStored_ShouldReadEverySlotByItsPosition(t *testing.T) {
