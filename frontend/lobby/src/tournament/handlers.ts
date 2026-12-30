@@ -1,3 +1,4 @@
+import { LOCALES, type Locale } from "@ronin/shared/locale";
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest, readString } from "@/api";
@@ -306,12 +307,25 @@ const SAVE_FAILED = {
     table: "tournament.owner.settings_failed",
 } as const;
 
-function trimDraft<Values extends object>(draft: Values): Values {
-    const entries = Object.entries(draft).map(([key, value]: [string, unknown]) => [
-        key,
-        typeof value === "string" ? value.trim() : value,
-    ]);
-    return Object.fromEntries(entries) as Values;
+function trimTexts(description: SettingsDrafts["description"]): SettingsDrafts["description"] {
+    const texts: Partial<Record<Locale, string>> = {};
+    for (const locale of LOCALES) {
+        const text = description[locale];
+        if (text !== undefined) {
+            texts[locale] = text.trim();
+        }
+    }
+    return texts;
+}
+
+function trimTyped(drafts: SettingsDrafts, form: SettingsForm): SettingsDrafts {
+    if (form === "description") {
+        return { ...drafts, description: trimTexts(drafts.description) };
+    }
+    const { name } = drafts.profile;
+    return form === "profile" && name !== undefined
+        ? { ...drafts, profile: { ...drafts.profile, name: name.trim() } }
+        : drafts;
 }
 
 /** One request, but for the description: its three languages together could outgrow the largest body the server takes. */
@@ -340,7 +354,7 @@ async function saveInTurn(
         return true;
     }
     const result = await apiPost(`${tournamentApiPath(context.tournamentId)}/settings`, body);
-    return !context.isDisposed() && takeSaved(state, result) && saveInTurn(state, context, rest);
+    return takeSaved(state, result) && saveInTurn(state, context, rest);
 }
 
 async function saveSettings(
@@ -351,7 +365,7 @@ async function saveSettings(
     if (!hasUnsaved(state, form) || !startOwnerAction(state, context.render)) {
         return;
     }
-    state.drafts = { ...state.drafts, [form]: trimDraft(state.drafts[form]) };
+    state.drafts = trimTyped(state.drafts, form);
     const allSaved = await saveInTurn(state, context, settingsRequests(form, state.drafts));
     if (context.isDisposed()) {
         return;

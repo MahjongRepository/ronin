@@ -176,7 +176,10 @@ function draftsBeyond(drafts: SettingsDrafts, settings: TournamentSettings): Set
 
 function showSettings(state: TournamentState, settings: TournamentSettings): void {
     state.settings = settings;
-    state.drafts = draftsBeyond(state.drafts, settings);
+    const moreMayBeSaved = state.ownerBusy;
+    if (!moreMayBeSaved) {
+        state.drafts = draftsBeyond(state.drafts, settings);
+    }
 }
 
 function editSettings(state: TournamentState, edit: Partial<SettingsDrafts>): void {

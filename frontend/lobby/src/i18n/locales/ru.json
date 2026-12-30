@@ -821,7 +821,7 @@
     "tournament.settings.chat": "Игроки могут писать в чат",
     "tournament.settings.chat_hint": "Если выключить, писать сможете только вы. Читать чат смогут все.",
     "tournament.settings.description": "Описание",
-    "tournament.settings.description_hint": "Игроки видят его вверху страницы, пока турнир не начался. Если на каком-то языке текста нет, показывается английский.",
+    "tournament.settings.description_hint": "Игроки видят его вверху страницы, пока турнир не начался. Если на каком-то языке текста нет, показывается английский, а если нет и его, то текст на другом языке.",
     "tournament.settings.description_unshown": "Сейчас оно скрыто: время начала не указано или уже прошло.",
     "tournament.settings.ending": "Завершение и удаление",
     "tournament.settings.name": "Название",

@@ -1,5 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
+import { redrawElapsedTimes } from "@/current-games";
 import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { drawCreateDialog } from "@/tournaments/create-dialog-ui";
 import { createTournament, loadTournaments } from "@/tournaments/handlers";
@@ -45,10 +46,12 @@ export function mountTournamentsView(host: HTMLElement, deps: TournamentsViewDep
 
     render();
     void loadTournaments(state, context);
+    const stopRedraws = redrawElapsedTimes(render);
     return {
         rerender: render,
         unmount: () => {
             disposed = true;
+            stopRedraws();
             createDialog?.close();
         },
     };

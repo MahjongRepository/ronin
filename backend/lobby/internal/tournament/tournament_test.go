@@ -867,6 +867,7 @@ func TestTournamentChat_ShouldTakeAPlayersLineOnlyWhenTheOwnerAllowsIt(t *testin
 	}
 
 	changeSettings(t, owner, tournamentID, map[string]any{"players_can_chat": false})
+	changeSettings(t, owner, tournamentID, map[string]any{"description": map[string]any{"en": "Eight games"}})
 	ownerPage := openPage(t, lobby, tournamentID, "owner")
 	history, _ := readMessageOfType(t, ownerPage, "history")["messages"].([]any)
 	notices := 0
@@ -877,7 +878,7 @@ func TestTournamentChat_ShouldTakeAPlayersLineOnlyWhenTheOwnerAllowsIt(t *testin
 	}
 
 	if notices != 3 {
-		t.Errorf("chat history %v has %d settings notices after 3 changes and a save that changed nothing, want 3", history, notices)
+		t.Errorf("chat history %v has %d settings notices after 3 changes, a save that changed nothing and a description, want 3", history, notices)
 	}
 
 	if err := wsjson.Write(t.Context(), ownerPage, map[string]any{"type": "chat", "text": "round 2 at noon"}); err != nil {

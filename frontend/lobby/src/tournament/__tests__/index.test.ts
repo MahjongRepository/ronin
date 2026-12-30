@@ -190,6 +190,7 @@ afterEach(() => {
     requests = [];
     FakeWebSocket.latest = null;
     finishStartSound = null;
+    document.documentElement.lang = "en";
     vi.useRealTimers();
     sessionStorage.clear();
     document.body.replaceChildren();
@@ -386,7 +387,18 @@ describe("the player's own stats", () => {
 });
 
 describe("the announcement of a tournament", () => {
-    it("shows the description in a written language until the start time comes", async () => {
+    it("shows the description in the reader's own language when it is written", async () => {
+        document.documentElement.lang = "ru";
+        const description = { en: "Eight games", ja: "全8回戦", ru: "Восемь игр" };
+        await joinOpenTournament({
+            ...OPEN_CONFIG,
+            settings: { ...SETTINGS, description, starts_at: Date.now() / 1000 + 60 },
+        });
+
+        expect(host.querySelector(".tournament-description")?.textContent).toBe("Восемь игр");
+    });
+
+    it("shows the description in another written language until the start time comes", async () => {
         const description = { ...NO_DESCRIPTION, ja: "全8回戦", ru: "Восемь игр" };
         const startsAt = Date.now() / 1000 + 60;
         await joinOpenTournament({
@@ -457,6 +469,39 @@ describe("the owner's settings", () => {
             { description: { ru: "Восемь игр." } },
         ]);
         expect(isHeld(save)).toBe(true);
+    });
+
+    it("keep a language taken back while an earlier one is being saved", async () => {
+        await openSettings();
+        typeDescription("en", "Eight games.");
+        typeDescription("ru", "Восемь игр.");
+        press("[data-form='description'] [type='submit']");
+        typeDescription("ru", "");
+
+        const english = { ...NO_DESCRIPTION, en: "Eight games." };
+        await answer(requestsTo(SETTINGS_PATH)[0], {
+            settings: { ...SETTINGS, description: english },
+        });
+        await answer(requestsTo(SETTINGS_PATH)[1], {
+            settings: { ...SETTINGS, description: { ...english, ru: "Восемь игр." } },
+        });
+
+        const russian = host.querySelector<HTMLTextAreaElement>("#tournament-description-ru");
+        expect(russian?.value).toBe("");
+        expect(isHeld("[data-form='description'] [type='submit']")).toBe(false);
+    });
+
+    it("save every language of a description even when the owner leaves the page", async () => {
+        await openSettings();
+        typeDescription("en", "Eight games.");
+        typeDescription("ru", "Восемь игр.");
+        press("[data-form='description'] [type='submit']");
+        mounted?.unmount();
+        await answer(requestsTo(SETTINGS_PATH)[0], { settings: SETTINGS });
+
+        expect(requestsTo(SETTINGS_PATH).at(-1)?.body).toEqual({
+            description: { ru: "Восемь игр." },
+        });
     });
 
     it("change the tables only once saved, keeping a change made while saving", async () => {

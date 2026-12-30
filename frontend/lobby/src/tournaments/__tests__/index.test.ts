@@ -107,11 +107,16 @@ describe("createTournament", () => {
         const context = { isDisposed: () => false, navigate, render: () => {} };
 
         await Promise.all([
-            createTournament(state, context, { name: "Spring Cup", startsAt: null }),
-            createTournament(state, context, { name: "Spring Cup", startsAt: null }),
+            createTournament(state, context, { name: "Spring Cup", startsAt: 1_900_000_000 }),
+            createTournament(state, context, { name: "Spring Cup", startsAt: 1_900_000_000 }),
         ]);
 
-        expect(fetch).toHaveBeenCalledOnce();
+        expect(fetch).toHaveBeenCalledExactlyOnceWith(
+            "/api/lobby/tournaments",
+            expect.objectContaining({
+                body: JSON.stringify({ name: "Spring Cup", starts_at: 1_900_000_000 }),
+            }),
+        );
         expect(navigate).toHaveBeenCalledExactlyOnceWith("/tournaments/new");
     });
 });

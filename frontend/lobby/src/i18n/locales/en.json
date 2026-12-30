@@ -771,7 +771,7 @@
     "tournament.settings.chat": "Players can chat",
     "tournament.settings.chat_hint": "When off, only you can write. Everyone can still read the chat.",
     "tournament.settings.description": "Description",
-    "tournament.settings.description_hint": "Players see it at the top of the page until the tournament starts. If a language is empty, they see the English text.",
+    "tournament.settings.description_hint": "Players see it at the top of the page until the tournament starts. If a language is empty, they see the English text, or another language if there is no English.",
     "tournament.settings.description_unshown": "It is hidden now, because the start time is empty or has passed.",
     "tournament.settings.ending": "Finish or delete",
     "tournament.settings.name": "Name",
