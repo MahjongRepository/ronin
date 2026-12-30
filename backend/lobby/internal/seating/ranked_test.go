@@ -120,6 +120,7 @@ func TestRankedDeadline_WhenTheFirstWaiterLeft_ShouldStillStartWithBotsForTheOne
 	setRank(t, lobby, "bob", 3, "1d")
 	first, _ := waitForRanked(t, alice, "sanma_hanchan")
 	second, _ := waitForRanked(t, bob, "sanma_hanchan")
+	deadline := lobby.App.Seating().RankedDeadline("sanma_hanchan")
 
 	if err := first.Close(websocket.StatusNormalClosure, ""); err != nil {
 		t.Fatal(err)
@@ -127,6 +128,10 @@ func TestRankedDeadline_WhenTheFirstWaiterLeft_ShouldStillStartWithBotsForTheOne
 
 	if diff := cmp.Diff([]any{"bob"}, readMessageOfType(t, second, "ranked_queue")["players"]); diff != "" {
 		t.Errorf("who waits once alice left (-want +got):\n%s", diff)
+	}
+
+	if diff := cmp.Diff(deadline, lobby.App.Seating().RankedDeadline("sanma_hanchan")); diff != "" {
+		t.Errorf("the deadline once alice left (-want +got):\n%s", diff)
 	}
 
 	if !lobby.App.Seating().ExpireRankedWait("sanma_hanchan") {
