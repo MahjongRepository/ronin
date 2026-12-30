@@ -132,8 +132,8 @@
     "game.notice.browser_bars_brief": "上にスワイプで拡大",
     "game.notice.connection_interrupted": "通信が\u200b途切れています",
     "game.notice.finding_game": "対局を探しています…",
-    "game.notice.server_restarted": "サーバーが\u200b再起動しました。\u200bプレイヤーの\u200b復帰を\u200b待っています。",
-    "game.notice.server_restarted_brief": "プレイヤー\u200b待ち",
+    "game.notice.return_wait": "対局を\u200b一時停止しています。\u200bプレイヤーの\u200b復帰を\u200b待っています。",
+    "game.notice.return_wait_brief": "プレイヤー\u200b待ち",
     "game.notice.show_all": "すべて表示",
     "game.notice.show_all_label": "すべて表示：{words}",
     "game.notice.show_all_more": {

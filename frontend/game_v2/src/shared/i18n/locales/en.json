@@ -134,8 +134,8 @@
     "game.notice.browser_bars_brief": "Swipe up to enlarge",
     "game.notice.connection_interrupted": "Connection interrupted",
     "game.notice.finding_game": "Finding your game…",
-    "game.notice.server_restarted": "The server restarted. Waiting for the players to come back.",
-    "game.notice.server_restarted_brief": "Waiting for players",
+    "game.notice.return_wait": "The game is paused. Waiting for the players to come back.",
+    "game.notice.return_wait_brief": "Waiting for players",
     "game.notice.show_all": "Show all",
     "game.notice.show_all_label": "Show all: {words}",
     "game.notice.show_all_more": {

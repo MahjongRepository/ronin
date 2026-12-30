@@ -19,6 +19,16 @@ const (
 	DropNetworkError DropReason = "network_error"
 )
 
+func (r DropReason) losesPlayer() bool {
+	switch r {
+	case DropPingTimeout, DropSendBlocked, DropNetworkError:
+		return true
+	case DropClientClosed, DropServerClosed, DropReplaced:
+	}
+
+	return false
+}
+
 func silenceMillis(conn Connection, now time.Time) int64 {
 	return max(0, now.Sub(conn.SilentSince(now)).Milliseconds())
 }

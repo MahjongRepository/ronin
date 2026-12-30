@@ -67,7 +67,7 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   Only a timely pong ends a stall, and no other frame resets the ping's own age, since the page's moves may be stuck
   while the server is still heard. A socket given up is not closed until the seat is held on another or the session
   ends: its close could reach the server before the reconnect, as the player leaving.
-- **Return wait.** After a server restart a snapshot names the seconds the table still waits for its players
+- **Return wait.** After a server restart or an outage that took every player a snapshot names the seconds the table still waits for its players
   (`returnWaitSeconds`); the first snapshot without them ends the wait. Meanwhile the notice stands, the seat owes nothing
   and sends no sticker, and the silence limit covers the wait, since the server may say nothing until it is over.
 - **Freezes** are reported to the server's log (`views/AGENTS.md`), never kept in client state.

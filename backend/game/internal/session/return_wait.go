@@ -12,6 +12,8 @@ import (
 
 const DefaultReturnWait = 10 * time.Minute
 
+const outageSpread = time.Minute
+
 type returnWait struct {
 	awaited []*participant
 	until   time.Time
@@ -36,7 +38,41 @@ func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) erro
 		return g.completeGame(lastEvents, g.lazyTable())
 	}
 
-	g.returning.until = returnBy
+	return g.waitForReturn(returnBy)
+}
+
+func (g *game) waitForLostPlayers() error {
+	lostSince := g.clock.Now().Add(-outageSpread)
+	isLost := func(p *participant) bool { return p.lost && !p.leftAt.Value.Before(lostSince) }
+	if g.testPlay || !slices.ContainsFunc(g.participants, isLost) {
+		g.endGame(endAbandoned, play.Option[store.Result]{})
+		return nil
+	}
+
+	g.freezeAsRebuilt()
+	err := g.handOverChangedSeats(func(p *participant) bool { return !isLost(p) })
+	if err != nil {
+		return err
+	}
+
+	return g.waitForReturn(g.clock.Now().Add(g.m.cfg.ReturnWait))
+}
+
+func (g *game) freezeAsRebuilt() {
+	g.dropRequests()
+	g.dropBotStickers()
+	g.hold.drop()
+	g.pause = nil
+	g.published = g.engine
+	g.wait = waitOf(g.engine.Awaiting())
+	for _, p := range g.participants {
+		g.firstTurnDue = g.firstTurnDue || p.timer.extra > 0
+		p.timer.refund()
+	}
+}
+
+func (g *game) waitForReturn(returnBy time.Time) error {
+	g.returning.until, g.returning.awaited = returnBy, nil
 	for _, p := range g.participants {
 		if !p.standIn.OK {
 			g.returning.awaited = append(g.returning.awaited, p)
@@ -47,7 +83,7 @@ func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) erro
 		return g.releaseTable()
 	}
 
-	g.log.Info("restored game waits for its players", "awaited", len(g.returning.awaited))
+	g.log.Info("game waits for its players", "awaited", len(g.returning.awaited))
 	g.returning.due.arm(g.clock, returnBy.Sub(g.clock.Now()), func(token uint64) {
 		g.post(func() {
 			g.guard("return wait failed", func() error { return g.returnWaitDue(token) })
@@ -84,13 +120,13 @@ func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
 
 func (g *game) releaseTable() error {
 	g.returning.due.cancel()
-	g.log.Info("restored game goes on", "connected", g.connectedCount())
+	g.log.Info("game goes on after its wait", "connected", g.connectedCount())
 	if g.leftByAll() {
 		g.endGame(endAbandoned, play.Option[store.Result]{})
 		return nil
 	}
 
-	err := g.handOverChangedSeats()
+	err := g.handOverChangedSeats(func(p *participant) bool { return p.conn == nil })
 	if err != nil {
 		return err
 	}
@@ -121,13 +157,13 @@ func (g *game) releaseTable() error {
 	return nil
 }
 
-func (g *game) handOverChangedSeats() error {
+func (g *game) handOverChangedSeats(isAway func(p *participant) bool) error {
 	for _, p := range g.participants {
 		var standIn play.Option[wire.SeatControlReason]
-		switch isAway := p.conn == nil; {
-		case isAway == p.standIn.OK:
+		switch away := isAway(p); {
+		case away == p.standIn.OK:
 			continue
-		case isAway:
+		case away:
 			standIn = play.Some(wire.SeatControlLeft)
 		}
 

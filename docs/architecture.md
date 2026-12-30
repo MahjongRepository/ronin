@@ -86,7 +86,7 @@ Key facts the diagram cannot show:
   asking the game server over REST; the game server learns who may join from the tickets each game's creation carries.
 * **A live game runs in memory and is saved step by step.** The session layer owns each game's goroutine and
   state; the engine is synchronous and stateless across games and knows nothing of sockets, accounts or time.
-  Every step is committed to SQLite before anyone sees it, and a restarted game server reruns the saved steps, so
+  Every step is committed to a SQLite file of its own before anyone sees it, and a restarted game server reruns the saved steps, so
   each game goes on from its exact move (Game server: a game's life). Only the same binary does that: another one could deal
   other tiles from the same steps, so a deploy that changes the game server's binary loses the live games. Pending and
   test games are never saved, and a game whose save failed plays on unsaved.
@@ -423,6 +423,7 @@ stateDiagram-v2
     PLAYING --> PLAYING: action / timeout / disconnect (seat → AI; the last one too in a game with server-run bots) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
     PLAYING --> ENDING: last connected participant leaves a game with no server-run bots (abandoned)
+    PLAYING --> PLAYING: an outage takes the last players of such a game (it waits for them)
     PLAYING --> PLAYING: restart of the same binary (saved game restored)
     PLAYING --> ENDING: graceful stop of a game that is not saved (abandoned)
     PLAYING --> ENDING: server fault
@@ -450,7 +451,7 @@ clients rely on:
   completed, at once when the last participant leaves.
 * Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
   participant left a game with no server-run bots, that nobody was connected to such a game when
-  its wait after a restart ran out, or that the server was stopped, not crashed, during a game whose save had failed (these rows say
+  its wait after a restart or an outage ran out, or that the server was stopped, not crashed, during a game whose save had failed (these rows say
   `abandoned`, with no replay, scores or stats). A test game its player left is abandoned too, but has no row to say so.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
   the same ticket resumes the same seat and timer bank.
@@ -481,6 +482,10 @@ saved, if it runs their bot levels, back in play before it answers anyone. Each 
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
 each missing seat, whose player may still come back. The lobby and the tournament API see one uninterrupted game.
 
+A network outage gets the same wait. When the last connected player of a game with no server-run bots goes and the network,
+not the player, ended a connection of it in the last minute, the table stands still for those it took, for 10
+minutes at most, and ends as abandoned if nobody is there by then.
+
 ## Persistence
 
 | Store | Written by | Read by |
@@ -489,7 +494,7 @@ each missing seat, whose player may still come back. The lobby and the tournamen
 | `player_emails`, `password_resets` (SQLite) | Lobby: registration, the settings' Account tab, password recovery | Lobby: the settings' Account tab, password recovery |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API; game server, through the lobby's `tournament_of_game` view, to count a game's stats in its tournament |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |
-| `live_games`, `live_game_steps` (SQLite) | Game server: a playing game's start (its seed and tickets among it), then every step before it is shown; deleted with the game's finish | Game server, once, when it starts |
+| `live_games`, `live_game_steps` (SQLite, their own file, in no backup) | Game server: a playing game's start (its seed and tickets among it), then every step before it is shown; deleted after the game's finish | Game server, once, when it starts |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row per kind of opponents: people, hard, medium or easy bots, mixed. A bot of a known level counts under the level's id (`ai-easy`, `ai-medium`, `ai-hard`), which has no `players` row | Lobby stats API, which also merges them into the total |
 | `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents; none for a bot level | Lobby stats API, the recent games chart |
@@ -550,8 +555,8 @@ honours this contract can replace it.
   16 s whatever else is heard. It opens another at once after losing a seat it had held for 5 s, before the seat's AI
   plays, and retries at most 5 s apart; it also retries at once when
   the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
-  could reach the server as the player leaving, which hands the seat to an AI player, or abandons a game with no server-run bots when nobody else is connected.
-* **Restored games:** after a restart the reconnect snapshot carries `RETURN_WAIT`, the seconds the table still waits for
+  would reach the server as the player leaving, which hands the seat to an AI player, or abandons a game with no server-run bots when nobody else is connected.
+* **Tables that wait:** after a restart, or an outage that took every player, the reconnect snapshot carries `RETURN_WAIT`, the seconds the table still waits for
   its players at most, and no decision. The server may stay silent for that long, which is no lost connection, and
   answers a RESYNC with another such snapshot. The first snapshot without the key ends the wait; a seat control
   message may come just before it.

@@ -105,8 +105,8 @@ function returnWaitNotice(state: LiveClient): PlayNotice | null {
         return null;
     }
     return withBrief(
-        { kind: "connection", text: t("game.notice.server_restarted"), tone: "info" },
-        t("game.notice.server_restarted_brief"),
+        { kind: "connection", text: t("game.notice.return_wait"), tone: "info" },
+        t("game.notice.return_wait_brief"),
     );
 }
 

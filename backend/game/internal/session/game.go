@@ -57,6 +57,7 @@ type participant struct {
 	timer          turnTimer
 	stickerReadyAt time.Time
 	leftAt         play.Option[time.Time]
+	lost           bool
 	unattended     unattended
 }
 

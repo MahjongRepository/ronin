@@ -76,12 +76,16 @@ func TestRebuild_WhenACallerPassedAndLeftAndLaterAWinDisplacedACallerInOvertime_
 	})
 }
 
-func fourSeatsWithoutCalls(t *testing.T, names ...string) (*harness, []*fakeConn) {
+func wallWithoutCalls(t *testing.T) [tile.TileIDCount]tile.TileID {
 	t.Helper()
-	wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
+	return fixedWall(t, [tile.MaxSeats][]tile.TileID{
 		junkHand(t, 0), junkHand(t, 1), junkHand(t, 2), junkHand(t, 3),
 	}, copies(t, 0, "1234z1234z"))
-	h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2, 3)), withWalls(wall), withTiming(noWaits), withSaving)
+}
+
+func fourSeatsWithoutCalls(t *testing.T, names ...string) (*harness, []*fakeConn) {
+	t.Helper()
+	h := newHarness(t, withSeed(seedSeating(t, 0, 1, 2, 3)), withWalls(wallWithoutCalls(t)), withTiming(noWaits), withSaving)
 	h.create("Alice", "Bob", "Carol", "Dave")
 	conns := make([]*fakeConn, 0, len(names))
 	for _, name := range names {

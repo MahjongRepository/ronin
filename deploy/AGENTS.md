@@ -40,8 +40,8 @@ the user's request.
     `0017_achievement_days`): the backup taken before that migration, restored first (`restore.sh`).
 * **Deploy refuses live games.** A restart of the `game` service alone keeps the running games, but only for the
   same binary: one that changed ends them all as `error`, and pending games are lost either way. `make stop`, `restart` and
-  `down` act on the whole stack: the proxy can go down before the game server, which drops every player and can
-  abandon their tables. So
+  `down` act on the whole stack: the proxy can go down before the game server, which drops every player, and their
+  tables then wait as after a network outage. So
   `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`,
   `refuse while games are live`); `spot-update`, `spot-restart` and the box's `make` targets have no
   such gate. The deploy interrupts no game running when it starts; only one created during the
@@ -216,8 +216,7 @@ the user's request.
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
   deploy that changes the stat counters, their slices, what an achievement slot counts or the
-  achievement catalogue (`backend/game/AGENTS.md`, Stats rebuild). Not while games run: it holds the database's write
-  lock for its final replace, and every move waits for that lock. Without
+  achievement catalogue (`backend/game/AGENTS.md`, Stats rebuild). It is safe while games run. Without
   flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
 * When a migration empties or re-keys a stats table (`0014_player_stats_slices`,

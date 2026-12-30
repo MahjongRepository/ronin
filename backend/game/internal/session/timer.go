@@ -171,6 +171,12 @@ func (t *turnTimer) stop() {
 	t.suspended = play.Option[time.Time]{}
 }
 
+func (t *turnTimer) refund() {
+	t.running.cancel()
+	t.charging = false
+	t.suspended = play.Option[time.Time]{}
+}
+
 func (t *turnTimer) cancel() {
 	t.running.cancel()
 }

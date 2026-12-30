@@ -140,7 +140,7 @@ came online. `games` is oldest first, `players` East to North. `created_at` and
 `ended_at` are epoch seconds. `ended_at`, `end_reason` and `result` are `null` until the game has ended.
 
 - `end_reason` is `completed`, `abandoned` (nobody was left in a game without bots, nobody was connected to it when its wait after a
-  server restart ran out, or the server was stopped during a game it had failed to save) or `error` (the
+  server restart or a network outage ran out, or the server was stopped during a game it had failed to save) or `error` (the
   game failed on a server error, or could not be continued after a restart or a crash). A started game with bots plays on without its players to a normal end, and its result counts.
 - For a completed game, `result` is the final standings in placement order: `score` is the raw score, `final_score`
   the uma/oka-adjusted one in tenths of a point, unrounded (`510` is +51.0, `-215` is -21.5), and `place` the
@@ -183,7 +183,8 @@ gaps, connect the events socket first, then read the snapshot, and on a reconnec
 
 A game that never started (nobody joined it within the game server's pending timeout) never gets an end: it stays
 with a `null` `ended_at` in the snapshot and no `game_ended` is sent for it. A game server restart continues the running
-games: `ended_at` stays `null`, no event is sent, and the table waits up to 10 minutes for its players. A game that
+games: `ended_at` stays `null`, no event is sent, and the table waits up to 10 minutes for its players. A game without bots that loses all its players to a network
+outage waits in the same way. A game that
 could not be continued is ended as `error` once the game server starts again, or as `abandoned` already at a clean stop
 when its save had failed; its `game_ended` follows then.
 Deleting a tournament does not stop its running games: they play on, and no `game_ended` is sent for them. Finishing

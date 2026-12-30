@@ -531,7 +531,7 @@ switches never stand at the board's top.
 
 ### Notices
 
-Reconnecting, a lost seat, a server that stopped answering, a table waiting for its players after a server restart, a slow link, a refused move, an unreadable message, tile faces that did
+Reconnecting, a lost seat, a server that stopped answering, a table waiting for its players, a slow link, a refused move, an unreadable message, tile faces that did
 not load, a phone browser's bars taking room a swipe would give back. They are worded for a player, and a recoverable
 interruption looks different from an end.
 

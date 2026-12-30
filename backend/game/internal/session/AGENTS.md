@@ -193,8 +193,8 @@ order.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
-* A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, a lost connection
-  included, unless its end is already held (The discard hold). While anyone stays connected it plays on.
+* A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, unless its end
+  is already held (The discard hold) or an outage took its players (Saving and restoring). While anyone stays connected it plays on.
 * Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
   page and leaving never voids its result. Its AI seats keep their pace, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
@@ -220,6 +220,9 @@ order.
 
 ## Saving and restoring
 
+* The saved games are in a file of their own (`Config.LiveGames`), so a move never waits for the lobby's writes. The finish is
+  committed to the main file first and the saved rows go after it, so `Manager.Restore` takes only a game whose row there has no
+  end, and drops every other one's rows.
 * With `Config.Build` set, a playing game is saved: its start, then every accepted engine call and seat control in order,
   with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
   spectator learns of it, so nobody can use what a power cut would take back. Test games are never saved.
@@ -232,10 +235,14 @@ order.
   its live rows could be dropped.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
-* A restored game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
+* A game without server-run bots whose last player goes waits too, if the network took any player in the last
+  `outageSpread` (`waitForLostPlayers`): a missed ping, a blocked send or a socket that ended with no close. A close by the
+  client is a leave. The table is brought to the state a restore would give it (`freezeAsRebuilt`): a hold and a pause are gone, the open decisions'
+  time is given back, and the seats of the lost players are their own again, so a restart meanwhile waits for them too. Test games never wait.
+* A game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
   returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.
-* It waits only for the players who held their seats when the server went down, until all are connected at once or
-  `Config.ReturnWait` after the start. The release hands over the seats that changed, starts the
+* It waits only for the players who held their seats when the server went down, or whom the outage took, until all are
+  connected at once or `Config.ReturnWait` after the wait's start. The release hands over the seats that changed, starts the
   clocks and sends each seat a snapshot without the key, followed at once by its opening. With nobody connected at that
   moment, a game with no server-run bot ends abandoned.
 
