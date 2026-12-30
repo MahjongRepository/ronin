@@ -66,14 +66,15 @@ The `Makefile` lists the targets; the non-obvious ones:
   **wipes** `var/logs/{game,lobby,net}` and the bot repo's logs (so one run at a time per `BOT_ROOT`; a
   second one stops), kills whatever holds this checkout's lobby and game ports, and writes the dev database through a new tournament per run, so its games show
   on the dev lobby's history and its four bot accounts per table and the tournament's owner get fresh
-  API keys.
+  API keys. It also drops the dev database's saved running games, which the new game server then closes as `error`.
 * `make profile-games`: the `make run-games` run, with its side effects, at production's INFO logging
   with both servers' profiles: where real games spend the servers' CPU. `make profile` measures
   changes.
 * `make run-tournament`: eight bots on a new tournament's page, fresh servers and the dev database,
   managed by `backend/lobby/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
-  to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes only
-  `var/logs/tournament` and kills whatever holds this checkout's lobby and game ports.
+  to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes
+  `var/logs/tournament`, kills whatever holds this checkout's lobby and game ports, and drops the dev database's saved
+  running games as `make run-games` does.
 * `make trace-browser-errors [LOG=<file>] [RELEASE=<version>]`: the browser errors in a saved log, their stacks in
   source lines (`deploy/README.md`, Browser errors). Local only: it reads what `spot-check-logs-errors` saved.
 * `make measure-wall [MEASURE_ARGS=...]`: the statistics of the engine's seeds, dealers and walls

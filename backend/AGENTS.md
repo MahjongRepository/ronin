@@ -48,7 +48,8 @@ Each table has one writer:
   `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
 * `live_games` and `live_game_steps`, the running games, are the game server's alone: it creates them, and the lobby
-  neither migrates nor reads them.
+  neither migrates nor reads them. The one exception: `drop_saved_games` (`bin/local-settings.sh`) drops both before a
+  local bot or tournament run starts its game server.
 * A time in `played_games` is written and read through `internal/gametime` alone: the columns are compared as
   text, so another spelling of the same instant sorts wrong.
 * Fixtures in `internal/testdata`, read by tests on both sides, pin these seams.

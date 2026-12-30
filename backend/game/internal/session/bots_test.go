@@ -26,7 +26,7 @@ type fakeBots struct {
 	answer func(play.Decision) (int, error)
 
 	mu       sync.Mutex
-	asked    map[tile.Seat]bots.Level
+	asked    map[tile.Seat]bots.Question
 	released []string
 }
 
@@ -35,7 +35,7 @@ func (f *fakeBots) Levels() []bots.Level { return []bots.Level{bots.Easy, bots.M
 func (f *fakeBots) Decide(_ context.Context, question bots.Question) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.asked[question.Seat] = question.Level
+	f.asked[question.Seat] = question
 	return f.answer(question.Decision)
 }
 
@@ -45,10 +45,21 @@ func (f *fakeBots) Release(game string) {
 	f.released = append(f.released, game)
 }
 
+func (f *fakeBots) questions() map[tile.Seat]bots.Question {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return maps.Clone(f.asked)
+}
+
 func (f *fakeBots) askedAndReleased() (map[tile.Seat]bots.Level, []string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.asked, slices.Clone(f.released)
+	levels := map[tile.Seat]bots.Level{}
+	for seat, question := range f.asked {
+		levels[seat] = question.Level
+	}
+
+	return levels, slices.Clone(f.released)
 }
 
 func firstLegal(play.Decision) (int, error) { return 0, nil }
@@ -57,8 +68,8 @@ func aliceAgainstBots(
 	t *testing.T, answer func(play.Decision) (int, error), levels ...bots.Level,
 ) (h *harness, alice *fakeConn, provider *fakeBots, botSeats []tile.Seat) {
 	t.Helper()
-	provider = &fakeBots{answer: answer, asked: map[tile.Seat]bots.Level{}}
-	h = oneWallHarness(t, func(c *session.Config) { c.Bots = provider })
+	provider = &fakeBots{answer: answer, asked: map[tile.Seat]bots.Question{}}
+	h = oneWallHarness(t, func(c *session.Config) { c.Bots = provider }, withSaving)
 	h.createHumanPlayers(t, "user-Alice")
 	err := h.m.CreatePendingGame(testGameID, specs("Alice"), levels, session.SeatingShuffled, play.RulesetRonin4P,
 		session.GameSettings{})
@@ -188,7 +199,7 @@ func TestServerBots_WhenTheProviderAnswersAnIndexTooLarge_ShouldPlayOnToTheEnd(t
 
 func TestServerBots_WhenABotPons_ShouldPlayPickedCopiesNotTheOnesItNamed(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		provider := &fakeBots{asked: map[tile.Seat]bots.Level{}, answer: func(d play.Decision) (int, error) {
+		provider := &fakeBots{asked: map[tile.Seat]bots.Question{}, answer: func(d play.Decision) (int, error) {
 			return slices.Index(d.Legal, offered(d, play.ActionPon, d.Default)), nil
 		}}
 		h := newHarness(t, withSeed(seedSeating(t, 0)), withWalls(threeDragonCopiesWall(t)), withTiming(noWaits),

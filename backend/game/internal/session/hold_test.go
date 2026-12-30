@@ -321,26 +321,33 @@ func TestRandomDiscardHold_ShouldPauseAboutEightInAHundredDiscardsWithinItsBound
 	}
 }
 
-func heldGameEnd(t *testing.T) (h *harness, alice, bob, carol *fakeConn) {
+func heldGameEnd(t *testing.T, options ...option) (h *harness, alice, bob, carol *fakeConn) {
 	t.Helper()
 	bustedDealer := play.StartPosition{Scores: [tile.MaxSeats]int{1000, 33000, 33000, 33000}}
-	h = newHarness(t, withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2*time.Second),
-		func(c *session.Config) {
-			c.Setup = func(engine.Seed, play.Ruleset) engine.Setup {
-				return engine.Setup{
-					Walls: play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{doubleRonWall(t)}},
-					Start: play.Some(bustedDealer),
-				}
+	withBustedDealer := func(c *session.Config) {
+		c.Setup = func(engine.Seed, play.Ruleset) engine.Setup {
+			return engine.Setup{
+				Walls: play.Fixed{Walls: [][tile.TileIDCount]tile.TileID{doubleRonWall(t)}},
+				Start: play.Some(bustedDealer),
 			}
-		})
+		}
+	}
+	h = newHarness(t, append([]option{
+		withSeed(seedSeating(t, 0, 1, 2)), withTiming(noWaits), withDiscardHold(2 * time.Second), withBustedDealer,
+	}, options...)...)
+	alice, bob, carol = doubleRon(t, h)
+	return h, alice, bob, carol
+}
 
+func doubleRon(t *testing.T, h *harness) (alice, bob, carol *fakeConn) {
+	t.Helper()
 	conns := h.start("Alice", "Bob", "Carol")
 	alice, bob, carol = conns[0], conns[1], conns[2]
 	draw := lastDraw(t, alice)
 	h.act(alice, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
 	h.act(bob, answer(intOf(t, callPrompt(t, bob), wire.KeyWaitID), play.RonAction()))
 	h.act(carol, answer(intOf(t, callPrompt(t, carol), wire.KeyWaitID), play.RonAction()))
-	return h, alice, bob, carol
+	return alice, bob, carol
 }
 
 func TestDiscardHold_WhenASeatLeavesAndReturnsWhileTheGamesEndIsHeld_ShouldShowTheEndOnceAtTheFloor(t *testing.T) {

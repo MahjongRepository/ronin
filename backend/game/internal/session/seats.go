@@ -23,7 +23,7 @@ func (m *Manager) Reconnect(conn Connection, ticket string, claim play.Option[me
 		g.serve(conn, "reconnect failed", func() error { return g.reconnect(conn, ticket, claim) })
 	})
 	if !posted {
-		sendSessionError(m.connLog(conn), conn, messaging.SessionReconnectNoSession, noLiveGame)
+		sendSessionError(m.connLog(conn), conn, messaging.SessionReconnectRetryLater, "Game is stopping, retry shortly")
 	}
 }
 

@@ -303,7 +303,7 @@ func TestAITurns_WhenTheyFollowAHuman_ShouldKeepTsumogiriFlatAndGiveOnlyThinking
 				h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withMoveDelay(human),
 					withTiming(func(timing *session.Timing) { timing.GameStartConfirm = 0 }),
 					func(c *session.Config) {
-						c.Bots = &fakeBots{asked: map[tile.Seat]bots.Level{}, answer: func(d play.Decision) (int, error) {
+						c.Bots = &fakeBots{asked: map[tile.Seat]bots.Question{}, answer: func(d play.Decision) (int, error) {
 							return slices.Index(d.Legal, d.Default), nil
 						}}
 					})

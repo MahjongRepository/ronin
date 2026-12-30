@@ -218,20 +218,30 @@ func newHarnessIn(t *testing.T, dir string, options []option) *harness {
 
 func (h *harness) crash() *harness {
 	h.t.Helper()
+	restarted, restored := h.restart()
+	if !slices.Equal(restored, []string{testGameID}) {
+		h.t.Fatalf("Restore = %v, want %s", restored, testGameID)
+	}
+
+	return restarted
+}
+
+func (h *harness) restart(changed ...option) (restarted *harness, restored []string) {
+	h.t.Helper()
 	dir := h.t.TempDir()
 	_, err := h.openDB(h.t).ExecContext(h.t.Context(), "VACUUM INTO ?", filepath.Join(dir, "game.db"))
 	if err != nil {
 		h.t.Fatalf("copy the database error = %v", err)
 	}
 
-	restarted := newHarnessIn(h.t, dir, h.options)
-	restored, err := restarted.m.Restore(h.t.Context())
-	if err != nil || !slices.Equal(restored, []string{testGameID}) {
-		h.t.Fatalf("Restore = %v, %v, want %s", restored, err, testGameID)
+	restarted = newHarnessIn(h.t, dir, slices.Concat(h.options, changed))
+	restored, err = restarted.m.Restore(h.t.Context())
+	if err != nil {
+		h.t.Fatalf("Restore error = %v", err)
 	}
 
 	synctest.Wait()
-	return restarted
+	return restarted, restored
 }
 
 func (h *harness) assertSeatLogged(t *testing.T, message string) {

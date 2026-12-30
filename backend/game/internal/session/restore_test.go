@@ -8,6 +8,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
@@ -188,8 +189,15 @@ func TestRestore_WhenPlayersStayAway_ShouldGoOnWithStandInsOrEndAbandonedAtTheRe
 	synctest.Test(t, func(t *testing.T) {
 		before, _ := fourSeatsWithoutCalls(t, "Alice", "Bob")
 		h, deserted := before.crash(), before.crash()
-		alice := h.reconnect("ticket-Alice")
+		_, steps := h.countLiveRows(t)
+		h.m.Disconnect(h.reconnect("ticket-Alice"), session.DropNetworkError)
+		synctest.Wait()
+		reason, _ := h.playedGame(t)
+		if _, got := h.countLiveRows(t); reason.Valid || got != steps {
+			t.Errorf("once alice dropped again the game ended as %q with %d steps, want it open with %d", reason.String, got, steps)
+		}
 
+		alice := h.reconnect("ticket-Alice")
 		sleep(session.DefaultReturnWait - time.Millisecond)
 		if got := returnWaitOf(t, alice); got != wire.Int(600) {
 			t.Errorf("alice's last return wait = %v, want 600 s until the deadline", got)
@@ -224,6 +232,64 @@ func TestRestore_WhenPlayersStayAway_ShouldGoOnWithStandInsOrEndAbandonedAtTheRe
 		}
 		if got := len(ofSession(alice.messages(), "seat_control")); got != 2 {
 			t.Errorf("alice got %d seat_control, want bob's return too", got)
+		}
+	})
+}
+
+func TestRestore_WhenTheServerDiedInARoundEndsPause_ShouldDealTheNextRoundOnceEveryoneIsBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1, 2)
+		before := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits), withSaving)
+		doubleRon(t, before)
+
+		h := before.crash()
+		h.reconnect("ticket-Alice")
+		h.reconnect("ticket-Carol")
+		bob := h.reconnect("ticket-Bob")
+		if deals, draws := len(ofEvent(bob.messages(), wire.EventRoundStarted)), len(ofEvent(bob.messages(), wire.EventDraw)); deals != 1 || draws != 1 {
+			t.Errorf("bob, the next dealer, got %d deals and %d draws, want one of each", deals, draws)
+		}
+	})
+}
+
+func TestRestore_WhenTheServerDiedHoldingTheGamesEnd_ShouldCompleteTheGame(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		before, _, _, _ := heldGameEnd(t, withSaving)
+
+		h := before.crash()
+		reason, _ := h.playedGame(t)
+		games, steps := h.countLiveRows(t)
+		if reason.String != "completed" || games != 0 || steps != 0 {
+			t.Errorf("the game ended as %q with %d games and %d steps left, want it completed with none", reason.String, games, steps)
+		}
+	})
+}
+
+func TestRestore_WhenServerBotsPlay_ShouldAskThemWithTheWholeHandAndOnlyWhereTheirLevelRuns(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		before, alice, provider, _ := aliceAgainstBots(t, firstLegal, bots.Easy, bots.Medium, bots.Easy)
+		before.confirm(alice)
+		discardDrawn(t, before, alice)
+		sleep(4 * time.Second)
+
+		h := before.crash()
+		withoutBots, restored := before.restart(func(c *session.Config) { c.Bots = nil })
+		withoutBots.allowErrs = true
+		if len(restored) != 0 {
+			t.Errorf("a server without the bots restored %v, want none", restored)
+		}
+
+		discardDrawn(t, before, alice)
+		uninterrupted := provider.questions()
+		back := h.reconnect("ticket-Alice")
+		discardDrawn(t, h, back)
+		if !reflect.DeepEqual(provider.questions(), uninterrupted) {
+			t.Error("the restored game's bots are asked with another hand than those of the uninterrupted game")
+		}
+
+		playOut(t, back)
+		if reason, _ := h.playedGame(t); reason.String != "completed" {
+			t.Errorf("end_reason = %q, want completed", reason.String)
 		}
 	})
 }

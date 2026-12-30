@@ -337,7 +337,7 @@ func TestReconnect_WhenTheStartPauseHoldsTheDealersDraw_ShouldShowTheDealtHandTh
 
 func TestReconnect_WhenItCannotTakeASeat_ShouldAnswerWhy(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		h := newHarness(t)
+		h := newHarness(t, withSaving)
 		h.create("Alice", "Bob")
 		alice := h.join("Alice")
 		early := h.reconnect("ticket-Bob")
@@ -349,12 +349,15 @@ func TestReconnect_WhenItCannotTakeASeat_ShouldAnswerWhy(t *testing.T) {
 		h.m.Reconnect(lost, "ticket-Bob", noClaim)
 		h.m.Reconnect(alice, "ticket-Bob", noClaim)
 		synctest.Wait()
+		h.m.KeepSavedGames()
+		duringStop := h.reconnect("ticket-Bob")
 
 		for _, tc := range []struct {
 			conn *fakeConn
 			want messaging.SessionErrorCode
 		}{
 			{conn: early, want: messaging.SessionReconnectRetryLater},
+			{conn: duringStop, want: messaging.SessionReconnectRetryLater},
 			{conn: stranger, want: messaging.SessionReconnectNoSession},
 			{conn: lost, want: messaging.SessionReconnectGameMismatch},
 			{conn: alice, want: messaging.SessionReconnectAlreadyActive},
