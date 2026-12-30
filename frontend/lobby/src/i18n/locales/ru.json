@@ -774,11 +774,11 @@
         "other": "Мест для ботов: {count}."
     },
     "tournament.round.bots": "Пустые места",
-    "tournament.round.easy_bot_for": "Лёгкий бот вместо {player}",
+    "tournament.round.easy_bot_for": "Лёгкий бот (вместо {player})",
     "tournament.round.manual": "По номерам",
     "tournament.round.manual_bots_hint": "Один стол в строке: до четырёх номеров из списка ниже, от Востока до Севера. Боты сыграют вместо игроков с пометкой «Не в сети» или «В игре» и займут места, где указан 0. Если номеров меньше четырёх, боты займут и оставшиеся места.",
     "tournament.round.manual_hint": "Один стол в строке: четыре номера из списка ниже, от Востока до Севера.",
-    "tournament.round.medium_bot_for": "Средний бот вместо {player}",
+    "tournament.round.medium_bot_for": "Средний бот (вместо {player})",
     "tournament.round.no_bots": "Без ботов",
     "tournament.round.offline": "Не в сети",
     "tournament.round.players": "Игроки",
