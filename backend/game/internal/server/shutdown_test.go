@@ -51,3 +51,40 @@ func TestShutdown_ShouldCloseSocketsWith1012AsDisconnectsBeforeTheSessionDrains(
 		t.Errorf("POST /games after Shutdown = %d, want 503", got.status)
 	}
 }
+
+func TestShutdown_WhenAGameIsSaved_ShouldKeepItOpenWithItsLiveRows(t *testing.T) {
+	h := newHarness(t, func(_ *server.Config, c *session.Config) { c.Build = "test-build" })
+	names := []string{"alice", "bob", "carol", "dave"}
+	h.create(names...)
+
+	sockets := make([]*websocket.Conn, 0, len(names))
+	for _, name := range names {
+		ws := h.dial(testGameID)
+		send(t, ws, joinMessage(ticketFor(testGameID, name)))
+		sockets = append(sockets, ws)
+	}
+
+	closes := make([]<-chan error, 0, len(names))
+	for _, ws := range sockets {
+		readUntil(t, ws, isGameStarted)
+		closes = append(closes, awaitClose(t, ws))
+	}
+
+	h.shutdown()
+	for i, closed := range closes {
+		if code := websocket.CloseStatus(<-closed); code != websocket.StatusServiceRestart {
+			t.Errorf("close of %s = %d, want 1012", names[i], code)
+		}
+	}
+
+	var open, saved bool
+	err := h.openDB(t).QueryRowContext(t.Context(),
+		"SELECT ended_at IS NULL, EXISTS (SELECT 1 FROM live_games WHERE game_id = played_games.id) FROM played_games WHERE id = ?", testGameID,
+	).Scan(&open, &saved)
+	if err != nil {
+		t.Fatalf("read the rows of the saved game: %v", err)
+	}
+	if !open || !saved {
+		t.Errorf("after Shutdown the game is open = %t with its live row = %t, want both", open, saved)
+	}
+}

@@ -632,6 +632,17 @@ func (m *Manager) Settle() {
 	m.inFlight.Wait()
 }
 
+func (m *Manager) KeepSavedGames() {
+	var asked sync.WaitGroup
+	for _, g := range m.registeredGames() {
+		asked.Go(func() {
+			g.postAndWait(func() { g.guard("keep saved game failed", g.stopIfSaved) })
+		})
+	}
+
+	asked.Wait()
+}
+
 func (m *Manager) Shutdown(ctx context.Context) error {
 	for _, g := range m.close() {
 		g.post(func() { g.guard("shutdown failed", g.stopForShutdown) })
@@ -659,14 +670,26 @@ func (m *Manager) close() []*game {
 		entry.authTimer()
 	}
 
+	games := m.gamesLocked()
+	clear(m.conns)
+	clear(m.games)
+	clear(m.tickets)
+	return games
+}
+
+func (m *Manager) registeredGames() []*game {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	return m.gamesLocked()
+}
+
+func (m *Manager) gamesLocked() []*game {
 	games := make([]*game, 0, len(m.games))
 	for _, l := range m.games {
 		games = append(games, l.game)
 	}
 
-	clear(m.conns)
-	clear(m.games)
-	clear(m.tickets)
 	return games
 }
 

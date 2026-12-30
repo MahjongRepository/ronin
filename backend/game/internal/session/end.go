@@ -89,6 +89,15 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	close(g.ended)
 }
 
+func (g *game) stopIfSaved() error {
+	if g.saving.on && g.lifecycle == lifecyclePlaying && !g.holdsGameEnd() {
+		g.log.Info("game stopped, its saved rows kept")
+		g.vanish()
+	}
+
+	return nil
+}
+
 func (g *game) stopForShutdown() error {
 	switch {
 	case g.lifecycle == lifecyclePending:

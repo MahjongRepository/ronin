@@ -145,7 +145,9 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {
-	for _, conn := range s.stopServing() {
+	conns := s.stopServing()
+	s.cfg.Session.KeepSavedGames()
+	for _, conn := range conns {
 		conn.closeForShutdown()
 	}
 
