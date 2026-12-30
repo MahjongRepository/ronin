@@ -27,7 +27,7 @@ function playerStatsFetch(path: string): Promise<Response> {
     }
     const medals = { bronze: 0, gold: 0, silver: 0 };
     return Promise.resolve(
-        Response.json({ categories: [], is_bot: false, medals, username: "50%" }),
+        Response.json({ categories: [], is_bot: false, medals, ranks: [], username: "50%" }),
     );
 }
 
