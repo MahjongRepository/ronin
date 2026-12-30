@@ -195,7 +195,9 @@
     },
     "game.rotate.hint": "端末を横向きにするか、ウィンドウを広げてください。その間も対局は続きます。",
     "game.rotate.page_hint": "端末を横向きにするか、ウィンドウを広げてください。",
+    "game.rotate.play": "タップして対局",
     "game.rotate.play_continues": "{move}。この表示中も対局は続き、あなたのタイマーも進みます。",
+    "game.rotate.play_hint": "全画面で開きます。端末を横向きにしても表示できます。その間も対局は続きます。",
     "game.rotate.seconds_left": {
         "other": "残り{count}秒"
     },

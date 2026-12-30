@@ -70,6 +70,21 @@ describe("mountGameView tile faces", () => {
 
         expect(browserBars.enterFullscreen).toHaveBeenCalledOnce();
     });
+
+    it.each([
+        { canEnterLandscape: true, entered: 1 },
+        { canEnterLandscape: false, entered: 0 },
+    ])(
+        "offers a tap to play on an upright phone only where it can turn the page: $canEnterLandscape",
+        ({ canEnterLandscape, entered }) => {
+            const { browserBars, connections, host } = mountWithFakes({ canEnterLandscape });
+            seeFirstDeal(connections[0]);
+
+            host.querySelector<HTMLButtonElement>(".game__rotate .rotate-panel__play")?.click();
+
+            expect(browserBars.enterFullscreen).toHaveBeenCalledTimes(entered);
+        },
+    );
 });
 
 describe("mountGameView failure boundary", () => {

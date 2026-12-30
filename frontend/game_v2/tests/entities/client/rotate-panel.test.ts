@@ -38,6 +38,7 @@ describe("RotatePanel", () => {
         const announced = [...countdowns, expired].map(
             (countdown) =>
                 renderPanel({
+                    canEnterLandscape: false,
                     failure: null,
                     leave: LEAVE,
                     owedCountdown: countdown,

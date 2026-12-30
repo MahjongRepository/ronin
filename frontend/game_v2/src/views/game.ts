@@ -129,6 +129,7 @@ export interface GameViewDeps {
 export interface BrowserBars {
     /** Whether this browser can put the page in full screen, which an iPhone's cannot. */
     readonly canEnterFullscreen: () => boolean;
+    readonly canEnterLandscape: () => boolean;
     /** Put the page in full screen; only from inside the player's own tap, which a browser requires. */
     readonly enterFullscreen: () => void;
     readonly shown: () => boolean;
@@ -259,6 +260,7 @@ class GameViewController {
             animationsOn: deps.motionSetting.load().animations,
             browserBars: deps.browserBars.shown(),
             canEnterFullscreen: deps.browserBars.canEnterFullscreen(),
+            canEnterLandscape: deps.browserBars.canEnterLandscape(),
             input: deps.inputSetting.load(),
             soundOn: deps.sound.setting.load().sound_on,
             stickersOn: deps.stickerSetting.load().stickers,

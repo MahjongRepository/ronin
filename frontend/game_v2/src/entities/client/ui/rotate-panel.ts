@@ -16,7 +16,7 @@ import { FailurePanel, LeaveConfirm } from "./session-panels";
 /** What the rotate panel shows, all of it the live board's display: the status, what is owed, the way back, an end. */
 export type RotatePanelView = Pick<
     PlayDisplay,
-    "failure" | "leave" | "owedCountdown" | "status" | "testPlay"
+    "canEnterLandscape" | "failure" | "leave" | "owedCountdown" | "status" | "testPlay"
 >;
 
 /** What runs on while the rotate panel shows: play and its timer, or a round confirm's timer. */
@@ -61,6 +61,14 @@ function rotateIcon(): TemplateResult {
     </svg>`;
 }
 
+function PlayInLandscape(onCommand: (command: PlayCommand) => void): TemplateResult {
+    return html`<button
+        type="button"
+        class="rotate-panel__play"
+        @click=${() => onCommand({ kind: "enter_fullscreen" })}
+    >${t("game.rotate.play")}</button>`;
+}
+
 /**
  * The full-screen notice the live game shows instead of the table in a portrait viewport,
  * shows the session's status for a player, its way back (asking first mid-game, the button kept but hidden while
@@ -69,7 +77,14 @@ function rotateIcon(): TemplateResult {
  * the status line and the countdown's thresholds are live regions.
  */
 export function RotatePanel(
-    { failure, leave, owedCountdown: countdown, status, testPlay }: RotatePanelView,
+    {
+        canEnterLandscape,
+        failure,
+        leave,
+        owedCountdown: countdown,
+        status,
+        testPlay,
+    }: RotatePanelView,
     onCommand: (command: PlayCommand) => void,
 ): TemplateResult {
     if (failure !== null) {
@@ -81,7 +96,8 @@ export function RotatePanel(
     return html`<div class="rotate-panel">
         ${rotateIcon()}
         <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
-        <p class="rotate-panel__hint">${t("game.rotate.hint")}</p>
+        ${canEnterLandscape ? PlayInLandscape(onCommand) : ""}
+        <p class="rotate-panel__hint">${t(canEnterLandscape ? "game.rotate.play_hint" : "game.rotate.hint")}</p>
         <span class="connection-status status-${status.tone}" role="status">${status.label}</span>
         ${countdown === null ? "" : countdownTemplate(countdown)}
         <span class="rotate-panel__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>

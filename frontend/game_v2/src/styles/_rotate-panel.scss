@@ -42,6 +42,12 @@
     color: var(--ronin-text-secondary);
 }
 
+.rotate-panel__play {
+    width: min(100%, 18rem);
+    margin: 0;
+    font-size: 1.2rem;
+}
+
 .rotate-panel__decision {
     display: flex;
     flex-direction: column;

@@ -320,6 +320,7 @@ export const PAGES: readonly PageCase[] = [
             ".rotate-panel__seconds": "8",
         },
     }),
+    rotateCase("tap_to_play", { content: ".rotate-panel__play", countdown: false }),
     rotateCase("untimed", {
         content: ".rotate-panel__decision",
         countdown: false,

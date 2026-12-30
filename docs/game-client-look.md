@@ -40,7 +40,9 @@ Anything else describes the current form.
 - **Pace first.** Motion never blocks input, delays game state or invents a hidden tile's identity.
 - **Landscape only** (decision), every game page: the live game, the replay, the board's settings, a broken page.
   A portrait viewport under 768px wide sees the rotate
-  panel in the page's place, which says that play goes on (a replay's offers the game history); a wider one, such as
+  panel in the page's place, which says that play goes on (a replay's offers the game history). Where a phone's browser
+  can turn the page itself (Android), a live game's panel leads with a tap that opens it in full screen, in landscape,
+  which also takes the system's bars and its gesture handle off the hand. A wider viewport, such as
   a tall desktop window, keeps the page. A phone's board ignores the bottom safe inset (the owner's decision), so the
   hand sits on the screen's edge. The page mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.
 

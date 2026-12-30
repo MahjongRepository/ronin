@@ -169,6 +169,7 @@ export interface PlayUi {
     readonly tileSprite: TileSpriteStatus;
     readonly browserBars: boolean;
     readonly canEnterFullscreen: boolean;
+    readonly canEnterLandscape: boolean;
     /** The current socket's round trip in milliseconds; null until its first pong. */
     readonly roundTripMs: number | null;
     /** The round trip is long enough for the board to say so (`isLinkSlow`); false on a new socket. */
@@ -187,6 +188,7 @@ export const NO_PLAY_UI: PlayUi = {
     armedTile: null,
     browserBars: false,
     canEnterFullscreen: false,
+    canEnterLandscape: false,
     confirmingLeave: false,
     controlsHelp: false,
     discardPreview: null,

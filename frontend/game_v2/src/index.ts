@@ -233,10 +233,35 @@ function isIosWebKit(): boolean {
     return CSS.supports("-webkit-touch-callout", "none");
 }
 
-function enterFullscreen(): void {
-    document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch((error: unknown) => {
+type LockableOrientation = ScreenOrientation & {
+    readonly lock: (orientation: "landscape") => Promise<void>;
+};
+
+function lockableOrientation(): LockableOrientation | null {
+    const orientation: Partial<LockableOrientation> | undefined = window.screen.orientation;
+    return typeof orientation?.lock === "function" ? (orientation as LockableOrientation) : null;
+}
+
+function canEnterLandscape(): boolean {
+    return (
+        document.fullscreenEnabled === true &&
+        lockableOrientation() !== null &&
+        window.matchMedia("(pointer: coarse)").matches
+    );
+}
+
+async function enterFullscreen(): Promise<void> {
+    try {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+    } catch (error) {
         console.warn("The page could not enter full screen:", error);
-    });
+        return;
+    }
+    try {
+        await lockableOrientation()?.lock("landscape");
+    } catch (error) {
+        console.warn("The page could not turn to landscape:", error);
+    }
 }
 
 /**
@@ -266,7 +291,8 @@ function keepPageRestedPastItsTop(): () => void {
 function browserBars(): BrowserBars {
     return {
         canEnterFullscreen: () => document.fullscreenEnabled === true,
-        enterFullscreen,
+        canEnterLandscape,
+        enterFullscreen: () => void enterFullscreen(),
         shown: browserBarsShown,
         subscribe(listener) {
             function onResize(): void {

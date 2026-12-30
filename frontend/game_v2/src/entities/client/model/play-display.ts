@@ -250,6 +250,7 @@ export interface PlayDisplay {
     /** The keyboard and mouse settings, as the settings menu shows them. */
     readonly input: InputSetting;
     readonly offersGameInfo: boolean;
+    readonly canEnterLandscape: boolean;
 }
 
 const SWITCH_LABELS: Readonly<
@@ -787,6 +788,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         armedTile,
         awaitingTable: awaitsTable(state),
         callouts: liveCallouts(state),
+        canEnterLandscape: ui.canEnterLandscape,
         countdown: decisionCountdown(state),
         coveredPanel,
         decisionCapacity,

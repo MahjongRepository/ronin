@@ -90,9 +90,14 @@ class FakeBrowserBars implements BrowserBars {
     private readonly listeners = new Set<(shown: boolean) => void>();
     readonly enterFullscreen = vi.fn();
 
-    constructor(private readonly fullscreenAvailable: boolean) {}
+    constructor(
+        private readonly fullscreenAvailable: boolean,
+        private readonly landscapeAvailable: boolean,
+    ) {}
 
     canEnterFullscreen = (): boolean => this.fullscreenAvailable;
+
+    canEnterLandscape = (): boolean => this.landscapeAvailable;
 
     shown = (): boolean => this.current;
 
@@ -111,6 +116,7 @@ class FakeBrowserBars implements BrowserBars {
 
 export interface FakeOverrides {
     readonly canEnterFullscreen?: boolean;
+    readonly canEnterLandscape?: boolean;
     readonly connect?: GameViewDeps["connect"];
     readonly copyText?: GameViewDeps["copyText"];
     readonly debug?: boolean;
@@ -163,7 +169,10 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
 } {
     const clock = new ManualClock();
     const tileSprite = new FakeTileSprite();
-    const browserBars = new FakeBrowserBars(overrides.canEnterFullscreen ?? false);
+    const browserBars = new FakeBrowserBars(
+        overrides.canEnterFullscreen ?? false,
+        overrides.canEnterLandscape ?? false,
+    );
     const draws = { throwing: 0 };
     const pages: PageHandlers[] = [];
     const { connect, connections } = fakeConnector(clock);
