@@ -17,6 +17,7 @@ import {
 import { describeNotice } from "@/tournament/notices";
 import {
     PAGE_ERROR,
+    type SettingsDrafts,
     type SettingsForm,
     type TournamentConfigAnswer,
     type TournamentState,
@@ -300,9 +301,47 @@ function startOwnerAction(state: TournamentState, render: RenderTournament): boo
 }
 
 const SAVE_FAILED = {
+    description: "tournament.owner.save_failed",
     profile: "tournament.owner.save_failed",
     table: "tournament.owner.settings_failed",
 } as const;
+
+function trimDraft<Values extends object>(draft: Values): Values {
+    const entries = Object.entries(draft).map(([key, value]: [string, unknown]) => [
+        key,
+        typeof value === "string" ? value.trim() : value,
+    ]);
+    return Object.fromEntries(entries) as Values;
+}
+
+/** One request, but for the description: its three languages together could outgrow the largest body the server takes. */
+function settingsRequests(form: SettingsForm, drafts: SettingsDrafts): readonly object[] {
+    switch (form) {
+        case "description": {
+            return Object.entries(drafts.description).map(([locale, text]) => ({
+                description: { [locale]: text },
+            }));
+        }
+        case "profile": {
+            return [drafts.profile];
+        }
+        case "table": {
+            return [{ table: drafts.table }];
+        }
+    }
+}
+
+async function saveInTurn(
+    state: TournamentState,
+    context: OwnerContext,
+    [body, ...rest]: readonly object[],
+): Promise<boolean> {
+    if (body === undefined) {
+        return true;
+    }
+    const result = await apiPost(`${tournamentApiPath(context.tournamentId)}/settings`, body);
+    return !context.isDisposed() && takeSaved(state, result) && saveInTurn(state, context, rest);
+}
 
 async function saveSettings(
     state: TournamentState,
@@ -312,33 +351,28 @@ async function saveSettings(
     if (!hasUnsaved(state, form) || !startOwnerAction(state, context.render)) {
         return;
     }
-    if (form === "profile" && state.drafts.profile.name !== undefined) {
-        const name = state.drafts.profile.name.trim();
-        state.drafts = { ...state.drafts, profile: { ...state.drafts.profile, name } };
-    }
-    const { profile, table } = state.drafts;
-    const result = await apiPost(
-        `${tournamentApiPath(context.tournamentId)}/settings`,
-        form === "table" ? { table } : profile,
-    );
-    if (!context.isDisposed()) {
-        showSaved(state, form, result);
-        context.render();
-    }
-}
-
-function showSaved(state: TournamentState, form: SettingsForm, result: ApiResult): void {
-    const settings = result.ok ? readTournamentSettings(result.data) : null;
-    if (settings !== null) {
-        showSettings(state, settings);
-    }
-    endOwnerAction(state);
-    if (settings === null) {
-        logFailedRequest("tournament settings not saved", result);
-        state.ownerFailure = { message: SAVE_FAILED[form], section: form };
+    state.drafts = { ...state.drafts, [form]: trimDraft(state.drafts[form]) };
+    const allSaved = await saveInTurn(state, context, settingsRequests(form, state.drafts));
+    if (context.isDisposed()) {
         return;
     }
-    state.savedForm = hasUnsaved(state, form) ? null : form;
+    endOwnerAction(state);
+    if (allSaved) {
+        state.savedForm = hasUnsaved(state, form) ? null : form;
+    } else {
+        state.ownerFailure = { message: SAVE_FAILED[form], section: form };
+    }
+    context.render();
+}
+
+function takeSaved(state: TournamentState, result: ApiResult): boolean {
+    const settings = result.ok ? readTournamentSettings(result.data) : null;
+    if (settings === null) {
+        logFailedRequest("tournament settings not saved", result);
+        return false;
+    }
+    showSettings(state, settings);
+    return true;
 }
 
 async function finishTournament(state: TournamentState, context: OwnerContext): Promise<void> {

@@ -77,6 +77,8 @@ request that got no answer.
 
 ### Settings and answer
 
+A start time the owner set on the page is only an announcement: the API starts games before it too, and the snapshot leaves it out.
+
 The games play on the tournament's table settings (length, timer, live delay, hints, rules), which the owner changes on its page; a
 change reaches the games of the next request. The API takes none of them and reports only the length, as the
 `game_type` of `game_started`.

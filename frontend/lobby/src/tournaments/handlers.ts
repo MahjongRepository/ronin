@@ -1,5 +1,6 @@
 import { apiGet, apiPost, logFailedRequest } from "@/api";
 import {
+    type NewTournament,
     type TournamentsState,
     parseCreatedTournamentId,
     parseTournamentLists,
@@ -30,8 +31,8 @@ export async function loadTournaments(
     context.render();
 }
 
-async function postNewTournament(name: string): Promise<string | null> {
-    const result = await apiPost("/api/lobby/tournaments", { name });
+async function postNewTournament({ name, startsAt }: NewTournament): Promise<string | null> {
+    const result = await apiPost("/api/lobby/tournaments", { name, starts_at: startsAt });
     const tournamentId = result.ok ? parseCreatedTournamentId(result.data) : null;
     if (tournamentId === null) {
         logFailedRequest("tournament not created", result);
@@ -56,7 +57,7 @@ function enterCreatedTournament(
 export async function createTournament(
     state: TournamentsState,
     context: TournamentsViewContext,
-    name: string,
+    tournament: NewTournament,
 ): Promise<void> {
     if (state.creating) {
         return;
@@ -64,7 +65,7 @@ export async function createTournament(
     state.creating = true;
     state.createFailed = false;
     context.render();
-    const tournamentId = await postNewTournament(name);
+    const tournamentId = await postNewTournament(tournament);
     if (!context.isDisposed()) {
         enterCreatedTournament(state, context, tournamentId);
     }

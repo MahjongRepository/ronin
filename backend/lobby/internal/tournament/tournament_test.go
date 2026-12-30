@@ -730,7 +730,8 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 
 	changed := changeSettings(t, owner, tournamentID, map[string]any{"table": map[string]any{"timer": "turbo", "live_delay_minutes": 0, "length": "tonpusen", "starting_score": 28000, "tobi": false}})
 	want := map[string]any{
-		"name": "Spring Cup", "players_can_chat": false,
+		"name": "Spring Cup", "players_can_chat": false, "starts_at": nil,
+		"description": map[string]any{"en": "", "ja": "", "ru": ""},
 		"table": standardRulesBut(map[string]any{
 			"timer": "turbo", "live_delay_minutes": float64(0), "hints": false, "length": "tonpusen", "starting_score": float64(28000), "tobi": false,
 		}),
@@ -770,6 +771,62 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 		if live := currentGame(t, joined); live["observe_delay_seconds"] != float64(0) || live["turbo"] != true {
 			t.Errorf("the %s lobby lists the game as %v after the tournament's settings changed, want its own turbo without a delay", name, live)
 		}
+	}
+}
+
+func TestTournamentStart_WhenTheOwnerAnnouncesOne_ShouldReachTheListAndThePageAndBeTakenAway(t *testing.T) {
+	const startsAt = 1_900_000_000
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	owner := signedIn(t, lobby, "owner")
+	body := map[string]any{"name": "Spring Cup", "starts_at": startsAt}
+	id, _ := owner.PostJSON("/api/lobby/tournaments", body).JSON(t)["tournament_id"].(string)
+	listedStart := func() any {
+		t.Helper()
+		rows, _ := owner.Get("/api/lobby/tournaments", nil).JSON(t)["own"].([]any)
+		if len(rows) != 1 {
+			t.Fatalf("the owner's tournaments %v, want the one created", rows)
+		}
+
+		row, _ := rows[0].(map[string]any)
+		return row["starts_at"]
+	}
+	if got := listedStart(); got != float64(startsAt) {
+		t.Errorf("the list has the start %v, want %d", got, startsAt)
+	}
+
+	longest := strings.Repeat("大", 1000)
+	for _, refused := range []map[string]any{
+		{"starts_at": -1},
+		{"starts_at": 1e12},
+		{"starts_at": "soon"},
+		{"description": map[string]any{}},
+		{"description": map[string]any{"en": strings.Repeat("a", 1001)}},
+	} {
+		if answer := changeSettings(t, owner, id, refused); answer.Status != http.StatusBadRequest {
+			t.Errorf("%v answered %d %s, want 400", refused, answer.Status, answer.Body)
+		}
+	}
+
+	for _, change := range []map[string]any{{"ja": longest}, {"ru": " Восемь игр.\n\nПриходите! \n"}} {
+		answer := changeSettings(t, owner, id, map[string]any{"description": change})
+		if answer.Status != http.StatusOK {
+			t.Fatalf("a description answered %d %s, want 200", answer.Status, answer.Body)
+		}
+	}
+
+	settings, _ := owner.Get("/api/lobby/tournaments/"+id, nil).JSON(t)["settings"].(map[string]any)
+	want := map[string]any{"en": "", "ja": longest, "ru": "Восемь игр.\n\nПриходите!"}
+	if diff := cmp.Diff(want, settings["description"]); diff != "" {
+		t.Errorf("description saved a language at a time (-want +got):\n%s", diff)
+	}
+
+	if settings["starts_at"] != float64(startsAt) {
+		t.Errorf("start %v after only the description changed, want %d", settings["starts_at"], startsAt)
+	}
+
+	changeSettings(t, owner, id, map[string]any{"starts_at": nil})
+	if got := listedStart(); got != nil {
+		t.Errorf("the list has the start %v once the owner took it away, want none", got)
 	}
 }
 

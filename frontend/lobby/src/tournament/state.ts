@@ -1,3 +1,5 @@
+import { LOCALES, type Locale } from "@ronin/shared/locale";
+
 import { type ApiResult, isRecord } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { type CurrentGame } from "@/current-games";
@@ -23,13 +25,18 @@ type TournamentTab = (typeof TOURNAMENT_TABS)[number];
 interface TournamentProfile {
     readonly name: string;
     readonly players_can_chat: boolean;
+    readonly starts_at: number | null;
 }
 
+type TournamentDescription = Readonly<Record<Locale, string>>;
+
 interface TournamentSettings extends TournamentProfile {
+    readonly description: TournamentDescription;
     readonly table: TableSettings;
 }
 
 interface SettingsDrafts {
+    readonly description: Partial<TournamentDescription>;
     readonly profile: Partial<TournamentProfile>;
     readonly table: Partial<TableSettings>;
 }
@@ -45,6 +52,7 @@ interface OwnerFailure {
 
 interface TournamentConfig {
     readonly chatMaxLength: number;
+    readonly descriptionMaxLength: number;
     readonly finishedAt: Date | null;
     readonly isOwner: boolean;
     readonly nameMaxLength: number;
@@ -82,7 +90,7 @@ interface TournamentState {
     tab: TournamentTab;
 }
 
-const NO_DRAFTS: SettingsDrafts = { profile: {}, table: {} };
+const NO_DRAFTS: SettingsDrafts = { description: {}, profile: {}, table: {} };
 
 function createTournamentState(): TournamentState {
     return {
@@ -160,6 +168,7 @@ function withoutSaved<Values extends object>(
 
 function draftsBeyond(drafts: SettingsDrafts, settings: TournamentSettings): SettingsDrafts {
     return {
+        description: withoutSaved(drafts.description, settings.description),
         profile: withoutSaved<TournamentProfile>(drafts.profile, settings),
         table: withoutSaved(drafts.table, settings.table),
     };
@@ -174,8 +183,9 @@ function editSettings(state: TournamentState, edit: Partial<SettingsDrafts>): vo
     if (state.settings === null) {
         return;
     }
-    const { profile, table } = state.drafts;
+    const { description, profile, table } = state.drafts;
     const edited = {
+        description: { ...description, ...edit.description },
         profile: { ...profile, ...edit.profile },
         table: { ...table, ...edit.table },
     };
@@ -209,19 +219,47 @@ function parseFinishedAt(data: unknown): Date | null {
         : null;
 }
 
+function readDescription(value: unknown): TournamentDescription | null {
+    if (!isRecord(value)) {
+        return null;
+    }
+    const { en, ja, ru } = value;
+    return typeof en === "string" && typeof ja === "string" && typeof ru === "string"
+        ? { en, ja, ru }
+        : null;
+}
+
+/** The description in the reader's language, or the first language that has one, English before the others. */
+function shownDescription(
+    description: TournamentDescription,
+    locale: Locale,
+): { readonly locale: Locale; readonly text: string } | null {
+    const written = [locale, ...LOCALES].find((candidate) => description[candidate] !== "");
+    return written === undefined ? null : { locale: written, text: description[written] };
+}
+
 function readTournamentSettings(data: unknown): TournamentSettings | null {
     const settings = isRecord(data) ? data.settings : null;
     if (
         !isRecord(settings) ||
         !isFilledString(settings.name) ||
-        typeof settings.players_can_chat !== "boolean"
+        typeof settings.players_can_chat !== "boolean" ||
+        (settings.starts_at !== null && typeof settings.starts_at !== "number")
     ) {
         return null;
     }
+    const description = readDescription(settings.description);
     const table = readTableSettings(settings.table);
-    return table === null
-        ? null
-        : { name: settings.name, players_can_chat: settings.players_can_chat, table };
+    if (description === null || table === null) {
+        return null;
+    }
+    return {
+        description,
+        name: settings.name,
+        players_can_chat: settings.players_can_chat,
+        starts_at: settings.starts_at,
+        table,
+    };
 }
 
 function parseTournamentConfig(data: unknown): TournamentConfig | null {
@@ -230,6 +268,7 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
     }
     const {
         chat_max_length: chatMaxLength,
+        description_max_length: descriptionMaxLength,
         finished_at: finishedAt,
         is_owner: isOwner,
         name_max_length: nameMaxLength,
@@ -242,12 +281,14 @@ function parseTournamentConfig(data: unknown): TournamentConfig | null {
         typeof isOwner !== "boolean" ||
         (finishedAt !== null && typeof finishedAt !== "number") ||
         !isPositiveInteger(chatMaxLength) ||
+        !isPositiveInteger(descriptionMaxLength) ||
         !isPositiveInteger(nameMaxLength)
     ) {
         return null;
     }
     return {
         chatMaxLength,
+        descriptionMaxLength,
         finishedAt: parseFinishedAt(data),
         isOwner,
         nameMaxLength,
@@ -282,6 +323,7 @@ export {
     readTournamentSettings,
     showOnline,
     showSettings,
+    shownDescription,
 };
 export type {
     SettingsDrafts,

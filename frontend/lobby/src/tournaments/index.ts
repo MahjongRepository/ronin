@@ -3,7 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 import { openLobbyDialog, registerDialogDismissal } from "@/lobby-dialog";
 import { drawCreateDialog } from "@/tournaments/create-dialog-ui";
 import { createTournament, loadTournaments } from "@/tournaments/handlers";
-import { createTournamentsState } from "@/tournaments/state";
+import { type NewTournament, createTournamentsState } from "@/tournaments/state";
 import { renderTournaments } from "@/tournaments/ui";
 
 export interface TournamentsViewDeps {
@@ -24,7 +24,7 @@ export function mountTournamentsView(host: HTMLElement, deps: TournamentsViewDep
     };
     const dialogActions = {
         cancel: () => createDialog?.close(),
-        create: (name: string) => void createTournament(state, context, name),
+        create: (tournament: NewTournament) => void createTournament(state, context, tournament),
     };
     function openCreateDialog(): void {
         state.createFailed = false;

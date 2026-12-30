@@ -29,6 +29,17 @@ export function formatUtcDay(day: string, month: "long" | "short", hasYear: bool
     }).format(new Date(day));
 }
 
+export function formatZonedDateTime(date: Date): string {
+    return new Intl.DateTimeFormat(pageLocale(), {
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        month: "short",
+        timeZoneName: "short",
+        year: "numeric",
+    }).format(date);
+}
+
 export function formatDateTime(date: Date): string {
     return new Intl.DateTimeFormat(pageLocale(), {
         day: "numeric",

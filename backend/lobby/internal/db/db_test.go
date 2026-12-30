@@ -94,7 +94,7 @@ func TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData
 			"0007_registered_accounts", "0008_count_indexes", "0009_tournaments_table_settings",
 			"0010_player_achievements", "0011_achievement_marks", "0012_player_emails", "0013_learn_progress",
 			"0014_player_stats_slices", "0015_timer_5_20", "0016_player_stats_by_opponents",
-			"0017_achievement_days",
+			"0017_achievement_days", "0018_tournaments_start",
 		),
 		"SELECT id FROM registered_accounts ORDER BY id":        rowsOf(accountIDs...),
 		"SELECT id FROM registered_accounts WHERE NOT is_bot":   {{s.Human.UserID}},

@@ -292,12 +292,14 @@ func (t *Tournaments) chatRight(ctx context.Context, tournamentID, userID string
 	return isOwner, ""
 }
 
-func (t *Tournaments) announceSettings(tournamentID string, settings tournamentSettings) {
+func (t *Tournaments) announceSettings(tournamentID string, update settingsUpdate) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{Type: "settings_changed", Settings: settings}, nil)
-	t.sayLocked(tournamentID, chatEntry{Type: "notice", Notice: "settings_changed"})
+	t.sendToPlayersLocked(tournamentID, settingsChangedMessage{Type: "settings_changed", Settings: update.after}, nil)
+	if update.after.differsBeyondDescription(update.before) {
+		t.sayLocked(tournamentID, chatEntry{Type: "notice", Notice: "settings_changed"})
+	}
 }
 
 func (t *Tournaments) say(tournamentID string, entry chatEntry) {

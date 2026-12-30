@@ -1,13 +1,14 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { t } from "@/i18n";
-import { type TournamentsState } from "@/tournaments/state";
+import { EARLIEST_START, LATEST_START, readStartInput } from "@/tournaments/start";
+import { type NewTournament, type TournamentsState } from "@/tournaments/state";
 
 const TITLE_ID = "create-tournament-title";
 
 export interface CreateDialogActions {
     readonly cancel: () => void;
-    readonly create: (name: string) => void;
+    readonly create: (tournament: NewTournament) => void;
 }
 
 function createDialogTemplate(
@@ -17,9 +18,13 @@ function createDialogTemplate(
     function submit(event: SubmitEvent): void {
         event.preventDefault();
         const form = event.currentTarget;
-        const input = form instanceof HTMLFormElement ? form.elements.namedItem("name") : null;
-        if (input instanceof HTMLInputElement) {
-            actions.create(input.value);
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        const name = form.elements.namedItem("name");
+        const start = form.elements.namedItem("start");
+        if (name instanceof HTMLInputElement && start instanceof HTMLInputElement) {
+            actions.create({ name: name.value, startsAt: readStartInput(start.value) });
         }
     }
     return html`<form class="lobby-dialog__panel lobby-question create-tournament" @submit=${submit}>
@@ -29,6 +34,10 @@ function createDialogTemplate(
                maxlength=${state.lists?.nameMaxLength ?? nothing}
                placeholder=${t("tournaments.name_label")}
                aria-label=${t("tournaments.name_label")} />
+        <label class="create-tournament__start">
+            ${t("tournaments.start_label")}
+            <input type="datetime-local" name="start" min=${EARLIEST_START} max=${LATEST_START} />
+        </label>
         ${
             state.createFailed
                 ? html`<p class="create-tournament__failure" role="alert">${t("tournaments.create_failed")}</p>`

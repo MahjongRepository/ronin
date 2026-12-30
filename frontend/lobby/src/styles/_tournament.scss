@@ -36,6 +36,28 @@
     }
 }
 
+.tournament-announcement {
+    margin-bottom: 2.5rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--ronin-edge);
+    border-radius: var(--ronin-corner-panel);
+    background: var(--ronin-surface);
+
+    time {
+        color: var(--ronin-gold);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.tournament-description {
+    max-width: 44rem;
+    margin: 0.5rem 0 0;
+    line-height: 1.6;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
 .tournament-name-loading {
     display: inline-block;
     width: 12rem;
@@ -129,6 +151,18 @@
     max-width: none;
 }
 
+.tournament-form-note {
+    margin-bottom: 0.625rem;
+    color: var(--ronin-text-secondary);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+
+    strong {
+        color: var(--ronin-warning);
+        font-weight: 600;
+    }
+}
+
 .tournament-form-actions {
     display: flex;
     flex-wrap: wrap;
@@ -170,7 +204,7 @@
     }
 }
 
-.settings .tournament-name-row {
+.settings .tournament-field-row.settings__row {
     input {
         flex: 1 1 14rem;
         min-width: 0;
@@ -192,6 +226,39 @@
         > * {
             flex: 1 0 100%;
         }
+    }
+}
+
+.settings .tournament-text-row.settings__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding-block: 0.65rem;
+
+    @media (width <= breakpoints.$phone) {
+        padding-inline: 0.9rem;
+    }
+
+    label {
+        margin: 0;
+    }
+
+    textarea {
+        display: block;
+        width: 100%;
+        min-height: 5rem;
+        max-height: 24rem;
+        margin: 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--ronin-control-border);
+        border-radius: var(--ronin-corner-panel);
+        background: var(--ronin-surface);
+        color: var(--pico-color);
+        font-family: inherit;
+        font-size: 1rem;
+        line-height: 1.5;
+        resize: vertical;
+        field-sizing: content;
     }
 }
 

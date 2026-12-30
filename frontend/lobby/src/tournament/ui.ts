@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES } from "@ronin/shared/locale";
 import { SettingsGroup, SwitchRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { live } from "lit-html/directives/live.js";
@@ -7,7 +8,7 @@ import { currentGamesTemplate } from "@/current-games";
 import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
-import { type MessageKey, formatDate, formatList, t } from "@/i18n";
+import { LOCALES, type Locale, type MessageKey, formatDate, formatList, t } from "@/i18n";
 import { listLoadingTemplate, loadFailedTemplate } from "@/list-loading";
 import {
     tableControlsTemplate,
@@ -15,6 +16,7 @@ import {
     tableSummaryTemplate,
 } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
+import { announcementTemplate } from "@/tournament/announcement-ui";
 import { describeTournamentError } from "@/tournament/errors";
 import { ownStatsTemplate } from "@/tournament/own-stats-ui";
 import { type ResultsActions, resultsTemplate } from "@/tournament/results-ui";
@@ -33,6 +35,14 @@ import {
     isFinished,
     isLive,
 } from "@/tournament/state";
+import {
+    EARLIEST_START,
+    LATEST_START,
+    isUpcoming,
+    readStartInput,
+    startInputValue,
+    toEpochDate,
+} from "@/tournaments/start";
 
 interface TournamentActions extends GamesListActions, ResultsActions {
     readonly askDelete: () => void;
@@ -367,7 +377,11 @@ function profileTemplate(
     config: TournamentConfig,
     settings: TournamentSettings,
 ): TemplateResult {
-    const { name, players_can_chat: playersCanChat } = { ...settings, ...state.drafts.profile };
+    const {
+        name,
+        players_can_chat: playersCanChat,
+        starts_at: startsAt,
+    } = { ...settings, ...state.drafts.profile };
     const canSave = hasUnsaved(state, "profile") && !state.ownerBusy;
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -380,15 +394,27 @@ function profileTemplate(
             actions.edit({ profile: { name: event.currentTarget.value } });
         }
     }
+    function editStart(event: Event): void {
+        if (event.currentTarget instanceof HTMLInputElement) {
+            actions.edit({ profile: { starts_at: readStartInput(event.currentTarget.value) } });
+        }
+    }
     return html`
         <form class="tournament-form" data-form="profile" aria-labelledby="tournament-profile-title" @submit=${submit}>
             <h3 id="tournament-profile-title">${t("tournament.settings.title")}</h3>
             <div class="settings table-settings">
                 ${SettingsGroup([
-                    html`<div class="settings__row tournament-name-row" data-setting="name">
+                    html`<div class="settings__row tournament-field-row" data-setting="name">
                         <label class="settings__name" for="tournament-name">${t("tournament.settings.name")}</label>
                         <input type="text" id="tournament-name" name="name" .value=${live(name)} required pattern=".*\\S.*" maxlength=${config.nameMaxLength} autocomplete="off" @input=${editName} />
                     </div>`,
+                    isFinished(state)
+                        ? nothing
+                        : html`<div class="settings__row tournament-field-row" data-setting="start">
+                              <label class="settings__name" for="tournament-start">${t("tournament.settings.start")}</label>
+                              <input type="datetime-local" id="tournament-start" name="start" .value=${live(startInputValue(startsAt))} min=${EARLIEST_START} max=${LATEST_START} aria-describedby="tournament-start-hint" @input=${editStart} />
+                              <span class="settings__hint" id="tournament-start-hint">${t("tournament.settings.start_hint")}</span>
+                          </div>`,
                     isFinished(state)
                         ? nothing
                         : SwitchRow(
@@ -411,6 +437,56 @@ function profileTemplate(
                 ${savedTemplate(state, "profile", t("tournament.settings.saved"))}
                 <button type="submit" aria-disabled=${canSave ? "false" : "true"}>${t("tournament.settings.save")}</button>
                 ${failureTemplate(state, "profile")}
+            </div>
+        </form>
+    `;
+}
+
+function descriptionTemplate(
+    { actions, state }: TournamentPage,
+    config: TournamentConfig,
+    settings: TournamentSettings,
+): TemplateResult | typeof nothing {
+    if (isFinished(state)) {
+        return nothing;
+    }
+    const texts = { ...settings.description, ...state.drafts.description };
+    const canSave = hasUnsaved(state, "description") && !state.ownerBusy;
+    const isShown = isUpcoming(toEpochDate(settings.starts_at), state.finishedAt);
+    function submit(event: SubmitEvent): void {
+        event.preventDefault();
+        if (canSave) {
+            actions.save("description");
+        }
+    }
+    function edit(locale: Locale, event: Event): void {
+        if (event.currentTarget instanceof HTMLTextAreaElement) {
+            actions.edit({ description: { [locale]: event.currentTarget.value } });
+        }
+    }
+    return html`
+        <form class="tournament-form" data-form="description" aria-labelledby="tournament-description-title" @submit=${submit}>
+            <h3 id="tournament-description-title">${t("tournament.settings.description")}</h3>
+            <p class="tournament-form-note">
+                ${t("tournament.settings.description_hint")}
+                ${isShown ? nothing : html`<strong>${t("tournament.settings.description_unshown")}</strong>`}
+            </p>
+            <div class="settings">
+                ${SettingsGroup(
+                    LOCALES.map(
+                        (
+                            locale,
+                        ) => html`<div class="settings__row tournament-text-row" data-setting="description-${locale}">
+                            <label class="settings__name" for="tournament-description-${locale}" lang=${locale}>${LANGUAGE_NAMES[locale]}</label>
+                            <textarea id="tournament-description-${locale}" lang=${locale} rows="3" maxlength=${config.descriptionMaxLength} .value=${live(texts[locale])} @input=${(event: Event) => edit(locale, event)}></textarea>
+                        </div>`,
+                    ),
+                )}
+            </div>
+            <div class="tournament-form-actions">
+                ${savedTemplate(state, "description", t("tournament.settings.saved"))}
+                <button type="submit" aria-disabled=${canSave ? "false" : "true"}>${t("tournament.settings.save_description")}</button>
+                ${failureTemplate(state, "description")}
             </div>
         </form>
     `;
@@ -514,6 +590,7 @@ function settingsTemplate(
                 config.isOwner
                     ? html`
                           ${profileTemplate(page, config, settings)}
+                          ${descriptionTemplate(page, config, settings)}
                           ${tableTemplate(page, settings)}
                           ${endingTemplate(page)}
                       `
@@ -529,7 +606,7 @@ function tournamentPanelTemplate(page: TournamentPage, shown: boolean): Template
     return html`
         <div class="tournament ${shown ? "" : "inactive"}" id="tournament-tabpanel-tournament" role=${isTabbed ? "tabpanel" : nothing} aria-labelledby=${isTabbed ? "tournament-tab-tournament" : nothing}>
             ${noticeTemplate(state)}
-            ${state.pageError ? nothing : panelsTemplate(page)}
+            ${state.pageError ? nothing : html`${announcementTemplate(state)}${panelsTemplate(page)}`}
         </div>
     `;
 }

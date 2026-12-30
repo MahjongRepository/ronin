@@ -18,10 +18,11 @@ import (
 const nameMaxLength = 80
 
 type tournamentRow struct {
-	ID         string   `json:"id"`
-	Name       string   `json:"name"`
-	CreatedAt  float64  `json:"created_at"`
-	FinishedAt *float64 `json:"finished_at"`
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	CreatedAt  float64   `json:"created_at"`
+	StartsAt   startTime `json:"starts_at"`
+	FinishedAt *float64  `json:"finished_at"`
 	gameCounts
 }
 
@@ -33,12 +34,13 @@ type tournamentsAnswer struct {
 }
 
 type pageAnswer struct {
-	Settings      tournamentSettings `json:"settings"`
-	FinishedAt    *float64           `json:"finished_at"`
-	WSURL         string             `json:"ws_url"`
-	ChatMaxLength int                `json:"chat_max_length"`
-	NameMaxLength int                `json:"name_max_length"`
-	IsOwner       bool               `json:"is_owner"`
+	Settings             tournamentSettings `json:"settings"`
+	FinishedAt           *float64           `json:"finished_at"`
+	WSURL                string             `json:"ws_url"`
+	ChatMaxLength        int                `json:"chat_max_length"`
+	NameMaxLength        int                `json:"name_max_length"`
+	DescriptionMaxLength int                `json:"description_max_length"`
+	IsOwner              bool               `json:"is_owner"`
 }
 
 type settingsAnswer struct {
@@ -81,7 +83,10 @@ func (t *Tournaments) listTournaments(w http.ResponseWriter, r *http.Request, p 
 		CanCreate: !p.IsGuest, NameMaxLength: nameMaxLength,
 	}
 	for _, found := range tournaments {
-		row := tournamentRow{ID: found.ID, Name: found.Name, CreatedAt: found.CreatedAt, FinishedAt: found.FinishedAt, gameCounts: counts[found.ID]}
+		row := tournamentRow{
+			ID: found.ID, Name: found.Name, CreatedAt: found.CreatedAt, StartsAt: found.StartsAt,
+			FinishedAt: found.FinishedAt, gameCounts: counts[found.ID],
+		}
 		if found.OwnerUserID == p.UserID {
 			answer.Own = append(answer.Own, row)
 		} else {
@@ -134,7 +139,12 @@ func (t *Tournaments) createTournament(w http.ResponseWriter, r *http.Request, p
 		return
 	}
 
-	id, err := Create(r.Context(), t.db, p.UserID, name)
+	if !body.StartsAt.isPossible() {
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_starts_at"})
+		return
+	}
+
+	id, err := create(r.Context(), t.db, p.UserID, name, body.StartsAt.startTime)
 	if err != nil {
 		t.fail(w, "create a tournament", err)
 		return
@@ -156,12 +166,13 @@ func (t *Tournaments) tournamentPage(w http.ResponseWriter, r *http.Request, p *
 	}
 
 	web.NoStoreJSON(w, http.StatusOK, pageAnswer{
-		Settings:      found.tournamentSettings,
-		FinishedAt:    found.FinishedAt,
-		WSURL:         web.LobbyWebSocketURL(r, "/ws/tournaments/"+url.PathEscape(found.ID)),
-		ChatMaxLength: socket.ChatMaxLength,
-		NameMaxLength: nameMaxLength,
-		IsOwner:       found.OwnerUserID == p.UserID,
+		Settings:             found.tournamentSettings,
+		FinishedAt:           found.FinishedAt,
+		WSURL:                web.LobbyWebSocketURL(r, "/ws/tournaments/"+url.PathEscape(found.ID)),
+		ChatMaxLength:        socket.ChatMaxLength,
+		NameMaxLength:        nameMaxLength,
+		DescriptionMaxLength: descriptionMaxLength,
+		IsOwner:              found.OwnerUserID == p.UserID,
 	})
 }
 
@@ -190,8 +201,14 @@ func (t *Tournaments) changeTournamentSettings(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	if change == (settingsChange{}) || (change.Table != nil && !change.Table.IsApplicable()) {
+	if change == (settingsChange{}) || (change.Table != nil && !change.Table.IsApplicable()) ||
+		(change.Description != nil && !change.Description.isApplicable()) {
 		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_body"})
+		return
+	}
+
+	if !change.StartsAt.isPossible() {
+		web.NoStoreJSON(w, http.StatusBadRequest, web.ErrorAnswer{Error: "invalid_starts_at"})
 		return
 	}
 
@@ -205,22 +222,22 @@ func (t *Tournaments) changeTournamentSettings(w http.ResponseWriter, r *http.Re
 		change.Name = &name
 	}
 
-	settings, isChanged, err := changeSettings(r.Context(), t.db, found.ID, change)
+	update, err := changeSettings(r.Context(), t.db, found.ID, change)
 	switch {
 	case err != nil:
 		t.fail(w, "change a tournament's settings", err)
 		return
-	case settings == nil:
+	case update == nil:
 		web.NoStoreJSON(w, http.StatusNotFound, web.ErrorAnswer{Error: tournamentNotFound})
 		return
 	}
 
-	if isChanged {
-		t.announceSettings(found.ID, *settings)
+	if update.after != update.before {
+		t.announceSettings(found.ID, *update)
 	}
 
-	t.log.Info("tournament settings changed", "tournament_id", found.ID, "owner", p.Username, "settings", *settings)
-	web.NoStoreJSON(w, http.StatusOK, settingsAnswer{Settings: *settings})
+	t.log.Info("tournament settings changed", "tournament_id", found.ID, "owner", p.Username, "settings", update.after)
+	web.NoStoreJSON(w, http.StatusOK, settingsAnswer{Settings: update.after})
 }
 
 func (t *Tournaments) finishTournament(w http.ResponseWriter, r *http.Request, p *account.Principal) {

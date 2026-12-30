@@ -21,14 +21,19 @@ const STATS_PATH = `${CONFIG_PATH}/stats`;
 const START_PATH = `${CONFIG_PATH}/games`;
 const FINISHED_AT = 1_700_000_300;
 
+const NO_DESCRIPTION = { en: "", ja: "", ru: "" };
+
 const SETTINGS = {
+    description: NO_DESCRIPTION,
     name: "Spring Cup",
     players_can_chat: true,
+    starts_at: null,
     table: { hints: true, live_delay_minutes: 5, timer: "5+20" },
 };
 
 const OPEN_CONFIG = {
     chat_max_length: 1000,
+    description_max_length: 1000,
     finished_at: null,
     is_owner: true,
     name_max_length: 50,
@@ -100,7 +105,7 @@ async function answer(
     await vi.advanceTimersByTimeAsync(0);
 }
 
-async function joinOpenTournament(config = OPEN_CONFIG): Promise<FakeWebSocket | null> {
+async function joinOpenTournament(config: object = OPEN_CONFIG): Promise<FakeWebSocket | null> {
     await answer(requestsTo(CONFIG_PATH)[0], config);
     FakeWebSocket.latest?.dispatchEvent(new Event("open"));
     FakeWebSocket.latest?.receive({ players: [], type: "joined" });
@@ -130,6 +135,14 @@ function typeName(name: string): void {
     const input = host.querySelector<HTMLInputElement>("#tournament-name");
     if (input !== null) {
         input.value = name;
+        input.dispatchEvent(new Event("input"));
+    }
+}
+
+function typeDescription(locale: string, text: string): void {
+    const input = host.querySelector<HTMLTextAreaElement>(`#tournament-description-${locale}`);
+    if (input !== null) {
+        input.value = text;
         input.dispatchEvent(new Event("input"));
     }
 }
@@ -372,6 +385,22 @@ describe("the player's own stats", () => {
     });
 });
 
+describe("the announcement of a tournament", () => {
+    it("shows the description in a written language until the start time comes", async () => {
+        const description = { ...NO_DESCRIPTION, ja: "全8回戦", ru: "Восемь игр" };
+        const startsAt = Date.now() / 1000 + 60;
+        await joinOpenTournament({
+            ...OPEN_CONFIG,
+            settings: { ...SETTINGS, description, starts_at: startsAt },
+        });
+        const shown = host.querySelector(".tournament-description");
+        expect([shown?.textContent, shown?.getAttribute("lang")]).toEqual(["全8回戦", "ja"]);
+
+        await vi.advanceTimersByTimeAsync(90_000);
+        expect(host.querySelector(".tournament-announcement")).toBeNull();
+    });
+});
+
 describe("the owner's settings", () => {
     const SAVE = "[data-form='profile'] [type='submit']";
     const SETTINGS_PATH = `${CONFIG_PATH}/settings`;
@@ -401,6 +430,33 @@ describe("the owner's settings", () => {
         expect(failure("profile")).toBeUndefined();
         expect(isHeld(SAVE)).toBe(true);
         expect(isHeld("#chat-input")).toBe(false);
+    });
+
+    it("save the description a language at a time, keeping what comes after a failed one", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await openSettings();
+        const save = "[data-form='description'] [type='submit']";
+        typeDescription("en", "Eight games. ");
+        typeDescription("ru", "Восемь игр.");
+
+        press(save);
+        const english = { ...NO_DESCRIPTION, en: "Eight games." };
+        await answer(requestsTo(SETTINGS_PATH)[0], {
+            settings: { ...SETTINGS, description: english },
+        });
+        await answer(requestsTo(SETTINGS_PATH)[1], { error: "internal_error" }, 500);
+        expect(failure("description")).toBe(t("tournament.owner.save_failed"));
+
+        press(save);
+        await answer(requestsTo(SETTINGS_PATH)[2], {
+            settings: { ...SETTINGS, description: { ...english, ru: "Восемь игр." } },
+        });
+        expect(requestsTo(SETTINGS_PATH).map(({ body }) => body)).toEqual([
+            { description: { en: "Eight games." } },
+            { description: { ru: "Восемь игр." } },
+            { description: { ru: "Восемь игр." } },
+        ]);
+        expect(isHeld(save)).toBe(true);
     });
 
     it("change the tables only once saved, keeping a change made while saving", async () => {

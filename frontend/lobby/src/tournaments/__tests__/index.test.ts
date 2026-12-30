@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { settled } from "@/__tests__/test-helpers";
 import { mountTournamentsView } from "@/tournaments";
 import { createTournament } from "@/tournaments/handlers";
-import { createTournamentsState } from "@/tournaments/state";
+import { readStartInput, startInputValue } from "@/tournaments/start";
+import {
+    createTournamentsState,
+    groupTournaments,
+    parseTournamentLists,
+} from "@/tournaments/state";
 
 let mounted: MountedView | null = null;
 
@@ -16,6 +21,7 @@ function listedTournament(id: string): Record<string, unknown> {
         id,
         name: `Cup ${id}`,
         playing: 0,
+        starts_at: null,
     };
 }
 
@@ -53,6 +59,43 @@ describe("the tournaments list", () => {
     });
 });
 
+describe("groupTournaments", () => {
+    it("sets the upcoming ones apart, the soonest first, until they start or finish", () => {
+        const now = Date.now() / 1000;
+        const lists = parseTournamentLists({
+            can_create: true,
+            name_max_length: 50,
+            others: [
+                { ...listedTournament("soon"), starts_at: now + 60 },
+                { ...listedTournament("begun"), starts_at: now - 60 },
+                listedTournament("undated"),
+            ],
+            own: [
+                { ...listedTournament("later"), starts_at: now + 3600 },
+                { ...listedTournament("called-off"), finished_at: now, starts_at: now + 60 },
+            ],
+        });
+        const groups = lists === null ? null : groupTournaments(lists);
+
+        expect(groups?.upcoming.map(({ id }) => id)).toEqual(["soon", "later"]);
+        expect(groups?.started.map(({ id }) => id)).toEqual(["called-off", "begun", "undated"]);
+    });
+});
+
+describe("the start time input", () => {
+    it("gives back every value typed on the way to a year, so a redraw never overwrites it", () => {
+        const typed = [
+            "0002-03-04T05:06",
+            "0020-03-04T05:06",
+            "0202-03-04T05:06",
+            "2027-12-31T23:59",
+        ];
+
+        expect(typed.map((value) => startInputValue(readStartInput(value)))).toEqual(typed);
+        expect(startInputValue(readStartInput(""))).toBe("");
+    });
+});
+
 describe("createTournament", () => {
     it("creates one tournament when submitted twice", async () => {
         vi.stubGlobal(
@@ -64,8 +107,8 @@ describe("createTournament", () => {
         const context = { isDisposed: () => false, navigate, render: () => {} };
 
         await Promise.all([
-            createTournament(state, context, "Spring Cup"),
-            createTournament(state, context, "Spring Cup"),
+            createTournament(state, context, { name: "Spring Cup", startsAt: null }),
+            createTournament(state, context, { name: "Spring Cup", startsAt: null }),
         ]);
 
         expect(fetch).toHaveBeenCalledOnce();

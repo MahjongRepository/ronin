@@ -1,4 +1,5 @@
 import { isCount, isRecord } from "@/api";
+import { isUpcoming, toEpochDate } from "@/tournaments/start";
 
 export interface TournamentRow {
     readonly createdAt: Date;
@@ -7,6 +8,7 @@ export interface TournamentRow {
     readonly id: string;
     readonly name: string;
     readonly playing: number;
+    readonly startsAt: Date | null;
 }
 
 export interface TournamentLists {
@@ -14,6 +16,11 @@ export interface TournamentLists {
     readonly nameMaxLength: number;
     readonly others: readonly TournamentRow[];
     readonly own: readonly TournamentRow[];
+}
+
+export interface NewTournament {
+    readonly name: string;
+    readonly startsAt: number | null;
 }
 
 export interface TournamentsState {
@@ -34,6 +41,7 @@ function parseTournamentRow(value: unknown): TournamentRow | null {
         typeof value.name !== "string" ||
         typeof value.created_at !== "number" ||
         (value.finished_at !== null && typeof value.finished_at !== "number") ||
+        (value.starts_at !== null && typeof value.starts_at !== "number") ||
         !isCount(value.playing) ||
         !isCount(value.finished)
     ) {
@@ -43,11 +51,11 @@ function parseTournamentRow(value: unknown): TournamentRow | null {
     return {
         createdAt: new Date(value.created_at * 1000),
         finished: value.finished,
-        finishedAt:
-            typeof value.finished_at === "number" ? new Date(value.finished_at * 1000) : null,
+        finishedAt: toEpochDate(value.finished_at),
         id: value.id,
         name: value.name,
         playing: value.playing,
+        startsAt: toEpochDate(value.starts_at),
     };
 }
 
@@ -76,6 +84,28 @@ export function parseTournamentLists(data: unknown): TournamentLists | null {
         return null;
     }
     return { canCreate, nameMaxLength, others, own };
+}
+
+export interface ListedTournament extends TournamentRow {
+    readonly isOwn: boolean;
+}
+
+export interface TournamentGroups {
+    readonly started: readonly ListedTournament[];
+    readonly upcoming: readonly ListedTournament[];
+}
+
+/** The upcoming tournaments, the soonest first, apart from the others, which keep the viewer's own on top. */
+export function groupTournaments({ others, own }: TournamentLists): TournamentGroups {
+    const listed = [
+        ...own.map((row) => ({ ...row, isOwn: true })),
+        ...others.map((row) => ({ ...row, isOwn: false })),
+    ];
+    const upcoming = listed.filter((row) => isUpcoming(row.startsAt, row.finishedAt));
+    return {
+        started: listed.filter((row) => !upcoming.includes(row)),
+        upcoming: upcoming.toSorted((one, other) => Number(one.startsAt) - Number(other.startsAt)),
+    };
 }
 
 export function parseCreatedTournamentId(data: unknown): string | null {

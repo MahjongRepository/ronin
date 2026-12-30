@@ -86,6 +86,7 @@ export {
     formatList,
     formatNumber,
     formatTime,
+    formatZonedDateTime,
 } from "@ronin/shared/format";
 export { I18nError, reportI18nError } from "@ronin/shared/i18n";
 export { LOCALES, isLocale, pageLocale } from "@ronin/shared/locale";

@@ -26,7 +26,13 @@ import { type TournamentActions, renderTournament } from "@/tournament/ui";
 
 vi.mock("@/lobby-sounds", () => ({ afterGameStartSound: vi.fn(), playChatSound: vi.fn() }));
 
-const SETTINGS = { name: "Cup", players_can_chat: true, table: STANDARD_TABLE };
+const SETTINGS = {
+    description: { en: "", ja: "", ru: "" },
+    name: "Cup",
+    players_can_chat: true,
+    starts_at: null,
+    table: STANDARD_TABLE,
+};
 
 const NO_ACTIONS: TournamentActions = {
     askDelete: () => {},
@@ -289,6 +295,7 @@ describe("buildStatusHandler", () => {
 describe("renderTournament", () => {
     const config = {
         chatMaxLength: 100,
+        descriptionMaxLength: 1000,
         finishedAt: null,
         isOwner: true,
         nameMaxLength: 80,

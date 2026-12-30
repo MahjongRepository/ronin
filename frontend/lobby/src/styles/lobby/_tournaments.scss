@@ -68,6 +68,22 @@
     }
 }
 
+.lobby-tournament-group {
+    margin: 0 0 0.625rem;
+    color: var(--ronin-text-secondary);
+    font-size: 1rem;
+    font-weight: 600;
+
+    .lobby-tournament-list + & {
+        margin-top: 1.75rem;
+    }
+}
+
+.lobby-tournament-start {
+    color: var(--ronin-text-secondary);
+    font-weight: 600;
+}
+
 .lobby-tournament-name {
     min-width: 0;
     color: var(--ronin-text);

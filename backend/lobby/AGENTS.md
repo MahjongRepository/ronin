@@ -315,11 +315,16 @@ refusals, the table settings and the follow room. The decisions inside `seating`
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
 * In the results table a server-run bot is its name, so `ai-easy-1` of every table shares one row.
-* A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
+* A tournament's settings are its name, its start time, its description, its chat switch and its table settings, one model for the page's JSON,
   its socket and the store (`tournamentSettings`). A change reaches everyone on the page as `settings_changed` with the
   whole set, and the events sockets not at all. Everyone reads the chat and its owner always writes in it; the switch,
   off in a new tournament, lets the players write too. The chat's history also holds notices (a game's start, failed
   start and end, a change of settings); the client words them.
+* The start time only announces: until it comes the lobby calls the tournament upcoming and its page shows the description, while
+  the page, the chat and every way to start games work as ever, so an owner can hold a test round. Nothing is
+  stored when it passes; each client compares it with its own clock. A tournament without one is never upcoming.
+* The description is one text per language. The page saves it one language per request, since the three at their full length
+  outgrow the body cap, so a change of the description alone puts no notice in the chat.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
   migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each

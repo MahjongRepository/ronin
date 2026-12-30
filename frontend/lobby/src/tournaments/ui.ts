@@ -1,12 +1,14 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { pageFailedView } from "@/app/page-failed";
-import { formatDate, t } from "@/i18n";
+import { type MessageKey, formatDate, formatZonedDateTime, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import {
+    type ListedTournament,
     type TournamentLists,
     type TournamentRow,
     type TournamentsState,
+    groupTournaments,
     tournamentPath,
 } from "@/tournaments/state";
 
@@ -14,8 +16,12 @@ export interface TournamentsActions {
     readonly openCreateDialog: () => void;
 }
 
+function hasGames(tournament: TournamentRow): boolean {
+    return tournament.playing > 0 || tournament.finished > 0;
+}
+
 function gamesTemplate(tournament: TournamentRow): TemplateResult {
-    if (tournament.playing === 0 && tournament.finished === 0) {
+    if (!hasGames(tournament)) {
         return html`<span>${t("tournaments.row.no_games")}</span>`;
     }
     return html`${
@@ -31,7 +37,26 @@ function gamesTemplate(tournament: TournamentRow): TemplateResult {
     }`;
 }
 
-function rowTemplate(tournament: TournamentRow, isOwn: boolean): TemplateResult {
+function startedMetaTemplate(tournament: TournamentRow): TemplateResult {
+    const date = tournament.startsAt ?? tournament.createdAt;
+    return html`${
+        tournament.finishedAt === null
+            ? nothing
+            : html`<span class="lobby-tournament-ended">${t("tournaments.row.ended")}</span>`
+    }
+    ${gamesTemplate(tournament)}
+    <time datetime=${date.toISOString()}>${formatDate(date)}</time>`;
+}
+
+function upcomingMetaTemplate(tournament: TournamentRow, startsAt: Date): TemplateResult {
+    return html`${hasGames(tournament) ? gamesTemplate(tournament) : nothing}
+    <time class="lobby-tournament-start" datetime=${startsAt.toISOString()}
+        >${t("tournament.starts_on", { date: formatZonedDateTime(startsAt) })}</time
+    >`;
+}
+
+function rowTemplate(tournament: ListedTournament, isInUpcoming: boolean): TemplateResult {
+    const { isOwn, startsAt } = tournament;
     return html`<li>
         <a href=${tournamentPath(tournament.id)}>
             <span class="lobby-tournament-title">
@@ -40,27 +65,43 @@ function rowTemplate(tournament: TournamentRow, isOwn: boolean): TemplateResult 
             </span>
             <span class="lobby-tournament-meta">
                 ${
-                    tournament.finishedAt === null
-                        ? nothing
-                        : html`<span class="lobby-tournament-ended">${t("tournaments.row.ended")}</span>`
+                    isInUpcoming && startsAt !== null
+                        ? upcomingMetaTemplate(tournament, startsAt)
+                        : startedMetaTemplate(tournament)
                 }
-                ${gamesTemplate(tournament)}
-                <time datetime=${tournament.createdAt.toISOString()}>${formatDate(tournament.createdAt)}</time>
             </span>
         </a>
     </li>`;
 }
 
-function listTemplate({ others, own }: TournamentLists): TemplateResult {
-    if (own.length === 0 && others.length === 0) {
+function rowsTemplate(rows: readonly ListedTournament[], areUpcoming = false): TemplateResult {
+    return html`<ul class="lobby-tournament-list">
+        ${rows.map((tournament) => rowTemplate(tournament, areUpcoming))}
+    </ul>`;
+}
+
+function groupHeadingTemplate(key: MessageKey): TemplateResult {
+    return html`<h3 class="lobby-tournament-group">${t(key)}</h3>`;
+}
+
+function listTemplate(lists: TournamentLists): TemplateResult {
+    const { started, upcoming } = groupTournaments(lists);
+    if (started.length === 0 && upcoming.length === 0) {
         return html`<div class="lobby-empty lobby-empty--boxed">
             <p class="lobby-empty-title">${t("tournaments.empty")}</p>
         </div>`;
     }
-    return html`<ul class="lobby-tournament-list">
-        ${own.map((tournament) => rowTemplate(tournament, true))}
-        ${others.map((tournament) => rowTemplate(tournament, false))}
-    </ul>`;
+    if (upcoming.length === 0) {
+        return rowsTemplate(started);
+    }
+    return html`
+        ${groupHeadingTemplate("tournaments.group.upcoming")} ${rowsTemplate(upcoming, true)}
+        ${
+            started.length === 0
+                ? nothing
+                : html`${groupHeadingTemplate("tournaments.group.started")} ${rowsTemplate(started)}`
+        }
+    `;
 }
 
 function tournamentsTemplate(state: TournamentsState, actions: TournamentsActions): TemplateResult {
