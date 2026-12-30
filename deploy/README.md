@@ -245,7 +245,7 @@ make -C deploy spot-check-logs-errors SINCE="1 day ago"
 # Game server logs for a specific date range
 journalctl --namespace=ronin -t ronin-game-1 --since "2026-03-01" --until "2026-03-02"
 
-# Commands run in the containers (lobby-admin, stats-rebuild): when, for how long and how they ended.
+# Commands run in the containers (lobby-admin, stats-rebuild, rename-bots): when, for how long and how they ended.
 # A "command started" with no later "command finished" of the same command and pid is still running or was killed
 journalctl --namespace=ronin --since "30 days ago" -o cat -g '"msg":"command (started|finished)"'
 

@@ -161,8 +161,8 @@ the user's request.
   are the app's one long-term store; Docker's own bounded cache behind `docker compose logs` (dual
   logging) is a short second copy outside that policy.
 * **A command run in a container logs to that container's app log.** Docker's log driver sees only PID 1's output, so
-  compose points `COMMAND_LOG_FILE` at `/proc/1/fd/1`, the server's own stdout, and `lobby-admin` and
-  `stats-rebuild` write a `command started` and a `command finished` line there
+  compose points `COMMAND_LOG_FILE` at `/proc/1/fd/1`, the server's own stdout, and `lobby-admin`,
+  `stats-rebuild` and `rename-bots` write a `command started` and a `command finished` line there
   (`backend/internal/commandlog`; `README.md`, Querying logs). A failed run is an error line, so the log check
   reports it; one refused for wrong arguments (exit code 2) is only a warning, which it leaves out. It works for `docker compose exec`, as the containers' own user.
 * The log check (`backend/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
@@ -210,3 +210,22 @@ the user's request.
 * After the deploy that counts bot games for their level (`ai-easy`, `ai-medium`, `ai-hard`) run it right away too: until then
   a level holds only the games played since the deploy, and the old bot accounts still show as rows of their own in All
   players and keep their achievements.
+
+## Bot names in old games
+
+The user runs `/app/rename-bots` once, after the deploy that ships it (which backs up first). It renames the bots of old games outside
+tournaments (`ai-tolstoy` to `ai-hard-1`) in the `played_games` rows and in the stored replays, so nothing else may
+write them meanwhile. Only a restored backup (`restore.sh`) undoes it, and that loses the games played since.
+
+1. Stopping the game server drops its live games: with maintenance mode on, wait until `curl -s localhost:8711/status` shows
+   no active or pending game.
+2. `cd /opt/ronin && docker compose exec game /app/rename-bots -dry-run` lists the renames and the games that would
+   fail, and writes nothing.
+3. `docker compose stop lobby game`
+4. `docker compose run --rm game /app/rename-bots`: a container of its own with the `game` service's user, volumes and settings.
+   A game it cannot rewrite stays as it was and is listed, the others are renamed, and the exit code is 1; a rerun
+   does only what is left.
+5. `docker compose start game lobby`
+6. `docker compose exec game /app/stats-rebuild` (Stats rebuild), then turn maintenance mode off.
+
+Afterwards the command is deleted from the repository.

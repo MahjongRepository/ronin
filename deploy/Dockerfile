@@ -54,7 +54,7 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 
 COPY backend/ ./
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/ ./game/cmd/gameserver ./game/cmd/stats-rebuild \
+    CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/ ./game/cmd/gameserver ./game/cmd/stats-rebuild ./game/cmd/rename-bots \
         ./lobby/cmd/lobby ./lobby/cmd/lobby-admin
 
 FROM alpine:${ALPINE_VERSION} AS game
@@ -89,7 +89,7 @@ WORKDIR /app
 
 RUN addgroup -g 1000 app && adduser -u 1000 -G app -s /bin/sh -D app
 
-COPY --from=game-builder /out/gameserver /out/stats-rebuild \
+COPY --from=game-builder /out/gameserver /out/stats-rebuild /out/rename-bots \
     /out/lobby /out/lobby-admin /app/
 COPY backend/THIRD-PARTY-NOTICES.md /app/THIRD-PARTY-NOTICES.md
 

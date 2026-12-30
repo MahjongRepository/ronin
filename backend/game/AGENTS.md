@@ -233,6 +233,8 @@ none is kept here.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice.
+* `cmd/rename-bots` with `internal/store/bot_names.go` is such a command: it gives the bots of old games outside
+  tournaments their level names, and is deleted once production has run it (`deploy/AGENTS.md`, Bot names in old games).
 
 ## Stats rebuild
 
