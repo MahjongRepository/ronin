@@ -6,6 +6,7 @@ import { SESSION_MESSAGE_TYPE, type SessionMessageType } from "@/shared/protocol
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
 import { seatControlReasonSchema, seatSchema, secondsSchema, waitIdSchema } from "./common";
+import { type RankedSettledMessage, rankedSettledSchema } from "./ranks";
 
 // --- Session Error ---
 
@@ -142,6 +143,7 @@ export type SessionMessage =
     | DecisionStepMessage
     | StickerMessage
     | AchievementsUnlockedMessage
+    | RankedSettledMessage
     | UnknownSessionMessage;
 
 /** A session message of a type this client does not know, which it skips. */
@@ -185,6 +187,9 @@ export function parseSessionMessage(raw: Record<string, unknown>): SessionMessag
         }
         case SESSION_MESSAGE_TYPE.ACHIEVEMENTS_UNLOCKED: {
             return achievementsUnlockedSchema.parse(raw);
+        }
+        case SESSION_MESSAGE_TYPE.RANKED_SETTLED: {
+            return rankedSettledSchema.parse(raw);
         }
         case SESSION_MESSAGE_TYPE.PONG:
         case SESSION_MESSAGE_TYPE.GAME_RECONNECTED: {

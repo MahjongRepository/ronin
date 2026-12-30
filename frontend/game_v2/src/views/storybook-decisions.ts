@@ -102,7 +102,10 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
     const reached = withoutHints
         ? {
               ...checkpoint,
-              table: { ...checkpoint.table, options: { hints: false, testPlay: false } },
+              table: {
+                  ...checkpoint.table,
+                  options: { hints: false, ranked: null, testPlay: false },
+              },
           }
         : checkpoint;
     const state = (followUp?.(reached) ?? []).reduce(

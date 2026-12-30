@@ -203,6 +203,60 @@ func StampTimerSettings(m wire.Map, timer TimerSettings) wire.Map {
 type GameOptions struct {
 	Hints    bool
 	TestPlay bool
+	Ranked   play.Option[RankedOptions]
+}
+
+type RankedOptions struct {
+	Seats                    []RankedSeat
+	RegisteredRecipientStake play.Option[RankedStake]
+}
+
+type RankedStake struct {
+	OutcomesByPlace []ranks.Outcome
+	Total           int
+}
+
+type RankedSeat struct {
+	Rank     ranks.Rank
+	BotLevel play.Option[string]
+}
+
+func (o RankedOptions) payload() wire.Map {
+	seats := make(wire.Array, 0, len(o.Seats))
+	for _, seat := range o.Seats {
+		if seat.BotLevel.OK {
+			seats = append(seats, wire.Map{{Key: wire.KeyBotLevel, Value: wire.Str(seat.BotLevel.Value)}})
+		} else {
+			seats = append(seats, wire.Map{{Key: wire.KeyRank, Value: wire.Str(seat.Rank.Code())}})
+		}
+	}
+
+	m := wire.Map{{Key: wire.KeyRankedSeats, Value: seats}}
+	stake := o.RegisteredRecipientStake
+	if !stake.OK {
+		return append(m, wire.Field{Key: wire.KeyRankedAsGuest, Value: wire.Bool(true)})
+	}
+
+	outcomes := make(wire.Array, 0, len(stake.Value.OutcomesByPlace))
+	for _, outcome := range stake.Value.OutcomesByPlace {
+		outcomes = append(outcomes, rankOutcome(outcome))
+	}
+
+	return append(m,
+		wire.Field{Key: wire.KeyRankTotal, Value: wire.Int(stake.Value.Total)},
+		wire.Field{Key: wire.KeyRankOutcomes, Value: outcomes})
+}
+
+func rankOutcome(outcome ranks.Outcome) wire.Map {
+	m := wire.Map{
+		{Key: wire.KeyRank, Value: wire.Str(outcome.After.Rank.Code())},
+		{Key: wire.KeyRankTotal, Value: wire.Int(outcome.After.Total)},
+	}
+	if outcome.Change != ranks.Unchanged {
+		m = append(m, wire.Field{Key: wire.KeyRankChange, Value: wire.Str(outcome.Change)})
+	}
+
+	return m
 }
 
 func (o GameOptions) Payload() wire.Map {
@@ -211,7 +265,7 @@ func (o GameOptions) Payload() wire.Map {
 		payload = append(payload, wire.Field{Key: wire.KeyTestPlay, Value: wire.Bool(true)})
 	}
 
-	return payload
+	return optionField(payload, wire.KeyRanked, o.Ranked, func(ranked RankedOptions) wire.Value { return ranked.payload() })
 }
 
 func StampGameOptions(m wire.Map, options GameOptions) wire.Map {

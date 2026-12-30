@@ -42,6 +42,13 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   is the other: on such a wait it is held again from the re-sent draw, since that turn shows no timer and has one legal answer. Turning a switch on answers the decision open at that moment. `switchAnswer` is the policy;
   `withSwitches` (`model/dispatch.ts`) decides which deal or snapshot turns the switches off.
 
+## After the game's end
+
+- The session takes nothing after the game's end but a leave. What still comes reaches the client state beside it, in
+  `model/dispatch.ts`: `achievements_unlocked`, `ranked_settled` (`LiveClient.rankedSettled`, never sent to a guest or
+  when the result could not be stored) and the socket's close (`LiveClient.socketClosedAfterGameEnd`), which alone says
+  that nothing more will come.
+
 ## Arrival pacing
 
 - `model/arrival-pace.ts` is pure, like the dispatcher: no clock or timer. The live driver owns it and feeds it socket

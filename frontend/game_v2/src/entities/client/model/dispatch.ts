@@ -130,6 +130,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
         case "achievements_unlocked":
         case "call_closed":
         case "decision_step":
+        case "ranked_settled":
         case "sticker":
         case "turn":
         case "furiten":
@@ -379,15 +380,22 @@ function takeParsedMessage(
     return { effects: [...step.effects, ...taken.effects], state: taken.state };
 }
 
-/** The client after a message on an ended session: only what the finished game unlocked still reaches the player. */
 function afterEnd(state: LiveClient, raw: Record<string, unknown>): LiveClient {
     if (endReasonOf(state.session)?.kind !== "game_ended") {
         return state;
     }
     const [, message] = parseServerMessage(raw);
-    return message?.type === "achievements_unlocked"
-        ? { ...state, unlocked: message.achievements }
-        : state;
+    switch (message?.type) {
+        case "achievements_unlocked": {
+            return { ...state, unlocked: message.achievements };
+        }
+        case "ranked_settled": {
+            return { ...state, rankedSettled: message };
+        }
+        default: {
+            return state;
+        }
+    }
 }
 
 /**
@@ -480,8 +488,12 @@ function stepLiveEvent(timed: LiveClient, event: LiveEvent): TracedStep<LiveClie
         case "server_message": {
             return onServerMessage(timed, event.raw);
         }
+        case "transport_closed": {
+            const step = withSession(timed, sessionInput(event));
+            const socketClosedAfterGameEnd = endReasonOf(timed.session)?.kind === "game_ended";
+            return untraced({ ...step, state: { ...step.state, socketClosedAfterGameEnd } });
+        }
         case "transport_opened":
-        case "transport_closed":
         case "resumed":
         case "handoff_recovered": {
             return untraced(withSession(timed, sessionInput(event)));
@@ -531,11 +543,13 @@ export function startGameClient(
         now: at,
         opening: { kind: "unseen" },
         pendingGameSeconds: null,
+        rankedSettled: null,
         resyncRequests: 0,
         returnWaitSeconds: null,
         session: step.state,
         showsLastResult: false,
         snapshotWaitId: null,
+        socketClosedAfterGameEnd: false,
         stickerMutedSeats: [],
         stickerReadyAt: null,
         stickers: [],

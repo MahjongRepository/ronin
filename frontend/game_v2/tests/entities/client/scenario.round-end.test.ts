@@ -206,6 +206,60 @@ describe("stepGameClient - generated round advance", () => {
         expect(playDisplay(unlocked.state, hidden).unlocked).toEqual([]);
     });
 
+    it("takes the settled rank after the game's end, a lost dan told although the total stood still", () => {
+        const { scenario } = FINAL_ROUND;
+        const gameEnd = stateAt(scenario, runClean(scenario), "game end");
+        const settled = stepGameClient(gameEnd, {
+            at: 5100,
+            kind: "server_message",
+            raw: {
+                [WIRE_KEY.RANK_AFTER]: {
+                    [WIRE_KEY.RANK]: "3d",
+                    [WIRE_KEY.RANK_BAR_END]: 1300,
+                    [WIRE_KEY.RANK_BAR_START]: 700,
+                    [WIRE_KEY.RANK_TOTAL]: 1000,
+                },
+                [WIRE_KEY.RANK_BEFORE]: {
+                    [WIRE_KEY.RANK]: "4d",
+                    [WIRE_KEY.RANK_BAR_END]: 1600,
+                    [WIRE_KEY.RANK_BAR_START]: 1000,
+                    [WIRE_KEY.RANK_TOTAL]: 1000,
+                },
+                [WIRE_KEY.RANK_CHANGE]: "down",
+                [WIRE_KEY.RANK_NEXT_STEP]: {
+                    [WIRE_KEY.RANK]: "4d",
+                    [WIRE_KEY.RANK_FIRST_PAYS]: 200,
+                    [WIRE_KEY.RANK_POINTS_MISSING]: 300,
+                },
+                [WIRE_KEY.SESSION_TYPE]: "ranked_settled",
+            },
+        });
+
+        expect(settled.effects).toEqual([]);
+        expect(settled.state).toEqual({
+            ...gameEnd,
+            now: 5100,
+            rankedSettled: {
+                after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
+                before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+                change: "down",
+                nextStep: { firstPays: 200, pointsMissing: 300, rank: "4d", worstPlace: null },
+                type: "ranked_settled",
+            },
+        });
+    });
+
+    it("learns that the socket closed after the game's end when no settled rank came", () => {
+        const { scenario } = FINAL_ROUND;
+        const run = runClean(scenario);
+
+        expect(stateAt(scenario, run, "game end").socketClosedAfterGameEnd).toBe(false);
+        expect(lastState(run)).toMatchObject({
+            rankedSettled: null,
+            socketClosedAfterGameEnd: true,
+        });
+    });
+
     it("keeps the last win's call through the game's end and the socket's close, until its own time ends it", () => {
         const { scenario } = FINAL_ROUND;
         const run = runClean(scenario);

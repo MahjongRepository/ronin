@@ -906,7 +906,12 @@
     "RANK_NEXT_STEP": 148,
     "RANK_POINTS_MISSING": 149,
     "RANK_WORST_PLACE": 150,
-    "RANK_FIRST_PAYS": 151
+    "RANK_FIRST_PAYS": 151,
+    "RANKED": 152,
+    "RANKED_SEATS": 153,
+    "BOT_LEVEL": 154,
+    "RANK_OUTCOMES": 155,
+    "RANKED_AS_GUEST": 156
   },
   "characters": {
     "1": {

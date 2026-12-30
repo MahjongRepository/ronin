@@ -15,6 +15,8 @@ import {
 } from "@/shared/protocol/decoders/meld";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
+import { rankedOptionsSchema } from "./ranks";
+
 // Tile ID: integer 0-135 (136-format tile encoding)
 export const tileIdSchema = z.int().check(z.gte(0), z.lte(135));
 
@@ -147,10 +149,12 @@ export const gamePlayerInfoSchema = z.pipe(
 export const gameOptionsSchema = z.pipe(
     z.object({
         [WIRE_KEY.HINTS]: z.boolean(),
+        [WIRE_KEY.RANKED]: z.optional(rankedOptionsSchema),
         [WIRE_KEY.TEST_PLAY]: z.optional(z.boolean()),
     }),
     z.transform((raw) => ({
         hints: raw[WIRE_KEY.HINTS],
+        ranked: raw[WIRE_KEY.RANKED] ?? null,
         testPlay: raw[WIRE_KEY.TEST_PLAY] ?? false,
     })),
 );

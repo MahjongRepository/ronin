@@ -55,6 +55,7 @@ export { decodeWireMessage, encodeWireMessage } from "./wire-codec";
 export { arrivalClassOf, isSnapshotFrame, parseServerMessage } from "./schemas/message";
 export type { ArrivalClass, ParsedServerMessage, TileMove } from "./schemas/message";
 
+export type { RankCode, RankedOptions, RankedSettledMessage } from "./schemas/ranks";
 export { parseRoundEnd } from "./schemas/round-results";
 export { parseReplayLine } from "./schemas/replay";
 export type {

@@ -161,7 +161,7 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 		reconnected = messaging.StampReturnWait(reconnected, g.returning.secondsLeft(g.clock.Now()))
 	}
 
-	err = send(conn, messaging.StampGameOptions(reconnected, g.options))
+	err = send(conn, messaging.StampGameOptions(reconnected, g.optionsFor(p)))
 	if err != nil {
 		return err
 	}

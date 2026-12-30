@@ -37,7 +37,10 @@ function drawPlay(host: HTMLElement, state: LiveClient, ui: PlayUi = NO_PLAY_UI)
 }
 
 function asTestPlay(state: LiveClient): LiveClient {
-    return { ...state, table: { ...state.table, options: { hints: true, testPlay: true } } };
+    return {
+        ...state,
+        table: { ...state.table, options: { hints: true, ranked: null, testPlay: true } },
+    };
 }
 
 function reachableByTab(control: HTMLButtonElement): boolean {

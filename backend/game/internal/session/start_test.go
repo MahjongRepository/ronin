@@ -7,6 +7,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -185,6 +187,76 @@ func TestJoin_WhenAnActionFollowsOnTheSameConnection_ShouldReturnOnlyOnceTheBind
 		}
 		if got, _ := errs[0].Get(wire.KeySessionErrorCode); got != wire.Str(messaging.SessionGameNotStarted) {
 			t.Errorf("Alice's pipelined action was answered %v, want %s", got, messaging.SessionGameNotStarted)
+		}
+	})
+}
+
+func TestGameStart_WhenTheGameIsRanked_ShouldTellEveryoneTheRanksAndEachAccountOnlyItsOwnStake(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t)
+		h.createHumanPlayers(t, "user-Alice", "user-Bob")
+		_, err := h.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, total, lasts_in_a_row, "+
+			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 550, 0, 0, 0, 0, 0)")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		err = h.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Guest"), easyBots(1), session.SeatingShuffled,
+			play.RulesetRonin4P, session.GameSettings{Ranked: true})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		outcome := func(rank string, total int, change ...string) wire.Value {
+			m := wire.Map{{Key: wire.KeyRank, Value: wire.Str(rank)}, {Key: wire.KeyRankTotal, Value: wire.Int(total)}}
+			for _, c := range change {
+				m = append(m, wire.Field{Key: wire.KeyRankChange, Value: wire.Str(c)})
+			}
+
+			return m
+		}
+		wantOwn := map[string]wire.Map{
+			"Alice": {
+				{Key: wire.KeyRankTotal, Value: wire.Int(550)},
+				{Key: wire.KeyRankOutcomes, Value: wire.Array{
+					outcome("2d", 750, "up"), outcome("1d", 650), outcome("1d", 550), outcome("1d", 450),
+				}},
+			},
+			"Bob": {
+				{Key: wire.KeyRankTotal, Value: wire.Int(0)},
+				{Key: wire.KeyRankOutcomes, Value: wire.Array{
+					outcome("1k", 200, "up"), outcome("1k", 100, "up"), outcome("2k", 50), outcome("2k", 0),
+				}},
+			},
+			"Guest": {{Key: wire.KeyRankedAsGuest, Value: wire.Bool(true)}},
+		}
+
+		conns := map[string]*fakeConn{}
+		for _, name := range []string{"Alice", "Bob", "Guest"} {
+			conns[name] = h.join(name)
+		}
+
+		bot := wire.Map{{Key: wire.KeyBotLevel, Value: wire.Str("easy")}}
+		wantSeats := wire.Array{bot, bot, bot, bot}
+		for name, rank := range map[string]string{"Alice": "1d", "Bob": "2k", "Guest": "2k"} {
+			started := ofEvent(conns[name].messages(), wire.EventGameStarted)[0]
+			wantSeats[intOf(t, started, wire.KeySeat)] = wire.Map{{Key: wire.KeyRank, Value: wire.Str(rank)}}
+		}
+
+		for name, own := range wantOwn {
+			want := wire.Map{
+				{Key: wire.KeyHints, Value: wire.Bool(true)},
+				{Key: wire.KeyRanked, Value: append(wire.Map{{Key: wire.KeyRankedSeats, Value: wantSeats}}, own...)},
+			}
+			started, _ := ofEvent(conns[name].messages(), wire.EventGameStarted)[0].Get(wire.KeyGameOptions)
+			if diff := cmp.Diff(wire.Value(want), started); diff != "" {
+				t.Errorf("%s's options at the start differ (-want +got):\n%s", name, diff)
+			}
+
+			returned, _ := reconnected(t, h.reconnect("ticket-"+name)).Get(wire.KeyGameOptions)
+			if diff := cmp.Diff(wire.Value(want), returned); diff != "" {
+				t.Errorf("%s's options on a reconnect differ (-want +got):\n%s", name, diff)
+			}
 		}
 	})
 }

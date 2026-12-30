@@ -505,13 +505,39 @@ func (g *game) sendGameStarted(started play.GameStarted) error {
 	for p := range g.connected() {
 		stamped := messaging.StampViewerSeat(payload, p.seat)
 		stamped = messaging.StampTimerSettings(stamped, g.timerSettings(p))
-		err = send(p.conn, messaging.StampGameOptions(stamped, g.options))
+		err = send(p.conn, messaging.StampGameOptions(stamped, g.optionsFor(p)))
 		if err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+func (g *game) optionsFor(p *participant) messaging.GameOptions {
+	options := g.options
+	if !g.ranked {
+		return options
+	}
+
+	ranked := messaging.RankedOptions{Seats: make([]messaging.RankedSeat, len(g.start.Seats))}
+	for seat := range ranked.Seats {
+		if feed := g.botFeeds[seat]; feed != nil {
+			ranked.Seats[seat].BotLevel = play.Some(string(feed.Level()))
+		} else {
+			ranked.Seats[seat].Rank = g.registeredProgressBySeatAtStart[seat].Rank
+		}
+	}
+
+	if progress, registered := g.registeredProgressBySeatAtStart[p.seat.Index()]; registered {
+		ranked.RegisteredRecipientStake = play.Some(messaging.RankedStake{
+			OutcomesByPlace: progress.Outcomes(g.start.RankedGame()),
+			Total:           progress.Total,
+		})
+	}
+
+	options.Ranked = play.Some(ranked)
+	return options
 }
 
 func (g *game) broadcastEvent(payload wire.Map, emitted play.Emitted) error {

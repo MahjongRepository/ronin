@@ -26,7 +26,7 @@ describe("playDisplay - hints", () => {
         const state = checkpointState(scenario, label);
         const withheld = {
             ...state,
-            table: { ...state.table, options: { hints: false, testPlay: false } },
+            table: { ...state.table, options: { hints: false, ranked: null, testPlay: false } },
         };
 
         expect([state, withheld].map((shown) => playDisplay(shown, NO_PLAY_UI).hints)).toEqual([
@@ -56,7 +56,7 @@ describe("playDisplay - own waits", () => {
         const ownTurn = checkpointState("own_turn_seat_1", "tsumo draw");
         const withheld = {
             ...ownTurn,
-            table: { ...ownTurn.table, options: { hints: false, testPlay: false } },
+            table: { ...ownTurn.table, options: { hints: false, ranked: null, testPlay: false } },
         };
         const shown = [
             ownTurn,
@@ -84,7 +84,10 @@ describe("playDisplay - own waits", () => {
 });
 
 function withoutHints(state: LiveClient): LiveClient {
-    return { ...state, table: { ...state.table, options: { hints: false, testPlay: false } } };
+    return {
+        ...state,
+        table: { ...state.table, options: { hints: false, ranked: null, testPlay: false } },
+    };
 }
 
 function furitenShown({ showsFuritenMark, waits }: PlayDisplay): string[] {
@@ -164,7 +167,7 @@ describe("playDisplay - pointed tile", () => {
         const riichiTurn = checkpointState("own_turn_seat_1", "tsumo draw");
         const withheld = {
             ...turn,
-            table: { ...turn.table, options: { hints: false, testPlay: false } },
+            table: { ...turn.table, options: { hints: false, ranked: null, testPlay: false } },
         };
 
         expect(pointedWaits(turn, "4z")).toEqual(["6s 4", "9s 4"]);

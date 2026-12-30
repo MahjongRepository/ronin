@@ -66,6 +66,7 @@ const DECISION_AFTER: Readonly<Record<ParsedServerMessage["type"], "close" | "ke
     meld: "close",
     nuki: "close",
     pao_assigned: "keep",
+    ranked_settled: "keep",
     riichi_declared: "keep",
     round_end: "close",
     round_started: "close",

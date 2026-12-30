@@ -10,6 +10,7 @@ import { type HandoffRecovery } from "@/shared/api";
 import {
     type CallType,
     type KanType,
+    type RankedSettledMessage,
     type ReplayLine,
     type TimerSettings,
 } from "@/shared/protocol";
@@ -348,6 +349,8 @@ export interface LiveClient extends ClientBase {
     readonly showsLastResult: boolean;
     /** What the finished game unlocked for the player, told after the game's end; empty until then. */
     readonly unlocked: readonly GameEndAchievement[];
+    readonly rankedSettled: RankedSettledMessage | null;
+    readonly socketClosedAfterGameEnd: boolean;
     /** The latest short-lived notice, until it expires or a newer one replaces it. */
     readonly notice: TimedNotice | null;
     /** The stickers the board shows, at most one a seat, each until it expires or its seat's next replaces it. */

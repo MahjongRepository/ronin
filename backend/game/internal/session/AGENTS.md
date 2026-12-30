@@ -44,6 +44,10 @@ order.
   that no rule of the game reads: the engine never sees them, the game start and the reconnect
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
   there and a key inside that map.
+* A ranked game's options differ per recipient (`optionsFor`): everyone gets the table's ranks and bot levels, and only
+  the recipient its own total and outcomes, or a mark that it plays as a guest. They come from the ranks read at the
+  start (`registeredProgressBySeatAtStart`), on a reconnect too. `g.options` is shared, so nothing of a recipient goes
+  into it.
 
 ## Pending games and the start
 
