@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -137,6 +138,11 @@ func (f historyFilter) wholeScope() historyFilter {
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
+const gamesOfLevelSQL = "played_games.id IN (SELECT game_id FROM played_game_players " +
+	"WHERE rtrim(name, '0123456789') = ? || '-' " +
+	"OR (rtrim(name, '0123456789') NOT IN (? || '-', ? || '-', ? || '-') " +
+	"AND user_id IN (SELECT id FROM players WHERE bot_level = ?)))"
+
 func (f historyFilter) where() (string, []any) {
 	var conditions []string
 	var args []any
@@ -153,7 +159,14 @@ func (f historyFilter) where() (string, []any) {
 		args = append(args, f.userID)
 	}
 
+	level, isLevel := playerstats.LevelOfName(f.playerName)
 	switch {
+	case f.playerNameExact && isLevel:
+		levelID, _ := playerstats.LevelID(level)
+		conditions = append(conditions, gamesOfLevelSQL)
+		args = append(args, levelID)
+		args = append(args, levelIDArgs()...)
+		args = append(args, level)
 	case f.playerName != "" && f.playerNameExact:
 		conditions = append(conditions,
 			"played_games.id IN (SELECT game_id FROM played_game_players "+
