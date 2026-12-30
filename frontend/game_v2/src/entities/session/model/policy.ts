@@ -53,11 +53,11 @@ interface RetryBudget {
 
 /**
  * A socket is retried often, since a network that comes back without an `online` event is found only by trying, and long,
- * four minutes of waits, since a spent budget ends the page.
+ * fifteen minutes of waits, since a spent budget ends the page.
  */
 const RETRY_BUDGETS: Readonly<Record<RetryKind, RetryBudget>> = {
     session: { delaysMs: [1000, 2000, 4000, 8000, 15_000], maxAttempts: 15 },
-    transport: { delaysMs: [1000, 1000, 2000, 4000, 5000], maxAttempts: 50 },
+    transport: { delaysMs: [1000, 1000, 2000, 4000, 5000], maxAttempts: 183 },
 };
 
 /**

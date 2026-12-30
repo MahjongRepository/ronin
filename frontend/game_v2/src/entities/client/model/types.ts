@@ -337,6 +337,7 @@ export interface LiveClient extends ClientBase {
      * `game_joined`, in seconds; null before the server said so.
      */
     readonly pendingGameSeconds: number | null;
+    readonly returnWaitSeconds: number | null;
     /** Whether the client is in step with the server, and what the seat owes it while it is. */
     readonly sync: Sync;
     /**

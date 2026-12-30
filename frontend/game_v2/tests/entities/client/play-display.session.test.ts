@@ -61,6 +61,16 @@ describe("playDisplay notices", () => {
         expect(shown).toEqual([lost, lost, lost, ["reconnected"], ["reconnected"], []]);
     });
 
+    it("tells of a restarted server waiting for its players until a snapshot names no wait", () => {
+        const scenario = playingScenario();
+        const waiting = { ...WIRE_GAME_RECONNECTED, [WIRE_KEY.RETURN_WAIT]: 600 };
+
+        scenario.step(clientEvent.message(100, waiting));
+        expect(noticeKinds(scenario.state)).toEqual(["connection"]);
+        scenario.step(clientEvent.message(200, WIRE_GAME_RECONNECTED));
+        expect(noticeKinds(scenario.state)).toEqual([]);
+    });
+
     it("shows a refused move or a rate-limited one of the sent request until it expires, but never a stale one", () => {
         const scenario = confirmSentScenario(4000);
 

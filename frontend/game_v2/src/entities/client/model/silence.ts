@@ -16,23 +16,25 @@ const MAX_RESULTS_SHOWN = MAX_SEATS - 1;
 /** What late timers and a slow network may add to the longest wait before the server speaks again. */
 const SILENCE_MARGIN_MS = 25_000;
 
-function longestWaitSeconds(timer: TimerSettings): number {
+function longestWaitSeconds(timer: TimerSettings, returnWaitSeconds: number | null): number {
     return Math.max(
         2 * timer.baseTurnSeconds + timer.maxBankSeconds,
         timer.roundAdvanceTimeoutSeconds * MAX_RESULTS_SHOWN,
         timer.gameStartConfirmSeconds,
+        returnWaitSeconds ?? 0,
     );
 }
 
 /**
  * How long the client's socket waits for a silent server before it takes the connection for lost: the longest wait
- * the server names plus a margin for late timers, the game's timer settings once it started, before that the pending
- * game's wait for its players that the seat's `game_joined` names. Before either, the socket's own default holds,
- * while the server answers the identity message, which it does at once.
+ * the server names plus a margin for late timers, the game's timer settings once it started and a restored game's wait
+ * for its players, before that the pending game's wait for its players that the seat's `game_joined` names. Before
+ * either, the socket's own default holds, while the server answers the identity message, which it does at once.
  */
 export function serverSilenceLimitMs(state: LiveClient): number {
-    const { pendingGameSeconds, timer } = state;
-    const waitSeconds = timer === null ? pendingGameSeconds : longestWaitSeconds(timer);
+    const { pendingGameSeconds, returnWaitSeconds, timer } = state;
+    const waitSeconds =
+        timer === null ? pendingGameSeconds : longestWaitSeconds(timer, returnWaitSeconds);
     return waitSeconds === null
         ? DEFAULT_SERVER_SILENCE_LIMIT_MS
         : waitSeconds * MS_PER_SECOND + SILENCE_MARGIN_MS;

@@ -100,6 +100,16 @@ function slowLinkNotice(state: LiveClient, ui: PlayUi): PlayNotice | null {
     return { kind: "connection", text: t("game.status.word.slow"), tone: "warning" };
 }
 
+function returnWaitNotice(state: LiveClient): PlayNotice | null {
+    if (state.returnWaitSeconds === null) {
+        return null;
+    }
+    return withBrief(
+        { kind: "connection", text: t("game.notice.server_restarted"), tone: "info" },
+        t("game.notice.server_restarted_brief"),
+    );
+}
+
 const REFUSAL_TEXTS: ReadonlyMap<string, MessageKey> = new Map<string, MessageKey>([
     [SESSION_ERROR_CODE.RATE_LIMITED, "game.refusal.rate_limited"],
     [GAME_ERROR_CODE.NOT_YOUR_TURN, "game.refusal.not_your_turn"],
@@ -184,7 +194,8 @@ export function boardNotices(state: LiveClient, ui: PlayUi): PlayNotice[] {
     return [
         connectionNotice(troubleOf(state, ui)) ??
             stallNotice(state, ui) ??
-            slowLinkNotice(state, ui),
+            slowLinkNotice(state, ui) ??
+            returnWaitNotice(state),
         unreadNotice(desyncOf(state)?.unreadMessages ?? 0),
         tileSpriteNotice(ui.tileSprite),
         browserBarsNotice(ui),

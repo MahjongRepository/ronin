@@ -138,6 +138,8 @@
     "game.notice.browser_bars_brief": "Смахните вверх",
     "game.notice.connection_interrupted": "Связь прерывается",
     "game.notice.finding_game": "Поиск вашей игры…",
+    "game.notice.server_restarted": "Сервер перезапустился. Ждём возвращения игроков.",
+    "game.notice.server_restarted_brief": "Ожидание игроков",
     "game.notice.show_all": "Показать всё",
     "game.notice.show_all_label": "Показать всё: {words}",
     "game.notice.show_all_more": {
@@ -371,7 +373,7 @@
         "other": "Игра идёт сейчас и показывается с задержкой в {count} минуты."
     },
     "replay.observe.gone": "Эту игру больше нельзя смотреть",
-    "replay.observe.gone_detail": "Сервер больше не показывает эту игру. Её запись, возможно, уже сохранена.",
+    "replay.observe.gone_detail": "Просмотр прервался. Возможно, он вернётся, если обновить страницу. Если игра закончилась, её запись, возможно, уже сохранена.",
     "replay.observe.leave": "Перестать смотреть?",
     "replay.observe.live": "Live",
     "replay.observe.live_detail": "Игра идёт сейчас и показывается без задержки.",

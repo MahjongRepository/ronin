@@ -778,8 +778,12 @@ export function awaitsTable(state: LiveClient): boolean {
     return failureDisplay(state.session) === null && state.table.phase === "pre_game";
 }
 
-function gameRuns({ session, table: { phase } }: LiveClient): boolean {
-    return !hasEnded(session) && (phase === "in_round" || phase === "round_ended");
+function gameRuns({ returnWaitSeconds, session, table: { phase } }: LiveClient): boolean {
+    return (
+        !hasEnded(session) &&
+        returnWaitSeconds === null &&
+        (phase === "in_round" || phase === "round_ended")
+    );
 }
 
 /**

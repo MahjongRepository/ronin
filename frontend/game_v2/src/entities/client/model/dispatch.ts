@@ -145,7 +145,7 @@ function serverTableEvent(message: ParsedServerMessage): TableEvent | null {
     }
 }
 
-/** The viewer's own facts a message carries: its seat, its timer settings, its furiten, its pending game's wait. */
+/** The viewer's own facts a message carries: its seat, its timer settings, its furiten, its waits for players. */
 function withViewer(state: LiveClient, message: ParsedServerMessage): LiveClient {
     switch (message.type) {
         case "game_started": {
@@ -155,8 +155,8 @@ function withViewer(state: LiveClient, message: ParsedServerMessage): LiveClient
             return { ...state, furiten: false, viewerSeat: message.seat ?? state.viewerSeat };
         }
         case "game_reconnected": {
-            const { isFuriten, seat, timer } = message;
-            return { ...state, furiten: isFuriten, timer, viewerSeat: seat };
+            const { isFuriten, returnWaitSeconds, seat, timer } = message;
+            return { ...state, furiten: isFuriten, returnWaitSeconds, timer, viewerSeat: seat };
         }
         case "furiten": {
             return { ...state, furiten: message.isFuriten };
@@ -532,6 +532,7 @@ export function startGameClient(
         opening: { kind: "unseen" },
         pendingGameSeconds: null,
         resyncRequests: 0,
+        returnWaitSeconds: null,
         session: step.state,
         showsLastResult: false,
         snapshotWaitId: null,

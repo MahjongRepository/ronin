@@ -132,6 +132,8 @@
     "game.notice.browser_bars_brief": "上にスワイプで拡大",
     "game.notice.connection_interrupted": "通信が\u200b途切れています",
     "game.notice.finding_game": "対局を探しています…",
+    "game.notice.server_restarted": "サーバーが\u200b再起動しました。\u200bプレイヤーの\u200b復帰を\u200b待っています。",
+    "game.notice.server_restarted_brief": "プレイヤー\u200b待ち",
     "game.notice.show_all": "すべて表示",
     "game.notice.show_all_label": "すべて表示：{words}",
     "game.notice.show_all_more": {
@@ -344,7 +346,7 @@
         "other": "進行中の対局を{count}分遅れで表示しています。"
     },
     "replay.observe.gone": "この対局はもう観戦できません",
-    "replay.observe.gone_detail": "サーバーはこの対局の観戦データをもう保持していません。牌譜はすでに保存されている場合があります。",
+    "replay.observe.gone_detail": "観戦の表示が終了しました。ページを再読み込みすると、再び観戦できる場合があります。対局が終了している場合は、牌譜がすでに保存されていることがあります。",
     "replay.observe.leave": "観戦をやめますか？",
     "replay.observe.live": "観戦中",
     "replay.observe.live_detail": "進行中の対局を遅れなしで表示しています。",

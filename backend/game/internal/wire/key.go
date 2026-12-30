@@ -146,9 +146,10 @@ const (
 	KeyTestPlay            Key = 137
 	KeyNoYakuWaits         Key = 138
 	KeyNoYakuDiscards      Key = 139
+	KeyReturnWait          Key = 140
 )
 
-const keyCount = int(KeyNoYakuDiscards) + 1
+const keyCount = int(KeyReturnWait) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -291,6 +292,7 @@ var keyNames = [keyCount]string{
 	KeyTestPlay:            "TEST_PLAY",
 	KeyNoYakuWaits:         "NO_YAKU_WAITS",
 	KeyNoYakuDiscards:      "NO_YAKU_DISCARDS",
+	KeyReturnWait:          "RETURN_WAIT",
 }
 
 func (k Key) String() string {

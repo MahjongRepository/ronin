@@ -134,6 +134,8 @@
     "game.notice.browser_bars_brief": "Swipe up to enlarge",
     "game.notice.connection_interrupted": "Connection interrupted",
     "game.notice.finding_game": "Finding your game…",
+    "game.notice.server_restarted": "The server restarted. Waiting for the players to come back.",
+    "game.notice.server_restarted_brief": "Waiting for players",
     "game.notice.show_all": "Show all",
     "game.notice.show_all_label": "Show all: {words}",
     "game.notice.show_all_more": {
@@ -353,7 +355,7 @@
         "other": "Live game, shown {count} minutes behind the table."
     },
     "replay.observe.gone": "This game can no longer be watched",
-    "replay.observe.gone_detail": "The live view is no longer available. The game's replay may already be saved.",
+    "replay.observe.gone_detail": "The live view is no longer available. Reloading the page may bring it back. If the game has finished, its replay may already be saved.",
     "replay.observe.leave": "Stop watching?",
     "replay.observe.live": "Live",
     "replay.observe.live_detail": "Live game, shown as it is played.",
