@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["playwright==1.63.0"]
+# dependencies = ["playwright==1.66.1"]
 # ///
 import argparse
 import contextlib

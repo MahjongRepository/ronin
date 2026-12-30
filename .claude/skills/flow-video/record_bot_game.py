@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["msgpack==1.2.4", "playwright==1.63.0", "python-xlib==0.33", "websockets==17.4"]
+# dependencies = ["msgpack==1.2.4", "playwright==1.66.1", "python-xlib==0.33", "websockets==17.4"]
 # ///
 import argparse
 import contextlib

@@ -6,7 +6,7 @@ x-app-limits: &app-limits
 
 services:
   traefik:
-    image: traefik:v3.8.2
+    image: traefik:v3.8.3
     restart: unless-stopped
     cgroup_parent: ronin-traefik.slice
     read_only: true

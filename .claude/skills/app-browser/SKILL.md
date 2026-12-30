@@ -246,6 +246,6 @@ helper. Lobby pages carry no 3D and keep `page.screenshot()`.
 Settle with `page.evaluate` polling, not `page.wait_for_function(<string>)`: the lobby CSP has no
 `unsafe-eval`, which a string predicate needs in WebKit. Run it outside the backend project, pinned
 to the version whose browsers are installed:
-`uv run --no-project --with playwright==1.63.0 python $S/phone.py $T`. Never `full_page=True`:
+`uv run --no-project --with playwright==1.66.1 python $S/phone.py $T`. Never `full_page=True`:
 to show a whole page, set the viewport height to `document.documentElement.scrollHeight` and take a
 normal screenshot. Delete the script once done.

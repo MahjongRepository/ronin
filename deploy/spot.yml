@@ -363,8 +363,8 @@ tasks:
     commands:
       - name: install telegraf
         script: |
-          TELEGRAF_VERSION=1.40.4
-          TELEGRAF_SHA256=f7f255210961a6dc1601b3ef987c6547116d88a8d64438a5a0b644b8357d577b
+          TELEGRAF_VERSION=1.41.0
+          TELEGRAF_SHA256=8e10ad9f5e9fec08050bdefb435fb34618cc86fde6d0fabb0eae1ace3192ccdd
           if /usr/local/bin/telegraf --version 2>/dev/null | grep -q "^Telegraf ${TELEGRAF_VERSION} "; then
             echo "telegraf ${TELEGRAF_VERSION} already installed"
           else

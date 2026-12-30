@@ -1,5 +1,5 @@
 ARG ALPINE_VERSION=3.25
-ARG NODE_VERSION=26.15.0
+ARG NODE_VERSION=26.15.1
 ARG GO_VERSION
 
 # =============================================================================
