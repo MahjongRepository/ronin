@@ -68,14 +68,15 @@ export function stickerReadyAtAfter(readyAt: number | null, at: number): number 
     return readyAt !== null && at >= readyAt ? null : readyAt;
 }
 
-/** Whether the seat may send a sticker now: it holds its seat while the game plays, and its last one cooled down. */
+/** Whether the seat may send a sticker now: it holds its seat while the game plays, unfrozen, and its last one cooled down. */
 export function takesSticker(state: LiveClient): boolean {
-    const { now, session, stickerReadyAt, table, viewerSeat } = state;
+    const { now, returnWaitSeconds, session, stickerReadyAt, table, viewerSeat } = state;
     const playing = table.phase === "in_round" || table.phase === "round_ended";
     return (
         holdsSeat(session) &&
         viewerSeat !== null &&
         playing &&
+        returnWaitSeconds === null &&
         (stickerReadyAt === null || now >= stickerReadyAt)
     );
 }

@@ -4,7 +4,7 @@ import { CLOSE_CODE, type ObserveAnswer, decodeObserveAnswer } from "@/shared/pr
 /** What an observe stream reports: each message, then its loss, once, after which it reports nothing more. */
 export interface ObserveHandlers {
     readonly onAnswer: (answer: ObserveAnswer) => void;
-    /** The stream closed; `gone` where the server does not hold the game, so opening it again brings nothing. */
+    /** The stream closed; `gone` where the server refuses it: only a reload may bring it back, after a restart. */
     readonly onLost: (gone: boolean) => void;
 }
 

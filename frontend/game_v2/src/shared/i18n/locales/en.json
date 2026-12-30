@@ -354,8 +354,8 @@
         "one": "Live game, shown {count} minute behind the table.",
         "other": "Live game, shown {count} minutes behind the table."
     },
-    "replay.observe.gone": "This game can no longer be watched",
-    "replay.observe.gone_detail": "The live view is no longer available. Reloading the page may bring it back. If the game has finished, its replay may already be saved.",
+    "replay.observe.gone": "The live view has stopped",
+    "replay.observe.gone_detail": "Reloading the page may bring it back. If the game has finished, its replay may already be saved.",
     "replay.observe.leave": "Stop watching?",
     "replay.observe.live": "Live",
     "replay.observe.live_detail": "Live game, shown as it is played.",

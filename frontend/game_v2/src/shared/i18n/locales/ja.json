@@ -345,8 +345,8 @@
     "replay.observe.delayed_detail": {
         "other": "進行中の対局を{count}分遅れで表示しています。"
     },
-    "replay.observe.gone": "この対局はもう観戦できません",
-    "replay.observe.gone_detail": "観戦の表示が終了しました。ページを再読み込みすると、再び観戦できる場合があります。対局が終了している場合は、牌譜がすでに保存されていることがあります。",
+    "replay.observe.gone": "観戦が中断されました",
+    "replay.observe.gone_detail": "ページを再読み込みすると、再び観戦できる場合があります。対局が終了している場合は、牌譜がすでに保存されていることがあります。",
     "replay.observe.leave": "観戦をやめますか？",
     "replay.observe.live": "観戦中",
     "replay.observe.live_detail": "進行中の対局を遅れなしで表示しています。",
