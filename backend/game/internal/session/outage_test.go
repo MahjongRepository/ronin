@@ -1,6 +1,7 @@
 package session_test
 
 import (
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -145,6 +146,37 @@ func TestOutage_WhenItComesInAHeldDiscardOrARoundEndsPause_ShouldGoOnFromThere(t
 		bob := comeBackAfter(paused, conns)[1]
 		if deals, draws := len(ofEvent(bob.messages(), wire.EventRoundStarted)), len(ofEvent(bob.messages(), wire.EventDraw)); deals != 1 || draws != 1 {
 			t.Errorf("bob, the next dealer, got %d deals and %d draws, want one of each", deals, draws)
+		}
+	})
+}
+
+func TestOutage_ShouldStopTheSpectatorsClockForAsLongAsTheTableWaits(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
+		h.act(conns[0], defaultAnswer(t, lastOpening(t, conns[0])))
+		for _, conn := range conns {
+			h.m.Disconnect(conn, session.DropNetworkError)
+		}
+		synctest.Wait()
+
+		watching := h.spectate(t, 0)
+		early := watching.take()
+		sleep(session.DefaultReturnWait - time.Second)
+		if inWait := watching.take(); len(early.Records)+len(inWait.Records) != 0 || inWait.AvailableIn != early.AvailableIn {
+			t.Errorf("shown in the wait = %d records, available in %v, want none and the %v of its start",
+				len(recordsOf(t, inWait)), inWait.AvailableIn, early.AvailableIn)
+		}
+
+		h.reconnect("ticket-Alice")
+		h.reconnect("ticket-Bob")
+		sleep(early.AvailableIn - time.Millisecond)
+		if got := watching.take(); len(got.Records) != 0 {
+			t.Errorf("shown before the delay passed = %v, want none", eventTypes(recordsOf(t, got)))
+		}
+
+		sleep(session.DefaultObserveDelay)
+		if got := eventTypes(recordsOf(t, watching.take())); !slices.Contains(got, wire.EventDiscard) {
+			t.Errorf("shown once the delay passed = %v, want alice's discard too", got)
 		}
 	})
 }

@@ -50,6 +50,7 @@ func (g *game) waitForLostPlayers() error {
 	}
 
 	g.freezeAsRebuilt()
+	g.observed.freeze(g.clock.Now())
 	err := g.handOverChangedSeats(func(p *participant) bool { return !isLost(p) })
 	if err != nil {
 		return err
@@ -61,12 +62,13 @@ func (g *game) waitForLostPlayers() error {
 func (g *game) freezeAsRebuilt() {
 	g.dropRequests()
 	g.dropBotStickers()
+	firstTurnPlayed := g.hold.held()
 	g.hold.drop()
 	g.pause = nil
 	g.published = g.engine
 	g.wait = waitOf(g.engine.Awaiting())
 	for _, p := range g.participants {
-		g.firstTurnDue = g.firstTurnDue || p.timer.extra > 0
+		g.firstTurnDue = g.firstTurnDue || (p.timer.extra > 0 && !firstTurnPlayed)
 		p.timer.refund()
 	}
 }
@@ -120,6 +122,7 @@ func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
 
 func (g *game) releaseTable() error {
 	g.returning.due.cancel()
+	g.observed.thaw(g.clock.Now())
 	g.log.Info("game goes on after its wait", "connected", g.connectedCount())
 	if g.leftByAll() {
 		g.endGame(endAbandoned, play.Option[store.Result]{})

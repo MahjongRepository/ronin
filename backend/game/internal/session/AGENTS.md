@@ -194,7 +194,7 @@ order.
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
 * A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, unless its end
-  is already held (The discard hold) or an outage took its players (Saving and restoring). While anyone stays connected it plays on.
+  is already held (The discard hold) or, but for a test game, an outage took its players (Saving and restoring). While anyone stays connected it plays on.
 * Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
   page and leaving never voids its result. Its AI seats keep their pace, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
@@ -242,7 +242,8 @@ order.
 * A game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
   returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.
 * It waits only for the players who held their seats when the server went down, or whom the outage took, until all are
-  connected at once or `Config.ReturnWait` after the wait's start. The release hands over the seats that changed, starts the
+  connected at once or `Config.ReturnWait` after the wait's start. One who returns and leaves again meanwhile, even by closing
+  the page, is still waited for, since a reload looks the same. The release hands over the seats that changed, starts the
   clocks and sends each seat a snapshot without the key, followed at once by its opening. With nobody connected at that
   moment, a game with no server-run bot ends abandoned.
 
@@ -260,6 +261,8 @@ order.
 * A restored game's timeline starts over, without the stickers sent before the restart, and its past joins it at the
   release, stamped then. So a request for more entries than are shown is from before the restart and is refused
   (`Observe` answers false), while any other game shows such a request what it has.
+* An outage's return wait stops the timeline's clock (`freeze`, `thaw`): the wait may outlast the delay, and a player who is
+  away could else open the watch page and read the hands of the decision the table stands at.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's

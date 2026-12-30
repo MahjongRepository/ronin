@@ -39,13 +39,15 @@ type observerTimeline struct {
 	started  StartedGame
 	returnBy play.Option[time.Time]
 
-	mu       sync.Mutex
-	content  []byte
-	entries  []observedEntry
-	stickers map[int]ObservedSticker
-	followed int
-	endedAt  play.Option[time.Time]
-	changed  chan struct{}
+	mu        sync.Mutex
+	frozenAt  play.Option[time.Time]
+	frozenFor time.Duration
+	content   []byte
+	entries   []observedEntry
+	stickers  map[int]ObservedSticker
+	followed  int
+	endedAt   play.Option[time.Time]
+	changed   chan struct{}
 }
 
 type observedEntry struct {
@@ -62,6 +64,37 @@ func newObserverTimeline(started StartedGame) *observerTimeline {
 	return &observerTimeline{started: started, stickers: map[int]ObservedSticker{}, changed: make(chan struct{})}
 }
 
+func (t *observerTimeline) freeze(at time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.frozenAt = play.Some(at)
+	t.announceLocked()
+}
+
+func (t *observerTimeline) thaw(at time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.thawLocked(at)
+	t.announceLocked()
+}
+
+func (t *observerTimeline) thawLocked(at time.Time) {
+	if t.frozenAt.OK {
+		t.frozenFor += at.Sub(t.frozenAt.Value)
+		t.frozenAt = play.Option[time.Time]{}
+	}
+}
+
+func (t *observerTimeline) playedLocked(at time.Time) time.Duration {
+	if t.frozenAt.OK {
+		at = t.frozenAt.Value
+	}
+
+	return at.Sub(t.started.StartedAt) - t.frozenFor
+}
+
 func (t *observerTimeline) announceLocked() {
 	close(t.changed)
 	t.changed = make(chan struct{})
@@ -76,7 +109,7 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, upTo int, stamp time
 	}
 
 	content, ends := log.Observed(upTo)
-	sinceStart := stamp.Sub(t.started.StartedAt)
+	sinceStart := t.playedLocked(stamp)
 	for _, end := range ends[t.followed:] {
 		t.entries = append(t.entries, observedEntry{sinceStart: sinceStart, contentEnd: end})
 	}
@@ -92,7 +125,7 @@ func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
 
 	t.stickers[len(t.entries)] = sticker
 	t.entries = append(t.entries, observedEntry{
-		sinceStart: stamp.Sub(t.started.StartedAt), contentEnd: len(t.content),
+		sinceStart: t.playedLocked(stamp), contentEnd: len(t.content),
 	})
 	t.announceLocked()
 }
@@ -109,25 +142,29 @@ func (t *observerTimeline) seal(endedAt time.Time) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	t.thawLocked(endedAt)
 	t.endedAt = play.Some(endedAt)
 	t.announceLocked()
 }
 
 func (t *observerTimeline) shownLocked(now time.Time) int {
-	shownSinceStart := now.Sub(t.started.StartedAt) - t.started.ObserveDelay
+	shownSinceStart := t.playedLocked(now) - t.started.ObserveDelay
 	return sort.Search(len(t.entries), func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
 }
 
-func (t *observerTimeline) firstEntryDueLocked() time.Time {
-	stamp := t.started.StartedAt
+func (t *observerTimeline) firstEntryInLocked(now time.Time) time.Duration {
 	switch {
 	case len(t.entries) > 0:
-		stamp = stamp.Add(t.entries[0].sinceStart)
+		return t.entryInLocked(0, now)
 	case t.returnBy.OK:
-		stamp = t.returnBy.Value
+		return t.returnBy.Value.Add(t.started.ObserveDelay).Sub(now)
 	}
 
-	return stamp.Add(t.started.ObserveDelay)
+	return t.started.ObserveDelay - t.playedLocked(now)
+}
+
+func (t *observerTimeline) entryInLocked(i int, now time.Time) time.Duration {
+	return t.entries[i].sinceStart + t.started.ObserveDelay - t.playedLocked(now)
 }
 
 func (t *observerTimeline) isFromBeforeRestart(from int, now time.Time) bool {
@@ -147,13 +184,13 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 	defer t.mu.Unlock()
 
 	cutoff := now.Add(-t.started.ObserveDelay)
-	shownSinceStart := cutoff.Sub(t.started.StartedAt)
+	shownSinceStart := t.playedLocked(now) - t.started.ObserveDelay
 	last := t.shownLocked(now)
 	first := min(from, last)
 
 	seen := Observation{
 		Game:        t.started.copied(),
-		AvailableIn: max(0, t.firstEntryDueLocked().Sub(now)),
+		AvailableIn: max(0, t.firstEntryInLocked(now)),
 		Records:     slices.Clip(t.content[t.contentEndLocked(first):t.contentEndLocked(last)]),
 		Next:        last,
 		Ended:       last == len(t.entries) && t.endedAt.OK && !t.endedAt.Value.After(cutoff),
@@ -170,8 +207,10 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 
 	var wait observedWait
 	switch {
+	case t.frozenAt.OK:
+		wait.changed = t.changed
 	case last < len(t.entries):
-		wait.due = play.Some(t.started.StartedAt.Add(t.entries[last].sinceStart + t.started.ObserveDelay))
+		wait.due = play.Some(now.Add(t.entryInLocked(last, now)))
 	case t.endedAt.OK:
 		wait.due = play.Some(t.endedAt.Value.Add(t.started.ObserveDelay))
 	default:

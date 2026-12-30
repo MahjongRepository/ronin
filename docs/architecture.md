@@ -484,7 +484,7 @@ each missing seat, whose player may still come back. The lobby and the tournamen
 
 A network outage gets the same wait. When the last connected player of a game with no server-run bots goes and the network,
 not the player, ended a connection of it in the last minute, the table stands still for those it took, for 10
-minutes at most, and ends as abandoned if nobody is there by then.
+minutes at most, and ends as abandoned if nobody is there by then. Spectators see nothing new meanwhile.
 
 ## Persistence
 
