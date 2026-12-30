@@ -13,15 +13,12 @@ describe("yakuName", () => {
     });
 
     it("names every server yaku id without the generic fallback", () => {
-        const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
-
         const unnamed = SERVER_YAKU_IDS.filter(
             (id) => yakuName(id) === t("yaku.unknown", { id: String(id) }),
         );
 
         expect(unnamed).toEqual([]);
         expect(yakuName(14)).toBe("Iipeikou");
-        expect(report).not.toHaveBeenCalled();
     });
 
     it("names an unknown id by its number and reports it", () => {

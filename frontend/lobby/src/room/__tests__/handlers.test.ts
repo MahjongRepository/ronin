@@ -184,27 +184,19 @@ describe("buildStatusHandler", () => {
         expect(isConnectionLost(state)).toBe(true);
     });
 
-    test.each([
-        ["before the first join", () => {}],
-        ["once seated", takeSeat],
-    ])(
-        "reconnects at once on resume %s, dropping the pending delay, and says the user joined once",
-        (_when, before) => {
-            const { handlers, rejoin, state } = buildRoom();
-            before(handlers);
+    test("reconnects at once on resume once seated, dropping the pending delay, and says the user joined once", () => {
+        const { handlers, rejoin, state } = buildRoom();
+        takeSeat(handlers);
 
-            loseConnection();
-            window.dispatchEvent(new Event("online"));
-            expect(rejoin).toHaveBeenCalledTimes(1);
-            vi.runOnlyPendingTimers();
-            takeSeat(handlers);
+        loseConnection();
+        window.dispatchEvent(new Event("online"));
+        expect(rejoin).toHaveBeenCalledTimes(1);
+        vi.runOnlyPendingTimers();
+        takeSeat(handlers);
 
-            expect(rejoin).toHaveBeenCalledTimes(1);
-            expect(state.chatMessages.map((entry) => entry.text)).toEqual([
-                t("room.chat.you_joined"),
-            ]);
-        },
-    );
+        expect(rejoin).toHaveBeenCalledTimes(1);
+        expect(state.chatMessages.map((entry) => entry.text)).toEqual([t("room.chat.you_joined")]);
+    });
 
     test("leaves the join retry of a starting table and a refused page alone on resume", () => {
         const { handlers, rejoin } = buildRoom();

@@ -58,4 +58,4 @@ function describeRoomError(code: unknown): string {
     return t("room.error.unknown");
 }
 
-export { KICKED_FROM_ROOM, ROOM_ERROR_CODES, ROOM_EXPIRED, ROOM_TRANSITIONING, describeRoomError };
+export { KICKED_FROM_ROOM, ROOM_EXPIRED, ROOM_TRANSITIONING, describeRoomError };

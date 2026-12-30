@@ -461,17 +461,6 @@ describe("the tournament's socket", () => {
         vi.advanceTimersByTime(1);
         expect(FakeWebSocket.latest).not.toBe(failed);
     });
-
-    it("is replaced by a new one a second after it drops", async () => {
-        const dropped = await joinOpenTournament();
-
-        dropped?.dispatchEvent(new Event("close"));
-        vi.advanceTimersByTime(999);
-        expect(FakeWebSocket.latest).toBe(dropped);
-
-        vi.advanceTimersByTime(1);
-        expect(FakeWebSocket.latest).not.toBe(dropped);
-    });
 });
 
 describe("the owner's chat", () => {

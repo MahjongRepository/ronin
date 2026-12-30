@@ -210,30 +210,32 @@ describe("the bot shortcut", () => {
     });
 
     it.each([
-        { heading: "4 players", last: LAST_TABLE },
+        {
+            heading: "4 players",
+            last: { ...LAST_TABLE, bots: { easy: 2, hard: 1 } },
+            mix: "1 Hard",
+        },
         {
             heading: "3 players",
             last: { ...LAST_TABLE, bots: { easy: 1, medium: 1 }, mode: "sanma" },
+            mix: "1 Medium",
         },
-    ])("starts the last table again with its $heading, settings and bots", ({ heading, last }) => {
-        localStorage.setItem("ronin.v2.last-table", JSON.stringify(last));
-        window.dispatchEvent(new Event("storage"));
-        expect(host.querySelector(".last-table-title")?.textContent).toContain(heading);
+    ])(
+        "starts the last table another tab remembers again with its $heading, settings and bots",
+        ({ heading, last, mix }) => {
+            localStorage.setItem("ronin.v2.last-table", JSON.stringify(last));
+            window.dispatchEvent(new Event("storage"));
+            expect(host.querySelector(".last-table-title")?.textContent).toContain(heading);
+            expect(host.querySelector(".last-table-mix")?.textContent).toContain(mix);
 
-        host.querySelector<HTMLButtonElement>(".last-table-btn")?.click();
+            host.querySelector<HTMLButtonElement>(".last-table-btn")?.click();
 
-        expect(host.querySelector("#page-loader")).not.toBeNull();
-        expect(fetch).toHaveBeenLastCalledWith("/api/lobby/bot-games", expect.anything());
-        const request = vi.mocked(fetch).mock.lastCall?.[1];
-        expect(JSON.parse(String(request?.body))).toEqual(last);
-    });
-
-    it("follows the last table another tab remembers, so the cross never drops one it does not show", () => {
-        lastTableStore.save({ ...LAST_TABLE, bots: { easy: 2, hard: 1 } });
-        window.dispatchEvent(new Event("storage"));
-
-        expect(host.querySelector(".last-table-mix")?.textContent).toContain("1 Hard");
-    });
+            expect(host.querySelector("#page-loader")).not.toBeNull();
+            expect(fetch).toHaveBeenLastCalledWith("/api/lobby/bot-games", expect.anything());
+            const request = vi.mocked(fetch).mock.lastCall?.[1];
+            expect(JSON.parse(String(request?.body))).toEqual(last);
+        },
+    );
 
     it("removes the last table for good, and takes the focus to the custom table", () => {
         host.querySelector<HTMLButtonElement>(".last-table-remove")?.click();
