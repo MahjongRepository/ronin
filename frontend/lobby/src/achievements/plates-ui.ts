@@ -123,7 +123,7 @@ function namedPart(part: Part): TemplateResult {
     const condition = catalogueText("condition", part.id);
     const standing = part.unlocked ? t("achievements.unlocked") : partCount(part);
     const hint = standing === null ? condition : `${condition} · ${standing}`;
-    return html`<span class="achievement-part">${pip(part)}${hintedText(achievementName(part.id), hint)}</span>`;
+    return html`<span class="achievement-part">${pip(part)}<span>${hintedText(achievementName(part.id), hint)}</span></span>`;
 }
 
 function conditionOf(achievements: Achievements, id: number): Condition {
