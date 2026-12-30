@@ -3,9 +3,9 @@
 
 $plate-waits-a-row: 7;
 $plate-waits-gap: 1px;
-$plate-waits-label-gap: 4px;
-$plate-waits-label-text-min: 10px;
-$plate-waits-label-text-scale: 0.75;
+$plate-waits-furiten-gap: 4px;
+$plate-waits-furiten-text-min: 10px;
+$plate-waits-furiten-text-scale: 0.75;
 $plate-waits-left-text-min: 9px;
 $plate-waits-left-text-scale: 0.46;
 $plate-waits-left-text-max: 15px;
@@ -18,15 +18,15 @@ $plate-waits-left-width: 1.3em;
     z-index: layer(stickers);
     display: flex;
     align-items: center;
-    gap: $plate-waits-label-gap;
+    gap: $plate-waits-furiten-gap;
     width: max-content;
     pointer-events: none;
     translate: 0 -50%;
 
-    .board-wait-label {
+    .board-furiten-label {
         font-size: max(
-            #{$plate-waits-label-text-min},
-            calc(var(--geo-plate-text) * #{$plate-waits-label-text-scale})
+            #{$plate-waits-furiten-text-min},
+            calc(var(--geo-plate-text) * #{$plate-waits-furiten-text-scale})
         );
     }
 }
@@ -34,8 +34,13 @@ $plate-waits-left-width: 1.3em;
 .board-waits__tiles {
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-end;
     gap: $plate-waits-gap;
     max-width: calc((var(--board-tile-w) + #{$plate-waits-gap}) * #{$plate-waits-a-row});
+}
+
+.board-waits--no-yaku .board-waits__tiles {
+    max-width: none;
 }
 
 .board-waits__tile {
@@ -44,21 +49,15 @@ $plate-waits-left-width: 1.3em;
     align-items: center;
     gap: $plate-waits-gap;
 
+    > .board-no-yaku {
+        height: 0;
+        margin-bottom: -$plate-waits-gap;
+    }
+
     @media (hover: hover) {
         > .tile {
             pointer-events: auto;
         }
-    }
-}
-
-.board-waits__labels {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: $plate-waits-gap;
-
-    &:empty {
-        display: none;
     }
 }
 

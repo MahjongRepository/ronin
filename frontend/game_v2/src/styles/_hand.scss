@@ -154,8 +154,7 @@ button.hand-tile {
     }
 }
 
-.hand-tile--disabled .tile,
-.board-wait-tile--no-yaku > .tile {
+.hand-tile--disabled .tile {
     filter: grayscale(1) brightness(0.82);
 }
 

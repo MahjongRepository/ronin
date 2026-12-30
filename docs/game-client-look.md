@@ -390,9 +390,10 @@ control; a replay's views the table from that seat.
   room and may cover the rivers and the centre. It is the one ornamented thing on the board (a thin gilt frame). A
   discard that leaves the seat in furiten, the pointed tile itself a wait included, says Furiten over the waits. In a
   replay with Show hints on the same panel shows the pointed discard's uke ire, counted from what the bottom seat sees.
-- **Waits with no yaku.** In a live game that gives hints, the player's own waits an ordinary ron scores no yaku on are
-  greyed, like a tile held back by a rule, and the words No yaku stand once beside them, in both places above. A wait that has
-  one keeps its colours, so a hand with a yaku on one side only shows which. Decisions: a silent closed hand is
+- **Waits with no yaku.** In a live game that gives hints, each of the player's own waits an ordinary ron scores
+  no yaku on has the small words No yaku over its own tile, in both places above, so a hand with a yaku on one side only
+  shows which. By the plate the words stand over the row without moving its tiles, and widen a tile's place where it is
+  narrower than they are. The tile keeps its colours, with no filter to paint. Decisions: a silent closed hand is
   marked too, because the panel is where the player still chooses riichi over it; it stands beside Furiten, which can
   pass while the missing yaku stays; it never shows in riichi or while its discard is picked, nor by the plate while a
   win is offered. Yaku of the moment (houtei, chankan, haitei, rinshan, renhou) and those of a self-draw do not

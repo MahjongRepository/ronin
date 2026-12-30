@@ -1,0 +1,22 @@
+$no-yaku-text-min: 10px;
+$no-yaku-text-scale: 0.3;
+
+.board-no-yaku {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.board-no-yaku__words {
+    width: min-content;
+    padding: 0.15em 0.25em;
+    font-size: max(#{$no-yaku-text-min}, calc(var(--board-tile-w) * #{$no-yaku-text-scale}));
+    font-weight: 650;
+    line-height: 1;
+    text-align: center;
+    word-break: keep-all;
+    white-space: normal;
+    color: var(--ronin-badge-ink);
+    background: var(--ronin-badge);
+    border-radius: var(--ronin-corner-label);
+}

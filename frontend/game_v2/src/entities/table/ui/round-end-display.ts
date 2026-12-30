@@ -21,13 +21,13 @@ import { assertNever } from "@/shared/lib";
 import { DORA_YAKU_ID } from "@/shared/protocol";
 
 import { PANEL_CONTROL_FOCUS_KEY } from "./focus";
+import { FuritenLabel } from "./furiten-label";
 import { HonbaStickIcon } from "./honba-stick-icon";
 import { peekWhilePressed } from "./panel-peek-directive";
 import { PlayerName } from "./player-name";
 import { countSeatFigure } from "./result-count-directive";
 import { type StageGate, stageResult } from "./result-stage";
 import { RiichiStickIcon } from "./riichi-stick-icon";
-import { FuritenLabel } from "./wait-labels";
 
 /** The dead wall's indicator row: five slots, the revealed indicators first and the rest face down. */
 const DEAD_WALL_SLOTS = 5;
