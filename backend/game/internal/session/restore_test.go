@@ -61,7 +61,7 @@ func (h *harness) checkRebuildsAlike(t *testing.T, options ...option) session.Ga
 	return got
 }
 
-func TestRebuild_WhenACallerPassedAndLaterAWinDisplacedACallerInOvertime_ShouldGiveTheSameGameAndBanks(t *testing.T) {
+func TestRebuild_WhenACallerPassedAndLeftAndLaterAWinDisplacedACallerInOvertime_ShouldGiveTheSameGameAndBanks(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		wall := fixedWall(t, [tile.MaxSeats][]tile.TileID{
 			junkHand(t, 2),
@@ -75,12 +75,15 @@ func TestRebuild_WhenACallerPassedAndLaterAWinDisplacedACallerInOvertime_ShouldG
 		alice, bob, carol, dave := conns[0], conns[1], conns[2], conns[3]
 		discardDrawn(t, h, alice)
 		h.act(bob, answer(lastWaitID(t, bob), play.PassAction()))
+		h.m.Disconnect(bob, session.DropClientClosed)
+		synctest.Wait()
 
 		rebuilt := h.checkRebuildsAlike(t, options...)
 		if len(rebuilt.Awaited) != 1 || rebuilt.Awaited[0].Index() != 2 {
 			t.Fatalf("the rebuilt game awaits %v after bob passed, want carol alone", rebuilt.Awaited)
 		}
 
+		h.reconnect("ticket-Bob")
 		pair := copies(t, 1, "55s")
 		h.act(carol, messaging.GameActionMessage{
 			Action: messaging.GameActionPon,
