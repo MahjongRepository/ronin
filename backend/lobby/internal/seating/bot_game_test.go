@@ -9,6 +9,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/internal/character"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
@@ -197,6 +198,9 @@ func TestBotGame_WhenAskedForAMixAndATable_ShouldStartThoseBotsOnItsSettings(t *
 	names := map[string]bool{}
 	for _, p := range created.Players {
 		names[p.Name] = true
+		if p.Name != "alice" && (p.Character == nil || !character.IsKnown(*p.Character)) {
+			t.Errorf("character of %s = %v, want one of the catalogue's", p.Name, p.Character)
+		}
 	}
 	wantNames := map[string]bool{"alice": true, "ai-medium-1": true, "ai-hard-1": true, "ai-hard-2": true}
 	if diff := cmp.Diff(wantNames, names); diff != "" {

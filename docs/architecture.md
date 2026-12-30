@@ -283,7 +283,8 @@ What the rest of the system depends on:
   level the game server runs itself goes to it as the game's `bots`, and for the rest the room claims exactly that many idle standby
   bots of its mode at each level, all or none. It then calls the shared `seating.StartGame` (Game start).
   The table settings become the game's length, timer, observe delay, hints and rules.
-  A standby bot plays as `ai-<level>-<number>`, numbered at the table as the game server numbers its own, while the game's row and
+  A standby bot plays as `ai-<level>-<number>`, numbered at the table as the game server numbers its own, and as a character
+  picked at random for the game, as the game server picks its own bots', while the game's row and
   playing state stay its account's. Its stats count for its level (`ai-<level>`), and its stats card
   and the games that card links to are the level's. A bot in a tournament or seated in the room as a member
   plays under its account's name.

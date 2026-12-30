@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 
+	"github.com/MahjongRepository/ronin/backend/internal/character"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
@@ -264,4 +265,9 @@ func (s *Seating) ReleaseBots(bots []*socket.Conn) {
 	for _, bot := range bots {
 		bot.Close(statusNormal, "")
 	}
+}
+
+func randomCharacter() int {
+	characters := character.All()
+	return int(characters[rand.IntN(len(characters))].ID)
 }

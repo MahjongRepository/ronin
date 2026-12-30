@@ -23,6 +23,7 @@ type createdGame struct {
 		Name       string `json:"name"`
 		UserID     string `json:"user_id"`
 		GameTicket string `json:"game_ticket"`
+		Character  *int   `json:"character"`
 	} `json:"players"`
 	Bots                []string       `json:"bots"`
 	TestPlay            bool           `json:"test_play"`

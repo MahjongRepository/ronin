@@ -95,11 +95,15 @@ func (s *Seating) createGame(
 
 	log := s.log.With("game_id", gameID)
 	log.Info("game transition starting", "players", usernames, "server_bots", options.Bots)
-	characters, err := account.Characters(ctx, s.db, userIDs)
+	characters, err := account.Characters(ctx, s.db, userIDs[:len(players)])
 	if err != nil {
 		s.handToGame(userIDs)
 		log.Error("read the players' characters", "error", err)
 		return StartedGame{}, &StartError{Reason: internalError}
+	}
+
+	for _, bot := range options.standby {
+		characters[bot.conn.Principal.UserID] = randomCharacter()
 	}
 
 	game := gameserver.NewGame{
@@ -114,8 +118,8 @@ func (s *Seating) createGame(
 	names := slices.Concat(playerNames, levelNames(options.standby, playerNames))
 	for i, p := range seated {
 		entry := gameserver.NewGamePlayer{Name: names[i], UserID: p.UserID, GameTicket: newTicket()}
-		if character, ok := characters[p.UserID]; ok {
-			entry.Character = &character
+		if characterID, ok := characters[p.UserID]; ok {
+			entry.Character = &characterID
 		}
 
 		game.Players = append(game.Players, entry)
