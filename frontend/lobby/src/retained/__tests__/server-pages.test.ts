@@ -124,7 +124,7 @@ describe("server pages", () => {
         expect(shownHeading()).toBe("Points");
     });
 
-    it("shows a tab loaded before a language switch in the new language", async () => {
+    it("shows every tab in the new language after a switch, even when a jump to a section interrupts it", async () => {
         openEnglishPage("/man");
         vi.stubGlobal("fetch", vi.fn(answer));
         startRetainedPage();
@@ -134,6 +134,7 @@ describe("server pages", () => {
         });
 
         switchToJapanese();
+        dispatchEvent(new PopStateEvent("popstate"));
         await vi.waitFor(() => {
             expect(shownHeading()).toBe("牌山の確認");
         });
@@ -162,5 +163,34 @@ describe("server pages", () => {
             expect(assign).toHaveBeenCalledWith(new URL("/man/wall", location.href).href);
         });
         expect(shownHeading()).toBe("Points");
+    });
+
+    it("lets the player leave while a tab is loading, even when leaving fails its request", async () => {
+        openEnglishPage("/man");
+        const unloading = new Promise((resolve) => {
+            window.addEventListener("beforeunload", resolve);
+        });
+        async function failOnceLeaving(): Promise<Response> {
+            await unloading;
+            throw new TypeError("aborted by the navigation");
+        }
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((path: string) => (path === "/man/wall" ? failOnceLeaving() : answer(path))),
+        );
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+        const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+        startRetainedPage();
+        clickTab("/man/wall");
+
+        dispatchEvent(new Event("beforeunload"));
+
+        await vi.waitFor(() => {
+            expect(logged).toHaveBeenCalled();
+        });
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+        expect(assign).not.toHaveBeenCalled();
     });
 });

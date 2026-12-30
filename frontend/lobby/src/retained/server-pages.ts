@@ -2,7 +2,7 @@ import { linkClickedInPlace } from "@ronin/shared/router";
 
 import { fetchPageHtml } from "@/api";
 import { storeCsrfToken } from "@/app/page-meta";
-import { noticeSlowAnswer } from "@/connection-notice";
+import { watchSlowAnswer } from "@/connection-notice";
 
 const NOTICE_SELECTOR = "[data-browser-notice]";
 const CSRF_TOKEN_SELECTOR = 'meta[name="csrf-token"]';
@@ -13,10 +13,27 @@ interface ServerPage {
     readonly title: string;
 }
 
+interface PendingPage {
+    readonly stopWatching: () => void;
+}
+
 interface PageStore {
     readonly add: (path: string, page: ServerPage) => void;
     readonly find: (path: string) => ServerPage | null;
     readonly load: (path: string) => Promise<ServerPage | null>;
+}
+
+interface PageOpener {
+    readonly add: (path: string, page: ServerPage) => void;
+    readonly dropPending: () => void;
+    readonly find: (path: string) => ServerPage | null;
+    readonly forgetAll: () => void;
+    readonly loadAhead: (path: string) => void;
+    readonly open: (
+        path: string,
+        showPage: (page: ServerPage) => void,
+        openAsDocument: () => void,
+    ) => void;
 }
 
 function readServerPage(page: Document, main: Element): ServerPage {
@@ -74,6 +91,64 @@ function createPageStore(): PageStore {
     };
 }
 
+/** Opens one page at a time: a page asked for later, or `dropPending`, takes the place of one still loading. */
+function createPageOpener(): PageOpener {
+    let store = createPageStore();
+    let pending: PendingPage | null = null;
+
+    function dropPending(): void {
+        pending?.stopWatching();
+        pending = null;
+    }
+
+    async function showOnceLoaded(
+        path: string,
+        showPage: (page: ServerPage) => void,
+        openAsDocument: () => void,
+    ): Promise<void> {
+        dropPending();
+        const request = { stopWatching: watchSlowAnswer() };
+        pending = request;
+        const page = await store.load(path);
+        if (pending !== request) {
+            return;
+        }
+        dropPending();
+        if (page === null) {
+            openAsDocument();
+        } else {
+            showPage(page);
+        }
+    }
+
+    function open(
+        path: string,
+        showPage: (page: ServerPage) => void,
+        openAsDocument: () => void,
+    ): void {
+        const page = store.find(path);
+        if (page === null) {
+            void showOnceLoaded(path, showPage, openAsDocument);
+            return;
+        }
+        dropPending();
+        showPage(page);
+    }
+
+    return {
+        add: (path, page) => store.add(path, page),
+        dropPending,
+        find: (path) => store.find(path),
+        forgetAll: () => {
+            store = createPageStore();
+        },
+        loadAhead: (path) => {
+            void store.load(path);
+        },
+        open,
+    };
+}
+
 function scrollToStart(hash: string): void {
     const section = hash === "" ? null : document.getElementById(hash.slice(1));
     if (section === null) {
@@ -95,15 +170,16 @@ export function startServerPages(main: HTMLElement, onTabShown: () => void): () 
         ),
     );
     let shownPath = window.location.pathname;
-    let latestRequest = 0;
-    let pages = createPageStore();
-    pages.add(shownPath, readServerPage(document, main));
+    let shownPage = readServerPage(document, main);
+    const pages = createPageOpener();
+    pages.add(shownPath, shownPage);
 
     function show(path: string, page: ServerPage): void {
         const notice = main.querySelector(NOTICE_SELECTOR);
         main.replaceChildren(...(notice ? [notice] : []), ...page.content);
         document.title = page.title;
         shownPath = path;
+        shownPage = page;
     }
 
     function showTab(path: string, page: ServerPage): void {
@@ -115,45 +191,13 @@ export function startServerPages(main: HTMLElement, onTabShown: () => void): () 
     function loadOtherTabs(): void {
         for (const path of tabPaths) {
             if (path !== shownPath) {
-                void pages.load(path);
+                pages.loadAhead(path);
             }
         }
     }
 
-    async function showOnceLoaded(
-        path: string,
-        showPage: (page: ServerPage) => void,
-        openAsDocument: () => void,
-    ): Promise<void> {
-        latestRequest += 1;
-        const request = latestRequest;
-        const page = await noticeSlowAnswer(pages.load(path));
-        if (request !== latestRequest) {
-            return;
-        }
-        if (page === null) {
-            openAsDocument();
-        } else {
-            showPage(page);
-        }
-    }
-
-    function withPage(
-        path: string,
-        showPage: (page: ServerPage) => void,
-        openAsDocument: () => void,
-    ): void {
-        const page = pages.find(path);
-        if (page === null) {
-            void showOnceLoaded(path, showPage, openAsDocument);
-            return;
-        }
-        latestRequest += 1;
-        showPage(page);
-    }
-
     function openTab(target: URL): void {
-        withPage(
+        pages.open(
             target.pathname,
             (page) => {
                 if (target.href === window.location.href) {
@@ -170,42 +214,50 @@ export function startServerPages(main: HTMLElement, onTabShown: () => void): () 
 
     function openClickedTab(event: MouseEvent): void {
         const link = linkClickedInPlace(event);
-        if (
-            link !== null &&
-            link.origin === window.location.origin &&
-            tabPaths.has(link.pathname)
-        ) {
-            event.preventDefault();
-            openTab(new URL(link.href));
-        }
-    }
-
-    function showAddress(): void {
-        const path = window.location.pathname;
-        if (path === shownPath) {
-            latestRequest += 1;
+        if (link === null) {
             return;
         }
-        withPage(
-            path,
-            (page) => showTab(path, page),
-            () => window.location.reload(),
-        );
+        if (link.origin !== window.location.origin || !tabPaths.has(link.pathname)) {
+            pages.dropPending();
+            return;
+        }
+        event.preventDefault();
+        openTab(new URL(link.href));
     }
 
-    function reloadInNewLanguage(): void {
-        const path = window.location.pathname;
-        pages = createPageStore();
-        void showOnceLoaded(
+    function renewShownPage(): void {
+        const path = shownPath;
+        pages.open(
             path,
             (page) => show(path, page),
             () => {},
         );
+    }
+
+    function showAddress(): void {
+        const path = window.location.pathname;
+        if (path !== shownPath) {
+            pages.open(
+                path,
+                (page) => showTab(path, page),
+                () => window.location.reload(),
+            );
+        } else if (pages.find(path) === shownPage) {
+            pages.dropPending();
+        } else {
+            renewShownPage();
+        }
+    }
+
+    function reloadInNewLanguage(): void {
+        pages.forgetAll();
+        showAddress();
         loadOtherTabs();
     }
 
     document.addEventListener("click", openClickedTab);
     window.addEventListener("popstate", showAddress);
+    window.addEventListener("beforeunload", pages.dropPending);
     loadOtherTabs();
     return reloadInNewLanguage;
 }
