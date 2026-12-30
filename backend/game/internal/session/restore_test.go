@@ -110,7 +110,8 @@ func TestRestore_WhenEveryAwaitedPlayerReturns_ShouldHoldTheTableUntilThenAndPla
 		discardDrawn(t, before, phone)
 		discardDrawn(t, before, conns[1])
 		discardDrawn(t, before, conns[2])
-		lastSeenWaitID := intOf(t, lastDraw(t, phone), wire.KeyWaitID)
+		lastSeen := lastDraw(t, phone)
+		lastSeenWaitID := intOf(t, lastSeen, wire.KeyWaitID)
 
 		h := before.crash()
 		_, steps := h.countLiveRows(t)
@@ -120,11 +121,18 @@ func TestRestore_WhenEveryAwaitedPlayerReturns_ShouldHoldTheTableUntilThenAndPla
 
 		alice, bob := h.reconnectAliceClaiming("phone", 1), h.reconnect("ticket-Bob")
 		h.m.Resync(alice)
-		sleep(time.Minute)
-		if got := len(alice.messages()); got != 2 {
-			t.Fatalf("alice got %d messages in the wait, want her two snapshots with no decision and nothing more", got)
+		synctest.Wait()
+		frozen := ofSession(alice.messages(), "game_reconnected")
+		if len(frozen) != 2 {
+			t.Fatalf("alice got %d snapshots in the wait, want one for her return and one for her resync", len(frozen))
 		}
-		for _, snapshot := range ofSession(alice.messages(), "game_reconnected") {
+
+		h.act(alice, discard(intOf(t, frozen[1], wire.KeyWaitID), drawnTile(t, lastSeen)))
+		sleep(time.Minute)
+		if got := len(alice.messages()); got != len(frozen) {
+			t.Errorf("alice got %d messages in the wait, want her %d snapshots and nothing else", got, len(frozen))
+		}
+		for _, snapshot := range frozen {
 			if got, _ := snapshot.Get(wire.KeyReturnWait); got != wire.Int(600) {
 				t.Errorf("return wait of alice's snapshot = %v, want the whole 600 s", got)
 			}
@@ -133,8 +141,11 @@ func TestRestore_WhenEveryAwaitedPlayerReturns_ShouldHoldTheTableUntilThenAndPla
 			t.Errorf("%d steps after a minute of the wait, want the %d before it", got, steps)
 		}
 
-		carol := h.reconnect("ticket-Carol")
-		for _, conn := range []*fakeConn{alice, bob, carol} {
+		dave, carol := h.reconnect("ticket-Dave"), h.reconnect("ticket-Carol")
+		if got, _ := carol.messages()[0].Get(wire.KeyReturnWait); got != wire.Int(540) {
+			t.Errorf("carol's first message = %v, want a snapshot with the 540 s left of the wait", carol.messages()[0])
+		}
+		for _, conn := range []*fakeConn{alice, bob, carol, dave} {
 			if got := returnWaitOf(t, conn); got != nil {
 				t.Errorf("return wait of %s once everyone is back = %v, want none", conn.id, got)
 			}
@@ -147,12 +158,13 @@ func TestRestore_WhenEveryAwaitedPlayerReturns_ShouldHoldTheTableUntilThenAndPla
 			t.Errorf("wait ids of alice's snapshot and opening = %d, %d, want one id above %d", got, waitID, lastSeenWaitID)
 		}
 
+		_, released := h.countLiveRows(t)
 		h.act(alice, defaultAnswer(t, opening))
 		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != 1 {
 			t.Errorf("bob saw %d discards after alice's move, want 1", got)
 		}
-		if _, got := h.countLiveRows(t); got != steps+1 {
-			t.Errorf("%d steps after alice's move, want %d", got, steps+1)
+		if _, got := h.countLiveRows(t); got != released+1 {
+			t.Errorf("%d steps after alice's move, want %d", got, released+1)
 		}
 
 		playOut(t, alice)

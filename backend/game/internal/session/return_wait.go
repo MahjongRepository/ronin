@@ -74,11 +74,12 @@ func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
 		g.logReturn(b, conn, logPlayerReconnected)
 	}
 
-	if g.returning.allBack() {
-		return g.releaseTable()
+	err := g.sendSeatState(b.participant, conn)
+	if err != nil || !g.returning.allBack() {
+		return err
 	}
 
-	return g.sendSeatState(b.participant, conn)
+	return g.releaseTable()
 }
 
 func (g *game) releaseTable() error {
