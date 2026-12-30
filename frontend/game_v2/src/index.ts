@@ -1,4 +1,5 @@
 import "@ronin/shared/copying-array-methods";
+import { watchBrowserErrors } from "@ronin/shared/browser-errors";
 import { CHARACTER_IDS, type CharacterName, characterName } from "@ronin/shared/characters";
 import { type Route, lazyRoute, startRouter } from "@ronin/shared/router";
 
@@ -472,6 +473,7 @@ function createStorybookRoutes(): Route[] {
     ];
 }
 
+watchBrowserErrors("game");
 document.documentElement.lang = resolveLocale(document.cookie, navigator.languages);
 restoreWindScript();
 restoreBoardSettings();

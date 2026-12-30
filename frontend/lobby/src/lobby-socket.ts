@@ -1,3 +1,5 @@
+import { reportBrowserError } from "@ronin/shared/browser-errors";
+
 import { isRecord } from "@/api";
 import { Heartbeat } from "@/heartbeat";
 
@@ -19,10 +21,12 @@ function parseMessage(data: string): Record<string, unknown> | null {
         message = JSON.parse(data);
     } catch (error: unknown) {
         console.error("socket message not parsed", error);
+        reportBrowserError("socket_message_invalid", "not JSON");
         return null;
     }
     if (!isRecord(message)) {
         console.error("socket message invalid", message);
+        reportBrowserError("socket_message_invalid", "not an object");
         return null;
     }
     return message;

@@ -1,3 +1,4 @@
+import { reportBrowserError } from "@ronin/shared/browser-errors";
 import { nothing, render } from "lit-html";
 
 import "@/styles/replay-page.scss";
@@ -154,6 +155,7 @@ const FOCUS_KEYS: Readonly<Record<Exclude<ReplayFocusTarget, "root">, string>> =
 function logReadFailure(screen: ReplayScreen): void {
     if (screen.kind === "failed" && screen.failure.kind === "invalid_record") {
         console.error("The replay could not be read:", screen.failure.cause);
+        reportBrowserError("replay_unreadable", screen.failure.cause);
     }
 }
 
@@ -427,6 +429,7 @@ class ReplayViewController {
      */
     private fail(error: unknown): void {
         console.error("The replay could not be shown:", error);
+        reportBrowserError("replay_failed", error);
         try {
             const at = this.deps.clock.now();
             this.apply(stepReplayPage(this.screen, { at, kind: "show_failed" }));
@@ -438,6 +441,7 @@ class ReplayViewController {
     /** Give up drawing the replay for good: the bare notice with the ways back, no timer armed and no hold followed. */
     private showBroken(drawError: unknown): void {
         console.error("The failed replay page could not be drawn:", drawError);
+        reportBrowserError("replay_draw_failed", drawError);
         this.broken = true;
         this.timer.disarm();
         this.releaseHold();

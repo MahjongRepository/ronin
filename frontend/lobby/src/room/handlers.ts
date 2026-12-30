@@ -1,3 +1,4 @@
+import { reportBrowserError } from "@ronin/shared/browser-errors";
 import { type NavigateOptions } from "@ronin/shared/router";
 
 import { apiGet, readString } from "@/api";
@@ -153,6 +154,7 @@ function cancelTimer(timers: RoomTimers, name: keyof RoomTimers): void {
 
 function reportInvalidMessage(message: Record<string, unknown>): void {
     console.error("room message invalid", message);
+    reportBrowserError("room_message_invalid", message.type);
 }
 
 function applySnapshot(state: RoomState, snapshot: RoomSnapshot, render: RenderRoom): void {

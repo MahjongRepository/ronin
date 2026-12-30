@@ -301,7 +301,7 @@ func (a *Accounts) guestLogin(w http.ResponseWriter, r *http.Request, p *Princip
 		return
 	}
 
-	if !a.guests.consume(clientIP(r)) {
+	if !a.guests.Allow(web.ClientIP(r)) {
 		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "guest_rate_limited"})
 		return
 	}

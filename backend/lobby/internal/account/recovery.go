@@ -27,7 +27,7 @@ func (a *Accounts) forgotPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !a.emailsByClient.consume(clientIP(r)) || !a.recoveriesByAddress.consume(strings.ToLower(address)) {
+	if !a.emailsByClient.Allow(web.ClientIP(r)) || !a.recoveriesByAddress.Allow(strings.ToLower(address)) {
 		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "email_rate_limited"})
 		return
 	}

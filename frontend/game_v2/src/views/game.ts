@@ -1,3 +1,4 @@
+import { reportBrowserError } from "@ronin/shared/browser-errors";
 import { type TemplateResult, nothing, render } from "lit-html";
 import { createRef } from "lit-html/directives/ref.js";
 
@@ -707,6 +708,7 @@ class GameViewController {
      */
     private fail(error: unknown): void {
         console.error("The game page failed:", error);
+        reportBrowserError("game_failed", error);
         const detail = describeError(error);
         this.cancelPendingWork();
         this.state = failGameClient(this.state, detail);
@@ -728,6 +730,7 @@ class GameViewController {
     /** Give up drawing the board for good. */
     private showBroken(drawError: unknown): void {
         console.error("The failed game page could not be drawn:", drawError);
+        reportBrowserError("game_draw_failed", drawError);
         this.broken = true;
         this.timer.disarm();
         render(brokenTemplate(this.commandWhenBroken), this.host);
@@ -869,6 +872,7 @@ class GameViewController {
     private reportProtocolFailure(detail: string): void {
         const text = `Protocol failure: ${detail}`;
         console.error(text);
+        reportBrowserError("game_protocol_failure", detail);
         this.appendLog({ at: this.state.now, kind: LOG_TYPE_UNKNOWN, text });
     }
 

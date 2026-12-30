@@ -133,7 +133,7 @@ func (a *Accounts) sendConfirmationLink(ctx context.Context, to linkRequest) (li
 }
 
 func (a *Accounts) mayEmail(r *http.Request, address string) bool {
-	return a.emailsByClient.consume(clientIP(r)) && a.emailsByAddress.consume(mailbox(address))
+	return a.emailsByClient.Allow(web.ClientIP(r)) && a.emailsByAddress.Allow(mailbox(address))
 }
 
 // mailbox names every spelling of an address that reaches one inbox the same, for rate limits only.
@@ -276,7 +276,7 @@ func (a *Accounts) accountForEmail(w http.ResponseWriter, r *http.Request, p *Pr
 }
 
 func (a *Accounts) refuseWithoutPassword(w http.ResponseWriter, account *Player, body jsonBody) bool {
-	if !a.passwordTries.consume(account.UserID) {
+	if !a.passwordTries.Allow(account.UserID) {
 		web.NoStoreJSON(w, http.StatusTooManyRequests, web.ErrorAnswer{Error: "password_rate_limited"})
 		return true
 	}

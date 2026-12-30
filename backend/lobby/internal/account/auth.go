@@ -2,14 +2,7 @@ package account
 
 import (
 	"context"
-	"maps"
-	"net"
 	"net/http"
-	"strings"
-	"sync"
-	"time"
-
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
 const (
@@ -73,71 +66,7 @@ func (a *Accounts) accountOf(ctx context.Context, p *Principal) (*Player, error)
 	return playerByID(ctx, a.db, p.UserID)
 }
 
-func clientIP(r *http.Request) string {
-	forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ", ")
-	if forwarded != "" {
-		first, _, _ := strings.Cut(forwarded, ",")
-		if host := hostOf(strings.TrimSpace(first)); host != "" {
-			return host
-		}
-	}
-
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-
-	return host
-}
-
-func hostOf(hostPort string) string {
-	if strings.HasPrefix(hostPort, "[") || strings.Count(hostPort, ":") == 1 {
-		if host, _, err := net.SplitHostPort(hostPort); err == nil {
-			return host
-		}
-	}
-
-	return hostPort
-}
-
 const (
 	guestLoginBurst      = 10
 	guestLoginsPerSecond = 1.0 / 360
-	rateLimitPruneEvery  = time.Minute
 )
-
-type keyedRateLimiter struct {
-	mu        sync.Mutex
-	perSecond float64
-	burst     float64
-	buckets   map[string]*web.TokenBucket
-	nextPrune time.Time
-}
-
-func newKeyedRateLimiter(perSecond, burst float64) *keyedRateLimiter {
-	return &keyedRateLimiter{
-		perSecond: perSecond,
-		burst:     burst,
-		buckets:   map[string]*web.TokenBucket{},
-		nextPrune: time.Now().Add(rateLimitPruneEvery),
-	}
-}
-
-func (l *keyedRateLimiter) consume(key string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	now := time.Now()
-	if !now.Before(l.nextPrune) {
-		maps.DeleteFunc(l.buckets, func(_ string, b *web.TokenBucket) bool { return b.IsFull(now) })
-		l.nextPrune = now.Add(rateLimitPruneEvery)
-	}
-
-	b, ok := l.buckets[key]
-	if !ok {
-		b = web.NewTokenBucket(l.perSecond, l.burst, now)
-		l.buckets[key] = b
-	}
-
-	return b.Allow(now)
-}

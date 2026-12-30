@@ -29,13 +29,13 @@ type Accounts struct {
 	site    *web.Site
 	cfg     Config
 	sockets *Sockets
-	guests  *keyedRateLimiter
+	guests  *web.KeyedRateLimiter
 	logger  *slog.Logger
 
-	emailsByClient      *keyedRateLimiter
-	emailsByAddress     *keyedRateLimiter
-	recoveriesByAddress *keyedRateLimiter
-	passwordTries       *keyedRateLimiter
+	emailsByClient      *web.KeyedRateLimiter
+	emailsByAddress     *web.KeyedRateLimiter
+	recoveriesByAddress *web.KeyedRateLimiter
+	passwordTries       *web.KeyedRateLimiter
 	queuedEmails        chan queuedEmail
 
 	readSession      *sql.Stmt
@@ -62,13 +62,13 @@ func New(ctx context.Context, conn *database.DB, site *web.Site, sockets *Socket
 		site:    site,
 		cfg:     cfg,
 		sockets: sockets,
-		guests:  newKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
+		guests:  web.NewKeyedRateLimiter(guestLoginsPerSecond, guestLoginBurst),
 		logger:  logger,
 
-		emailsByClient:      newKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
-		emailsByAddress:     newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
-		recoveriesByAddress: newKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
-		passwordTries:       newKeyedRateLimiter(passwordTriesPerSecond, passwordTriesBurst),
+		emailsByClient:      web.NewKeyedRateLimiter(emailsPerClientPerSecond, emailsPerClientBurst),
+		emailsByAddress:     web.NewKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		recoveriesByAddress: web.NewKeyedRateLimiter(emailsPerAddressPerSecond, emailsPerAddressBurst),
+		passwordTries:       web.NewKeyedRateLimiter(passwordTriesPerSecond, passwordTriesBurst),
 		queuedEmails:        make(chan queuedEmail, emailsQueued),
 
 		readSession:      readSession,

@@ -67,8 +67,8 @@ package only when one is needed.
 * `db`: the embedded migrations and ledger, applied as it opens the shared `database.DB`, and `ronin_settings`.
 * `web`: JSON and error responses, middleware, templates, locale and server catalog, Vite assets,
   static mounts, game-client hosting, legal pages, the CSRF cookie and check (every rendered page
-  carries the token, so the page renderer owns it), the token bucket behind the guest-login and
-  per-socket rate limits.
+  carries the token, so the page renderer owns it), the rate limiters (per socket, per client), the browsers' error
+  reports.
 * `account`: players, passwords, tokens, sessions, guests, cookie-then-key authentication, the route
   policy `Router`, the auth, session and settings handlers, the SPA shell, the credential-socket
   registry, the email addresses with their confirmation and password reset links, the visits, the
@@ -150,6 +150,9 @@ package only when one is needed.
   token a single retry sends (`web.Site.RejectCSRF`). The logout form checks its `csrf_token` field
   and answers the `session_expired` page. `APIKeyJSON` routes need no CSRF check: a cookie never
   authenticates them. No answer sets a new CSRF cookie on a cross-site POST.
+* `POST /api/lobby/browser-errors` is the one JSON POST without the CSRF check, because the game page holds no token: it
+  takes only our own `Origin`, writes one log line and changes nothing. Anyone may post, so it is rate-limited per
+  client and in all, and the line is untrusted text.
 * Session and CSRF cookies are HttpOnly, SameSite=Lax, Path `/`, and Secure unless
   `AUTH_COOKIE_SECURE` turns it off for local HTTP.
 * Every answer a `/api/lobby/*` handler writes goes through `web.NoStoreJSON`, and every SPA shell

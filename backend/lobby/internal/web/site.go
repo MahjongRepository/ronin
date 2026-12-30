@@ -11,6 +11,7 @@ import (
 type Config struct {
 	AllowedHosts       []string
 	CORSOrigins        []string
+	PublicOrigin       string
 	StaticDir          string
 	AssetsDir          string
 	ViteDevURL         string
@@ -31,6 +32,9 @@ type Site struct {
 	devClient *http.Client
 
 	emails map[string]*template.Template
+
+	browserErrors         *KeyedRateLimiter
+	browserErrorsByClient *KeyedRateLimiter
 }
 
 func New(cfg Config, logger *slog.Logger) (*Site, error) {
@@ -98,10 +102,14 @@ func New(cfg Config, logger *slog.Logger) (*Site, error) {
 		devClient: &http.Client{Timeout: devServerTimeout},
 
 		emails: emails,
+
+		browserErrors:         NewKeyedRateLimiter(browserErrorsPerSecond, browserErrorsBurst),
+		browserErrorsByClient: NewKeyedRateLimiter(browserErrorsPerClientPerSecond, browserErrorsPerClientBurst),
 	}, nil
 }
 
 func (s *Site) Register(route func(pattern string, handler http.Handler)) error {
+	route("POST /api/lobby/browser-errors", http.HandlerFunc(s.browserError))
 	route("GET /terms", http.HandlerFunc(s.terms))
 	route("GET /privacy", http.HandlerFunc(s.privacy))
 	route("GET /man", http.HandlerFunc(s.manualRules))

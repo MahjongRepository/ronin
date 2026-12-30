@@ -81,6 +81,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 	site, err := web.New(web.Config{
 		AllowedHosts:       cfg.AllowedHosts,
 		CORSOrigins:        cfg.CORSOrigins,
+		PublicOrigin:       cfg.WSAllowedOrigin,
 		StaticDir:          cfg.StaticDir,
 		AssetsDir:          cfg.AssetsDir,
 		ViteDevURL:         cfg.ViteDevURL,
