@@ -341,6 +341,7 @@ func TestObserve_WhenTheGameIsRanked_ShouldShowAHandOnlyOnceItEndedAndIsOldEnoug
 		if got := len(ofEvent(alice.messages(), wire.EventRoundStarted)); got != 2 {
 			t.Fatalf("alice was dealt %d hands, want 2", got)
 		}
+
 		sleep(testObserveDelay - time.Millisecond)
 		if early := watching.take(); len(early.Records) != 0 {
 			t.Errorf("records of the hand's end shown before the delay = %v, want none", eventTypes(recordsOf(t, early)))

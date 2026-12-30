@@ -19,6 +19,7 @@ import { engineReplayBytes } from "#tests/fixtures/replays";
 import { OBSERVE_REOPEN_MS, OBSERVE_SILENCE_MS } from "@/entities/replay";
 import { DISCARD_LANDING_MS, readReplayFile } from "@/entities/table";
 import { FOUR_PLAYER, SANMA } from "@/shared/game-mode";
+import { t } from "@/shared/i18n";
 import {
     EVENT_TYPE,
     GAME_TYPE,
@@ -179,7 +180,7 @@ describe("mountReplayView - observing", () => {
         const { host } = mountReplay("", { openObserve: observe.openObserve });
         observe.push(observeAnswer(new Uint8Array(), 0, { handByHand: true }));
 
-        expect(textOf(host, ".seating__confirm")).toBe("Shown when the round ends");
+        expect(textOf(host, ".seating__confirm")).toBe(t("replay.observe.after_round"));
     });
 
     it("asks before leaving the countdown, Escape going back to it and the game's start leaving the question open", () => {
