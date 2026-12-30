@@ -36,6 +36,7 @@ import {
     type BoardSlots,
 } from "@/entities/table/lib/board-geometry-frame";
 import { placeFullscreen } from "@/entities/table/lib/board-geometry-fullscreen";
+import { norths } from "@/entities/table/lib/board-geometry-norths";
 import { STANDING_BODY } from "@/entities/tile";
 
 function slotsName(slots: BoardSlots): string {
@@ -399,8 +400,22 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
                   ].map((fault) => `${fault} at ${window.width}x${window.height}`),
         );
 
+        const onCornerNorth = boards.flatMap(({ window }) => {
+            const board = norths(audited(window, SEATED_SLOTS), SEATED_SLOTS);
+            const button = fullscreenSquare(placeFullscreen(board));
+            const strip = board.areas["strip-right"];
+            const line = board.strips?.right.line;
+            return button !== undefined &&
+                strip !== undefined &&
+                line !== undefined &&
+                overlaps(button, { ...strip, top: strip.bottom - line })
+                ? [`${window.width}x${window.height}`]
+                : [];
+        });
+
         expect(missing).toStrictEqual([]);
         expect([...new Set(faults)]).toStrictEqual([]);
+        expect(onCornerNorth).toStrictEqual([]);
     });
 
     it.each([

@@ -18,10 +18,19 @@ function squareAt(left: number, top: number, side: number): BoardRect {
     return { bottom: top + side, left, right: left + side, top };
 }
 
-function takenPlaces({ areas, lengths }: BoardGeometry, side: number): BoardRect[] {
-    const tiles = Object.entries(areas).flatMap(([name, area]) =>
+function rightLineReach({ areas, strips }: BoardGeometry): BoardRect[] {
+    const strip = areas["strip-right"];
+    return strip === undefined || strips === null
+        ? []
+        : [{ ...strip, top: Math.min(strip.top, strip.bottom - strips.right.line) }];
+}
+
+function takenPlaces(board: BoardGeometry, side: number): BoardRect[] {
+    const { areas, lengths } = board;
+    const strips = Object.entries(areas).flatMap(([name, area]) =>
         area !== undefined && TILE_AREAS.some((start) => name.startsWith(start)) ? [area] : [],
     );
+    const tiles = [...strips, ...rightLineReach(board)];
     const { "stickers-left": left, "stickers-top": top } = lengths;
     return left === undefined || top === undefined ? tiles : [...tiles, squareAt(left, top, side)];
 }

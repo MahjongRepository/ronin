@@ -16,7 +16,7 @@ import { FailurePanel, LeaveConfirm } from "./session-panels";
 /** What the rotate panel shows, all of it the live board's display: the status, what is owed, the way back, an end. */
 export type RotatePanelView = Pick<
     PlayDisplay,
-    "canEnterLandscape" | "failure" | "leave" | "owedCountdown" | "status" | "testPlay"
+    "failure" | "leave" | "offersLandscape" | "owedCountdown" | "status" | "testPlay"
 >;
 
 /** What runs on while the rotate panel shows: play and its timer, or a round confirm's timer. */
@@ -78,9 +78,9 @@ function PlayInLandscape(onCommand: (command: PlayCommand) => void): TemplateRes
  */
 export function RotatePanel(
     {
-        canEnterLandscape,
         failure,
         leave,
+        offersLandscape,
         owedCountdown: countdown,
         status,
         testPlay,
@@ -93,7 +93,7 @@ export function RotatePanel(
             ${FailurePanel(failure, onCommand)}
         </div>`;
     }
-    const offersPlay = canEnterLandscape && !leave.confirming;
+    const offersPlay = offersLandscape && !leave.confirming;
     return html`<div class="rotate-panel">
         ${rotateIcon()}
         <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>

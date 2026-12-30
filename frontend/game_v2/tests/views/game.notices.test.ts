@@ -81,20 +81,13 @@ describe("mountGameView tile faces", () => {
         expect(enter()).not.toBeNull();
     });
 
-    it.each([
-        { canEnterLandscape: true, entered: 1 },
-        { canEnterLandscape: false, entered: 0 },
-    ])(
-        "offers a tap to play on an upright phone only where it can turn the page: $canEnterLandscape",
-        ({ canEnterLandscape, entered }) => {
-            const { browserBars, connections, host } = mountWithFakes({ canEnterLandscape });
-            seeFirstDeal(connections[0]);
+    it("offers no tap to play on an upright phone whose browser cannot turn the page", () => {
+        const { connections, host } = mountWithFakes({ canEnterLandscape: false });
+        seeFirstDeal(connections[0]);
 
-            host.querySelector<HTMLButtonElement>(".game__rotate .rotate-panel__play")?.click();
-
-            expect(browserBars.enterFullscreen).toHaveBeenCalledTimes(entered);
-        },
-    );
+        expect(host.querySelector(".game__rotate .rotate-panel")).not.toBeNull();
+        expect(host.querySelector(".game__rotate .rotate-panel__play")).toBeNull();
+    });
 
     it("takes the tap to play away once the browser refuses to turn the page, and while leaving is asked", () => {
         const { browserBars, connections, host } = mountWithFakes({ canEnterLandscape: true });

@@ -124,10 +124,11 @@ export interface GameViewDeps {
 
 /**
  * The browser's bars over the page: shown while the viewport stands shorter than the large viewport a swipe gives
- * (a phone browser's address bar and toolbar), with each change as the viewport resizes; returns the unsubscribe.
+ * (a phone browser's address bar and toolbar), never in full screen; `subscribe` tells of each change as the viewport
+ * resizes or the page enters or leaves full screen, and returns the unsubscribe.
  */
 export interface BrowserBars {
-    /** Whether this browser can put the page in full screen, which an iPhone's cannot. */
+    /** Whether to offer full screen now: a touch device whose browser has it, never an iPhone's, while the page is out of it. */
     readonly canEnterFullscreen: () => boolean;
     readonly canEnterLandscape: () => boolean;
     /** Put the page in full screen; only from inside the player's own tap, which a browser requires. */

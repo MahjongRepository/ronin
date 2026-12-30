@@ -246,8 +246,12 @@ function hasTouchFullscreen(): boolean {
     return document.fullscreenEnabled === true && window.matchMedia("(pointer: coarse)").matches;
 }
 
+function isFullscreen(): boolean {
+    return (document.fullscreenElement ?? null) !== null;
+}
+
 function canEnterFullscreen(): boolean {
-    return hasTouchFullscreen() && document.fullscreenElement === null;
+    return hasTouchFullscreen() && !isFullscreen();
 }
 
 function canEnterLandscape(): boolean {
@@ -294,13 +298,13 @@ function keepPageRestedPastItsTop(): () => void {
     };
 }
 
-/** The browser's bars over the page, read again as the viewport resizes, which a collapse does; the page kept rested. */
+/** The browser's bars over the page, read again as the viewport resizes, which a collapse does, and as the page enters or leaves full screen; the page kept rested. */
 function browserBars(): BrowserBars {
     return {
         canEnterFullscreen,
         canEnterLandscape,
         enterFullscreen: (onLandscapeRefused) => void enterFullscreen(onLandscapeRefused),
-        shown: browserBarsShown,
+        shown: () => !isFullscreen() && browserBarsShown(),
         subscribe(listener) {
             const stopRestingPage = keepPageRestedPastItsTop();
             window.addEventListener("resize", listener);

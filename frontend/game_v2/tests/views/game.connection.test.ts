@@ -116,8 +116,8 @@ describe("mountGameView", () => {
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
     });
 
-    it("clears the handoff and a standing stall at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route", () => {
-        const { connections, host, sink } = mountWithFakes();
+    it("clears the handoff and a standing stall at the game end, so a return to the page joins with no dead ticket, and confirms on to the continue route, with no tap to play upright", () => {
+        const { connections, host, sink } = mountWithFakes({ canEnterLandscape: true });
         const [socket] = connections;
         socket.handlers.onOpen();
         seeGameStart(socket);
@@ -127,6 +127,7 @@ describe("mountGameView", () => {
         socket.handlers.onClose(1000, "game_ended");
         expect(boardNotices(host)).toEqual([]);
         expect(sink.clearHandoff).toHaveBeenCalledExactlyOnceWith(GAME_ID);
+        expect(host.querySelector(".game__rotate .rotate-panel__play")).toBeNull();
 
         press(host, ".round-end-result__confirm");
 

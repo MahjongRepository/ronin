@@ -1,7 +1,7 @@
 import { type CharacterName, characterName } from "@ronin/shared/characters";
 import { type InputSetting } from "@ronin/shared/input-setting";
 
-import { type SessionStatusDisplay } from "@/entities/session";
+import { type SessionStatusDisplay, hasEnded } from "@/entities/session";
 import {
     type BoardCallouts,
     type BoardDisplayState,
@@ -251,7 +251,7 @@ export interface PlayDisplay {
     readonly input: InputSetting;
     readonly offersGameInfo: boolean;
     readonly canEnterFullscreen: boolean;
-    readonly canEnterLandscape: boolean;
+    readonly offersLandscape: boolean;
 }
 
 const SWITCH_LABELS: Readonly<
@@ -790,7 +790,6 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         awaitingTable: awaitsTable(state),
         callouts: liveCallouts(state),
         canEnterFullscreen: ui.canEnterFullscreen,
-        canEnterLandscape: ui.canEnterLandscape,
         countdown: decisionCountdown(state),
         coveredPanel,
         decisionCapacity,
@@ -804,6 +803,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
         notices,
         offersGameInfo: table.gameType !== null,
+        offersLandscape: ui.canEnterLandscape && !hasEnded(state.session),
         openWaitId: openWaitIdOf(state),
         opening: openingControls(state),
         overlay,

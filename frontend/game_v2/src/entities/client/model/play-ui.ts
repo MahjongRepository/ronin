@@ -137,8 +137,8 @@ export interface PlayAction {
  * open until the player closes them; that the player asked to leave mid-game and has yet to confirm it; that the
  * settings menu is open; whether the game plays its sounds, a setting the page keeps in this browser; where the
  * tile sprite's load stands, which the page's IO owns; and whether the browser's bars take part of the screen a swipe
- * would give the table (a phone browser's box shorter than its display), which the page measures, and whether this
- * browser can put the page in full screen instead; and the current socket's round trip, which its pings measure.
+ * would give the table (a phone browser's box shorter than its display), which the page measures, and whether the page
+ * can go into full screen now, which it cannot while in it; and the current socket's round trip, which its pings measure.
  */
 export interface PlayUi {
     readonly meldPick: MeldPick | null;

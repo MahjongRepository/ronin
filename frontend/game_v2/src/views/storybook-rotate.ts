@@ -68,9 +68,9 @@ function storyProps(
     leave: LeaveControls = ASKS_TO_LEAVE,
 ): RotatePanelView {
     return {
-        canEnterLandscape: false,
         failure: failureDisplay(session),
         leave,
+        offersLandscape: false,
         owedCountdown: countdown,
         status: describePlayerSessionStatus(session),
         testPlay: false,
@@ -94,7 +94,7 @@ const STORY_PROPS: Readonly<Record<RotateStory, RotatePanelView>> = {
         move: "result",
         secondsLeft: 8,
     }),
-    tap_to_play: { ...storyProps(PLAYING, null), canEnterLandscape: true },
+    tap_to_play: { ...storyProps(PLAYING, null), offersLandscape: true },
     untimed: storyProps(PLAYING, { kind: "untimed", move: "turn" }),
     waiting: storyProps(PLAYING, null),
 };
