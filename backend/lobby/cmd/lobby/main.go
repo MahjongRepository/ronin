@@ -71,6 +71,8 @@ func run(ctx context.Context, getenv func(string) string, addr string) error {
 	err = runLogged(ctx, addr, cfg, logger)
 	if err != nil {
 		logger.Error(logStopped, "error", err)
+	} else {
+		logger.Info(logStopped)
 	}
 
 	closeErr := closeLog()
@@ -116,6 +118,7 @@ func serve(ctx context.Context, listener net.Listener, lobby *app.App, logger *s
 	case failed := <-serveErr:
 		err = fmt.Errorf("serve %s: %w", addr, failed)
 	case <-ctx.Done():
+		logger.Info("lobby stopping")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)

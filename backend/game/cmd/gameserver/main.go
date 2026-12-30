@@ -103,6 +103,7 @@ func run(ctx context.Context, getenv func(string) string, addr string) (err erro
 		return loggedError{err}
 	}
 
+	logger.Info(logStopped)
 	return nil
 }
 
@@ -225,6 +226,7 @@ func serve(
 	case failed := <-serveErr:
 		err = fmt.Errorf("serve %s: %w", addr, failed)
 	case <-ctx.Done():
+		logger.Info("game server stopping")
 	}
 
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)

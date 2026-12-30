@@ -95,7 +95,19 @@ func (g *game) pendingTimedOut(token uint64) error {
 		return nil
 	}
 
+	g.log.Info("game starting without absent players", "absent", g.absentNames())
 	return g.startGame()
+}
+
+func (g *game) absentNames() []string {
+	var names []string
+	for _, p := range g.participants {
+		if p.conn == nil {
+			names = append(names, p.spec.Name)
+		}
+	}
+
+	return names
 }
 
 func (g *game) startGame() error {
