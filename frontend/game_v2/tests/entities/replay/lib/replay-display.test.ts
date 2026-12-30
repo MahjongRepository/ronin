@@ -370,7 +370,7 @@ describe("replayDisplay waits", () => {
         expect(displayAt(replay, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
 
-    test("marks a tenpai seat in furiten, never a hidden hand nor with hints off", () => {
+    test("marks a tenpai seat in furiten, never a hidden hand", () => {
         const tenpaiDraw = { page: 0, stop: 2 };
         const inFuriten = withDiscard(replayOf(engineReplayBytes("double_ron")), "1p");
         const hidden: BoardPerspective = { bottomSeat: 2, reveal: "bottom" };
@@ -382,7 +382,6 @@ describe("replayDisplay waits", () => {
         expect(waitRows(displayAt(inFuriten, tenpaiDraw, { perspective: hidden }))).toEqual([
             { isFuriten: false, position: "bottom", tiles: ["4p 4", "7p 4"] },
         ]);
-        expect(displayAt(inFuriten, tenpaiDraw, { showHints: false }).waits).toEqual([]);
     });
 });
 

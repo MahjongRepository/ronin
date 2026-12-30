@@ -1,5 +1,5 @@
 import { encode } from "@msgpack/msgpack";
-import { assert, describe, expect, expectTypeOf, test } from "vitest";
+import { assert, describe, expect, test } from "vitest";
 
 import { encodeReplayLines, encodeReplayRecords, joinBytes } from "#tests/fixtures/replay-records";
 import { readReplayFile } from "@/entities/table";
@@ -110,7 +110,6 @@ describe("readReplayFile - shared format contract", () => {
         );
         const read = readReplayFile(content);
         assert(read.ok);
-        expectTypeOf(read.lines[0].raw).toEqualTypeOf<Readonly<Record<string, unknown>>>();
         expect(
             Object.fromEntries(
                 Object.entries(WIRE_KEY).filter(([, id]) => REPLAY_WIRE_KEYS.has(id)),

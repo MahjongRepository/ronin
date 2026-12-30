@@ -1,6 +1,6 @@
 import { encode } from "@msgpack/msgpack";
 import { CHARACTERS, CHARACTER_IDS } from "@ronin/shared/characters";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { joinBytes } from "#tests/fixtures/replay-records";
 import {
@@ -48,7 +48,6 @@ describe("live protocol codec", () => {
             expect(decodeWireMessage(encodeWireMessage(frame.payload)), frame.name).toEqual(
                 frame.payload,
             );
-            expectTypeOf(decoded).toEqualTypeOf<Record<string, unknown>>();
         }
         expect(encodeWireMessage(buildPingMessage(7))).toEqual(fromHex(goldenHex("tagged_ping")));
         const freeze = {

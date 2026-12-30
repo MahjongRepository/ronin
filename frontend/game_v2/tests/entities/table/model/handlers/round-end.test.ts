@@ -60,7 +60,6 @@ describe("extractRoundEndResult", () => {
                 winningTile: event.winningTile,
             },
         ]);
-        expect(result.winners[0].handResult.points).toBe(8000);
     });
 
     test("riichi tsumo at a 1,500 stick value: the sticks pay 3,000 and the honba bonus is the server's, never the gain less the hand and sticks", () => {

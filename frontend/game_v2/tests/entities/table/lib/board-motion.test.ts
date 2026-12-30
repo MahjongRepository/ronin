@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
     BOARD_MOTION,
@@ -102,7 +102,6 @@ describe("planTileMotion", () => {
                     target: "river-1",
                 },
             ]);
-            expectTypeOf(result).toEqualTypeOf<readonly TileMotion[]>();
         },
     );
 

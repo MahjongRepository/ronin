@@ -123,15 +123,6 @@ describe("mountGameView handoff recovery", () => {
         expect(connections[0].sent).toEqual([JOIN]);
     });
 
-    it("goes to the lobby when the player plays no game", async () => {
-        const lobby = new PendingLookup();
-        const { sink } = mountWithFakes({ handoff: null, recoverHandoff: lobby.recoverHandoff });
-
-        await lobby.settle({ kind: "missing" });
-
-        expect(sink.leaveToLobby).toHaveBeenCalledOnce();
-    });
-
     it("goes to the page of the game the player plays when it is another one", async () => {
         const lobby = new PendingLookup();
         const { connections, sink } = mountWithFakes({

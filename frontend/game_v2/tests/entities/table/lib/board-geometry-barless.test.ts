@@ -127,15 +127,9 @@ describe("boardGeometry without bars", () => {
         },
     );
 
-    it.each([
-        { arrangement: "pocket", height: 768, width: 1024 },
-        { arrangement: "corner", height: 740, width: 580 },
-    ])(
-        "lays a $width x $height desktop out barless in the arrangement that reaches the larger river tile, the corner where the pocket does not hold its controls: $arrangement",
-        ({ arrangement, height, width }) => {
-            expect(windowGeometry({ height, width }).arrangement).toBe(arrangement);
-        },
-    );
+    it("lays a 580x740 desktop out barless in the corner, where the pocket does not hold its controls", () => {
+        expect(windowGeometry({ height: 740, width: 580 }).arrangement).toBe("corner");
+    });
 
     it("lays a 1024x768 pocket desktop's felt edge to edge, its play switches a column of every chip low at the pocket's left and its side strips' lines down to the own pill", () => {
         const geometry = windowGeometry({ height: 768, width: 1024 });

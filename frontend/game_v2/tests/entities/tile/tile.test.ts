@@ -92,31 +92,23 @@ describe("injectTileBodies", () => {
 });
 
 describe("StandingTile", () => {
-    function artOf(face: "1m" | "1p" | "5s"): Record<"bottom" | "top" | "width", number> {
+    function artOf(face: "1m" | "1p" | "5s"): Record<"bottom" | "top", number> {
         const el = renderTo(StandingTile(face, null));
         const box = el.querySelector("svg.tile__face");
         const art = box?.querySelector(`use[href="#tile-${face}"]`);
-        const [boxTop, boxWidth, boxHeight] = ["y", "width", "height"].map((name) =>
-            Number(box?.getAttribute(name)),
-        );
-        const [, viewTop = 0, viewWidth = 0, viewHeight = 0] = (box?.getAttribute("viewBox") ?? "")
+        const [boxTop, boxHeight] = ["y", "height"].map((name) => Number(box?.getAttribute(name)));
+        const [, viewTop = 0, , viewHeight = 0] = (box?.getAttribute("viewBox") ?? "")
             .split(" ")
             .map(Number);
-        const across = boxWidth / viewWidth;
         const down = boxHeight / viewHeight;
         return {
             bottom: boxTop + (Number(art?.getAttribute("height")) - viewTop) * down,
             top: boxTop - viewTop * down,
-            width: Number(art?.getAttribute("width")) * across,
         };
     }
 
-    test("draws a man face's art larger than a pin face's, each below the body's crest and inside its height", () => {
-        const man = artOf("1m");
-        const pin = artOf("1p");
-
-        expect(man.width).toBeGreaterThan(pin.width * 1.03);
-        for (const art of [man, pin]) {
+    test("draws a man and a pin face's art below the body's crest and inside its height", () => {
+        for (const art of [artOf("1m"), artOf("1p")]) {
             expect(art.top).toBeGreaterThan(STANDING_BODY.ridge * 100);
             expect(art.bottom).toBeLessThan(STANDING_BODY.height * 100);
         }

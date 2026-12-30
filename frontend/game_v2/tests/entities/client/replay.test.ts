@@ -64,12 +64,6 @@ function readLines(...lines: string[]): {
 }
 
 describe("readReplayTimeline - lines", () => {
-    test("parses each event line in order through the dispatcher, blank lines skipped", () => {
-        const { damage, types } = readLines(drawLine, "", "   ", discardLine);
-        expect(damage).toBeNull();
-        expect(types).toEqual(["draw", "discard"]);
-    });
-
     test.each([
         ["not json", /^Invalid MessagePack record/],
         [

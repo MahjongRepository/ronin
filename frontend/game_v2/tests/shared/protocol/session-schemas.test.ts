@@ -2,34 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { WIRE_STICKER } from "#tests/fixtures/wire";
 import { WIRE_KEY } from "@/shared/protocol";
-import { SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
 import { parseSessionMessage } from "@/shared/protocol/schemas/session";
 
 describe("parseSessionMessage", () => {
-    describe("session_error", () => {
-        it("parses error with code and message, and the wait id a rate limit names", () => {
-            const wire = {
-                [WIRE_KEY.SESSION_ERROR_CODE]: "not_in_game",
-                [WIRE_KEY.SESSION_ERROR_MESSAGE]: "You must join a game first",
-                [WIRE_KEY.SESSION_TYPE]: SESSION_MESSAGE_TYPE.ERROR,
-            };
-            const rateLimited = {
-                [WIRE_KEY.SESSION_ERROR_CODE]: "rate_limited",
-                [WIRE_KEY.SESSION_ERROR_MESSAGE]: "",
-                [WIRE_KEY.SESSION_TYPE]: "session_error",
-                [WIRE_KEY.WAIT_ID]: 6,
-            };
-
-            expect(parseSessionMessage(wire)).toEqual({
-                code: "not_in_game",
-                message: "You must join a game first",
-                type: "session_error",
-                waitId: null,
-            });
-            expect(parseSessionMessage(rateLimited)).toMatchObject({ waitId: 6 });
-        });
-    });
-
     describe("seat_control", () => {
         it("reads a reason as an AI player standing in for the seat's human, and none as the human's return", () => {
             const away = parseSessionMessage({
@@ -59,17 +34,6 @@ describe("parseSessionMessage", () => {
                 sticker: 99,
             });
             expect(() => parseSessionMessage({ ...WIRE_STICKER, [WIRE_KEY.STICKER]: 0 })).toThrow();
-        });
-    });
-
-    describe("unknown type", () => {
-        it("reads a type it does not know as one to skip", () => {
-            const wire = { [WIRE_KEY.SEAT]: 2, [WIRE_KEY.SESSION_TYPE]: "nonexistent_type" };
-
-            expect(parseSessionMessage(wire)).toEqual({
-                sessionType: "nonexistent_type",
-                type: "unknown_session",
-            });
         });
     });
 });

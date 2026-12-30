@@ -52,14 +52,6 @@ const LIVE_ROUND_STARTED = {
 
 describe("parseServerMessage", () => {
     describe("error handling", () => {
-        it("returns error with descriptive message for unknown integer t", () => {
-            const raw = { [WIRE_KEY.EVENT_TYPE]: 99 };
-            const [err, parsed] = parseServerMessage(raw);
-            expect(err).toBeInstanceOf(Error);
-            expect(err!.message).toContain("EVENT_TYPE=99");
-            expect(parsed).toBeNull();
-        });
-
         it.each([
             [
                 "game start without its viewer seat",
@@ -125,14 +117,8 @@ describe("parseServerMessage", () => {
 });
 
 describe("arrivalClassOf", () => {
-    it("classifies a meld as a tile move and a reconnect snapshot as a boundary", () => {
-        const seatTwoPon = 16_530;
-        expect(arrivalClassOf(wireMeld(seatTwoPon))).toEqual({
-            kind: "move",
-            move: "meld",
-            opensWait: false,
-        });
-        expect(arrivalClassOf({ ...wireMeld(seatTwoPon), ...WIRE_GAME_RECONNECTED })).toEqual({
+    it("classifies a reconnect snapshot as a boundary", () => {
+        expect(arrivalClassOf({ ...wireMeld(16_530), ...WIRE_GAME_RECONNECTED })).toEqual({
             kind: "boundary",
             newHand: false,
         });

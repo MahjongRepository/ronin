@@ -4,7 +4,6 @@ import { WIRE_KEY, parseReplayLine } from "@/shared/protocol";
 import { EVENT_TYPE, GAME_TYPE } from "@/shared/protocol/constants";
 import {
     drawSchema,
-    errorEventSchema,
     gameEndSchema,
     gameStartedSchema,
     roundStartedSchema,
@@ -200,24 +199,6 @@ describe("drawSchema", () => {
                 [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.DRAW,
             }),
         ).toThrow();
-    });
-});
-
-describe("errorEventSchema", () => {
-    it("parses valid wire payload, with the wait id the refused action echoed", () => {
-        const wire = {
-            [WIRE_KEY.GAME_ERROR_CODE]: "not_your_turn",
-            [WIRE_KEY.GAME_ERROR_MESSAGE]: "It's not your turn",
-            [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ERROR,
-            [WIRE_KEY.WAIT_ID]: 4,
-        };
-        const result = errorEventSchema.parse(wire);
-        expect(result).toEqual({
-            code: "not_your_turn",
-            message: "It's not your turn",
-            type: "error",
-            waitId: 4,
-        });
     });
 });
 

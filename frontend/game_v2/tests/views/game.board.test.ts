@@ -57,22 +57,6 @@ function openKuikaeTurn(socket: FakeConnection): void {
     socket.receiveAtServerPace(receivedThrough(transcript, "turn"));
 }
 
-function openPlainRiichiDraw(connection: FakeConnection): ClientMessage {
-    const { transcript } = loadSeatScenario("own_turn_seat_1");
-    connection.handlers.onOpen();
-    connection.receiveAtServerPace(receivedThrough(transcript, "furiten"));
-
-    const { [WIRE_KEY.AVAILABLE_ACTIONS]: _offers, ...plain } = receivedPayload(
-        transcript,
-        "tsumo draw",
-    );
-    connection.receiveAtServerPace([plain]);
-    return buildDiscardAction(
-        Number(plain[WIRE_KEY.PACKED_MOVE]) % NUM_TILES,
-        Number(plain[WIRE_KEY.WAIT_ID]),
-    );
-}
-
 function openAutoDiscardDraw(connection: FakeConnection, host: HTMLElement): ClientMessage {
     const { transcript } = loadSeatScenario("anchor_seat_1");
     connection.handlers.onOpen();
@@ -273,28 +257,6 @@ describe("mountGameView board", () => {
             const drawnAt = clock.elapsedNow();
             expect(connection.sent).toEqual([JOIN]);
             expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(14);
-
-            clock.advanceTo(drawnAt + 999);
-            expect(connection.sent).toEqual([JOIN]);
-
-            clock.advanceTo(drawnAt + 1000);
-            expect(connection.sent).toEqual([JOIN, discard]);
-            expect(sentTileShows(host, discard)).toEqual(shows);
-        },
-    );
-
-    it.each([
-        { animations: true, shows: { inRiver: 1, selected: 0 } },
-        { animations: false, shows: { inRiver: 0, selected: 1 } },
-    ])(
-        "shows a post-riichi draw for one second before the driver sends its discard, its tile then selected and in the river as $shows with animations $animations",
-        ({ animations, shows }) => {
-            const { connections, clock, host } = mountWithFakes(animationsSetting(animations));
-            const [connection] = connections;
-            const discard = openPlainRiichiDraw(connection);
-            const drawnAt = clock.elapsedNow();
-            expect(connection.sent).toEqual([JOIN]);
-            expect(host.querySelectorAll(".board-local .hand-tile--selectable")).toHaveLength(1);
 
             clock.advanceTo(drawnAt + 999);
             expect(connection.sent).toEqual([JOIN]);

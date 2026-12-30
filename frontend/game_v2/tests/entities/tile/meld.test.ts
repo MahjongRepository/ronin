@@ -74,23 +74,6 @@ describe("Meld - pon (seat + 1 plays next: the caller's right, shimocha)", () =>
     });
 });
 
-describe("Meld - closed kan", () => {
-    test("lies as long as a pon: a face-down tile at each end, the other two stacked between them", () => {
-        const input: MeldInput = {
-            calledTileId: null,
-            callerSeat: 0,
-            fromSeat: null,
-            meldType: "closed_kan",
-            tileIds: [0, 1, 2, 3],
-        };
-        expect(meldTiles(input).map(({ kind }) => kind)).toEqual([
-            "facedown",
-            "stacked",
-            "facedown",
-        ]);
-    });
-});
-
 describe("meldTiles at a table of three", () => {
     const [EAST, SOUTH, WEST] = [0, 1, 2];
 

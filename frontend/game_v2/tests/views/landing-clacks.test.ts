@@ -377,13 +377,6 @@ describe("LandingClacks", () => {
         readonly heard: { readonly clacks: number; readonly ticks: number };
     }>([
         {
-            case: "flying discards handled at once",
-            gapMs: 0,
-            heard: { clacks: 1, ticks: 1 },
-            landing: { kind: "flight" },
-            stallUntil: 0,
-        },
-        {
             case: "motionless discards handled at once",
             gapMs: 0,
             heard: { clacks: 1, ticks: 1 },

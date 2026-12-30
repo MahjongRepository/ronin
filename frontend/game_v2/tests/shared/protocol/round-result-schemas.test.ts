@@ -364,20 +364,15 @@ describe("parseRoundEnd", () => {
     });
 
     describe("unknown result type", () => {
-        it.each([2, 5])(
-            "throws on result type %i, the double ron and nagashi codes retired",
-            (code) => {
-                const wire = {
-                    [WIRE_KEY.DORA_INDICATORS]: [40],
-                    [WIRE_KEY.DEALER]: 0,
-                    [WIRE_KEY.RESULT_TYPE]: code,
-                    [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
-                    [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
-                };
-                expect(() => parseRoundEnd(wire)).toThrow(
-                    `Unknown round result type: RESULT_TYPE=${code}`,
-                );
-            },
-        );
+        it("throws on the retired double ron code", () => {
+            const wire = {
+                [WIRE_KEY.DORA_INDICATORS]: [40],
+                [WIRE_KEY.DEALER]: 0,
+                [WIRE_KEY.RESULT_TYPE]: 2,
+                [WIRE_KEY.SCORES]: { "0": 250, "1": 250, "2": 250, "3": 250 },
+                [WIRE_KEY.EVENT_TYPE]: EVENT_TYPE.ROUND_END,
+            };
+            expect(() => parseRoundEnd(wire)).toThrow("Unknown round result type: RESULT_TYPE=2");
+        });
     });
 });

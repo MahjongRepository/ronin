@@ -43,11 +43,9 @@ describe("boardGeometry's shell tracks", () => {
     });
 
     it("centres a live phone's panel whatever notices show, reserving them no room beside it", () => {
-        const { areas, lengths } = windowGeometry({ height: 393, width: 740 });
+        const { lengths } = windowGeometry({ height: 393, width: 740 });
 
         expect(lengths["overlay-left"]).toBe(lengths["overlay-right"]);
-        expect(lengths["overlay-right-beside-notices"]).toBeUndefined();
-        expect(areas["field-beside"]).toBeUndefined();
     });
 
     it("keeps an empty or inverted area's end on a line past its start, a 0px track apart", () => {

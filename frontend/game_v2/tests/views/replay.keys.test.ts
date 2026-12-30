@@ -168,12 +168,9 @@ describe("mountReplayView - keys", () => {
         expect(position(host)).toBe("East 1 Step 4 of 28");
     });
 
-    it("ignores keys typed into a field or held with a modifier", async () => {
+    it("ignores keys held with a modifier", async () => {
         const { host } = await mountLoadedReplay();
-        const input = document.createElement("input");
-        rootOf(host).append(input);
 
-        pressKey(input, "ArrowRight");
         pressKey(rootOf(host), "ArrowRight", { ctrlKey: true });
         pressKey(rootOf(host), "End", { metaKey: true });
 

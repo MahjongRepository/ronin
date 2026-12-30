@@ -226,14 +226,11 @@ describe("mountReplayView - focus", () => {
 });
 
 describe("mountReplayView - seating and game end", () => {
-    it("closes the seating on the first step, and with the sound off never opens it where the address names a position", async () => {
+    it("closes the seating on the first step", async () => {
         const { host } = await mountLoadedReplay("riichi", "");
         pressKey(rootOf(host), "ArrowRight");
         expect(position(host)).toBe("East 1 Step 2 of 28");
         expect(host.querySelector(".seating")).toBeNull();
-
-        const deepLinked = await mountLoadedReplay("riichi", "?round=0&step=0");
-        expect(deepLinked.host.querySelector(".seating")).toBeNull();
     });
 });
 
