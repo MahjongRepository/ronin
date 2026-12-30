@@ -25,18 +25,27 @@ func (h *harness) countLiveRows(t *testing.T) (games, steps int) {
 	return games, steps
 }
 
-func (h *harness) discardDrawn(t *testing.T, conn *fakeConn) {
-	t.Helper()
-	draw := lastDraw(t, conn)
-	h.act(conn, discard(intOf(t, draw, wire.KeyWaitID), drawnTile(t, draw)))
-}
-
-func TestSaving_WhenAMoveCannotBeSaved_ShouldShowItDropTheSavedRowsAndPlayOn(t *testing.T) {
+func TestSaving_ShouldCommitAMoveBeforeShowingItAndPlayOnUnsavedOnceAMoveCannotBeSaved(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, alice, bob := twoHumans(t, withTiming(noStartPause), withSaving)
 		h.allowErrs = true
-		h.discardDrawn(t, alice)
-		h.discardDrawn(t, bob)
+		_, before := h.countLiveRows(t)
+		bob.release = make(chan struct{})
+		discardDrawn(t, h, alice)
+		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != 0 {
+			t.Errorf("bob got %d discards through a held connection, want none", got)
+		}
+		if _, steps := h.countLiveRows(t); steps != before+1 {
+			t.Errorf("%d steps are committed while the first discard is being sent, want %d", steps, before+1)
+		}
+
+		close(bob.release)
+		synctest.Wait()
+		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != 1 {
+			t.Fatalf("bob got %d discards once released, want 1", got)
+		}
+
+		discardDrawn(t, h, bob)
 		sleep(2 * time.Second)
 		if games, steps := h.countLiveRows(t); games != 1 || steps < 5 {
 			t.Fatalf("saved %d games and %d steps after a round of turns, want 1 game and a step for each move", games, steps)
@@ -49,7 +58,7 @@ func TestSaving_WhenAMoveCannotBeSaved_ShouldShowItDropTheSavedRowsAndPlayOn(t *
 		}
 
 		shown := len(ofEvent(bob.messages(), wire.EventDiscard))
-		h.discardDrawn(t, alice)
+		discardDrawn(t, h, alice)
 		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != shown+1 {
 			t.Errorf("bob saw %d discards after the unsaved move, want %d", got, shown+1)
 		}
@@ -57,7 +66,7 @@ func TestSaving_WhenAMoveCannotBeSaved_ShouldShowItDropTheSavedRowsAndPlayOn(t *
 			t.Errorf("%d games and %d steps are left of an unsaved game, want none", games, steps)
 		}
 
-		h.discardDrawn(t, bob)
+		discardDrawn(t, h, bob)
 		if got := len(ofEvent(alice.messages(), wire.EventDiscard)); got != shown+2 {
 			t.Errorf("alice saw %d discards after the next move, want %d", got, shown+2)
 		}

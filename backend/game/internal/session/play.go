@@ -153,12 +153,6 @@ func (g *game) applyUpdate(events []play.Emitted, actor play.Option[tile.Seat]) 
 		if err != nil {
 			return err
 		}
-	} else {
-		for _, seat := range previous.seats {
-			if !awaiting.awaits(seat) {
-				g.stopTimerAt(seat)
-			}
-		}
 	}
 
 	err := g.broadcastEvents(events, openings)

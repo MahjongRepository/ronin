@@ -43,6 +43,7 @@ type fakeConn struct {
 	id      string
 	gameID  string
 	silence time.Duration
+	release chan struct{}
 
 	mu     sync.Mutex
 	sent   []wire.Map
@@ -60,6 +61,10 @@ func (c *fakeConn) Send(data []byte) {
 	m, err := wire.Decode(data)
 	if err != nil {
 		panic("the session sent an undecodable message: " + err.Error())
+	}
+
+	if c.release != nil {
+		<-c.release
 	}
 
 	c.mu.Lock()
@@ -98,16 +103,6 @@ func (c *fakeConn) closeCode() (session.CloseCode, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.code, c.closed
-}
-
-type heldConn struct {
-	*fakeConn
-	release chan struct{}
-}
-
-func (c *heldConn) Send(data []byte) {
-	<-c.release
-	c.fakeConn.Send(data)
 }
 
 type lockedBuffer struct {
@@ -301,13 +296,9 @@ func (h *harness) connect() *fakeConn {
 	return conn
 }
 
-func (h *harness) connectHeld() *heldConn {
-	h.nextConn++
-	conn := &heldConn{
-		fakeConn: &fakeConn{id: "conn-" + strconv.Itoa(h.nextConn), gameID: testGameID},
-		release:  make(chan struct{}),
-	}
-	h.m.Connect(conn)
+func (h *harness) connectHeld() *fakeConn {
+	conn := h.connect()
+	conn.release = make(chan struct{})
 	return conn
 }
 
