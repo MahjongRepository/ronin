@@ -238,9 +238,18 @@ func (t *Tournaments) startTable(ctx context.Context, playing *tournament, seats
 	}
 
 	botWinds := vacantWinds(seats.names)
-	created, err := t.seating.StartGame(ctx, players, seating.StartOptions{
+	started := game{TournamentID: tournamentID, Table: playing.Table, Players: spelledAsAccounts(seats.names, players)}
+	_, err := t.seating.StartGame(ctx, players, seating.StartOptions{
 		Mode: gameserver.FourPlayer, FixedSeats: true, Table: &playing.Table,
 		Bots: slices.Repeat([]seating.BotLevel{seats.bots}, len(botWinds)), BotWinds: botWinds,
+		Record: func(ctx context.Context, created seating.StartedGame) error {
+			for i, wind := range botWinds {
+				started.Players[wind] = created.BotNames[i]
+			}
+
+			started.GameID, started.CreatedAt = created.ID, epochSeconds(time.Now())
+			return addGame(ctx, t.db, started)
+		},
 	})
 	if err != nil {
 		reason := internalError
@@ -252,23 +261,10 @@ func (t *Tournaments) startTable(ctx context.Context, playing *tournament, seats
 		return tableResult{Error: reason}
 	}
 
-	gameID, names := created.ID, spelledAsAccounts(seats.names, players)
-	for i, wind := range botWinds {
-		names[wind] = created.BotNames[i]
-	}
-
-	started := game{
-		GameID: gameID, TournamentID: tournamentID, Table: playing.Table,
-		Players: names, CreatedAt: epochSeconds(time.Now()),
-	}
-	if err = addGame(context.WithoutCancel(ctx), t.db, started); err != nil {
-		t.log.Error("record a tournament game", "tournament_id", tournamentID, "game_id", gameID, "error", err)
-	}
-
 	t.announceStart(started, players)
 
-	t.log.Info("tournament game started", "tournament_id", tournamentID, "game_id", gameID, "players", started.Players)
-	return tableResult{GameID: gameID, Players: started.Players}
+	t.log.Info("tournament game started", "tournament_id", tournamentID, "game_id", started.GameID, "players", started.Players)
+	return tableResult{GameID: started.GameID, Players: started.Players}
 }
 
 func (t *Tournaments) findOnline(tournamentID string, names []string) (players []*socket.Conn, missing []string) {

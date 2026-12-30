@@ -227,6 +227,7 @@ func deleteTournament(ctx context.Context, conn *database.DB, id string) error {
 	})
 }
 
+// addGame fails with a *seating.StartError when the tournament was deleted or finished meanwhile.
 func addGame(ctx context.Context, conn *database.DB, g game) error {
 	players, err := json.Marshal(g.Players)
 	if err != nil {
@@ -234,7 +235,19 @@ func addGame(ctx context.Context, conn *database.DB, g game) error {
 	}
 
 	return conn.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, "INSERT INTO tournament_games (game_id, tournament_id, table_settings, players, created_at) "+
+		var isFinished bool
+		err := tx.QueryRowContext(ctx, "SELECT finished_at IS NOT NULL FROM tournaments WHERE id = ?", g.TournamentID).
+			Scan(&isFinished)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			return &seating.StartError{Reason: tournamentNotFound}
+		case err != nil:
+			return err
+		case isFinished:
+			return &seating.StartError{Reason: tournamentFinished}
+		}
+
+		_, err = tx.ExecContext(ctx, "INSERT INTO tournament_games (game_id, tournament_id, table_settings, players, created_at) "+
 			"VALUES (?, ?, ?, ?, ?)", g.GameID, g.TournamentID, g.Table, string(players), g.CreatedAt)
 		return err
 	})

@@ -2,12 +2,14 @@ package tournament_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -63,6 +65,7 @@ func standardRulesBut(changed map[string]any) map[string]any {
 type fakeGameServer struct {
 	mu          sync.Mutex
 	created     []createdGame
+	withdrawn   []string
 	seatsHidden bool
 	seatsFail   bool
 	onCreate    func()
@@ -117,6 +120,12 @@ func (f *fakeGameServer) handler() http.Handler {
 
 		lobbytest.AnswerCreated(w, game.Bots)
 	})
+	mux.HandleFunc("DELETE /games/{game_id}", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.withdrawn = append(f.withdrawn, r.PathValue("game_id"))
+		f.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	})
 	mux.HandleFunc("GET /games", func(w http.ResponseWriter, _ *http.Request) {
 		if f.botLevels == nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
@@ -169,6 +178,13 @@ func (f *fakeGameServer) creations() []createdGame {
 	defer f.mu.Unlock()
 
 	return append([]createdGame(nil), f.created...)
+}
+
+func (f *fakeGameServer) withdrawals() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return slices.Clone(f.withdrawn)
 }
 
 func signedIn(t *testing.T, lobby *lobbytest.Lobby, username string) *lobbytest.Client {
@@ -405,6 +421,65 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		if message["type"] == "game_ended" {
 			t.Errorf("a second game_ended %v after the game had ended", message)
 		}
+	}
+}
+
+func TestTournamentGame_WhenItCannotBeRecorded_ShouldWithdrawItAndKeepThePlayersOnThePage(t *testing.T) {
+	for statement, wantError := range map[string]string{
+		"DELETE FROM tournaments":                "tournament_not_found",
+		"UPDATE tournaments SET finished_at = 1": "tournament_finished",
+		"CREATE TRIGGER fail_insert BEFORE INSERT ON tournament_games BEGIN SELECT RAISE(ABORT, 'disk full'); END": "internal_error",
+	} {
+		t.Run(wantError, func(t *testing.T) {
+			gameServer := &fakeGameServer{}
+			lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
+			owner := signedIn(t, lobby, "owner")
+			key := http.Header{"X-API-Key": {apiToken(t, owner)}}
+			tournamentID := newTournament(t, lobby)
+			players := []string{"alice", "bob", "carol", "dave"}
+			goOnline(t, lobby, tournamentID, players...)
+			page := openPage(t, lobby, tournamentID, "alice")
+			statements := make(chan error, 1)
+			gameServer.onCreate = func() {
+				statements <- lobby.DB.Write(t.Context(), func(tx *sql.Tx) error {
+					_, err := tx.ExecContext(t.Context(), statement)
+					return err
+				})
+			}
+
+			answer := startTables(t, lobby, tournamentID, key, map[string]any{"games": [][]string{players}})
+			err := <-statements
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := `{"results":[{"error":"` + wantError + `"}]}`
+			if answer.Status != http.StatusOK || answer.Body != want {
+				t.Errorf("start answered %d %s, want 200 %s", answer.Status, answer.Body, want)
+			}
+
+			created, withdrawn := gameServer.creations(), gameServer.withdrawals()
+			if len(created) != 1 || !slices.Equal(withdrawn, []string{created[0].GameID}) {
+				t.Errorf("created %v, withdrawn %v; want the one game withdrawn", created, withdrawn)
+			}
+
+			var games int
+			err = lobby.DB.QueryRowContext(t.Context(), "SELECT count(*) FROM tournament_games").Scan(&games)
+			if err != nil || games != 0 {
+				t.Errorf("tournament games = %d, %v; want none", games, err)
+			}
+
+			pingErr := page.Write(t.Context(), websocket.MessageText, []byte(`{"type":"ping"}`))
+			if pingErr != nil {
+				t.Fatal(pingErr)
+			}
+
+			for message := lobbytest.ReadJSON(t, page); message["type"] != "pong"; message = lobbytest.ReadJSON(t, page) {
+				if message["type"] == "game_starting" {
+					t.Fatalf("a player was sent to the withdrawn game: %v", message)
+				}
+			}
+		})
 	}
 }
 

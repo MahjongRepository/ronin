@@ -102,7 +102,8 @@ each fails alone, so the other tables still start:
 | `bots_unavailable` | Drawn tables only: the game server no longer runs bots of the asked level. |
 | `game_server_full` | The game server holds its capacity of games (100 pending plus playing); retry later. |
 | `start_timed_out` | Drawn tables only: the draw's 10 seconds ran out before this table's turn; retry it. |
-| `game_server_unavailable`, `game_server_error`, `internal_error` | The game could not be created; retry later. |
+| `tournament_not_found`, `tournament_finished` | The owner deleted or finished the tournament while the table was starting; no game was started. |
+| `game_server_unavailable`, `game_server_error`, `internal_error` | The game could not be created or saved, and nobody was sent to it; retry later. |
 
 `game_id` is also the game's log (replay) id.
 

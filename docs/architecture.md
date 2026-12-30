@@ -402,7 +402,8 @@ orphan instead of colliding with a retry. The orphan would hold its players as p
 timeout (a room's retry refused as `player_in_game`),
 so only a failure that got no answer withdraws the id: the game server abandons the game if it
 exists and nobody joined it, and refuses a creation under that id that arrives later. A failed
-withdrawal leaves the orphan to its pending timeout.
+withdrawal leaves the orphan to its pending timeout. A tournament's game is also withdrawn when its
+`tournament_games` row cannot be saved, which happens before any player is sent to it.
 
 After a 201 the room handler remembers the game for its follow room (Rooms), before it removes the room; a bot
 game's or a tournament's start remembers nothing.

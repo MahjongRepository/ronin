@@ -201,8 +201,9 @@ package only when one is needed.
   `socket.Server.TakePlace`.
 * A game starts only through `seating.StartGame` (rooms, tournaments) or its core `createGame` (bot games,
   whose human gets the handoff in the HTTP answer). `docs/architecture.md` (Game start) has the sequence and why
-  every attempt gets a fresh game id. The lobby keeps no ticket, only a 201 delivers one, and only a creation that got
-  no answer is withdrawn: any answer, a refused secret included, is definite.
+  every attempt gets a fresh game id. The lobby keeps no ticket and only a 201 delivers one. A creation that got no answer is withdrawn, while
+  any answer, a refused secret included, is definite. A tournament records its game (`StartOptions.Record`) between
+  the 201 and the handoffs, and a failure there withdraws it, so no player reaches a game nobody follows.
 
 ## Bot standby
 

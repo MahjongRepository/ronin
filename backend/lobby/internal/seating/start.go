@@ -45,6 +45,7 @@ type StartOptions struct {
 	FixedSeats bool
 	TestPlay   bool
 	Table      *TableSettings
+	Record     func(ctx context.Context, created StartedGame) error
 
 	standby []idleBot
 }
@@ -126,6 +127,16 @@ func (s *Seating) createGame(
 		return StartedGame{}, s.startFailed(ctx, log, gameID, err)
 	}
 
+	created := StartedGame{ID: gameID, BotNames: botNames}
+	if options.Record != nil {
+		err = options.Record(ctx, created)
+		if err != nil {
+			log.Error("record the game, withdrawing it", "error", err)
+			s.gameServer.WithdrawGame(ctx, gameID)
+			return StartedGame{}, &StartError{Reason: startFailureReason(err)}
+		}
+	}
+
 	handoffs := make([]gameserver.Handoff, len(seated))
 	for i, p := range game.Players {
 		seat := gameserver.Seat{GameID: gameID, GameTicket: p.GameTicket}
@@ -137,7 +148,8 @@ func (s *Seating) createGame(
 	}
 
 	log.Info("game transition complete")
-	return StartedGame{ID: gameID, BotNames: botNames, handoffs: handoffs[:len(players)]}, nil
+	created.handoffs = handoffs[:len(players)]
+	return created, nil
 }
 
 func levelNames(bots []idleBot, taken []string) []string {
