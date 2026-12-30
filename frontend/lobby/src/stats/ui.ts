@@ -679,6 +679,8 @@ function playerGamesUrl(username: string, gameType: HistoryGameType): string {
     });
 }
 
+const BOT_NAME = /^ai-/iu;
+
 function playerHeader({
     isBot,
     medals,
@@ -689,7 +691,7 @@ function playerHeader({
         <h2>${username}</h2>
         ${isBot ? html`<small class="lobby-table-count">${t("stats.player.bot")}</small>` : nothing}
         ${
-            showsAchievements
+            showsAchievements && !BOT_NAME.test(username)
                 ? html`<a class="stats-player-achievements" href=${playerAchievementsPath(username)}
                       >${medalsTemplate(medals)}<span>${t("stats.player.achievements")}</span></a
                   >`

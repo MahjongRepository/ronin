@@ -403,6 +403,27 @@ describe("mountPlayerStatsView", () => {
         expect(window.location.search).toBe("?type=hanchan");
         expect(placeRates(reloaded)).toEqual([]);
     });
+
+    it("moves an old hard bot's address to its level's page, never offering achievements", async () => {
+        window.history.replaceState(null, "", "/stats/players/ai-zeus");
+        const card = {
+            categories: [HANCHAN],
+            is_bot: true,
+            medals: NO_MEDALS,
+            username: "ai-hard",
+        };
+        stubApi({ "/api/lobby/stats/players/ai-zeus": Response.json(card) });
+        const host = newHost();
+
+        mountPlayerStatsView(host, "ai-zeus", new URL(window.location.href));
+        expect(host.querySelector("h2")?.textContent).toBe("ai-zeus");
+        expect(host.querySelector(".stats-player-achievements")).toBeNull();
+        await settled();
+
+        expect(window.location.pathname).toBe("/stats/players/ai-hard");
+        expect(host.querySelector("h2")?.textContent).toBe("ai-hard");
+        expect(host.querySelector(".stats-player-achievements")).toBeNull();
+    });
 });
 
 describe("mountStatsView", () => {

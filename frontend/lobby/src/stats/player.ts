@@ -57,7 +57,11 @@ export function playerStatsRenderer(
     function showChoice(choice: Partial<PlayerStatsState>): void {
         Object.assign(state, choice);
         if (state.card !== null) {
-            window.history.pushState(null, "", playerCardAddress(username, state.card, state));
+            window.history.pushState(
+                null,
+                "",
+                playerCardAddress(state.card.username, state.card, state),
+            );
         }
         render();
     }
@@ -79,7 +83,11 @@ export function playerStatsRenderer(
     };
     function render(): void {
         const showsAchievements = achievementSetting.load().shown;
-        renderPlayerStats(host, state, { ...actions, showsAchievements, username });
+        renderPlayerStats(host, state, {
+            ...actions,
+            showsAchievements,
+            username: state.card?.username ?? username,
+        });
     }
     return render;
 }
@@ -97,9 +105,14 @@ export function mountPlayerStatsView(
 
     render();
     void loadPage(state, username, sessionLoaded).then(() => {
-        if (!disposed) {
-            render();
+        if (disposed) {
+            return;
         }
+        if (state.card !== null && state.card.username !== username) {
+            const address = playerCardAddress(state.card.username, state.card, state);
+            window.history.replaceState(window.history.state, "", address);
+        }
+        render();
     });
     return {
         rerender: render,

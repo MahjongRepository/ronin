@@ -275,7 +275,8 @@ user sees lobby, loader, board.
 * Every page that splits its content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode
   at a time, the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs
   keep the mode. The games history never combines the tournament filter with a mode without tournaments: the newer
-  choice drops the older. A player's name links to their stats in the mode of the row or card it sits on.
+  choice drops the older. A player's name links to their stats in the mode of the row or card it sits on, and a levelled
+  bot's seat (`ai-hard-2`) to its level's page (`ai-hard`).
 * A player's stats page also narrows to one kind of opponents (`?opponents=`), which counts in its games, recent games chart and
   every total, and stays through a mode switch. The players list, the yakuman list and a tournament's My stats are never narrowed.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
