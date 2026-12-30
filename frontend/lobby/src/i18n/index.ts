@@ -4,6 +4,7 @@ import sharedEnUrl from "@ronin/shared/locales/en.json?url";
 import sharedJaUrl from "@ronin/shared/locales/ja.json?url";
 import sharedRuUrl from "@ronin/shared/locales/ru.json?url";
 import { provideSharedTexts } from "@ronin/shared/shared-i18n";
+import { fetchTextUnlessStalled } from "@ronin/shared/stalled-download";
 
 import type en from "@/i18n/locales/en.json";
 import lobbyEnUrl from "@/i18n/locales/en.json?url";
@@ -44,11 +45,7 @@ const REUSING_PRELOAD: RequestInit = import.meta.env.DEV
     : { credentials: "include", mode: "no-cors" };
 
 async function requestTexts(url: string, init?: RequestInit): Promise<LoadedCatalogs[Locale]> {
-    const response = await fetch(url, init);
-    if (!response.ok) {
-        throw new Error(`${url} answered ${String(response.status)}`);
-    }
-    return (await response.json()) as LoadedCatalogs[Locale];
+    return JSON.parse(await fetchTextUnlessStalled(url, init)) as LoadedCatalogs[Locale];
 }
 
 /** Take the page's preload; Safari hands out a preload that failed again and again, so the second try passes it by. */

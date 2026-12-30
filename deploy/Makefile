@@ -106,6 +106,7 @@ endif
 
 # Download backup from server and restore locally (replaces local DB and replays)
 spot-download-backup:
+	@bash scripts/restore-local.sh --check
 	$(SPOT) -t $(TARGET) -n backup-download
 	@bash scripts/restore-local.sh
 

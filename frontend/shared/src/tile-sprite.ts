@@ -1,3 +1,4 @@
+import { fetchTextUnlessStalled } from "./stalled-download";
 import { pageTileSet, subscribeTileSet } from "./tile-set";
 import { type TileSet } from "./tile-sets";
 import fluffyStuffSpriteUrl from "./tile-sprites/fluffy-stuff.svg?url";
@@ -8,12 +9,8 @@ const TILE_SPRITE_URLS: Readonly<Record<TileSet, string>> = {
     ronin: roninSpriteUrl,
 };
 
-export async function fetchTileSprite(set: TileSet): Promise<string> {
-    const response = await fetch(TILE_SPRITE_URLS[set]);
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-    }
-    return response.text();
+export function fetchTileSprite(set: TileSet): Promise<string> {
+    return fetchTextUnlessStalled(TILE_SPRITE_URLS[set]);
 }
 
 const TILE_SPRITE_CONTAINER_ID = "tile-sprite";

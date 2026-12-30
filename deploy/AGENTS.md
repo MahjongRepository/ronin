@@ -204,7 +204,7 @@ the user's request.
   exit, and `restore.sh` reads that path from a snapshot; anything else that stages files uses its own
   directory.
 * **One lock for the repository** (`/run/ronin-backup.lock`): `backup.sh`, `backup-maintenance.sh`,
-  `restore.sh` and the Dropbox sync hold it for their whole run, so no backup reads a half-restored
+  `restore.sh`, the backup download and the Dropbox sync hold it for their whole run, so no backup reads a half-restored
   database or replay directory. Anything else that touches the repository takes it too. restic's own lock
   file outlives a killed run and blocks every later one, so each script clears stale ones with
   `restic unlock` once it holds the lock.

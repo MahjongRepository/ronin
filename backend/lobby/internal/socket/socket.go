@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -96,9 +97,9 @@ func (s *Server) Serve(w http.ResponseWriter, r *http.Request, p *account.Princi
 	ws.SetReadLimit(readLimit)
 	c.ws, c.ctx = ws, context.WithoutCancel(r.Context())
 	var helpers sync.WaitGroup
-	helpers.Go(c.read)
-	helpers.Go(c.write)
-	helpers.Go(c.ping)
+	helpers.Go(func() { c.dropOnPanic("reader", c.read) })
+	helpers.Go(func() { c.dropOnPanic("writer", c.write) })
+	helpers.Go(func() { c.dropOnPanic("pinger", c.ping) })
 	defer helpers.Wait()
 	defer c.stop()
 
@@ -356,6 +357,18 @@ func (c *Conn) markCutOff() {
 func (c *Conn) terminate() {
 	c.markCutOff()
 	_ = c.ws.CloseNow()
+}
+
+func (c *Conn) dropOnPanic(helper string, run func()) {
+	defer func() {
+		if r := recover(); r != nil {
+			c.log.Error("websocket helper failed, dropping the connection", "helper", helper, "panic", r,
+				"stack", string(debug.Stack()))
+			c.terminate()
+		}
+	}()
+
+	run()
 }
 
 func (c *Conn) read() {

@@ -20,6 +20,8 @@ the lobby's, run from `frontend/lobby`.
 * `copying-array-methods.ts` gives Chrome 108 and 109 `toSorted` and its siblings (the floor is
   `frontend/game_v2/AGENTS.md`'s; a build target lowers syntax alone). Both apps' entries import it before anything
   else. Any other method newer than the floor needs the same.
+* A text file a page cannot do without (its language, the tile sprite) is fetched through `stalled-download.ts`, which
+  fails a download that stops moving, so the caller's retry gets its turn; a slow one that moves is never cut off.
 * The `ronin.v2.*` localStorage keys and the game handoff key (`session-storage.ts`; *Game client
   contract* in `docs/architecture.md`) are contracts between the apps and with data already in
   players' browsers: change one only together with every reader.

@@ -490,6 +490,8 @@ tasks:
       - name: stage backup for download
         script: |
           set -eu
+          exec 9>/run/ronin-backup.lock
+          flock 9
           STAGING="/opt/ronin/data/download-staging"
           rm -rf "${STAGING}"
           mkdir -p "${STAGING}/db"
