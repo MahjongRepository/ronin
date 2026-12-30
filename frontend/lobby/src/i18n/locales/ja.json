@@ -708,9 +708,11 @@
         "other": "{count}席にボットが入ります。"
     },
     "tournament.round.bots": "空席",
+    "tournament.round.easy_bot_for": "初級ボット（{player}さんの代わり）",
     "tournament.round.manual": "番号指定",
     "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。「オフライン」または「対局中」の人の席と、0と入力した席にはボットが入ります。番号が4つに満たない行では、残りの席にもボットが入ります。",
     "tournament.round.manual_hint": "1行に1卓、下の一覧の番号を東から北の順に4つ入力します。",
+    "tournament.round.medium_bot_for": "中級ボット（{player}さんの代わり）",
     "tournament.round.no_bots": "ボットなし",
     "tournament.round.offline": "オフライン",
     "tournament.round.players": "プレイヤー",

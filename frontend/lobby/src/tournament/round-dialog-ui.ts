@@ -69,9 +69,26 @@ function describeBots(bots: RoundBots): string {
     }
 }
 
-function formatTable(players: readonly string[], bots: RoundBots): string {
-    const bot = t(bots === "medium" ? "room.seat.medium_bot" : "room.seat.easy_bot");
-    return formatList(players.map((name) => (name === BOT_SEAT ? bot : name)));
+function describeBotSeat(bots: RoundBots, replaced: string): string {
+    if (replaced === BOT_SEAT) {
+        return t(bots === "medium" ? "room.seat.medium_bot" : "room.seat.easy_bot");
+    }
+    return t(
+        bots === "medium" ? "tournament.round.medium_bot_for" : "tournament.round.easy_bot_for",
+        { player: replaced },
+    );
+}
+
+function formatTable(
+    players: readonly string[],
+    bots: RoundBots,
+    replaced: readonly string[] = [],
+): string {
+    return formatList(
+        players.map((name, seat) =>
+            name === BOT_SEAT ? describeBotSeat(bots, replaced[seat] ?? BOT_SEAT) : name,
+        ),
+    );
 }
 
 function describeSeatingHint({ bots, seating }: RoundDraft): string {
@@ -188,6 +205,7 @@ function positionsTemplate({ actions, state }: RoundView, plan: RoundPlan): Temp
             actions.editPositions(event.currentTarget.value);
         }
     }
+    const replaced = tablesOf(plan.replaced);
     return html`
         <textarea name="positions" rows="3" autocomplete="off" spellcheck="false"
                   aria-label=${t("tournament.round.manual")} aria-describedby=${HINT_ID}
@@ -198,7 +216,7 @@ function positionsTemplate({ actions, state }: RoundView, plan: RoundPlan): Temp
             plan.players.length === 0
                 ? nothing
                 : html`<ol class="round-tables">
-                      ${tablesOf(plan.players).map((table) => html`<li>${formatTable(table, state.round.bots)}</li>`)}
+                      ${tablesOf(plan.players).map((table, index) => html`<li>${formatTable(table, state.round.bots, replaced[index])}</li>`)}
                   </ol>`
         }
     `;

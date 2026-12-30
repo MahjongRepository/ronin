@@ -756,11 +756,19 @@ describe("starting the games", () => {
             t("tournament.round.problem.no_player", { line: 1 }),
         );
 
-        typePositions("1\n0-2-4");
+        typePositions("1\n0-2-3-4");
+        expect(dialogPart(".round-tables li:nth-child(2)")?.textContent).toBe(
+            formatList([
+                t("room.seat.easy_bot"),
+                "Bob",
+                t("tournament.round.easy_bot_for", { player: "Cid" }),
+                "Dan",
+            ]),
+        );
         await submit();
         expect(requestsTo(START_PATH)[0]?.body).toEqual({
             bots: "easy",
-            players: ["Amy", "", "", "", "", "Bob", "Dan", ""],
+            players: ["Amy", "", "", "", "", "Bob", "", "Dan"],
             seating: "manual",
         });
         chooseSegment("lobby.action.medium_bots");
@@ -768,13 +776,13 @@ describe("starting the games", () => {
         await answer(requestsTo(START_PATH)[0], {
             tables: [
                 { game_id: "g1", players: ["Amy", "", "", ""] },
-                { error: "game_server_full", players: ["", "Bob", "Dan", ""] },
+                { error: "game_server_full", players: ["", "Bob", "", "Dan"] },
             ],
         });
         await submit();
         expect(requestsTo(START_PATH)[1]?.body).toEqual({
             bots: "easy",
-            players: ["", "Bob", "Dan", ""],
+            players: ["", "Bob", "", "Dan"],
             seating: "manual",
         });
     });

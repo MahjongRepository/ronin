@@ -59,6 +59,7 @@ export interface RoundPlan {
     readonly botCount: number;
     readonly players: readonly string[];
     readonly problem: RoundProblem | null;
+    readonly replaced: readonly string[];
     readonly tableCount: number;
 }
 
@@ -118,6 +119,7 @@ function planPicked(
         botCount: emptySeats,
         players,
         problem: isComplete ? null : { count: players.length, kind: "incomplete" },
+        replaced: [],
         tableCount,
     };
 }
@@ -151,6 +153,7 @@ function seatBots(
 interface TypedTable {
     readonly names: readonly string[];
     readonly problem: RoundProblem | null;
+    readonly replaced: readonly string[];
     readonly seats: readonly string[];
 }
 
@@ -168,7 +171,7 @@ function readTable(
 ): TypedTable {
     const tableLine = bots === null ? FULL_TABLE_LINE : TABLE_LINE;
     if (!tableLine.test(table)) {
-        return { names: [], problem: { kind: "format", line }, seats: [] };
+        return { names: [], problem: { kind: "format", line }, replaced: [], seats: [] };
     }
     const positions = table.split(/[\s,-]+/u).map(Number);
     const unknown = positions.find(
@@ -176,7 +179,12 @@ function readTable(
             ladder[position - 1] === undefined && (bots === null || position !== BOT_SEAT_POSITION),
     );
     if (unknown !== undefined) {
-        return { names: [], problem: { kind: "unknown", position: unknown }, seats: [] };
+        return {
+            names: [],
+            problem: { kind: "unknown", position: unknown },
+            replaced: [],
+            seats: [],
+        };
     }
     const names = positions.map((position) => ladder[position - 1]?.name ?? BOT_SEAT);
     const seats = seatBots(names, online, bots);
@@ -184,6 +192,9 @@ function readTable(
     return {
         names: names.filter((name) => name !== BOT_SEAT),
         problem: hasPlayer ? null : { kind: "no_player", line },
+        replaced: seats.map((seat, wind) =>
+            seat === BOT_SEAT ? (names[wind] ?? BOT_SEAT) : BOT_SEAT,
+        ),
         seats,
     };
 }
@@ -208,6 +219,7 @@ function planPositions(
             lineProblem ??
             findRepeated(names) ??
             (bots === null ? findOffline(names, online) : null),
+        replaced: tables.flatMap((table) => table.replaced),
         tableCount: seats.length / SEATS_PER_TABLE,
     };
 }
