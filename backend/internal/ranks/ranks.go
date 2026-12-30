@@ -76,6 +76,7 @@ func Schedule(rank Rank, game Game) []int {
 	if game.Seats == 4 {
 		points = append(points, rule.thirdPays)
 	}
+
 	points = append(points, -rule.lastCosts)
 
 	if game.Tonpuu {

@@ -34,6 +34,7 @@ func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromTheLineAndKeepTheTota
 				if outcome.Change != ranks.Unchanged || outcome.After.Rank != tc.start.Rank {
 					t.Fatalf("last %d = %+v, want the rank kept", last, outcome)
 				}
+
 				progress = outcome.After
 			}
 
@@ -104,15 +105,15 @@ func TestNextStep_WhenNoPointsAreCollected_ShouldNameTheWorstPlaceThatReachesThe
 		"hanchan": {hanchan, ranks.NextStep{Rank: ranks.Kyu1, Missing: 100, WorstPlaceOrZero: 2, FirstPays: 200}},
 		"tonpuu":  {tonpuu, ranks.NextStep{Rank: ranks.Kyu1, Missing: 100, WorstPlaceOrZero: 1, FirstPays: 100}},
 	} {
-		if got, _ := (ranks.Progress{}).NextStep(tc.game); got != tc.want {
-			t.Errorf("%s: next step = %+v, want %+v", name, got, tc.want)
+		if got, hasNext := (ranks.Progress{}).NextStep(tc.game); !hasNext || got != tc.want {
+			t.Errorf("%s: next step = %+v, %t, want %+v", name, got, hasNext, tc.want)
 		}
 	}
 }
 
-func TestMixFor_WhenTwoPeopleHaveDifferentRanks_ShouldFollowTheLowerOne(t *testing.T) {
-	want := ranks.Mix{Medium: 1, Easy: 1}
-	if got := ranks.MixFor(min(ranks.Dan3, ranks.Dan1), 2); got != want {
+func TestMixFor_WhenTheRankAsksForMoreMediumBotsThanEmptySeats_ShouldFillOnlyTheEmptySeats(t *testing.T) {
+	want := ranks.Mix{Medium: 2}
+	if got := ranks.MixFor(ranks.Dan3, 2); got != want {
 		t.Errorf("mix = %+v, want %+v", got, want)
 	}
 }
