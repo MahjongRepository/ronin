@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -126,6 +127,7 @@ type harness struct {
 	t         *testing.T
 	m         *session.Manager
 	dbPath    string
+	livePath  string
 	replayDir string
 	logs      *lockedBuffer
 	options   []option
@@ -190,13 +192,20 @@ func newHarnessIn(t *testing.T, dir string, options []option) *harness {
 		apply(&cfg)
 	}
 
+	if cfg.Build != "" {
+		cfg.LiveGames, err = store.OpenLiveGames(t.Context(), filepath.Join(dir, "live.db"), logger)
+		if err != nil {
+			t.Fatalf("store.OpenLiveGames error = %v", err)
+		}
+	}
+
 	m, err := session.New(context.Background(), cfg)
 	if err != nil {
 		t.Fatalf("session.New error = %v", err)
 	}
 
 	h := &harness{
-		t: t, m: m, dbPath: filepath.Join(dir, "game.db"), replayDir: filepath.Join(dir, "replays"), logs: logs, options: options,
+		t: t, m: m, dbPath: filepath.Join(dir, "game.db"), livePath: filepath.Join(dir, "live.db"), replayDir: filepath.Join(dir, "replays"), logs: logs, options: options,
 	}
 	t.Cleanup(func() {
 		shutdownErr := m.Shutdown(context.Background())
@@ -205,8 +214,11 @@ func newHarnessIn(t *testing.T, dir string, options []option) *harness {
 		}
 
 		closeErr := db.Close()
+		if cfg.LiveGames != nil {
+			closeErr = errors.Join(closeErr, cfg.LiveGames.Close())
+		}
 		if closeErr != nil {
-			t.Errorf("db.Close error = %v", closeErr)
+			t.Errorf("close the databases error = %v", closeErr)
 		}
 		if !h.allowErrs && strings.Contains(logs.String(), "level=ERROR") {
 			t.Errorf("the session logged an error:\n%s", logs.String())
@@ -229,13 +241,15 @@ func (h *harness) crash() *harness {
 func (h *harness) restart(changed ...option) (restarted *harness, restored []string) {
 	h.t.Helper()
 	dir := h.t.TempDir()
-	_, err := h.openDB(h.t).ExecContext(h.t.Context(), "VACUUM INTO ?", filepath.Join(dir, "game.db"))
-	if err != nil {
-		h.t.Fatalf("copy the database error = %v", err)
+	for _, path := range []string{h.dbPath, h.livePath} {
+		_, err := openSQLite(h.t, path).ExecContext(h.t.Context(), "VACUUM INTO ?", filepath.Join(dir, filepath.Base(path)))
+		if err != nil {
+			h.t.Fatalf("copy %s error = %v", path, err)
+		}
 	}
 
 	restarted = newHarnessIn(h.t, dir, slices.Concat(h.options, changed))
-	restored, err = restarted.m.Restore(h.t.Context())
+	restored, err := restarted.m.Restore(h.t.Context())
 	if err != nil {
 		h.t.Fatalf("Restore error = %v", err)
 	}
@@ -374,7 +388,12 @@ func sleep(d time.Duration) {
 
 func (h *harness) openDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("sqlite", h.dbPath)
+	return openSQLite(t, h.dbPath)
+}
+
+func openSQLite(t *testing.T, path string) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatalf("sql.Open error = %v", err)
 	}

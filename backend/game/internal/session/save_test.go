@@ -18,7 +18,7 @@ func withSaving(c *session.Config) {
 
 func (h *harness) countLiveRows(t *testing.T) (games, steps int) {
 	t.Helper()
-	err := h.openDB(t).QueryRowContext(t.Context(),
+	err := openSQLite(t, h.livePath).QueryRowContext(t.Context(),
 		"SELECT (SELECT COUNT(*) FROM live_games), (SELECT COUNT(*) FROM live_game_steps)").Scan(&games, &steps)
 	if err != nil {
 		t.Fatalf("count the live rows error = %v", err)
@@ -53,7 +53,7 @@ func TestSaving_ShouldCommitAMoveBeforeShowingItAndPlayOnUnsavedOnceAMoveCannotB
 			t.Fatalf("saved %d games and %d steps after a round of turns, want 1 game and a step for each move", games, steps)
 		}
 
-		_, err := h.openDB(t).ExecContext(t.Context(),
+		_, err := openSQLite(t, h.livePath).ExecContext(t.Context(),
 			"CREATE TRIGGER block_steps BEFORE INSERT ON live_game_steps BEGIN SELECT RAISE(ABORT, 'step blocked'); END")
 		if err != nil {
 			t.Fatal(err)

@@ -56,7 +56,7 @@ func TestRunLogged_WhenTheAddressIsTaken_ShouldFailBeforeClosingUnfinishedGames(
 }
 
 func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndCloseTheOthersAsErrors(t *testing.T) {
-	const restorable, ofAnotherBuild, malformed = "game-0001", "game-0002", "game-0003"
+	const restorable, ofAnotherBuild, malformed, finished = "game-0001", "game-0002", "game-0003", "game-0004"
 	cfg := config{
 		capacity:       1,
 		databasePath:   filepath.Join(t.TempDir(), "games.db"),
@@ -73,10 +73,17 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 		t.Fatal(err)
 	}
 	defer closeChecked(t, conn)
+	conn.SetMaxOpenConns(1)
+
+	_, err = conn.ExecContext(t.Context(), "ATTACH ? AS live", liveGamesPath(cfg.databasePath))
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	for id, damage := range map[string]string{
 		ofAnotherBuild: "UPDATE live_games SET build = 'another-build' WHERE game_id = ?1",
 		malformed:      "UPDATE live_games SET start = '{' WHERE game_id = ?1",
+		finished:       "UPDATE played_games SET ended_at = started_at, end_reason = 'completed' WHERE id = ?1",
 	} {
 		for _, statement := range []string{
 			"INSERT INTO played_games SELECT ?1, started_at, ended_at, end_reason, data FROM played_games WHERE id = ?2",
@@ -95,6 +102,7 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 
 	for id, want := range map[string]string{
 		restorable: "open, 1 live", ofAnotherBuild: "error, 0 live", malformed: "error, 0 live",
+		finished: "completed, 0 live",
 	} {
 		var got string
 		err = conn.QueryRowContext(t.Context(),
@@ -357,7 +365,13 @@ func testServer(t *testing.T) (*server.Server, config) {
 	}
 	t.Cleanup(func() { closeChecked(t, db) })
 
-	srv, _, err := newServer(t.Context(), cfg, db, nil, logger)
+	liveGames, err := store.OpenLiveGames(t.Context(), filepath.Join(t.TempDir(), "live.db"), logger)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { closeChecked(t, liveGames) })
+
+	srv, _, err := newServer(t.Context(), cfg, db, liveGames, nil, logger)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -41,20 +41,6 @@ CREATE TABLE IF NOT EXISTS player_achievements (
     progress BLOB NOT NULL,
     days BLOB NOT NULL
 ) WITHOUT ROWID;
-
-CREATE TABLE IF NOT EXISTS live_games (
-    game_id TEXT PRIMARY KEY,
-    build TEXT NOT NULL,
-    start BLOB NOT NULL,
-    state BLOB NOT NULL
-) WITHOUT ROWID;
-
-CREATE TABLE IF NOT EXISTS live_game_steps (
-    game_id TEXT NOT NULL,
-    seq INTEGER NOT NULL,
-    step BLOB NOT NULL,
-    PRIMARY KEY (game_id, seq)
-) WITHOUT ROWID;
 `
 
 type DB struct {
@@ -63,20 +49,29 @@ type DB struct {
 }
 
 func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
+	conn, err := openWithSchema(ctx, path, schemaSQL, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	return &DB{conn: conn, logger: logger}, nil
+}
+
+func openWithSchema(ctx context.Context, path, schema string, logger *slog.Logger) (*database.DB, error) {
 	conn, err := database.Open(ctx, path, logger)
 	if err != nil {
 		return nil, err
 	}
 
 	err = conn.Write(ctx, func(tx *sql.Tx) error {
-		_, schemaErr := tx.ExecContext(ctx, schemaSQL)
+		_, schemaErr := tx.ExecContext(ctx, schema)
 		return schemaErr
 	})
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("create schema in %s: %w", path, err), conn.Close())
 	}
 
-	return &DB{conn: conn, logger: logger}, nil
+	return conn, nil
 }
 
 // Close waits for the statements already running and closes the database.

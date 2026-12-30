@@ -121,7 +121,7 @@ To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game
 
 Restic backs up SQLite databases and game replays to a local repository at `/opt/ronin/backups`.
 
-SQLite databases are safely snapshotted using SQLite's `VACUUM INTO` before each backup run.
+SQLite databases are safely snapshotted using `sqlite3 .backup` before each backup run.
 
 A systemd timer runs every hour, and `spot-deploy` and `spot-update` back up first, stopping if the backup fails.
 
@@ -161,7 +161,7 @@ make spot-restore TARGET=<target>
 make spot-restore TARGET=<target> SNAPSHOT=<snapshot-id>
 ```
 
-Restore first unpacks the snapshot and refuses one that lacks the database or the replays, with the services still running. It then stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. A backup taken during play brings its running games back when the game server binary is unchanged. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
+Restore first unpacks the snapshot and refuses one that lacks the database or the replays, with the services still running. It then stops the lobby and game containers, copies data from the snapshot, removes WAL/SHM files, fixes file ownership, and restarts services. Running games are in no backup: they live in their own file, `ronin-live.db`, which a restore leaves alone. Let's Encrypt certs are not backed up — Traefik re-obtains them automatically.
 
 ## Monitoring
 

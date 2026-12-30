@@ -26,7 +26,12 @@ func (m *Manager) Restore(ctx context.Context) (restored []string, err error) {
 		return nil, nil
 	}
 
-	games, err := m.cfg.DB.LiveGames(ctx, m.cfg.Build)
+	unfinished, err := m.cfg.DB.UnfinishedGames(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	games, err := m.cfg.LiveGames.Saved(ctx, m.cfg.Build, unfinished)
 	if err != nil {
 		return nil, err
 	}
@@ -40,6 +45,11 @@ func (m *Manager) Restore(ctx context.Context) (restored []string, err error) {
 		}
 
 		restored = append(restored, saved.GameID)
+	}
+
+	err = m.cfg.LiveGames.DropExcept(ctx, restored)
+	if err != nil {
+		return nil, err
 	}
 
 	return restored, nil

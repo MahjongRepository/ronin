@@ -13,6 +13,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -119,6 +121,12 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
 
+	liveGames, err := store.OpenLiveGames(storeCtx, liveGamesPath(cfg.databasePath), logger)
+	if err != nil {
+		return fmt.Errorf("open live games database: %w", err)
+	}
+	defer func() { err = errors.Join(err, liveGames.Close()) }()
+
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
@@ -129,12 +137,17 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 		defer host.Close()
 	}
 
-	srv, err := startServer(storeCtx, cfg, db, host, logger)
+	srv, err := startServer(storeCtx, cfg, db, liveGames, host, logger)
 	if err != nil {
 		return errors.Join(err, listener.Close())
 	}
 
 	return serve(ctx, listener, srv, logger, cancelStore)
+}
+
+func liveGamesPath(databasePath string) string {
+	extension := filepath.Ext(databasePath)
+	return strings.TrimSuffix(databasePath, extension) + "-live" + extension
 }
 
 func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host {
@@ -153,9 +166,9 @@ func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host
 }
 
 func startServer(
-	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
+	storeCtx context.Context, cfg config, db *store.DB, liveGames *store.LiveGames, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, error) {
-	srv, manager, err := newServer(storeCtx, cfg, db, host, logger)
+	srv, manager, err := newServer(storeCtx, cfg, db, liveGames, host, logger)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +189,7 @@ func startServer(
 }
 
 func newServer(
-	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
+	storeCtx context.Context, cfg config, db *store.DB, liveGames *store.LiveGames, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, *session.Manager, error) {
 	build, err := runningBuild()
 	if err != nil {
@@ -185,12 +198,13 @@ func newServer(
 
 	replays := replayfile.New(cfg.replayDir)
 	sessionCfg := session.Config{
-		Timing:   session.DefaultTiming(),
-		Capacity: cfg.capacity,
-		Build:    build,
-		DB:       db,
-		Replays:  replays,
-		Logger:   logger,
+		Timing:    session.DefaultTiming(),
+		Capacity:  cfg.capacity,
+		Build:     build,
+		LiveGames: liveGames,
+		DB:        db,
+		Replays:   replays,
+		Logger:    logger,
 
 		DiscardHold: cfg.discardHold,
 		Pick:        session.RandomPick,

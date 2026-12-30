@@ -153,8 +153,7 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyTheGameServersTablesWithOwner
 	}
 
 	want := []string{
-		"idx_played_games_started_at", "live_game_steps", "live_games",
-		"played_games", "player_achievements", "player_recent_places", "player_stats",
+		"idx_played_games_started_at", "played_games", "player_achievements", "player_recent_places", "player_stats",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("schema objects = %v, want %v", names, want)

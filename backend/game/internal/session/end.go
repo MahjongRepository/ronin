@@ -154,6 +154,8 @@ func (g *game) finish() {
 		if err != nil {
 			g.log.Error("record the finish of a game", "error", err)
 			reason = endFailed
+		} else {
+			g.dropSaved()
 		}
 	}
 

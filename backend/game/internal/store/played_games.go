@@ -191,6 +191,19 @@ func (db *DB) RecordFailed(ctx context.Context, start GameStart, endedAt time.Ti
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endError}, nil, seatOrderStandings(start))
 }
 
+func (db *DB) UnfinishedGames(ctx context.Context) (gameIDs []string, err error) {
+	rows, err := storedRows(ctx, db.conn, selectUnfinishedSQL)
+	if err != nil {
+		return nil, fmt.Errorf("read unfinished games: %w", err)
+	}
+
+	for _, row := range rows {
+		gameIDs = append(gameIDs, row.id)
+	}
+
+	return gameIDs, nil
+}
+
 func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time, except []string) (closed int, err error) {
 	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
 		rows, readErr := storedRows(ctx, tx, selectUnfinishedSQL)
@@ -206,11 +219,6 @@ func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time, except []s
 			closeErr := db.closeUnfinished(ctx, tx, row, endedAt)
 			if closeErr != nil {
 				return fmt.Errorf("game %s: %w", row.id, closeErr)
-			}
-
-			dropErr := dropLiveGame(ctx, tx, row.id)
-			if dropErr != nil {
-				return fmt.Errorf("drop live game %s: %w", row.id, dropErr)
 			}
 
 			closed++
@@ -301,14 +309,6 @@ func writeRow(
 	}
 
 	written, err := result.RowsAffected()
-	if err != nil {
-		return false, err
-	}
-
-	if end != nil {
-		err = dropLiveGame(ctx, tx, start.GameID)
-	}
-
 	return written > 0, err
 }
 

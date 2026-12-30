@@ -57,7 +57,7 @@ func (g *game) writeStart(seed engine.Seed) error {
 		return err
 	}
 
-	return g.m.cfg.DB.SaveLiveGame(g.m.storeCtx, store.LiveGame{
+	return g.m.cfg.LiveGames.Save(g.m.storeCtx, store.LiveGame{
 		GameID: g.id, Build: g.m.cfg.Build, Start: start, State: state,
 	})
 }
@@ -129,13 +129,24 @@ func (g *game) writeQueued(state savedState) error {
 		return err
 	}
 
-	return g.m.cfg.DB.AppendLiveGame(g.m.storeCtx, g.id, g.saving.nextSeq, steps, encoded)
+	return g.m.cfg.LiveGames.Append(g.m.storeCtx, g.id, g.saving.nextSeq, steps, encoded)
+}
+
+func (g *game) dropSaved() {
+	if !g.saving.on {
+		return
+	}
+
+	err := g.m.cfg.LiveGames.Drop(g.m.storeCtx, g.id)
+	if err != nil {
+		g.log.Warn("saved rows of a finished game are left for the next start to drop", "error", err)
+	}
 }
 
 func (g *game) stopSaving(cause error) {
 	g.saving = saving{}
 	dropErr := retryStoreWrite(g.m.storeCtx, g.clock, func() error {
-		return g.m.cfg.DB.DropLiveGame(g.m.storeCtx, g.id)
+		return g.m.cfg.LiveGames.Drop(g.m.storeCtx, g.id)
 	})
 	g.log.Error(logGameUnsaved, "error", cause, "saved_rows_dropped", dropErr == nil, "drop_error", dropErr)
 }

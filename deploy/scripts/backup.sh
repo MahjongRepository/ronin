@@ -19,13 +19,12 @@ restic unlock
 cleanup() { rm -rf "${STAGING}"; }
 trap cleanup EXIT
 
-cleanup
 mkdir -p "${STAGING}/db"
 
 RONIN_DB="${RONIN_DIR}/data/db/ronin.db"
 
 if [ -f "${RONIN_DB}" ]; then
-  sqlite3 "${RONIN_DB}" "VACUUM INTO '${STAGING}/db/ronin.db'"
+  sqlite3 "${RONIN_DB}" ".backup '${STAGING}/db/ronin.db'"
   echo "Staged ronin DB"
 else
   echo "ERROR: No database found to back up"

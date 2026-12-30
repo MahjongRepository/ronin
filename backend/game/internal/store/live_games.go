@@ -5,7 +5,26 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
+	"slices"
+
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
+
+const liveGamesSchemaSQL = `CREATE TABLE IF NOT EXISTS live_games (
+    game_id TEXT PRIMARY KEY,
+    build TEXT NOT NULL,
+    start BLOB NOT NULL,
+    state BLOB NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS live_game_steps (
+    game_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    step BLOB NOT NULL,
+    PRIMARY KEY (game_id, seq)
+) WITHOUT ROWID;
+`
 
 const (
 	insertLiveGameSQL      = "INSERT INTO live_games (game_id, build, start, state) VALUES (?, ?, ?, ?)"
@@ -13,11 +32,13 @@ const (
 	updateLiveGameStateSQL = "UPDATE live_games SET state = ? WHERE game_id = ?"
 	deleteLiveGameSQL      = "DELETE FROM live_games WHERE game_id = ?"
 	deleteLiveGameStepsSQL = "DELETE FROM live_game_steps WHERE game_id = ?"
-	selectLiveGamesSQL     = "SELECT live.game_id, live.build, live.start, live.state FROM live_games AS live " +
-		"JOIN played_games AS played ON played.id = live.game_id " +
-		"WHERE live.build = ? AND played.ended_at IS NULL ORDER BY live.game_id"
+	selectLiveGamesSQL     = "SELECT game_id, build, start, state FROM live_games ORDER BY game_id"
 	selectLiveGameStepsSQL = "SELECT step FROM live_game_steps WHERE game_id = ? ORDER BY seq"
 )
+
+type LiveGames struct {
+	conn *database.DB
+}
 
 type LiveGame struct {
 	GameID string
@@ -32,8 +53,21 @@ type SavedGame struct {
 	Steps [][]byte
 }
 
-func (db *DB) SaveLiveGame(ctx context.Context, game LiveGame) error {
-	err := db.conn.Write(ctx, func(tx *sql.Tx) error {
+func OpenLiveGames(ctx context.Context, path string, logger *slog.Logger) (*LiveGames, error) {
+	conn, err := openWithSchema(ctx, path, liveGamesSchemaSQL, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	return &LiveGames{conn: conn}, nil
+}
+
+func (l *LiveGames) Close() error {
+	return l.conn.Close()
+}
+
+func (l *LiveGames) Save(ctx context.Context, game LiveGame) error {
+	err := l.conn.Write(ctx, func(tx *sql.Tx) error {
 		_, insertErr := tx.ExecContext(ctx, insertLiveGameSQL, game.GameID, game.Build, game.Start, game.State)
 		return insertErr
 	})
@@ -44,8 +78,8 @@ func (db *DB) SaveLiveGame(ctx context.Context, game LiveGame) error {
 	return nil
 }
 
-func (db *DB) AppendLiveGame(ctx context.Context, gameID string, firstSeq int, steps [][]byte, state []byte) error {
-	err := db.conn.Write(ctx, func(tx *sql.Tx) error {
+func (l *LiveGames) Append(ctx context.Context, gameID string, firstSeq int, steps [][]byte, state []byte) error {
+	err := l.conn.Write(ctx, func(tx *sql.Tx) error {
 		for i, step := range steps {
 			_, insertErr := tx.ExecContext(ctx, insertLiveGameStepSQL, gameID, firstSeq+i, step)
 			if insertErr != nil {
@@ -63,9 +97,15 @@ func (db *DB) AppendLiveGame(ctx context.Context, gameID string, firstSeq int, s
 	return nil
 }
 
-func (db *DB) DropLiveGame(ctx context.Context, gameID string) error {
-	err := db.conn.Write(ctx, func(tx *sql.Tx) error {
-		return dropLiveGame(ctx, tx, gameID)
+func (l *LiveGames) Drop(ctx context.Context, gameID string) error {
+	err := l.conn.Write(ctx, func(tx *sql.Tx) error {
+		_, stepsErr := tx.ExecContext(ctx, deleteLiveGameStepsSQL, gameID)
+		if stepsErr != nil {
+			return stepsErr
+		}
+
+		_, gameErr := tx.ExecContext(ctx, deleteLiveGameSQL, gameID)
+		return gameErr
 	})
 	if err != nil {
 		return fmt.Errorf("drop live game %s: %w", gameID, err)
@@ -74,25 +114,19 @@ func (db *DB) DropLiveGame(ctx context.Context, gameID string) error {
 	return nil
 }
 
-func dropLiveGame(ctx context.Context, tx *sql.Tx, gameID string) error {
-	_, err := tx.ExecContext(ctx, deleteLiveGameStepsSQL, gameID)
-	if err != nil {
-		return err
-	}
-
-	_, err = tx.ExecContext(ctx, deleteLiveGameSQL, gameID)
-	return err
-}
-
-func (db *DB) LiveGames(ctx context.Context, build string) ([]SavedGame, error) {
-	games, err := db.liveGamesWithoutSteps(ctx, build)
+func (l *LiveGames) Saved(ctx context.Context, build string, gameIDs []string) ([]SavedGame, error) {
+	games, err := l.withoutSteps(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read live games: %w", err)
 	}
 
 	saved := make([]SavedGame, 0, len(games))
 	for _, game := range games {
-		steps, stepsErr := db.liveGameSteps(ctx, game.GameID)
+		if game.Build != build || !slices.Contains(gameIDs, game.GameID) {
+			continue
+		}
+
+		steps, stepsErr := l.steps(ctx, game.GameID)
 		if stepsErr != nil {
 			return nil, fmt.Errorf("read steps of live game %s: %w", game.GameID, stepsErr)
 		}
@@ -103,8 +137,28 @@ func (db *DB) LiveGames(ctx context.Context, build string) ([]SavedGame, error) 
 	return saved, nil
 }
 
-func (db *DB) liveGamesWithoutSteps(ctx context.Context, build string) (games []LiveGame, err error) {
-	rows, err := db.conn.QueryContext(ctx, selectLiveGamesSQL, build)
+func (l *LiveGames) DropExcept(ctx context.Context, gameIDs []string) error {
+	games, err := l.withoutSteps(ctx)
+	if err != nil {
+		return fmt.Errorf("read live games: %w", err)
+	}
+
+	for _, game := range games {
+		if slices.Contains(gameIDs, game.GameID) {
+			continue
+		}
+
+		err = l.Drop(ctx, game.GameID)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (l *LiveGames) withoutSteps(ctx context.Context) (games []LiveGame, err error) {
+	rows, err := l.conn.QueryContext(ctx, selectLiveGamesSQL)
 	if err != nil {
 		return nil, err
 	}
@@ -123,8 +177,8 @@ func (db *DB) liveGamesWithoutSteps(ctx context.Context, build string) (games []
 	return games, rows.Err()
 }
 
-func (db *DB) liveGameSteps(ctx context.Context, gameID string) (steps [][]byte, err error) {
-	rows, err := db.conn.QueryContext(ctx, selectLiveGameStepsSQL, gameID)
+func (l *LiveGames) steps(ctx context.Context, gameID string) (steps [][]byte, err error) {
+	rows, err := l.conn.QueryContext(ctx, selectLiveGameStepsSQL, gameID)
 	if err != nil {
 		return nil, err
 	}

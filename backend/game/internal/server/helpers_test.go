@@ -58,13 +58,14 @@ func (b *lockedBuffer) String() string {
 }
 
 type harness struct {
-	t       *testing.T
-	srv     *server.Server
-	http    *httptest.Server
-	dbPath  string
-	replays replayfile.Dir
-	logs    *lockedBuffer
-	stopped bool
+	t        *testing.T
+	srv      *server.Server
+	http     *httptest.Server
+	dbPath   string
+	livePath string
+	replays  replayfile.Dir
+	logs     *lockedBuffer
+	stopped  bool
 }
 
 type option func(*server.Config, *session.Config)
@@ -110,6 +111,12 @@ func newHarness(t *testing.T, options ...option) *harness {
 		apply(&serverCfg, &sessionCfg)
 	}
 
+	livePath := filepath.Join(dir, "live.db")
+	sessionCfg.LiveGames, err = store.OpenLiveGames(t.Context(), livePath, logger)
+	if err != nil {
+		t.Fatalf("store.OpenLiveGames error = %v", err)
+	}
+
 	manager, err := session.New(context.Background(), sessionCfg)
 	if err != nil {
 		t.Fatalf("session.New error = %v", err)
@@ -121,11 +128,11 @@ func newHarness(t *testing.T, options ...option) *harness {
 		t.Fatalf("server.New error = %v", err)
 	}
 
-	h := &harness{t: t, srv: srv, http: httptest.NewServer(srv.Handler()), dbPath: dbPath, replays: replays, logs: logs}
+	h := &harness{t: t, srv: srv, http: httptest.NewServer(srv.Handler()), dbPath: dbPath, livePath: livePath, replays: replays, logs: logs}
 	t.Cleanup(func() {
 		h.shutdown()
 		h.http.Close()
-		closeErr := db.Close()
+		closeErr := errors.Join(db.Close(), sessionCfg.LiveGames.Close())
 		if closeErr != nil {
 			t.Errorf("db.Close error = %v", closeErr)
 		}

@@ -78,9 +78,16 @@ func TestShutdown_WhenAGameIsSaved_ShouldKeepItOpenWithItsLiveRows(t *testing.T)
 		}
 	}
 
+	conn := h.openDB(t)
+	conn.SetMaxOpenConns(1)
+	_, err := conn.ExecContext(t.Context(), "ATTACH ? AS live", h.livePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	var open, saved bool
 	var steps string
-	err := h.openDB(t).QueryRowContext(t.Context(),
+	err = conn.QueryRowContext(t.Context(),
 		"SELECT ended_at IS NULL, EXISTS (SELECT 1 FROM live_games WHERE game_id = played_games.id), "+
 			"(SELECT COALESCE(GROUP_CONCAT(CAST(step AS TEXT)), '') FROM live_game_steps WHERE game_id = played_games.id) "+
 			"FROM played_games WHERE id = ?", testGameID,
