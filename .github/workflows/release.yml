@@ -17,6 +17,9 @@ jobs:
     name: Build Docker Image
     runs-on: ubuntu-26.04
     timeout-minutes: 20
+    concurrency:
+      group: release-image
+      cancel-in-progress: false
 
     permissions:
       contents: read
@@ -46,6 +49,7 @@ jobs:
           echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Require the released commit
+        id: released
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
@@ -56,6 +60,9 @@ jobs:
             echo "::error::$SHA is not the commit released as $VERSION ($released), so it must not replace that image or latest"
             exit 1
           fi
+          tip=$(gh api "repos/${GITHUB_REPOSITORY}/commits/heads/release" --jq .sha)
+          [[ "$tip" == "$SHA" ]] && latest=true || latest=false
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
 
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
@@ -64,7 +71,7 @@ jobs:
           tags: |
             type=raw,value=${{ steps.version.outputs.version }}
             type=raw,value=sha-${{ steps.version.outputs.commit }}
-            type=raw,value=latest,enable=true
+            type=raw,value=latest,enable=${{ steps.released.outputs.latest }}
           labels: |
             org.opencontainers.image.revision=${{ steps.version.outputs.sha }}
 

@@ -12,7 +12,8 @@ the user's request.
 * `.github/workflows/release.yml` is the only path that builds the image (`Dockerfile`) and pushes it
   to GHCR as a public package, so the deploy never builds, pushes or runs `docker login`. It refuses a
   commit other than the one tagged with its `VERSION`, or a manual run on `main` between releases would replace
-  the released image and `latest`.
+  the released image. `latest` moves only for the tip of the `release` branch, so rebuilding an older release
+  leaves it alone.
 * `.github/workflows/create-release.yml` cuts a release of the version `main` is already at (the
   release skill sets it; the workflow never commits) and then calls `release.yml` itself: its pushes
   use `GITHUB_TOKEN`, which starts no workflow, so that call is the only thing that builds a release
