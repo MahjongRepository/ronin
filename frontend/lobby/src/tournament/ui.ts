@@ -1,6 +1,7 @@
 import { LANGUAGE_NAMES } from "@ronin/shared/locale";
 import { SettingsGroup, SwitchRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { keyed } from "lit-html/directives/keyed.js";
 import { live } from "lit-html/directives/live.js";
 
 import { type ChatEntry, scrollChatToLatest } from "@/chat";
@@ -593,7 +594,7 @@ function renderTournament(page: TournamentPage): void {
     document.title = t("page.title.with_page", {
         page: state.settings?.name ?? t("tournament.fallback_name"),
     });
-    render(pageTemplate(page), container);
+    render(keyed(page.tournamentId, pageTemplate(page)), container);
     scrollChatToLatest(container, state.chatMessages.length);
 }
 

@@ -1,4 +1,5 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
+import { keyed } from "lit-html/directives/keyed.js";
 
 import { type ChatEntry, chatComposerTemplate, chatLogTemplate } from "@/chat";
 import { type CurrentGame, currentGamesTemplate } from "@/current-games";
@@ -343,7 +344,7 @@ function renderTournamentLoading(host: HTMLElement, tournamentId: string): void 
         otherPanel: nothing,
         panel: loadingPanel(known),
     });
-    render(page, host);
+    render(keyed(tournamentId, page), host);
 }
 
 export {

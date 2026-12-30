@@ -632,6 +632,23 @@ describe("the tournament page while it loads", () => {
         );
         expect(loadingHost.querySelector(".tournament-side")?.hasAttribute("inert")).toBe(false);
     });
+
+    it("leaves an unsent chat message behind when another tournament opens in its place", async () => {
+        await joinOpenTournament();
+        const input = host.querySelector<HTMLInputElement>("#chat-input");
+        expect(input).not.toBeNull();
+        if (input !== null) {
+            input.value = "for the first tournament";
+        }
+
+        mounted?.unmount();
+        mounted = mountTournamentView(host, "league", { navigate: vi.fn() });
+        await answer(requestsTo("/api/lobby/tournaments/league")[0], OPEN_CONFIG);
+        FakeWebSocket.latest?.dispatchEvent(new Event("open"));
+        FakeWebSocket.latest?.receive({ players: [], type: "joined" });
+
+        expect(host.querySelector<HTMLInputElement>("#chat-input")?.value).toBe("");
+    });
 });
 
 describe("a starting tournament game", () => {
