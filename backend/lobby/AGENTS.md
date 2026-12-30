@@ -56,7 +56,7 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   each other: the internal URL the lobby calls and the public WebSocket origin it hands clients.
 * The graceful stop fits compose's 15 s grace: `shutdownTimeout` stays under it, and work that outlives its request
   gets a deadline that fits the drain. `app.Shutdown` closes the database last.
-* Every write goes through `db.Write`, an immediate transaction on the database's one connection.
+* Database reads and writes follow `backend/AGENTS.md`, Shared database.
 * No per-request access log: the lobby logs failed requests and its own events.
 
 ## Packages
@@ -64,8 +64,7 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
 All under `internal/`. Merge two when a split forces a cycle or leaves a one-file package; add a
 package only when one is needed.
 
-* `db`: opening the file, the embedded migrations and ledger, the write-transaction helper, the
-  `ronin_settings` read.
+* `db`: the embedded migrations and ledger, applied as it opens the shared `database.DB`, and `ronin_settings`.
 * `web`: JSON and error responses, middleware, templates, locale and server catalog, Vite assets,
   static mounts, game-client hosting, legal pages, the CSRF cookie and check (every rendered page
   carries the token, so the page renderer owns it), the token bucket behind the guest-login and

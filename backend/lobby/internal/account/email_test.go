@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
@@ -161,7 +160,7 @@ func TestSetEmail_WhenAResetEndsTheSessionDuringTheSend_ShouldKeepTheOldAddress(
 	csrf := c.CSRFToken()
 
 	answered := make(chan lobbytest.Response, 1)
-	err := db.Write(t.Context(), l.DB, func(tx *sql.Tx) error {
+	err := l.DB.Write(t.Context(), func(tx *sql.Tx) error {
 		go func() {
 			answered <- c.Do(http.MethodPost, "/api/lobby/email", http.Header{"X-Csrf-Token": {csrf}},
 				[]byte(`{"username": "mover", "email": "intruder@example.com", "password": "old-password"}`))

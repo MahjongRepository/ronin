@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
 
 const (
@@ -32,7 +34,7 @@ type Summary struct {
 
 // SummarizeStartedSince counts the games started at or after since by how each ended, a game with no end
 // being unfinished, with the completed games' durations.
-func SummarizeStartedSince(ctx context.Context, conn *sql.DB, since time.Time) (summary Summary, err error) {
+func SummarizeStartedSince(ctx context.Context, conn *database.DB, since time.Time) (summary Summary, err error) {
 	rows, err := conn.QueryContext(ctx,
 		"SELECT end_reason, started_at, ended_at FROM played_games WHERE started_at >= ?", columnTime(since))
 	if err != nil {

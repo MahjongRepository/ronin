@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -17,13 +16,16 @@ import (
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
 
 const (
-	gameServerURL     = "http://127.0.0.1:8711"
-	internalSecretKey = "AUTH_INTERNAL_API_SECRET"
-	httpTimeout       = 5 * time.Second
-	completed         = "completed"
+	gameServerURL       = "http://127.0.0.1:8711"
+	internalSecretKey   = "AUTH_INTERNAL_API_SECRET"
+	httpTimeout         = 5 * time.Second
+	databaseBusyTimeout = 10 * time.Second
+	completed           = "completed"
 )
 
 type gameRow struct {
@@ -50,12 +52,7 @@ type gameServerView struct {
 func readReportedGames(ctx context.Context, databasePath string, since cutoff, namedIDs map[string]bool) (
 	rows []gameRow, err error,
 ) {
-	absolute, err := filepath.Abs(databasePath)
-	if err != nil {
-		return nil, err
-	}
-
-	conn, err := sql.Open("sqlite", "file:"+(&url.URL{Path: absolute}).EscapedPath()+"?mode=ro&_busy_timeout=10000")
+	conn, err := database.OpenReadOnly(databasePath, databaseBusyTimeout)
 	if err != nil {
 		return nil, err
 	}

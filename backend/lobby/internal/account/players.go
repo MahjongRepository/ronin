@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
 
 const (
@@ -34,7 +34,7 @@ const selectPlayerSQL = "SELECT id, username, password_hash, account_type, api_k
 
 var errHumanAccount = errors.New("the username belongs to a human account")
 
-func findPlayer(ctx context.Context, conn *sql.DB, where string, value string) (*Player, error) {
+func findPlayer(ctx context.Context, conn *database.DB, where string, value string) (*Player, error) {
 	var p Player
 	err := conn.QueryRowContext(ctx, selectPlayerSQL+where, value).Scan(
 		&p.UserID, &p.Username, &p.PasswordHash, &p.AccountType, &p.APIKeyHash, &p.IsAdmin)
@@ -49,15 +49,15 @@ func findPlayer(ctx context.Context, conn *sql.DB, where string, value string) (
 	return &p, nil
 }
 
-func playerByUsername(ctx context.Context, conn *sql.DB, username string) (*Player, error) {
+func playerByUsername(ctx context.Context, conn *database.DB, username string) (*Player, error) {
 	return findPlayer(ctx, conn, "WHERE username = ? COLLATE NOCASE", username)
 }
 
-func playerByID(ctx context.Context, conn *sql.DB, userID string) (*Player, error) {
+func playerByID(ctx context.Context, conn *database.DB, userID string) (*Player, error) {
 	return findPlayer(ctx, conn, "WHERE id = ?", userID)
 }
 
-func playerByAPIKeyHash(ctx context.Context, conn *sql.DB, keyHash string) (*Player, error) {
+func playerByAPIKeyHash(ctx context.Context, conn *database.DB, keyHash string) (*Player, error) {
 	return findPlayer(ctx, conn, "WHERE api_key_hash = ?", keyHash)
 }
 
@@ -73,8 +73,8 @@ func insertPlayer(ctx context.Context, tx *sql.Tx, p Player) error {
 	return nil
 }
 
-func setAPIKeyHash(ctx context.Context, conn *sql.DB, userID, keyHash string) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error { return updateAPIKeyHash(ctx, tx, userID, keyHash) })
+func setAPIKeyHash(ctx context.Context, conn *database.DB, userID, keyHash string) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error { return updateAPIKeyHash(ctx, tx, userID, keyHash) })
 }
 
 func updateAPIKeyHash(ctx context.Context, tx *sql.Tx, userID, keyHash string) error {
@@ -94,16 +94,16 @@ func scanCharacter(row *sql.Row) (*int64, error) {
 	return saved, nil
 }
 
-func setCharacter(ctx context.Context, conn *sql.DB, userID string, character int) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+func setCharacter(ctx context.Context, conn *database.DB, userID string, character int) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "UPDATE players SET character = ? WHERE id = ?", character, userID)
 		return err
 	})
 }
 
 // SaveBotLevel keeps the level a bot last declared, which tells the game server what kind of opponent it is.
-func SaveBotLevel(ctx context.Context, conn *sql.DB, userID, level string) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+func SaveBotLevel(ctx context.Context, conn *database.DB, userID, level string) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "UPDATE players SET bot_level = ?1 WHERE id = ?2 AND bot_level IS NOT ?1", level, userID)
 		return err
 	})
@@ -111,7 +111,7 @@ func SaveBotLevel(ctx context.Context, conn *sql.DB, userID, level string) error
 
 // Characters answers the saved character of each of userIDs that has one; guests and players who never
 // picked one are absent.
-func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string]int, error) {
+func Characters(ctx context.Context, conn *database.DB, userIDs []string) (map[string]int, error) {
 	characters := map[string]int{}
 	for _, userID := range userIDs {
 		saved, err := scanCharacter(conn.QueryRowContext(ctx, selectCharacterSQL, userID))
@@ -129,7 +129,7 @@ func Characters(ctx context.Context, conn *sql.DB, userIDs []string) (map[string
 
 // IssueBotAPIKey gives the bot named name a fresh API key, registering it when missing, and returns the
 // raw key, which is never stored; a human's name is refused.
-func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, error) {
+func IssueBotAPIKey(ctx context.Context, conn *database.DB, name string) (string, error) {
 	existing, err := playerByUsername(ctx, conn, name)
 	if err != nil {
 		return "", err
@@ -141,7 +141,7 @@ func IssueBotAPIKey(ctx context.Context, conn *sql.DB, name string) (string, err
 			return "", codeErr
 		}
 
-		return key, db.Write(ctx, conn, func(tx *sql.Tx) error {
+		return key, conn.Write(ctx, func(tx *sql.Tx) error {
 			return insertPlayer(ctx, tx, Player{
 				UserID:      uuid.NewV4().String(),
 				Username:    name,
@@ -162,7 +162,7 @@ var errBotAccount = errors.New("the username belongs to a bot account")
 
 // IssueHumanAPIKey gives the human named username a fresh API token, registering it with a random password
 // nobody knows when missing, and returns its user id and the raw token; a bot's name is refused.
-func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcryptCost int) (userID, key string, err error) {
+func IssueHumanAPIKey(ctx context.Context, conn *database.DB, username string, bcryptCost int) (userID, key string, err error) {
 	existing, err := playerByUsername(ctx, conn, username)
 	if err != nil {
 		return "", "", err
@@ -188,7 +188,7 @@ func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcrypt
 	}
 
 	userID = uuid.NewV4().String()
-	return userID, key, db.Write(ctx, conn, func(tx *sql.Tx) error {
+	return userID, key, conn.Write(ctx, func(tx *sql.Tx) error {
 		return insertPlayer(ctx, tx, Player{
 			UserID:       userID,
 			Username:     username,
@@ -202,8 +202,8 @@ func IssueHumanAPIKey(ctx context.Context, conn *sql.DB, username string, bcrypt
 var errNoAccount = errors.New("no account has this username")
 
 // SetAdmin grants or revokes the admin flag of the account named username, failing when none has it.
-func SetAdmin(ctx context.Context, conn *sql.DB, username string, isAdmin bool) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+func SetAdmin(ctx context.Context, conn *database.DB, username string, isAdmin bool) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, "UPDATE players SET is_admin = ? WHERE username = ? COLLATE NOCASE",
 			isAdmin, username)
 		if err != nil {

@@ -2,7 +2,6 @@ package monitoring
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/games"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -19,14 +19,14 @@ import (
 var errUnknownRange = errors.New("unknown range")
 
 type Monitoring struct {
-	db         *sql.DB
+	db         *database.DB
 	gameServer *gameserver.Client
 	metrics    metricsReader
 	site       *web.Site
 }
 
 func New(
-	conn *sql.DB, gameServer *gameserver.Client, metricsDBPath string, site *web.Site, logger *slog.Logger,
+	conn *database.DB, gameServer *gameserver.Client, metricsDBPath string, site *web.Site, logger *slog.Logger,
 ) *Monitoring {
 	return &Monitoring{
 		db: conn, gameServer: gameServer, metrics: metricsReader{path: metricsDBPath, logger: logger}, site: site,

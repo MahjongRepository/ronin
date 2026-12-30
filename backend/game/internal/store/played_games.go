@@ -70,8 +70,8 @@ const (
 		"ended_at = excluded.ended_at, end_reason = excluded.end_reason, data = excluded.data " +
 		"WHERE played_games.ended_at IS NULL"
 	selectUnfinishedSQL       = "SELECT id, data FROM played_games WHERE ended_at IS NULL ORDER BY id"
-	closeUnfinishedSQL        = "UPDATE played_games SET ended_at = ?, end_reason = ?, data = ? WHERE id = ? AND ended_at IS NULL"
-	closeUnfinishedColumnsSQL = "UPDATE played_games SET ended_at = ?, end_reason = ? WHERE id = ? AND ended_at IS NULL"
+	closeUnfinishedSQL        = "UPDATE played_games SET ended_at = ?, end_reason = ?, data = ? WHERE id = ?"
+	closeUnfinishedColumnsSQL = "UPDATE played_games SET ended_at = ?, end_reason = ? WHERE id = ?"
 )
 
 const FinalScoreUnit = "tenths"
@@ -110,7 +110,7 @@ func (db *DB) RecordStart(ctx context.Context, start GameStart) error {
 		return err
 	}
 
-	written, err := writeRow(ctx, db.conn, insertStartSQL, start, nil, data)
+	written, err := db.writeRow(ctx, insertStartSQL, start, nil, data)
 	if err != nil {
 		return err
 	}
@@ -155,38 +155,26 @@ func (db *DB) RecordCompleted(
 func (db *DB) recordCompleted(
 	ctx context.Context, start GameStart, end finish, data string, result Result,
 ) (unlocked SeatUnlocks, err error) {
-	tx, err := db.conn.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("record game %s: %w", start.GameID, err)
-	}
-
-	committed := false
-	defer func() {
-		if !committed {
-			err = errors.Join(err, ignoreDone(tx.Rollback()))
+	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
+		written, writeErr := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
+		if writeErr != nil {
+			return writeErr
 		}
-	}()
+		if !written {
+			db.warnAlreadyFinished(start.GameID)
+			return nil
+		}
 
-	written, err := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
-	if err != nil {
-		return nil, err
-	}
-	if !written {
-		db.warnAlreadyFinished(start.GameID)
-		return nil, nil
-	}
+		unlocked, writeErr = db.addPlayerTotals(ctx, tx, start, end.endedAt, result)
+		if writeErr != nil {
+			return fmt.Errorf("record its player totals: %w", writeErr)
+		}
 
-	unlocked, err = db.addPlayerTotals(ctx, tx, start, end.endedAt, result)
-	if err != nil {
-		return nil, fmt.Errorf("record player totals of game %s: %w", start.GameID, err)
-	}
-
-	err = tx.Commit()
+		return nil
+	})
 	if err != nil {
 		return nil, fmt.Errorf("record game %s: %w", start.GameID, err)
 	}
-
-	committed = true
 
 	return unlocked, nil
 }
@@ -201,53 +189,42 @@ func (db *DB) RecordFailed(ctx context.Context, start GameStart, endedAt time.Ti
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endError}, nil, seatOrderStandings(start))
 }
 
-func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (int, error) {
-	rows, err := storedRows(ctx, db.conn, selectUnfinishedSQL)
+func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (closed int, err error) {
+	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
+		rows, readErr := storedRows(ctx, tx, selectUnfinishedSQL)
+		if readErr != nil {
+			return readErr
+		}
+
+		for _, row := range rows {
+			closeErr := db.closeUnfinished(ctx, tx, row, endedAt)
+			if closeErr != nil {
+				return fmt.Errorf("game %s: %w", row.id, closeErr)
+			}
+		}
+
+		closed = len(rows)
+		return nil
+	})
 	if err != nil {
 		return 0, fmt.Errorf("close unfinished games: %w", err)
-	}
-
-	closed := 0
-	for _, row := range rows {
-		written, closeErr := db.closeUnfinished(ctx, row, endedAt)
-		if closeErr != nil {
-			return closed, closeErr
-		}
-
-		if written {
-			closed++
-		}
 	}
 
 	return closed, nil
 }
 
-func (db *DB) closeUnfinished(ctx context.Context, row storedRow, endedAt time.Time) (bool, error) {
+func (db *DB) closeUnfinished(ctx context.Context, tx *sql.Tx, row storedRow, endedAt time.Time) error {
 	end := finish{endedAt: endedAt, reason: endError}
 	data, err := finishedData(row.data, end)
-
-	var result sql.Result
-
 	if err != nil {
 		db.logger.Warn("unfinished game holds unreadable data, closing only its end columns",
 			"game_id", row.id, "error", err)
-		result, err = db.conn.ExecContext(ctx, closeUnfinishedColumnsSQL,
-			columnTime(end.endedAt), string(end.reason), row.id)
-	} else {
-		result, err = db.conn.ExecContext(ctx, closeUnfinishedSQL,
-			columnTime(end.endedAt), string(end.reason), data, row.id)
+		_, err = tx.ExecContext(ctx, closeUnfinishedColumnsSQL, columnTime(end.endedAt), string(end.reason), row.id)
+		return err
 	}
 
-	if err != nil {
-		return false, fmt.Errorf("close unfinished game %s: %w", row.id, err)
-	}
-
-	written, err := result.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("close unfinished game %s: %w", row.id, err)
-	}
-
-	return written > 0, nil
+	_, err = tx.ExecContext(ctx, closeUnfinishedSQL, columnTime(end.endedAt), string(end.reason), data, row.id)
+	return err
 }
 
 func finishedData(data string, end finish) (string, error) {
@@ -268,7 +245,7 @@ func (db *DB) recordFinish(
 		return err
 	}
 
-	written, err := writeRow(ctx, db.conn, upsertFinishSQL, start, &end, data)
+	written, err := db.writeRow(ctx, upsertFinishSQL, start, &end, data)
 	if err != nil {
 		return err
 	}
@@ -283,29 +260,36 @@ func (db *DB) warnAlreadyFinished(gameID string) {
 	db.logger.Warn("game already finished, keeping its first finish", "game_id", gameID)
 }
 
-type rowExecer interface {
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+func (db *DB) writeRow(
+	ctx context.Context, query string, start GameStart, end *finish, data string,
+) (written bool, err error) {
+	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
+		var writeErr error
+		written, writeErr = writeRow(ctx, tx, query, start, end, data)
+		return writeErr
+	})
+	if err != nil {
+		return false, fmt.Errorf("record game %s: %w", start.GameID, err)
+	}
+
+	return written, nil
 }
 
 func writeRow(
-	ctx context.Context, ex rowExecer, query string, start GameStart, end *finish, data string,
+	ctx context.Context, tx *sql.Tx, query string, start GameStart, end *finish, data string,
 ) (bool, error) {
 	var endedAt, reason any
 	if end != nil {
 		endedAt, reason = columnTime(end.endedAt), string(end.reason)
 	}
 
-	result, err := ex.ExecContext(ctx, query, start.GameID, columnTime(start.StartedAt), endedAt, reason, data)
+	result, err := tx.ExecContext(ctx, query, start.GameID, columnTime(start.StartedAt), endedAt, reason, data)
 	if err != nil {
-		return false, fmt.Errorf("record game %s: %w", start.GameID, err)
+		return false, err
 	}
 
 	written, err := result.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("record game %s: %w", start.GameID, err)
-	}
-
-	return written > 0, nil
+	return written > 0, err
 }
 
 func seatOrderStandings(start GameStart) []standingJSON {

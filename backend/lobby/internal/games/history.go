@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -86,7 +87,7 @@ func decodePlayedGame(data string) (playedGame, error) {
 	return game, nil
 }
 
-func playedGameByID(ctx context.Context, conn *sql.DB, gameID string) (*playedGame, error) {
+func playedGameByID(ctx context.Context, conn *database.DB, gameID string) (*playedGame, error) {
 	var data string
 	err := conn.QueryRowContext(ctx, "SELECT data FROM played_games WHERE id = ?", gameID).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -204,7 +205,7 @@ type historyPage struct {
 	hasMore    bool
 }
 
-func countHistoryGames(ctx context.Context, conn *sql.DB, filter historyFilter) (int, error) {
+func countHistoryGames(ctx context.Context, conn *database.DB, filter historyFilter) (int, error) {
 	where, args := filter.where()
 	var count int
 	err := conn.QueryRowContext(ctx, "SELECT count(*) FROM played_games WHERE "+where, args...).Scan(&count)
@@ -215,7 +216,7 @@ func countHistoryGames(ctx context.Context, conn *sql.DB, filter historyFilter) 
 	return count, nil
 }
 
-func listHistoryGames(ctx context.Context, conn *sql.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
+func listHistoryGames(ctx context.Context, conn *database.DB, filter historyFilter, beforeGameID string) (page historyPage, err error) {
 	page.total, err = countHistoryGames(ctx, conn, filter)
 	if err != nil {
 		return historyPage{}, err

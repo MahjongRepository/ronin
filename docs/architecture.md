@@ -91,8 +91,9 @@ Key facts the diagram cannot show:
 * **The engine sits behind one seam.** Everything else reaches the rules engine only through the `backend/game/internal/engine/`
   facade, and the engine never learns who answers a seat: the session owns who plays each seat, the timers,
   the seed and the roster (`backend/game/AGENTS.md`, The seam).
-* **The lobby's SQLite is one connection**, every write an immediate transaction, and the game server's
-  record writes are logged on failure (the finish row is retried).
+* **Both servers reach SQLite through one layer** (`backend/internal/database`): in each, reads never wait for
+  a write, and writes run one at a time, each an immediate transaction. The game server's record writes are
+  logged on failure (the finish row is retried).
 * **Monitoring is a host-side collector, not a service.** A systemd timer runs Telegraf once a minute into
   `metrics.db`, which only the lobby's admin page reads (`deploy/AGENTS.md`, Metrics collector).
 

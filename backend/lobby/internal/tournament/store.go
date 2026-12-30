@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
 )
@@ -93,9 +93,9 @@ const selectGameColumns = "SELECT game_id, tournament_id, table_settings, player
 	"FROM tournament_games "
 
 // Create stores a new tournament the user owns and answers its id; the name is stored as given.
-func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string, error) {
+func Create(ctx context.Context, conn *database.DB, ownerUserID, name string) (string, error) {
 	id := uuid.New().String()
-	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "INSERT INTO tournaments (id, name, owner_user_id, created_at, players_can_chat) "+
 			"VALUES (?, ?, ?, ?, FALSE)", id, name, ownerUserID, epochSeconds(time.Now()))
 		return err
@@ -107,7 +107,7 @@ func Create(ctx context.Context, conn *sql.DB, ownerUserID, name string) (string
 	return id, nil
 }
 
-func findTournament(ctx context.Context, conn *sql.DB, id string) (*tournament, error) {
+func findTournament(ctx context.Context, conn *database.DB, id string) (*tournament, error) {
 	var t tournament
 	err := conn.QueryRowContext(ctx, "SELECT id, name, owner_user_id, created_at, finished_at, players_can_chat, table_settings "+
 		"FROM tournaments WHERE id = ?", id).
@@ -123,7 +123,7 @@ func findTournament(ctx context.Context, conn *sql.DB, id string) (*tournament, 
 	return &t, nil
 }
 
-func listTournaments(ctx context.Context, conn *sql.DB) ([]tournament, error) {
+func listTournaments(ctx context.Context, conn *database.DB) ([]tournament, error) {
 	rows, err := conn.QueryContext(ctx,
 		"SELECT id, name, owner_user_id, created_at, finished_at FROM tournaments ORDER BY created_at DESC, rowid DESC")
 	if err != nil {
@@ -144,7 +144,7 @@ func listTournaments(ctx context.Context, conn *sql.DB) ([]tournament, error) {
 	return tournaments, rows.Err()
 }
 
-func countGames(ctx context.Context, conn *sql.DB) (map[string]gameCounts, error) {
+func countGames(ctx context.Context, conn *database.DB) (map[string]gameCounts, error) {
 	rows, err := conn.QueryContext(ctx, "SELECT tournament_id, SUM(ended_at IS NULL), SUM(ended_at IS NOT NULL) "+
 		"FROM tournament_games GROUP BY tournament_id")
 	if err != nil {
@@ -166,10 +166,10 @@ func countGames(ctx context.Context, conn *sql.DB) (map[string]gameCounts, error
 	return counts, rows.Err()
 }
 
-func changeSettings(ctx context.Context, conn *sql.DB, id string, change settingsChange) (*tournamentSettings, bool, error) {
+func changeSettings(ctx context.Context, conn *database.DB, id string, change settingsChange) (*tournamentSettings, bool, error) {
 	var saved *tournamentSettings
 	var isChanged bool
-	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		var settings tournamentSettings
 		err := tx.QueryRowContext(ctx, "SELECT name, players_can_chat, table_settings FROM tournaments WHERE id = ?", id).
 			Scan(&settings.Name, &settings.PlayersCanChat, &settings.Table)
@@ -194,9 +194,9 @@ func changeSettings(ctx context.Context, conn *sql.DB, id string, change setting
 	return saved, isChanged, nil
 }
 
-func finishTournament(ctx context.Context, conn *sql.DB, id string, finishedAt float64) (bool, error) {
+func finishTournament(ctx context.Context, conn *database.DB, id string, finishedAt float64) (bool, error) {
 	var finished bool
-	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, "UPDATE tournaments SET finished_at = ? WHERE id = ? AND finished_at IS NULL",
 			finishedAt, id)
 		if err != nil {
@@ -210,8 +210,8 @@ func finishTournament(ctx context.Context, conn *sql.DB, id string, finishedAt f
 	return finished, err
 }
 
-func deleteTournament(ctx context.Context, conn *sql.DB, id string) error {
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+func deleteTournament(ctx context.Context, conn *database.DB, id string) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error {
 		for _, query := range [...]string{
 			"DELETE FROM tournament_games WHERE tournament_id = ?",
 			"DELETE FROM tournament_player_stats WHERE tournament_id = ?",
@@ -227,20 +227,20 @@ func deleteTournament(ctx context.Context, conn *sql.DB, id string) error {
 	})
 }
 
-func addGame(ctx context.Context, conn *sql.DB, g game) error {
+func addGame(ctx context.Context, conn *database.DB, g game) error {
 	players, err := json.Marshal(g.Players)
 	if err != nil {
 		return err
 	}
 
-	return db.Write(ctx, conn, func(tx *sql.Tx) error {
+	return conn.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "INSERT INTO tournament_games (game_id, tournament_id, table_settings, players, created_at) "+
 			"VALUES (?, ?, ?, ?, ?)", g.GameID, g.TournamentID, g.Table, string(players), g.CreatedAt)
 		return err
 	})
 }
 
-func findGameTournamentID(ctx context.Context, conn *sql.DB, gameID string) (string, error) {
+func findGameTournamentID(ctx context.Context, conn *database.DB, gameID string) (string, error) {
 	var tournamentID string
 	err := conn.QueryRowContext(ctx, "SELECT tournament_id FROM tournament_games WHERE game_id = ?", gameID).Scan(&tournamentID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -254,15 +254,15 @@ func findGameTournamentID(ctx context.Context, conn *sql.DB, gameID string) (str
 	return tournamentID, nil
 }
 
-func listGames(ctx context.Context, conn *sql.DB, tournamentID string) ([]game, error) {
+func listGames(ctx context.Context, conn *database.DB, tournamentID string) ([]game, error) {
 	return queryGames(ctx, conn, selectGameColumns+"WHERE tournament_id = ? ORDER BY created_at, rowid", tournamentID)
 }
 
-func listUnfinishedGames(ctx context.Context, conn *sql.DB) ([]game, error) {
+func listUnfinishedGames(ctx context.Context, conn *database.DB) ([]game, error) {
 	return queryGames(ctx, conn, selectGameColumns+"WHERE ended_at IS NULL ORDER BY created_at, rowid")
 }
 
-func queryGames(ctx context.Context, conn *sql.DB, query string, args ...any) ([]game, error) {
+func queryGames(ctx context.Context, conn *database.DB, query string, args ...any) ([]game, error) {
 	rows, err := conn.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list tournament games: %w", err)
@@ -304,14 +304,14 @@ func scanGame(rows *sql.Rows) (game, error) {
 	return g, nil
 }
 
-func finishGame(ctx context.Context, conn *sql.DB, gameID string, end gameEnd) (bool, error) {
+func finishGame(ctx context.Context, conn *database.DB, gameID string, end gameEnd) (bool, error) {
 	result, err := json.Marshal(end.Standings)
 	if err != nil {
 		return false, err
 	}
 
 	var finished bool
-	err = db.Write(ctx, conn, func(tx *sql.Tx) error {
+	err = conn.Write(ctx, func(tx *sql.Tx) error {
 		updated, updateErr := tx.ExecContext(ctx, "UPDATE tournament_games SET ended_at = ?, end_reason = ?, result = ? "+
 			"WHERE game_id = ? AND ended_at IS NULL", end.EndedAt, end.EndReason, string(result), gameID)
 		if updateErr != nil {
@@ -329,7 +329,7 @@ func finishGame(ctx context.Context, conn *sql.DB, gameID string, end gameEnd) (
 	return finished, nil
 }
 
-func findGameEnd(ctx context.Context, conn *sql.DB, gameID string) (*gameEnd, error) {
+func findGameEnd(ctx context.Context, conn *database.DB, gameID string) (*gameEnd, error) {
 	var end gameEnd
 	var data string
 	err := conn.QueryRowContext(ctx, "SELECT unixepoch(ended_at, 'subsec'), end_reason, data FROM played_games "+

@@ -3,6 +3,7 @@ package store
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -102,7 +103,10 @@ func (db *DB) RenameBots(ctx context.Context, game BotRenames) error {
 	}
 
 	query := "UPDATE played_games SET data = json_set(data" + strings.Repeat(", ?, ?", len(game.Seats)) + ") WHERE id = ?"
-	_, err := db.conn.ExecContext(ctx, query, append(args, game.GameID)...)
+	err := db.conn.Write(ctx, func(tx *sql.Tx) error {
+		_, writeErr := tx.ExecContext(ctx, query, append(args, game.GameID)...)
+		return writeErr
+	})
 	if err != nil {
 		return fmt.Errorf("rename the bots in the row of game %s: %w", game.GameID, err)
 	}

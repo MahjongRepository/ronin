@@ -14,8 +14,8 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
@@ -35,7 +35,7 @@ func benchUsername(player int) string {
 	return fmt.Sprintf("player%03d", player)
 }
 
-func seedLobby(tb testing.TB, conn *sql.DB, viewerID, viewerName string) {
+func seedLobby(tb testing.TB, conn *database.DB, viewerID, viewerName string) {
 	tb.Helper()
 	type seat struct{ id, name string }
 	players := []seat{{viewerID, viewerName}}
@@ -44,7 +44,7 @@ func seedLobby(tb testing.TB, conn *sql.DB, viewerID, viewerName string) {
 	}
 
 	ctx := tb.Context()
-	err := db.Write(ctx, conn, func(tx *sql.Tx) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		for i, p := range players {
 			if i > 0 {
 				_, err := tx.ExecContext(ctx, "INSERT INTO players (id, username, account_type) VALUES (?, ?, 'human')", p.id, p.name)

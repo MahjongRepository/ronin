@@ -4,16 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fmt"
 	"io/fs"
 	"log/slog"
-	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"modernc.org/sqlite"
+
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
 
 const metricsBusyTimeout = 2 * time.Second
@@ -31,15 +30,7 @@ func (m metricsReader) open(ctx context.Context) (*sql.DB, *sql.Conn, chartState
 		return nil, nil, stateNeverCollected
 	}
 
-	absolute, err := filepath.Abs(m.path)
-	if err != nil {
-		m.logger.Warn("metrics database could not be opened", "path", m.path, "error", err)
-		return nil, nil, stateUnavailable
-	}
-
-	dsn := fmt.Sprintf("file:%s?mode=ro&_busy_timeout=%d", (&url.URL{Path: absolute}).EscapedPath(),
-		metricsBusyTimeout.Milliseconds())
-	metricsDB, err := sql.Open("sqlite", dsn)
+	metricsDB, err := database.OpenReadOnly(m.path, metricsBusyTimeout)
 	if err != nil {
 		m.logger.Warn("metrics database could not be opened", "path", m.path, "error", err)
 		return nil, nil, stateUnavailable

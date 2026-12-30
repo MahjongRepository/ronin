@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -58,7 +59,7 @@ type statsCard struct {
 	Categories []statsCategory     `json:"categories"`
 }
 
-func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (*statsCard, error) {
+func statsCardWhere(ctx context.Context, conn *database.DB, where, value string) (*statsCard, error) {
 	card := &statsCard{}
 	var botLevel playerstats.Opponents
 	err := conn.QueryRowContext(ctx,
@@ -79,7 +80,7 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (*st
 	return cardWithCategories(ctx, conn, card)
 }
 
-func statsCardOfName(ctx context.Context, conn *sql.DB, username string) (*statsCard, error) {
+func statsCardOfName(ctx context.Context, conn *database.DB, username string) (*statsCard, error) {
 	if level, isLevel := playerstats.LevelOfName(username); isLevel {
 		levelID, _ := playerstats.LevelID(level)
 		return levelStatsCard(ctx, conn, levelID)
@@ -88,11 +89,11 @@ func statsCardOfName(ctx context.Context, conn *sql.DB, username string) (*stats
 	return statsCardWhere(ctx, conn, "username = ? COLLATE NOCASE", username)
 }
 
-func levelStatsCard(ctx context.Context, conn *sql.DB, levelID string) (*statsCard, error) {
+func levelStatsCard(ctx context.Context, conn *database.DB, levelID string) (*statsCard, error) {
 	return cardWithCategories(ctx, conn, &statsCard{userID: levelID, Username: levelID, IsBot: true})
 }
 
-func cardWithCategories(ctx context.Context, conn *sql.DB, card *statsCard) (*statsCard, error) {
+func cardWithCategories(ctx context.Context, conn *database.DB, card *statsCard) (*statsCard, error) {
 	var err error
 	card.Categories, err = statsCategories(ctx, conn, card.userID)
 	if err != nil {
@@ -103,7 +104,7 @@ func cardWithCategories(ctx context.Context, conn *sql.DB, card *statsCard) (*st
 	return card, nil
 }
 
-func statsCategories(ctx context.Context, conn *sql.DB, userID string) (categories []statsCategory, err error) {
+func statsCategories(ctx context.Context, conn *database.DB, userID string) (categories []statsCategory, err error) {
 	rows, err := conn.QueryContext(ctx, "SELECT s.game_type, s.opponents, s.data, coalesce(r.places, '') "+
 		"FROM player_stats s LEFT JOIN player_recent_places r ON r.user_id = s.user_id AND r.game_type = s.game_type "+
 		"WHERE s.user_id = ? ORDER BY s.game_type", userID)
@@ -242,7 +243,7 @@ const selectPlayersTableSQL = "SELECT coalesce(p.username, s.user_id) AS usernam
 	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
 	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) ORDER BY username, s.game_type"
 
-func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRow, err error) {
+func playersTableRows(ctx context.Context, conn *database.DB) (table []playersTableRow, err error) {
 	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, levelIDsJSON())
 	if err != nil {
 		return nil, fmt.Errorf("read the players table: %w", err)
@@ -307,7 +308,7 @@ const selectYakumanSQL = "SELECT coalesce(p.username, s.user_id) AS username, co
 	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) " +
 	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, username"
 
-func yakumanEntries(ctx context.Context, conn *sql.DB) (entries []yakumanEntry, err error) {
+func yakumanEntries(ctx context.Context, conn *database.DB) (entries []yakumanEntry, err error) {
 	rows, err := conn.QueryContext(ctx, selectYakumanSQL, levelIDsJSON())
 	if err != nil {
 		return nil, fmt.Errorf("read the yakuman wins: %w", err)

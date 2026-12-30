@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -99,7 +98,7 @@ func insertUnconfirmedEmail(ctx context.Context, tx *sql.Tx, userID, address str
 }
 
 func (a *Accounts) writeEmail(ctx context.Context, action, query string, args ...any) error {
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err := a.db.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, query, args...)
 		return err
 	})
@@ -399,7 +398,7 @@ func (a *Accounts) answerEmailChange(
 // changeEmail changes nothing when the saved address is no longer the one in before or was confirmed meanwhile,
 // and fails when a password reset ended p's session since the request began.
 func (a *Accounts) changeEmail(ctx context.Context, p *Principal, before *savedEmail, change func(tx *sql.Tx) error) (changed bool, err error) {
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		txErr := requireLiveCredential(ctx, tx, p)
 		if txErr != nil {
 			return txErr
@@ -470,7 +469,7 @@ func (a *Accounts) confirmEmail(w http.ResponseWriter, r *http.Request) {
 
 func (a *Accounts) confirmEmailByLink(ctx context.Context, linkHash string) (confirmed confirmedEmailAnswer, err error) {
 	now := a.now()
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		var userID string
 		txErr := tx.QueryRowContext(ctx, "UPDATE player_emails SET confirmed_at = COALESCE(confirmed_at, ?) "+
 			"WHERE link_hash = ? AND link_expires_at > ? RETURNING user_id, email", now, linkHash, now).

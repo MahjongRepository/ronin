@@ -1,11 +1,11 @@
 package games
 
 import (
-	"database/sql"
 	"io"
 	"log/slog"
 	"net/http"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -20,7 +20,7 @@ type Config struct {
 }
 
 type Games struct {
-	db         *sql.DB
+	db         *database.DB
 	accounts   *account.Accounts
 	site       *web.Site
 	gameServer *gameserver.Client
@@ -30,7 +30,7 @@ type Games struct {
 	logger     *slog.Logger
 }
 
-func New(conn *sql.DB, accounts *account.Accounts, site *web.Site, gameServer *gameserver.Client, cfg Config, logger *slog.Logger) *Games {
+func New(conn *database.DB, accounts *account.Accounts, site *web.Site, gameServer *gameserver.Client, cfg Config, logger *slog.Logger) *Games {
 	return &Games{
 		db:         conn,
 		accounts:   accounts,

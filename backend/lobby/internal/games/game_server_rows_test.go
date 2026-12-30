@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 )
@@ -31,10 +32,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	restoreStatsRows(t, conn)
 
 	aliceID := "5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f"
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO players (id, username, account_type) VALUES (?, 'alice', 'human')", aliceID)
-	if err != nil {
-		t.Fatalf("insert alice: %v", err)
-	}
+	exec(t, conn, "INSERT INTO players (id, username, account_type) VALUES (?, 'alice', 'human')", aliceID)
 
 	game, err := playedGameByID(t.Context(), conn, "game-completed")
 	if err != nil {
@@ -65,12 +63,9 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Errorf("alice's sanma games = %d of %d, want 1 of 2", sanmaPage.total, sanmaPage.scopeTotal)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) "+
+	exec(t, conn, "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) "+
 		"SELECT 'game-sanma-tonpusen', started_at, ended_at, end_reason, replace(replace(data, 'sanma_hanchan', 'sanma_tonpusen'), 'game-sanma', 'game-sanma-tonpusen') "+
 		"FROM played_games WHERE id = 'game-sanma'")
-	if err != nil {
-		t.Fatalf("insert a sanma tonpusen: %v", err)
-	}
 
 	for gameType, want := range map[string]int{"hanchan": 1, "sanma_hanchan": 2} {
 		filtered, filterErr := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {gameType}, "scope": {"all"}}, aliceID), "")
@@ -79,21 +74,15 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		}
 	}
 
-	_, err = conn.ExecContext(t.Context(), "DELETE FROM played_games WHERE id = 'game-sanma-tonpusen'")
-	if err != nil {
-		t.Fatalf("delete the sanma tonpusen: %v", err)
-	}
+	exec(t, conn, "DELETE FROM played_games WHERE id = 'game-sanma-tonpusen'")
 
 	strangerPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
 	if err != nil || strangerPage.total != 0 || strangerPage.scopeTotal != 0 {
 		t.Errorf("a stranger's sanma games = %d of %d, %v; want 0 of 0", strangerPage.total, strangerPage.scopeTotal, err)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO tournament_games (game_id, tournament_id, players, created_at, ended_at) VALUES "+
+	exec(t, conn, "INSERT INTO tournament_games (game_id, tournament_id, players, created_at, ended_at) VALUES "+
 		"('game-completed', 'cup', '[]', 1, 2), ('game-abandoned', 'cup', '[]', 1, 2), ('game-failed', 'cup', '[]', 1, NULL)")
-	if err != nil {
-		t.Fatalf("insert tournament games: %v", err)
-	}
 
 	cupPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"scope": {"all"}, "tournament_id": {"cup"}}, aliceID), "")
 	if err != nil {
@@ -185,22 +174,13 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatal(err)
 	}
 
-	_, err = conn.ExecContext(t.Context(), "UPDATE player_stats SET data = ? WHERE user_id = ? AND game_type = 'hanchan'", string(written), aliceID)
-	if err != nil {
-		t.Fatalf("rewrite alice's stats: %v", err)
-	}
+	exec(t, conn, "UPDATE player_stats SET data = ? WHERE user_id = ? AND game_type = 'hanchan'", string(written), aliceID)
 
-	_, err = conn.ExecContext(t.Context(), "INSERT INTO player_stats (user_id, game_type, opponents, data) "+
+	exec(t, conn, "INSERT INTO player_stats (user_id, game_type, opponents, data) "+
 		"SELECT user_id, game_type, 'people', data FROM player_stats WHERE game_type = 'hanchan'")
-	if err != nil {
-		t.Fatalf("add alice's other slice: %v", err)
-	}
 
-	_, err = conn.ExecContext(t.Context(), "UPDATE player_recent_places SET places = ? WHERE game_type = 'hanchan'",
+	exec(t, conn, "UPDATE player_recent_places SET places = ? WHERE game_type = 'hanchan'",
 		"r"+strings.Repeat("d", playerstats.RecentGamesPerKind-1)+"t")
-	if err != nil {
-		t.Fatalf("rewrite alice's latest places: %v", err)
-	}
 
 	card, err = statsCardWhere(t.Context(), conn, "id = ?", aliceID)
 	if err != nil {
@@ -240,19 +220,27 @@ func loadGameServerRows(t *testing.T, path string) {
 		t.Fatalf("read %s: %v", gameServerRowsPath, err)
 	}
 
-	conn, err := sql.Open("sqlite", path)
+	conn, err := database.Open(t.Context(), path, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatalf("open %s: %v", path, err)
 	}
 	defer closeChecked(t, conn)
 
-	_, err = conn.ExecContext(t.Context(), string(dump))
+	exec(t, conn, string(dump))
+}
+
+func exec(t *testing.T, conn *database.DB, query string, args ...any) {
+	t.Helper()
+	err := conn.Write(t.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(t.Context(), query, args...)
+		return err
+	})
 	if err != nil {
-		t.Fatalf("load %s: %v", gameServerRowsPath, err)
+		t.Fatalf("%s: %v", query, err)
 	}
 }
 
-func closeChecked(t *testing.T, conn *sql.DB) {
+func closeChecked(t *testing.T, conn *database.DB) {
 	t.Helper()
 	err := conn.Close()
 	if err != nil {
@@ -260,7 +248,7 @@ func closeChecked(t *testing.T, conn *sql.DB) {
 	}
 }
 
-func restoreStatsRows(t *testing.T, conn *sql.DB) {
+func restoreStatsRows(t *testing.T, conn *database.DB) {
 	t.Helper()
 	rows, err := os.ReadFile(gameServerRowsPath)
 	if err != nil {
@@ -272,9 +260,6 @@ func restoreStatsRows(t *testing.T, conn *sql.DB) {
 			continue
 		}
 
-		_, err = conn.ExecContext(t.Context(), line)
-		if err != nil {
-			t.Fatalf("%s: %v", line, err)
-		}
+		exec(t, conn, line)
 	}
 }

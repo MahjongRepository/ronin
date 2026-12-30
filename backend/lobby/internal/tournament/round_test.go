@@ -51,12 +51,9 @@ func addCompletedGame(t *testing.T, lobby *lobbytest.Lobby, tournamentID, gameID
 		t.Fatal(err)
 	}
 
-	_, err = lobby.DB.ExecContext(t.Context(), "INSERT INTO tournament_games "+
+	lobby.Exec(t, "INSERT INTO tournament_games "+
 		"(game_id, tournament_id, players, created_at, ended_at, end_reason, result) VALUES (?, ?, ?, 1, 2, 'completed', ?)",
 		gameID, tournamentID, string(encodedSeats), string(encodedResult))
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestStartRound_WhenRefused_ShouldStartNoGame(t *testing.T) {

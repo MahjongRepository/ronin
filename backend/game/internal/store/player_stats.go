@@ -466,44 +466,22 @@ func endTimeOf(game playedGameJSON) (time.Time, error) {
 func (db *DB) ReplacePlayerTotals(
 	ctx context.Context, snapshot []string, totals Totals, foldLate FoldGames,
 ) (written int, err error) {
-	conn, err := db.conn.Conn(ctx)
+	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
+		var writeErr error
+		written, writeErr = replacePlayerTotals(ctx, tx, snapshot, totals, foldLate)
+		return writeErr
+	})
 	if err != nil {
 		return 0, fmt.Errorf("replace player totals: %w", err)
 	}
-	defer func() { err = errors.Join(err, conn.Close()) }()
-
-	_, err = conn.ExecContext(ctx, "BEGIN IMMEDIATE")
-	if err != nil {
-		return 0, fmt.Errorf("replace player totals: %w", err)
-	}
-
-	committed := false
-	defer func() {
-		if !committed {
-			_, rollbackErr := conn.ExecContext(context.WithoutCancel(ctx), "ROLLBACK")
-			err = errors.Join(err, rollbackErr)
-		}
-	}()
-
-	written, err = replacePlayerTotals(ctx, conn, snapshot, totals, foldLate)
-	if err != nil {
-		return 0, err
-	}
-
-	_, err = conn.ExecContext(ctx, "COMMIT")
-	if err != nil {
-		return 0, fmt.Errorf("replace player totals: %w", err)
-	}
-
-	committed = true
 
 	return written, nil
 }
 
 func replacePlayerTotals(
-	ctx context.Context, conn *sql.Conn, snapshot []string, totals Totals, foldLate FoldGames,
+	ctx context.Context, tx *sql.Tx, snapshot []string, totals Totals, foldLate FoldGames,
 ) (int, error) {
-	games, err := completedGames(ctx, conn)
+	games, err := completedGames(ctx, tx)
 	if err != nil {
 		return 0, err
 	}
@@ -522,7 +500,7 @@ func replacePlayerTotals(
 
 	for _, id := range snapshot {
 		if !stored[id] {
-			return 0, fmt.Errorf("replace player totals: game %s: %w", id, ErrSnapshotChanged)
+			return 0, fmt.Errorf("game %s: %w", id, ErrSnapshotChanged)
 		}
 	}
 
@@ -537,16 +515,16 @@ func replacePlayerTotals(
 	maps.DeleteFunc(totals.TournamentStats, func(key TournamentStatsKey, _ playerstats.Stats) bool {
 		return !tournaments[key.TournamentID]
 	})
-	return writePlayerTotals(ctx, conn, totals)
+	return writePlayerTotals(ctx, tx, totals)
 }
 
-func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int, error) {
+func writePlayerTotals(ctx context.Context, tx *sql.Tx, totals Totals) (int, error) {
 	userIDs := slices.Collect(maps.Keys(totals.Achievements))
 	for key := range totals.Stats {
 		userIDs = append(userIDs, key.UserID)
 	}
 
-	accounts, err := registeredAccounts(ctx, conn, userIDs)
+	accounts, err := registeredAccounts(ctx, tx, userIDs)
 	if err != nil {
 		return 0, err
 	}
@@ -586,7 +564,7 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 		{deleteTournamentStatsSQL, insertTournamentStatsSQL, tournamentRows},
 		{deleteAchievementsSQL, insertAchievementsSQL, achievementRows},
 	} {
-		err = replaceRows(ctx, conn, table.deleteSQL, table.insertSQL, table.rows)
+		err = replaceRows(ctx, tx, table.deleteSQL, table.insertSQL, table.rows)
 		if err != nil {
 			return 0, err
 		}
@@ -604,14 +582,14 @@ func (t jsonText) Value() (driver.Value, error) {
 	return string(data), err
 }
 
-func replaceRows(ctx context.Context, conn *sql.Conn, deleteSQL, insertSQL string, rows [][]any) error {
-	_, err := conn.ExecContext(ctx, deleteSQL)
+func replaceRows(ctx context.Context, tx *sql.Tx, deleteSQL, insertSQL string, rows [][]any) error {
+	_, err := tx.ExecContext(ctx, deleteSQL)
 	if err != nil {
 		return fmt.Errorf("%s: %w", deleteSQL, err)
 	}
 
 	for _, row := range rows {
-		_, err = conn.ExecContext(ctx, insertSQL, row...)
+		_, err = tx.ExecContext(ctx, insertSQL, row...)
 		if err != nil {
 			return fmt.Errorf("write the total of %v: %w", row[:len(row)-1], err)
 		}

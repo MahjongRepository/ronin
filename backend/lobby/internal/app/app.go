@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/games"
@@ -63,7 +63,7 @@ func (c Config) DevMode() bool {
 }
 
 type App struct {
-	db     *sql.DB
+	db     *database.DB
 	site   *web.Site
 	mux    *http.ServeMux
 	router *account.Router

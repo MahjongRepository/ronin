@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -17,7 +18,7 @@ type statsAnswer struct {
 	Stats *playerstats.Stats `json:"stats"`
 }
 
-func findPlayerStats(ctx context.Context, conn *sql.DB, tournamentID, userID string) (*playerstats.Stats, error) {
+func findPlayerStats(ctx context.Context, conn *database.DB, tournamentID, userID string) (*playerstats.Stats, error) {
 	var data string
 	err := conn.QueryRowContext(ctx, "SELECT data FROM tournament_player_stats WHERE tournament_id = ? AND user_id = ?",
 		tournamentID, userID).Scan(&data)

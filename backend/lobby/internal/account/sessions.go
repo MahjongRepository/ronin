@@ -8,8 +8,6 @@ import (
 	"math/rand/v2"
 	"strconv"
 	"uuid"
-
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 )
 
 const (
@@ -65,7 +63,7 @@ func (a *Accounts) validSession(ctx context.Context, token string) (*session, er
 	}
 
 	extended := false
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		result, execErr := tx.ExecContext(ctx,
 			"UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at > ?", target, tokenHash, now)
 		if execErr != nil {
@@ -104,7 +102,7 @@ func (a *Accounts) startSession(ctx context.Context, p *Player, replacing string
 	token, tokenHash := newToken()
 	now := a.now()
 	replacingHash := hashOptionalToken(replacing)
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err := a.db.Write(ctx, func(tx *sql.Tx) error {
 		if savePlayer != nil {
 			if err := savePlayer(tx); err != nil {
 				return err
@@ -137,7 +135,7 @@ func (a *Accounts) startGuestSession(ctx context.Context, replacing string) (str
 	token, tokenHash := newToken()
 	now := a.now()
 	replacingHash := hashOptionalToken(replacing)
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err := a.db.Write(ctx, func(tx *sql.Tx) error {
 		if err := purgeAndReplace(ctx, tx, now, replacingHash); err != nil {
 			return err
 		}
@@ -198,7 +196,7 @@ func pickGuestName(ctx context.Context, tx *sql.Tx) (name string, err error) {
 
 func (a *Accounts) endSession(ctx context.Context, token string) error {
 	tokenHash := hashToken(token)
-	err := db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err := a.db.Write(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE token_hash = ?", tokenHash)
 		return err
 	})

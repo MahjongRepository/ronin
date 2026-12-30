@@ -17,7 +17,6 @@ import (
 	"uuid"
 
 	"github.com/MahjongRepository/ronin/backend/internal/character"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -471,7 +470,7 @@ func (a *Accounts) issueAPIToken(w http.ResponseWriter, r *http.Request, p *Prin
 	}
 
 	token, tokenHash := newToken()
-	err := db.Write(r.Context(), a.db, func(tx *sql.Tx) error {
+	err := a.db.Write(r.Context(), func(tx *sql.Tx) error {
 		if err := requireLiveCredential(r.Context(), tx, p); err != nil {
 			return err
 		}

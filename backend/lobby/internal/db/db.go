@@ -8,20 +8,11 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"os"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite"
-
-	"github.com/MahjongRepository/ronin/backend/internal/dbfile"
-)
-
-const (
-	dirMode     = 0o750
-	busyTimeout = 5 * time.Second
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
 
 const ledgerSQL = `CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -32,25 +23,11 @@ const ledgerSQL = `CREATE TABLE IF NOT EXISTS schema_migrations (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*sql.DB, error) {
-	if strings.Contains(dbPath, "?") {
-		return nil, fmt.Errorf("open database %s: %w", dbPath, dbfile.ErrDatabasePath)
-	}
-
-	dir := filepath.Dir(dbPath)
-	err := os.MkdirAll(dir, dirMode)
+func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*database.DB, error) {
+	conn, err := database.Open(ctx, dbPath, logger)
 	if err != nil {
-		return nil, fmt.Errorf("create database directory %s: %w", dir, err)
+		return nil, err
 	}
-
-	dsn := fmt.Sprintf("%s?_busy_timeout=%d&_journal_mode=WAL&_foreign_keys=1&_txlock=immediate",
-		dbPath, busyTimeout.Milliseconds())
-	conn, err := sql.Open("sqlite", dsn)
-	if err != nil {
-		return nil, fmt.Errorf("open database %s: %w", dbPath, err)
-	}
-
-	conn.SetMaxOpenConns(1)
 
 	applied, err := migrate(ctx, conn, time.Now())
 	if err != nil {
@@ -61,34 +38,12 @@ func Open(ctx context.Context, dbPath string, logger *slog.Logger) (*sql.DB, err
 		logger.Info("database migrated", "migrations", applied)
 	}
 
-	dbfile.HardenPermissions(dbPath, logger)
-
 	return conn, nil
 }
 
-func Write(ctx context.Context, conn *sql.DB, write func(*sql.Tx) error) (err error) {
-	tx, err := conn.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("begin write: %w", err)
-	}
-	defer func() {
-		rollbackErr := tx.Rollback()
-		if !errors.Is(rollbackErr, sql.ErrTxDone) {
-			err = errors.Join(err, rollbackErr)
-		}
-	}()
-
-	err = write(tx)
-	if err != nil {
-		return err
-	}
-
-	return tx.Commit()
-}
-
-func migrate(ctx context.Context, conn *sql.DB, now time.Time) ([]string, error) {
+func migrate(ctx context.Context, conn *database.DB, now time.Time) ([]string, error) {
 	var applied []string
-	err := Write(ctx, conn, func(tx *sql.Tx) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		var applyErr error
 		applied, applyErr = applyPending(ctx, tx, now)
 		return applyErr

@@ -10,13 +10,13 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
-	"net/url"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/commandlog"
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
@@ -31,6 +31,7 @@ const (
 	defaultBcryptRounds = 12
 
 	completedEndReason = "completed"
+	verifyBusyTimeout  = 5 * time.Second
 )
 
 const usage = `usage: lobby-admin <command> [arguments]
@@ -122,7 +123,7 @@ func (c command) env(name string) (string, error) {
 	return value, nil
 }
 
-func (c command) withDB(use func(conn *sql.DB) error) (err error) {
+func (c command) withDB(use func(conn *database.DB) error) (err error) {
 	path, err := c.env("AUTH_DATABASE_PATH")
 	if err != nil {
 		return err
@@ -156,7 +157,7 @@ func (c command) registerBots(names []string) error {
 		return fmt.Errorf("register-bot needs at least one name: %w", errUsage)
 	}
 
-	err := c.withDB(func(conn *sql.DB) error {
+	err := c.withDB(func(conn *database.DB) error {
 		for _, name := range names {
 			key, err := account.IssueBotAPIKey(c.ctx, conn, name)
 			if err != nil {
@@ -189,7 +190,7 @@ func (c command) grantAdmin(args []string) error {
 	}
 
 	username := flags.Arg(0)
-	err := c.withDB(func(conn *sql.DB) error {
+	err := c.withDB(func(conn *database.DB) error {
 		return account.SetAdmin(c.ctx, conn, username, !*revoke)
 	})
 	if err != nil {
@@ -210,7 +211,7 @@ func (c command) maintenance(args []string) error {
 	}
 
 	var enabled bool
-	err := c.withDB(func(conn *sql.DB) error {
+	err := c.withDB(func(conn *database.DB) error {
 		if args[0] != "status" {
 			setErr := db.SetMaintenanceMode(c.ctx, conn, args[0] == "on")
 			if setErr != nil {
@@ -260,7 +261,7 @@ func (c command) createTournament(args []string) error {
 
 	owner, name := args[0], args[1]
 	var ownerID, key, tournamentID string
-	err = c.withDB(func(conn *sql.DB) error {
+	err = c.withDB(func(conn *database.DB) error {
 		var issueErr error
 		ownerID, key, issueErr = account.IssueHumanAPIKey(c.ctx, conn, owner, rounds)
 		if issueErr != nil {
@@ -307,7 +308,7 @@ func (c command) monitoringReport(args []string) error {
 
 	metricsPath, gameServerURL, secret := values[0], values[1], values[2]
 	var document any
-	err := c.withDB(func(conn *sql.DB) error {
+	err := c.withDB(func(conn *database.DB) error {
 		gameServer := gameserver.New(strings.TrimRight(gameServerURL, "/"), secret, c.logger)
 		var reportErr error
 		document, reportErr = monitoring.New(conn, gameServer, metricsPath, nil, c.logger).Report(c.ctx, *rangeName)
@@ -335,14 +336,9 @@ func (c command) verifyGames(gameIDs []string) (err error) {
 		return err
 	}
 
-	absolute, err := filepath.Abs(path)
+	conn, err := database.OpenReadOnly(path, verifyBusyTimeout)
 	if err != nil {
 		return err
-	}
-
-	conn, err := sql.Open("sqlite", "file:"+(&url.URL{Path: absolute}).EscapedPath()+"?mode=ro&_busy_timeout=5000")
-	if err != nil {
-		return fmt.Errorf("open database %s: %w", path, err)
 	}
 	defer func() { err = errors.Join(err, conn.Close()) }()
 

@@ -4,11 +4,11 @@ package tournament
 
 import (
 	"context"
-	"database/sql"
 	"log/slog"
 	"sync"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/seating"
@@ -29,7 +29,7 @@ const (
 // Tournaments holds each page's online players and chat, the owners' events sockets and the polled games
 // behind one mutex, never held across I/O or a seating call. Safe for concurrent use.
 type Tournaments struct {
-	db           *sql.DB
+	db           *database.DB
 	gameServer   *gameserver.Client
 	seating      *seating.Seating
 	sockets      *socket.Server
@@ -46,7 +46,7 @@ type Tournaments struct {
 }
 
 type Deps struct {
-	DB           *sql.DB
+	DB           *database.DB
 	GameServer   *gameserver.Client
 	Seating      *seating.Seating
 	Sockets      *socket.Server

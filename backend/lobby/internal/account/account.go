@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/mail"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
@@ -24,7 +25,7 @@ type Config struct {
 }
 
 type Accounts struct {
-	db      *sql.DB
+	db      *database.DB
 	site    *web.Site
 	cfg     Config
 	sockets *Sockets
@@ -41,17 +42,17 @@ type Accounts struct {
 	readAccountState *sql.Stmt
 }
 
-func New(ctx context.Context, conn *sql.DB, site *web.Site, sockets *Sockets, cfg Config, logger *slog.Logger) (*Accounts, error) {
+func New(ctx context.Context, conn *database.DB, site *web.Site, sockets *Sockets, cfg Config, logger *slog.Logger) (*Accounts, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
 
-	readSession, err := conn.PrepareContext(ctx, selectLiveSessionSQL)
+	readSession, err := conn.PrepareRead(ctx, selectLiveSessionSQL)
 	if err != nil {
 		return nil, fmt.Errorf("prepare the session read: %w", err)
 	}
 
-	readAccountState, err := conn.PrepareContext(ctx, selectAccountStateSQL)
+	readAccountState, err := conn.PrepareRead(ctx, selectAccountStateSQL)
 	if err != nil {
 		return nil, fmt.Errorf("prepare the account state read: %w", err)
 	}

@@ -21,6 +21,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/app"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
@@ -63,7 +64,7 @@ type Options struct {
 type Lobby struct {
 	URL        string
 	App        *app.App
-	DB         *sql.DB
+	DB         *database.DB
 	Clock      *Clock
 	GameServer *httptest.Server
 }
@@ -156,6 +157,17 @@ func (l *Lobby) UserID(tb testing.TB, username string) string {
 	}
 
 	return id
+}
+
+func (l *Lobby) Exec(tb testing.TB, query string, args ...any) {
+	tb.Helper()
+	err := l.DB.Write(tb.Context(), func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(tb.Context(), query, args...)
+		return err
+	})
+	if err != nil {
+		tb.Fatalf("%s: %v", query, err)
+	}
 }
 
 func (l *Lobby) MakeAdmin(tb testing.TB, username string) {

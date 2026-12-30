@@ -355,11 +355,8 @@ func TestTournamentGame_WhenStartedThroughTheAPI_ShouldPublishStartedThenEndedOn
 		t.Fatal(err)
 	}
 
-	_, err = lobby.DB.ExecContext(t.Context(), "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (?, ?, ?, ?, ?)",
+	lobby.Exec(t, "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (?, ?, ?, ?, ?)",
 		started.Results[0].GameID, "2026-12-18T09:00:00+00:00", "2026-12-18T10:00:00.250000+00:00", "completed", string(data))
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	if err = lobby.App.Tournaments().PollOnce(t.Context()); err != nil {
 		t.Fatalf("first poll pass: %v", err)
@@ -625,10 +622,8 @@ func TestTournamentSettings_WhenTheOwnerChangesSome_ShouldReachThePlayersAndEver
 	ownerKey := http.Header{"X-Api-Key": {apiToken(t, owner)}}
 	tournamentID := newTournament(t, lobby)
 	storedBeforeTheOtherSettingsExisted := `{"hints":false}`
-	if _, err := lobby.DB.ExecContext(t.Context(), "UPDATE tournaments SET table_settings = ? WHERE id = ?",
-		storedBeforeTheOtherSettingsExisted, tournamentID); err != nil {
-		t.Fatal(err)
-	}
+	lobby.Exec(t, "UPDATE tournaments SET table_settings = ? WHERE id = ?",
+		storedBeforeTheOtherSettingsExisted, tournamentID)
 
 	players := []string{"alice", "bob", "carol", "dave"}
 	goOnline(t, lobby, tournamentID, players...)
@@ -757,9 +752,7 @@ func TestTournamentChat_ShouldTakeAPlayersLineOnlyWhenTheOwnerAllowsIt(t *testin
 		t.Errorf("a player was sent %v in a chat only the owner writes in, want the owner's line, marked as theirs", chat)
 	}
 
-	if _, err := lobby.DB.ExecContext(t.Context(), "UPDATE tournaments SET finished_at = 1 WHERE id = ?", tournamentID); err != nil {
-		t.Fatal(err)
-	}
+	lobby.Exec(t, "UPDATE tournaments SET finished_at = 1 WHERE id = ?", tournamentID)
 
 	if err := wsjson.Write(t.Context(), ownerPage, map[string]any{"type": "chat", "text": "too late"}); err != nil {
 		t.Fatal(err)
@@ -858,12 +851,9 @@ func TestTournamentResults_WhenGamesHaveEnded_ShouldTotalThePlayersOfTheComplete
 			t.Fatal(err)
 		}
 
-		_, err = lobby.DB.ExecContext(t.Context(), "INSERT INTO tournament_games "+
+		lobby.Exec(t, "INSERT INTO tournament_games "+
 			"(game_id, tournament_id, players, created_at, ended_at, end_reason, result) VALUES (?, ?, '[]', ?, ?, ?, ?)",
 			fmt.Sprintf("game-%d", i), played.tournamentID, i, i+1, played.endReason, string(result))
-		if err != nil {
-			t.Fatal(err)
-		}
 	}
 
 	row := func(name string, place, games, score, finalScore int) map[string]any {
@@ -887,12 +877,9 @@ func TestTournamentStats_WhenAsked_ShouldAnswerTheViewersOwnOfThatTournamentAndE
 	alice, owner := signedIn(t, lobby, "alice"), signedIn(t, lobby, "owner")
 	tournamentID := newTournament(t, lobby)
 	path := "/api/lobby/tournaments/" + tournamentID
-	_, err := lobby.DB.ExecContext(t.Context(), "INSERT INTO tournament_player_stats (tournament_id, user_id, data) "+
+	lobby.Exec(t, "INSERT INTO tournament_player_stats (tournament_id, user_id, data) "+
 		`VALUES (?1, ?2, '[[1,0,0,0,9],null]'), ('another', ?2, '[[0,0,0,0,4],null]'), (?1, 'stranger', '[[0,0,0,0,5],null]')`,
 		tournamentID, lobby.UserID(t, "alice"))
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	want := map[string]any{"stats": map[string]any{"places": []any{1.0, 0.0, 0.0, 0.0}, "rounds": 9.0}}
 	if diff := cmp.Diff(want, alice.Get(path+"/stats", nil).JSON(t)); diff != "" {
@@ -914,7 +901,7 @@ func TestTournamentStats_WhenAsked_ShouldAnswerTheViewersOwnOfThatTournamentAndE
 	}
 
 	var kept string
-	err = lobby.DB.QueryRowContext(t.Context(), "SELECT group_concat(tournament_id) FROM tournament_player_stats").Scan(&kept)
+	err := lobby.DB.QueryRowContext(t.Context(), "SELECT group_concat(tournament_id) FROM tournament_player_stats").Scan(&kept)
 	if err != nil || kept != "another" {
 		t.Errorf("tournaments with stats after the deletion = %q, %v; want only another", kept, err)
 	}

@@ -18,7 +18,7 @@ func TestHistory_WhenABotPlaysUnderItsLevel_ShouldFindTheGamesOfTheExactAccountO
 	}
 	t.Cleanup(func() { closeChecked(t, conn) })
 
-	_, err = conn.ExecContext(t.Context(), `
+	exec(t, conn, `
 		INSERT INTO players (id, username, account_type, bot_level) VALUES ('bot-1', 'ai-chekhov', 'bot', 'hard');
 		INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES
 			('own-name', '2026-12-01T10:00:00Z', '2026-12-01T11:00:00Z', 'completed',
@@ -31,9 +31,6 @@ func TestHistory_WhenABotPlaysUnderItsLevel_ShouldFindTheGamesOfTheExactAccountO
 			 '{"game_id": "server-run", "standings": [{"name": "ai-easy-1", "seat": 0, "user_id": ""}]}'),
 			('earlier-level', '2026-12-05T10:00:00Z', '2026-12-05T11:00:00Z', 'completed',
 			 '{"game_id": "earlier-level", "standings": [{"name": "ai-medium-1", "seat": 0, "user_id": "bot-1"}]}');`)
-	if err != nil {
-		t.Fatalf("insert the games: %v", err)
-	}
 
 	for player, want := range map[string][]string{
 		"AI-Chekhov":   {"earlier-level", "level-name", "own-name"},

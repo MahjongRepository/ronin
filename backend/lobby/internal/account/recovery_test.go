@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
@@ -155,7 +154,7 @@ func TestLogin_WhenAResetReplacesThePasswordDuringTheCheck_ShouldRefuse(t *testi
 	csrf := c.CSRFToken()
 
 	answered := make(chan lobbytest.Response, 1)
-	err := db.Write(t.Context(), l.DB, func(tx *sql.Tx) error {
+	err := l.DB.Write(t.Context(), func(tx *sql.Tx) error {
 		go func() {
 			answered <- c.Do(http.MethodPost, "/api/lobby/auth/login", http.Header{"X-Csrf-Token": {csrf}},
 				[]byte(`{"username": "overlapped", "password": "old-password"}`))

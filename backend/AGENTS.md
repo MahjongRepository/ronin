@@ -10,7 +10,7 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
   client (`lobby/AGENTS.md`).
 * `internal/` holds only the leaves both servers use: formats the game server writes and the lobby reads
   (replay files, the persisted player stats, achievement progress and its catalogue, the character
-  catalogue) and helpers both composition roots share (the database file's permissions, the log file,
+  catalogue) and helpers both composition roots share (the database access, the log file,
   the `-profiledir` run profiles, the log of command runs).
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
@@ -26,7 +26,18 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 
 ## Shared database
 
-Both servers open one SQLite file, and each table has one writer:
+Both servers open one SQLite file through `internal/database`, and nothing else opens it but tests and the
+host's `sqlite3`:
+
+* `database.DB` holds two pools. Reads go to query-only connections and see the last commit, so none waits for a
+  write, not even one that is itself waiting for the other server's. A write goes through `Write` alone: one
+  connection, in a transaction that takes the file's write lock at its start.
+* So inside `Write` read through its `tx`: `db` sees the data from before the transaction, and a nested `Write`
+  waits forever. Keep network calls and password hashing out of it, since the other server's writes wait too.
+* `synchronous=FULL` is on purpose: a commit survives a power cut, for half a millisecond at our write rate.
+* A tool that must not change a file opens it with `database.OpenReadOnly`.
+
+Each table has one writer:
 
 * The lobby runs every migration (`lobby/internal/db`) and owns every table not named below. The game
   server reads the lobby's data only through its `registered_accounts` and `tournament_of_game` views

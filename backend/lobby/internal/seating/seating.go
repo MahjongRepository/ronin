@@ -4,13 +4,13 @@ package seating
 
 import (
 	"context"
-	"database/sql"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/coder/websocket"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
@@ -35,7 +35,7 @@ type Config struct {
 // Seating is the lobby's seating state behind one mutex, never held across I/O. Safe for concurrent
 // use.
 type Seating struct {
-	db         *sql.DB
+	db         *database.DB
 	gameServer *gameserver.Client
 	sockets    *socket.Server
 	site       *web.Site
@@ -61,7 +61,7 @@ type Seating struct {
 }
 
 func New(
-	conn *sql.DB, gameServer *gameserver.Client, sockets *socket.Server, site *web.Site, cfg Config, logger *slog.Logger,
+	conn *database.DB, gameServer *gameserver.Client, sockets *socket.Server, site *web.Site, cfg Config, logger *slog.Logger,
 ) *Seating {
 	if cfg.PlayingGamesPollInterval <= 0 {
 		cfg.PlayingGamesPollInterval = defaultPlayingGamesPollInterval

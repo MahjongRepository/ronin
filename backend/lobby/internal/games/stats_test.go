@@ -11,7 +11,7 @@ import (
 
 func TestStats_WhenBotsHaveALevel_ShouldServeTheLevelInPlaceOfItsAccounts(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
-	_, err := lobby.DB.ExecContext(t.Context(), `
+	lobby.Exec(t, `
 		INSERT INTO players (id, username, account_type, bot_level) VALUES
 			('zeus-id', 'ai-zeus', 'bot', 'hard'), ('author-id', 'ai-author', 'bot', NULL);
 		INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES
@@ -20,9 +20,6 @@ func TestStats_WhenBotsHaveALevel_ShouldServeTheLevelInPlaceOfItsAccounts(t *tes
 			('ai-hard', 'hanchan', 'mixed', '[[4,3,2,1,100],{"39":1},[{"game_id":"yakuman-game","seat":2,"round":5,"yaku":[39]}]]'),
 			('ai-hard', 'hanchan', 'people', '[[1,0,0,0,10],{}]'),
 			('author-id', 'hanchan', 'mixed', '[[0,1,0,0,9],{}]');`)
-	if err != nil {
-		t.Fatalf("insert the bots' stats: %v", err)
-	}
 
 	viewer := lobby.NewClient(t)
 	viewer.Register("viewer", "viewer-password")

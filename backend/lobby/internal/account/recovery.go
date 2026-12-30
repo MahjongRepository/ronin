@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -115,7 +114,7 @@ func (a *Accounts) sendRecoveryEmail(ctx context.Context, address string, accoun
 
 func (a *Accounts) saveResetLinks(ctx context.Context, accounts []recoverableAccount) (links []web.AccountLink, err error) {
 	now := a.now()
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		_, txErr := tx.ExecContext(ctx, "DELETE FROM password_resets WHERE expires_at <= ?", now)
 		if txErr != nil {
 			return txErr

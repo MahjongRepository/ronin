@@ -56,11 +56,3 @@ func decodeGame(data string) (playedGameJSON, error) {
 
 	return game, nil
 }
-
-func ignoreDone(err error) error {
-	if errors.Is(err, sql.ErrTxDone) {
-		return nil
-	}
-
-	return err
-}

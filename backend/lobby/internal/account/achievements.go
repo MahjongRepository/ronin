@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
@@ -90,13 +89,13 @@ ON CONFLICT (user_id) DO UPDATE SET
 WHERE last_visit_day < excluded.last_visit_day`
 
 func (a *Accounts) recordVisit(ctx context.Context, userID string) (state accountState, err error) {
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		_, txErr := tx.ExecContext(ctx, recordVisitSQL, userID, a.today())
 		if txErr != nil {
 			return txErr
 		}
 
-		state, txErr = scanAccountState(tx.StmtContext(ctx, a.readAccountState).QueryRowContext(ctx, userID))
+		state, txErr = scanAccountState(tx.QueryRowContext(ctx, selectAccountStateSQL, userID))
 		if txErr != nil {
 			return txErr
 		}
@@ -297,9 +296,9 @@ func unlockedCatalogueIDs(unlocked achievements.IDSet) []int {
 }
 
 func (a *Accounts) markAchievementsSeen(ctx context.Context, userID string, postedIDs []int) (state accountState, err error) {
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		var txErr error
-		state, txErr = scanAccountState(tx.StmtContext(ctx, a.readAccountState).QueryRowContext(ctx, userID))
+		state, txErr = scanAccountState(tx.QueryRowContext(ctx, selectAccountStateSQL, userID))
 		if txErr != nil {
 			return txErr
 		}

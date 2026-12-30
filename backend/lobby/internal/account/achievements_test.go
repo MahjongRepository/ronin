@@ -222,10 +222,7 @@ func TestAchievements_WhenUnlockedByGamesVisitsAndLessons_ShouldShowTheDayOfEach
 	insertGameServerAchievements(t, l, "collector")
 	c.Get("/api/lobby/session", nil)
 
-	_, err := l.DB.ExecContext(t.Context(), "UPDATE achievement_marks SET unlock_days = x''")
-	if err != nil {
-		t.Fatal(err)
-	}
+	l.Exec(t, "UPDATE achievement_marks SET unlock_days = x''")
 
 	if day, isShown := achievementDays(t, c)[5001]; isShown {
 		t.Errorf("a visit from before the days were kept shows %s, want no day", day)
@@ -273,16 +270,10 @@ func insertGameServerAchievements(t *testing.T, l *lobbytest.Lobby, username str
 			continue
 		}
 
-		_, err = l.DB.ExecContext(t.Context(), line)
-		if err != nil {
-			t.Fatalf("%s: %v", line, err)
-		}
+		l.Exec(t, line)
 	}
 
-	_, err = l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET user_id = ?", l.UserID(t, username))
-	if err != nil {
-		t.Fatal(err)
-	}
+	l.Exec(t, "UPDATE player_achievements SET user_id = ?", l.UserID(t, username))
 }
 
 func addGame(t *testing.T, l *lobbytest.Lobby, username string, slot achievements.Slot, count int, endedAt time.Time) {
@@ -304,11 +295,8 @@ func addGame(t *testing.T, l *lobbytest.Lobby, username string, slot achievement
 	game.Counts[slot] = count
 	record, _ = record.Add(game, int(endedAt.Unix()/86400))
 	progress, days = record.Encode()
-	_, err = l.DB.ExecContext(t.Context(), "UPDATE player_achievements SET progress = ?, days = ? WHERE user_id = ?",
+	l.Exec(t, "UPDATE player_achievements SET progress = ?, days = ? WHERE user_id = ?",
 		progress, days, userID)
-	if err != nil {
-		t.Fatal(err)
-	}
 }
 
 func newAchievementIDs(t *testing.T, c *lobbytest.Client) []int {

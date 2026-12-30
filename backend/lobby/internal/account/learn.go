@@ -9,14 +9,13 @@ import (
 	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
 
 func (a *Accounts) saveLearnProgress(ctx context.Context, userID string, posted []string) (state accountState, err error) {
-	err = db.Write(ctx, a.db, func(tx *sql.Tx) error {
+	err = a.db.Write(ctx, func(tx *sql.Tx) error {
 		var txErr error
-		state, txErr = scanAccountState(tx.StmtContext(ctx, a.readAccountState).QueryRowContext(ctx, userID))
+		state, txErr = scanAccountState(tx.QueryRowContext(ctx, selectAccountStateSQL, userID))
 		if txErr != nil {
 			return txErr
 		}

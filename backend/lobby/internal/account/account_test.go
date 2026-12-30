@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
@@ -133,13 +134,9 @@ func TestSession_WhenRead_ShouldSlideOnlyPastOneDayAndNeverBeyondTheCap(t *testi
 
 func TestGuestLogin_WhenOnlyTheFirstAndLastNamesAreFree_ShouldGiveEachOnceThenRefuse(t *testing.T) {
 	l := lobbytest.New(t, lobbytest.Options{})
-	_, err := l.DB.ExecContext(t.Context(),
-		"WITH RECURSIVE held(n) AS (SELECT 1001 UNION ALL SELECT n + 1 FROM held WHERE n < 9998) "+
-			"INSERT INTO sessions (token_hash, user_id, username, is_guest, created_at, expires_at) "+
-			"SELECT 'held-' || n, 'held-' || n, 'Nanashi-' || n, 1, 0, 1e12 FROM held")
-	if err != nil {
-		t.Fatal(err)
-	}
+	l.Exec(t, "WITH RECURSIVE held(n) AS (SELECT 1001 UNION ALL SELECT n + 1 FROM held WHERE n < 9998) "+
+		"INSERT INTO sessions (token_hash, user_id, username, is_guest, created_at, expires_at) "+
+		"SELECT 'held-' || n, 'held-' || n, 'Nanashi-' || n, 1, 0, 1e12 FROM held")
 
 	given := map[string]bool{}
 	for range 2 {
@@ -340,7 +337,7 @@ func loadDump(t *testing.T, path, dumpPath string) {
 	}
 }
 
-func query(t *testing.T, conn *sql.DB, q string) []any {
+func query(t *testing.T, conn *database.DB, q string) []any {
 	t.Helper()
 	var players, sessions, seen int
 	var untouched bool
