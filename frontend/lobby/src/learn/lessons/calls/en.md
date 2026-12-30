@@ -19,7 +19,7 @@ A called group cannot be taken apart until the round ends. You took a tile inste
 
 - [ ] 67m: 6m and 7m belong together: 5m or 8m would finish a group. Keep both.
 - [ ] 455p: 4p and 5p belong together: 3p or 6p would finish a group. And 5p 5p is already a pair. Keep all three.
-- [ ] 11s: You cannot discard 1s right after this chii: it fits the other end of 2s 3s. And this is a pair, which the hand will need.
+- [ ] 11s: You cannot discard 1s right after this chii: it fits the other end of 2s 3s. And this is a pair: a third 1s would make it a triplet.
 - [x] 4z: Right. Only another North would fit North, and all your other tiles already work toward groups and pairs. With the called group you are back to 13 tiles.
 - [ ] 777z: This is a finished group. Keep it.
 
@@ -36,7 +36,7 @@ Call pon to take a discard and finish a triplet. It can come from any player. Th
 
 ## An open hand can win
 
-After pon you discarded 4p, and now you wait for 5m and 8m. A hand with a called group is open, but it can still win. The player on your right discards 8m. What do you call to win?
+After pon you discarded 4p and kept 5p 5p as your pair. Now you wait for 5m and 8m. A hand with a called group is open, but it can still win. The player on your right discards 8m. What do you call to win?
 
 `hand 67m55p777z ^ 8m | 111's 4'23s` From your right
 
@@ -63,7 +63,7 @@ Suppose you did take 3s and discarded North. Later you draw 8p, and the shape is
 
 - [ ] Tsumo: The hand is open, so there is no Menzen Tsumo, and it has no other yaku.
 - [ ] Riichi: Riichi needs a closed hand. A call cannot be taken back.
-- [x] Discard any tile: Right. You cannot win, so all you can do is discard, and it does not have to be 8p. Many beginners get stuck like this. Before your first call, ask yourself which yaku the open hand will have.
+- [x] Discard any tile: Right. You cannot win, so all you can do is discard: any tile outside the called group, not only 8p. Many beginners get stuck like this. Before your first call, ask yourself which yaku the open hand will have.
 
 ## Tanyao in an open hand
 
@@ -101,7 +101,7 @@ Now you draw the fourth 7m yourself. Four tiles of your own can make a closed ka
 
 `hand 777m23467p99p888s + 7m` You drew it
 
-- [x] Kan | 7777m: Right. The hand stays closed. The two middle tiles lie face down to show that this is a closed kan. Now you draw one more tile and then discard. Sometimes you can do this even in riichi, if your winning tiles stay the same.
+- [x] Kan | 7777m: Right. The hand stays closed. The two middle tiles lie face down to show that this is a closed kan. Now you draw one more tile, and discard if it does not win. Sometimes you can call a closed kan even in riichi, if your winning tiles stay the same.
 - [ ] Pon: Pon works only on another player's discard. You drew this 7m yourself.
 - [ ] Tsumo: The hand is not complete yet: you wait for 5p and 8p.
 
@@ -132,7 +132,7 @@ It is East 1 again, and your seat wind is South. The player on your right discar
 `hand 4599m1789p13s224z ^ 2z` From your right
 
 - [ ] Chii: Honors never make a sequence, and chii works only on a discard from your left.
-- [x] Pon | 222'z: Right. South is your seat wind, so this triplet is a yaku in an open hand too. Now you can build the other groups and the pair.
+- [x] Pon | 222'z: Right. South is your seat wind, so this triplet is a yaku in an open hand too. You already have a pair of 9m, so only the other groups are left to build.
 - [ ] Pass: You may pass, but you have no yaku yet. For this one you need a third South.
 
 # Recap
