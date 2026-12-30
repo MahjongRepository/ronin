@@ -15,6 +15,8 @@ export type LoadReplay = (gameId: string, signal: AbortSignal) => Promise<Replay
 
 const HTTP_NOT_FOUND = 404;
 
+const STORED_REPLAYS_REVISION = 1;
+
 /**
  * The waits before asking again for a replay the server has not stored yet: the game end reaches the players before
  * the server saves it (`docs/architecture.md`, Replays), so a link from the game's end may race it.
@@ -37,7 +39,8 @@ async function requestReplay(url: string, signal: AbortSignal): Promise<ReplayFe
  * the whole replay, and with an `AbortError` once `signal` aborts.
  */
 export function fetchReplay(gameId: string, signal: AbortSignal): Promise<ReplayFetch> {
-    const url = `/api/replays/${encodeURIComponent(gameId)}?v=${encodeURIComponent(REPLAY_VERSION)}`;
+    const query = `v=${encodeURIComponent(REPLAY_VERSION)}&revision=${STORED_REPLAYS_REVISION}`;
+    const url = `/api/replays/${encodeURIComponent(gameId)}?${query}`;
     return requestWithDeadline(
         (bounded) => requestReplay(url, bounded),
         signal,

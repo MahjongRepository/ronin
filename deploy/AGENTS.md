@@ -213,19 +213,24 @@ the user's request.
 
 ## Bot names in old games
 
-The user runs `/app/rename-bots` once, after the deploy that ships it (which backs up first). It renames the bots of old games outside
-tournaments (`ai-tolstoy` to `ai-hard-1`) in the `played_games` rows and in the stored replays, so nothing else may
-write them meanwhile. Only a restored backup (`restore.sh`) undoes it, and that loses the games played since.
+The user runs `/app/rename-bots` once, right after the deploy that ships it: a browser that opens an old replay in between keeps
+its old names. It renames the bots of old games outside tournaments (`ai-tolstoy` to `ai-medium-1`) in the `played_games` rows and in
+the stored replays, so nothing else may write them meanwhile. The games of a tournament deleted since count as ordinary
+ones and are renamed. Only a restored backup undoes it, and that loses every game played after that backup.
 
 1. Stopping the game server drops its live games: with maintenance mode on, wait until `curl -s localhost:8711/status` shows
    no active or pending game.
 2. `cd /opt/ronin && docker compose exec game /app/rename-bots -dry-run` lists the renames and the games that would
    fail, and writes nothing.
 3. `docker compose stop lobby game`
-4. `docker compose run --rm game /app/rename-bots`: a container of its own with the `game` service's user, volumes and settings.
-   A game it cannot rewrite stays as it was and is listed, the others are renamed, and the exit code is 1; a rerun
-   does only what is left.
-5. `docker compose start game lobby`
-6. `docker compose exec game /app/stats-rebuild` (Stats rebuild), then turn maintenance mode off.
+4. `/opt/ronin/scripts/backup.sh` as root, since the deploy's backup misses the games played after it. Note the snapshot id it
+   prints: the hourly backup may add a later snapshot, of half-renamed games.
+5. `docker compose run --rm game /app/rename-bots`: a container of its own with the `game` service's user, volumes and settings.
+   On a non-zero exit code keep both servers stopped, fix the cause and rerun until it exits 0: a rerun does only what is left and
+   finishes a game whose replay was saved but whose row was not. Or go back with
+   `/opt/ronin/scripts/restore.sh <snapshot id>`, which also starts the servers. Once every listed error is about a game's own replay
+   or row (damaged, missing), those games may be accepted under their old names: go on.
+6. `docker compose start game lobby`
+7. `docker compose exec game /app/stats-rebuild` (Stats rebuild), then turn maintenance mode off.
 
 Afterwards the command is deleted from the repository.

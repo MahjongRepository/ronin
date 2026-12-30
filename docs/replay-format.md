@@ -23,8 +23,8 @@ the gameplay events and seat-control annotations in their recorded order.
 
 Stored files use `.msgpack.gz`, atomic replacement and owner-only file and directory permissions. HTTP
 serves `application/msgpack` with `Content-Encoding: gzip`, so the browser receives the decompressed
-record stream. The client's URL carries the version (`?v=<version>`) so a browser's cached copy of an
-older version is never read as the current one.
+record stream. The client's URL carries the version and the revision of the stored replays (`?v=<version>&revision=<n>`) so a browser's cached copy of an
+older version, or from before a rewrite within one version, is never read as the current one.
 
 A live game's observer stream (`/ws/{game_id}/observe`; `docs/architecture.md`, Observing, describes its
 transport) carries the same records in the same encoding, except that its game start holds no `SEED` and its

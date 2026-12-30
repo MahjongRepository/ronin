@@ -26,7 +26,7 @@ describe("fetchReplay", () => {
             ok: true,
         });
         expect(fetched).toHaveBeenCalledWith(
-            `/api/replays/g%201?v=${encodeURIComponent(REPLAY_VERSION)}`,
+            `/api/replays/g%201?v=${encodeURIComponent(REPLAY_VERSION)}&revision=1`,
             expect.anything(),
         );
     });

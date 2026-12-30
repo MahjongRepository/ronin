@@ -550,8 +550,9 @@ honours this contract can replace it.
   to the lobby otherwise: a bot game, a forgotten one, or a follow room already started or gone. The
   route asks no game server whether the game ended.
 * **Replays:** `GET /api/replays/{game_id}` returns `application/msgpack` with `Content-Encoding: gzip`,
-  no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>`, which the lobby
-  ignores, so a client built for a new replay version misses the cache once, and refuses a file whose
+  no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>&revision=<n>`, which the lobby
+  ignores, so a client built for a new replay version, or for a new revision after the stored replays were rewritten
+  within one version, misses the cache once. It refuses a file whose
   version record is not the `REPLAY_VERSION` it was built for.
   `GET /api/replays/{game_id}/tenhou.xml` downloads the same game as a tenhou.net XML log and
   `GET /api/replays/{game_id}/tenhou.json` as a tenhou.net/6 JSON log, the input AI review tools read.
