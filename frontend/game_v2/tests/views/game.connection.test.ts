@@ -67,6 +67,10 @@ function stallNotice(host: HTMLElement): string | null | undefined {
         ?.textContent;
 }
 
+function uprightPlayState(host: HTMLElement): string | undefined {
+    return host.querySelector(".game__rotate .rotate-panel__play-state")?.textContent.trim();
+}
+
 function slowBadge(host: HTMLElement): Element | null {
     return host.querySelector(".game__play .game-menu__slow");
 }
@@ -132,6 +136,24 @@ describe("mountGameView", () => {
         press(host, ".round-end-result__confirm");
 
         expect(host.querySelector(`.game__play a[href="${CONTINUE_URL}"]`)).not.toBeNull();
+    });
+
+    it("tells an upright phone that the game keeps running only between its first deal and its end", () => {
+        const { connections, host } = mountWithFakes();
+        const [socket] = connections;
+        const keepsRunning = "The game keeps running meanwhile.";
+        socket.handlers.onOpen();
+        socket.handlers.onMessage(WIRE_GAME_JOINED);
+        expect(uprightPlayState(host)).toBe("");
+
+        socket.handlers.onMessage(WIRE_GAME_STARTED);
+        socket.handlers.onMessage(WIRE_ROUND_STARTED);
+        expect(uprightPlayState(host)).toBe(keepsRunning);
+
+        socket.handlers.onMessage(wireRoundEnd(null));
+        socket.handlers.onMessage(WIRE_GAME_END);
+        socket.handlers.onClose(1000, "game_ended");
+        expect(uprightPlayState(host)).toBe("");
     });
 
     it("treats a socket factory that throws as a failed connection and retries it", () => {

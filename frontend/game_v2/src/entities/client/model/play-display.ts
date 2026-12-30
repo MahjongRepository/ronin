@@ -741,6 +741,10 @@ export function awaitsTable(state: LiveClient): boolean {
     return failureDisplay(state.session) === null && state.table.phase === "pre_game";
 }
 
+function gameRuns({ session, table: { phase } }: LiveClient): boolean {
+    return !hasEnded(session) && (phase === "in_round" || phase === "round_ended");
+}
+
 /**
  * The game's first deal has just come, its start screen open, and nothing since: no snapshot (whose start confirm may
  * be near its end), no draw, no end. Only then may the page keep the board under its loader a moment.
@@ -797,7 +801,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         decisionStanding: decisionStanding(state),
         failure,
         fullscreenOffer: ui.fullscreenOffer,
-        gameRuns: !hasEnded(state.session),
+        gameRuns: gameRuns(state),
         hints: table.options?.hints === true,
         input: ui.input,
         keepAutoWin: state.keepAutoWin,

@@ -74,9 +74,10 @@ function PlayInLandscape(onCommand: (command: PlayCommand) => void): TemplateRes
 /**
  * The full-screen notice the live game shows instead of the table in a portrait viewport,
  * shows the session's status for a player, its way back (asking first mid-game, the button kept but hidden while
- * asking, so focus can return to it), and while a decision or a round result's confirm awaits the viewer, that the
- * game and its countdown go on. An end that stopped the session on the page shows why and the way on instead. Only
- * the status line and the countdown's thresholds are live regions.
+ * asking, so focus can return to it), and Tap to play where the browser can turn the page, except while asking. A
+ * decision or a round result's confirm that awaits the viewer shows with its time left, or that time is up and what
+ * the server does; with none awaited, a running game says that it goes on. An end that stopped the session on the page
+ * shows why and the way on instead. Only the status line and the countdown's thresholds are live regions.
  */
 export function RotatePanel(
     {
