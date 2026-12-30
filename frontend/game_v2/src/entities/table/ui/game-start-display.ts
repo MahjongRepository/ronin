@@ -52,7 +52,7 @@ function seatRow(
         <span class="seating__wind" title=${seat.windName} aria-label=${seat.windName}>${seat.wind}</span>
         ${seatName(seat, onPickSeat)}
         <span class="seating__marks">
-            ${seat.rankOrBotLevel === null ? nothing : html`<span class="seating__mark seating__mark--rank">${seat.rankOrBotLevel}</span>`}
+            ${seat.rankOrBotLevel === null ? nothing : html`<span class="seating__mark">${seat.rankOrBotLevel}</span>`}
             ${seat.isDealer ? html`<span class="seating__mark seating__mark--dealer">${t("game.dealer")}</span>` : nothing}
             ${seat.isAiPlayer && seat.rankOrBotLevel === null ? html`<span class="seating__mark">${t("game.seat.ai_tag")}</span>` : nothing}
             ${seat.isViewer ? html`<span class="seating__mark seating__mark--viewer">${t("game.seat.you")}</span>` : nothing}

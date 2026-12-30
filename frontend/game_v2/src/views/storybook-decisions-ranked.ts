@@ -76,24 +76,43 @@ export const LAST_IS_FREE_STAKE: RankedOptions = {
     },
 };
 
+type BotLevel = "easy" | "medium";
+type Bots = readonly [BotLevel, BotLevel, BotLevel];
+
+export const BOTS_BELOW_1_DAN: Bots = ["easy", "easy", "easy"];
+export const BOTS_AT_1_DAN: Bots = ["medium", "easy", "easy"];
+export const BOTS_AT_4_DAN: Bots = ["medium", "medium", "medium"];
+
+type Player = LiveClient["table"]["players"][number];
+
+function withName(player: Player, name: string): Player {
+    return { ...player, name };
+}
+
 export function atRankedTable(
     rank: RankCode,
+    bots: Bots,
     stake: RankedOptions,
 ): (state: LiveClient) => LiveClient {
     return (state) => {
-        const seats = state.table.players.map(({ seat }): RankedOptions["seats"][number] =>
-            seat === state.viewerSeat
-                ? { kind: "person", rank }
-                : { kind: "bot", level: seat === 0 ? "medium" : "easy" },
-        );
+        const { players } = state.table;
+        const botSeats = players.flatMap(({ seat }) => (seat === state.viewerSeat ? [] : [seat]));
+        const seats = players.map(({ seat }): RankedOptions["seats"][number] => {
+            const level = bots[botSeats.indexOf(seat)];
+            return level === undefined ? { kind: "person", rank } : { kind: "bot", level };
+        });
+        const botNames = bots.map((level, index) => {
+            const number = bots.slice(0, index + 1).filter((other) => other === level).length;
+            return `ai-${level}-${String(number)}`;
+        });
         const ranked = { ...stake, seats };
         return {
             ...state,
             table: {
                 ...state.table,
                 options: { hints: true, ranked, testPlay: false },
-                players: state.table.players.map((player) =>
-                    player.seat === 0 ? { ...player, name: "ai-medium-1" } : player,
+                players: players.map((player) =>
+                    withName(player, botNames[botSeats.indexOf(player.seat)] ?? player.name),
                 ),
             },
         };
@@ -216,8 +235,8 @@ export function endsSettled(
     return (state) => {
         const story: Settled = SETTLED[settled];
         const raws = [
-            settledMessage(story),
             ...(story.unlocksAchievements === true ? [unlockedMessage()] : []),
+            settledMessage(story),
         ];
         const messages = raws.map((raw): LiveEvent => ({
             at: state.now,

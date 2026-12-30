@@ -35,6 +35,9 @@ import SEAT_LEFT_SEAT_3 from "@/fixtures/seat-scenarios/seat_left_seat_3.json";
 import { WIRE_KEY } from "@/shared/protocol";
 
 import {
+    BOTS_AT_1_DAN,
+    BOTS_AT_4_DAN,
+    BOTS_BELOW_1_DAN,
     FIRST_DAN_STAKE,
     GAINING_STAKE,
     GUEST_STAKE,
@@ -433,45 +436,46 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     player_left: checkpoint("seat_left_seat_1", "player left", "Player left"),
     ranked_end_down: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: down a dan"),
-        atTable: (state) => viewerLast(atRankedTable("4d", LAST_DROPS_STAKE)(state)),
+        atTable: (state) => viewerLast(atRankedTable("4d", BOTS_AT_4_DAN, LAST_DROPS_STAKE)(state)),
         followUp: endsSettled("drop"),
     },
     ranked_end_guest: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: a guest's end"),
-        atTable: atRankedTable("2k", GUEST_STAKE),
+        atTable: atRankedTable("2k", BOTS_BELOW_1_DAN, GUEST_STAKE),
         followUp: endsUnsettled,
     },
     ranked_end_no_change: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: no change"),
-        atTable: (state) => viewerLast(atRankedTable("1k", LAST_IS_FREE_STAKE)(state)),
+        atTable: (state) =>
+            viewerLast(atRankedTable("1k", BOTS_BELOW_1_DAN, LAST_IS_FREE_STAKE)(state)),
         followUp: endsSettled("no_change"),
     },
     ranked_end_points: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: points gained"),
-        atTable: atRankedTable("1d", GAINING_STAKE),
+        atTable: atRankedTable("1d", BOTS_AT_1_DAN, GAINING_STAKE),
         followUp: endsSettled("gain"),
     },
     ranked_end_unsettled: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: rank not settled yet"),
-        atTable: atRankedTable("1k", FIRST_DAN_STAKE),
+        atTable: atRankedTable("1k", BOTS_BELOW_1_DAN, FIRST_DAN_STAKE),
         followUp: endsUnsettled,
     },
     ranked_end_up: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: up to 1 dan"),
-        atTable: atRankedTable("1k", FIRST_DAN_STAKE),
+        atTable: atRankedTable("1k", BOTS_BELOW_1_DAN, FIRST_DAN_STAKE),
         followUp: endsSettled("rise"),
     },
     ranked_start: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start"),
-        atTable: atRankedTable("1d", RISING_STAKE),
+        atTable: atRankedTable("1d", BOTS_AT_1_DAN, RISING_STAKE),
     },
     ranked_start_guest: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start as a guest"),
-        atTable: atRankedTable("2k", GUEST_STAKE),
+        atTable: atRankedTable("2k", BOTS_BELOW_1_DAN, GUEST_STAKE),
     },
     ranked_start_last_drops: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start, last drops a dan"),
-        atTable: atRankedTable("4d", LAST_DROPS_STAKE),
+        atTable: atRankedTable("4d", BOTS_AT_4_DAN, LAST_DROPS_STAKE),
     },
     reconnect_owed: checkpoint("double_ron_seat_1", "reconnected", "Reconnect owed"),
     red_five_pon_offer: checkpoint(

@@ -346,7 +346,7 @@
     "ranked.place.third": "3-е",
     "ranked.place.top_three": "Топ-3",
     "ranked.place.top_two": "1-е или 2-е",
-    "ranked.play_again": "Играть ещё",
+    "ranked.play_again": "Сыграть ещё раз",
     "ranked.progress": "{rank}, {total}",
     "ranked.result.down": "Понижение: {rank}",
     "ranked.result.progress": "{before} → {after}",
