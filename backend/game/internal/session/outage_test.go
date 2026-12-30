@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -214,5 +215,20 @@ func TestOutage_WhenItComesAsTheServerStops_ShouldKeepTheGameForTheNextStart(t *
 			t.Errorf("end_reason after the stop = %q, want the game open", reason.String)
 		}
 		h.crash()
+	})
+}
+
+func TestOutage_WhenAPageOpensWhileTheTableIsReloaded_ShouldBeSentToReconnect(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
+		h.m.Disconnect(conns[0], session.DropNetworkError)
+		opened := h.connect()
+		h.m.Disconnect(conns[1], session.DropNetworkError)
+		h.m.Join(opened, "ticket-Alice", noClaim)
+		synctest.Wait()
+
+		if got := sessionErrorCode(t, opened); got != wire.Str(messaging.SessionJoinGameAlreadyStarted) {
+			t.Errorf("session error of a page opened during the reload = %v, want %s", got, messaging.SessionJoinGameAlreadyStarted)
+		}
 	})
 }

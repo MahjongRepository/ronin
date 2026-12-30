@@ -384,16 +384,26 @@ func (m *Manager) evictLocked(conn Connection) {
 }
 
 func (m *Manager) Join(conn Connection, ticket string, claim play.Option[messaging.Claim]) {
-	g, registered := m.pathGame(conn)
-	if !registered {
-		return
-	}
+	var ended *game
+	for {
+		g, registered := m.pathGame(conn)
+		if !registered {
+			return
+		}
 
-	posted := g != nil && g.postAndWait(func() {
-		g.serve(conn, "join failed", func() error { return g.join(conn, ticket, claim) })
-	})
-	if !posted {
-		sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
+		if g == nil || g == ended {
+			sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
+			return
+		}
+
+		posted := g.postAndWait(func() {
+			g.serve(conn, "join failed", func() error { return g.join(conn, ticket, claim) })
+		})
+		if posted {
+			return
+		}
+
+		ended = g
 	}
 }
 
