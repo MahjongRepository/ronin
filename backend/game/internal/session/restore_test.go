@@ -159,6 +159,10 @@ func TestRestore_WhenEveryAwaitedPlayerReturns_ShouldHoldTheTableUntilThenAndPla
 		}
 
 		_, released := h.countLiveRows(t)
+		if released != steps+1 {
+			t.Errorf("%d steps at the release, want %d, dave's return saved too", released, steps+1)
+		}
+
 		h.act(alice, defaultAnswer(t, opening))
 		if got := len(ofEvent(bob.messages(), wire.EventDiscard)); got != 1 {
 			t.Errorf("bob saw %d discards after alice's move, want 1", got)

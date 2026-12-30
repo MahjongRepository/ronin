@@ -311,15 +311,6 @@ func TestObserve_WhenTheGameIsRestored_ShouldStartOverAndKeepItsDelayFromTheRele
 	synctest.Test(t, func(t *testing.T) {
 		before, _ := fourSeatsWithoutCalls(t, "Alice", "Bob")
 		h := before.crash()
-		select {
-		case found := <-h.spectate(t, 1).found:
-			if found {
-				t.Error("Observe from before the restart = true, want false")
-			}
-		default:
-			t.Error("Observe from before the restart goes on, want it refused")
-		}
-
 		watching := h.spectate(t, 0)
 		waiting := watching.take()
 		if want := session.DefaultReturnWait + session.DefaultObserveDelay; len(waiting.Records) != 0 || waiting.AvailableIn != want {
@@ -330,6 +321,15 @@ func TestObserve_WhenTheGameIsRestored_ShouldStartOverAndKeepItsDelayFromTheRele
 		sleep(time.Minute)
 		alice := h.reconnect("ticket-Alice")
 		h.reconnect("ticket-Bob")
+		select {
+		case found := <-h.spectate(t, 1).found:
+			if found {
+				t.Error("Observe from before the restart = true, want false")
+			}
+		default:
+			t.Error("Observe from before the restart goes on, want it refused")
+		}
+
 		if got := h.spectate(t, 0).take().AvailableIn; got != session.DefaultObserveDelay {
 			t.Errorf("available in %v at the release, want %v", got, session.DefaultObserveDelay)
 		}
