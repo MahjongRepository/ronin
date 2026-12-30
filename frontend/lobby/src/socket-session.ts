@@ -13,6 +13,7 @@ export type ConnectionStatus = Exclude<SessionStatus, "retrying">;
 
 export interface SocketPage {
     readonly hasEnded: () => boolean;
+    readonly keepsOpenSocketOnResume?: boolean;
     /** The first message of each socket: only it shows that the server is back, since an open alone may lead nowhere. */
     readonly onFirstMessage?: () => void;
     readonly onMessage: MessageHandler;
@@ -108,7 +109,8 @@ export class SocketSession {
     }
 
     private resume(): void {
-        if (!this.page.hasEnded() && !this.joinRetryPending) {
+        const keepsSocket = this.page.keepsOpenSocketOnResume === true && this.socket.isOpen();
+        if (!keepsSocket && !this.page.hasEnded() && !this.joinRetryPending) {
             this.rejoin();
         }
     }

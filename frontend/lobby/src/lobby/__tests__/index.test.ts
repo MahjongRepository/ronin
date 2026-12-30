@@ -412,6 +412,10 @@ describe("the tables request", () => {
 
         expect(host.querySelector("[role='alert']")).toBeNull();
         expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
+        const rankedRequests = vi
+            .mocked(fetch)
+            .mock.calls.filter(([path]) => path === "/api/lobby/ranked");
+        expect(rankedRequests).toHaveLength(3);
     });
 });
 

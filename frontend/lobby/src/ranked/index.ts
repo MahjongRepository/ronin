@@ -36,6 +36,7 @@ export function mountRankedView(
     let freeCoveredPage: (() => void) | null = null;
     const session: SocketSession = new SocketSession(rankedSocketUrl(gameTypeName), {
         hasEnded: () => hasEnded(state),
+        keepsOpenSocketOnResume: true,
         onMessage: (message) => handleMessage(handlers, message),
         onStatus: buildStatusHandler(state, draw),
         restore: () => rejoinOnPageShow(state, session),

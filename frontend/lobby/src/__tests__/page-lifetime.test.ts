@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { hidePageFor } from "@/__tests__/test-helpers";
 import { LobbySocket } from "@/lobby-socket";
 import {
     type PageBinding,
@@ -44,14 +45,6 @@ function openBoundSocket(statuses: string[]): FakeWebSocket {
 
 function showPage(persisted: boolean): void {
     window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted }));
-}
-
-function hidePageFor(ms: number): void {
-    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
-    vi.advanceTimersByTime(ms);
-    visibility.mockReturnValue("visible");
-    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
 }
 
 afterEach(() => {

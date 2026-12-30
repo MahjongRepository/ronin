@@ -51,13 +51,21 @@ function loadLobby(
     }
     let feed: LobbyFeedWatch | null = null;
     let stopped = false;
+    function reloadFailedRanked(): void {
+        if (state.rankedLoadFailed) {
+            void loadRanked(state, context);
+        }
+    }
     async function loadRoomsAndWatch(): Promise<void> {
         const lobbyWsUrl = await loadRooms(state, context);
         if (lobbyWsUrl === null || feed !== null || stopped) {
             return;
         }
         feed = watchLobbyFeed(lobbyWsUrl, {
-            onReconnected: release.checkSoon,
+            onReconnected: () => {
+                release.checkSoon();
+                reloadFailedRanked();
+            },
             showGames: (games, botsAvailable, playing, maintenance) => {
                 state.games = games;
                 state.gamesUnavailable = false;
@@ -110,6 +118,7 @@ function loadLobby(
             } else {
                 feed.retry();
             }
+            reloadFailedRanked();
         },
         stop: () => {
             stopped = true;

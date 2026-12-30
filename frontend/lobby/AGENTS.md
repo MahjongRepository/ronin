@@ -152,7 +152,9 @@ to the page:
   keep their seat.
 * It reconnects with backoff, also before its first join, and also at once on resume (back after a long hide, or the
   network returns), since a socket can die without a close event while the page is in the background. Resume skips the
-  backoff but leaves the room's join retry of a starting table alone, and does nothing once the page has ended.
+  backoff but leaves the room's join retry of a starting table alone, and does nothing once the page has ended. The
+  ranked wait keeps a socket that is still open, since a new one would start a lone player's countdown over; its
+  heartbeat finds a dead one.
 * The delays start over only when the page says so: the room and the tournament on their join, not on the socket's open,
   the feed on each socket's first message.
 * A dead link closes no socket and the browser hides the server's own pings, so the page asks for an answer itself
@@ -259,7 +261,8 @@ Under each mode's choices the home page has a Ranked group of its own (`lobby/ra
 choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game.
 
 * Points, ranks, bars and next steps come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
-  The numbers load again when the player's game ends. Until they are here, a hidden sample holds their room.
+  The numbers load again when the player's game ends and, after a failed load, on Try again and on the feed's
+  reconnect. Until they are here, a hidden sample holds their room.
 * The waiting page (`ranked/`) holds a place only while its socket is open, so a lost connection joins again by itself
   and leaving asks nothing. Any error but `match_starting` ends the wait for good; after a failed start the page
   offers to wait again, never by itself.

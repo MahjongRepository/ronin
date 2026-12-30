@@ -37,6 +37,14 @@ export function loseConnection(): FakeWebSocket | null {
     return lost;
 }
 
+export function hidePageFor(ms: number): void {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+    vi.advanceTimersByTime(ms);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+}
+
 export function buildSession(page: Partial<SocketPage> = {}): SocketSession {
     const session = new SocketSession("ws://test", {
         hasEnded: () => false,

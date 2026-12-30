@@ -105,8 +105,12 @@ export class LobbySocket {
         });
     }
 
+    isOpen(): boolean {
+        return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+    }
+
     send(message: Record<string, unknown>): boolean {
-        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
+        if (!this.ws || !this.isOpen()) {
             return false;
         }
         this.ws.send(JSON.stringify(message));

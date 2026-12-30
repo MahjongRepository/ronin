@@ -76,6 +76,7 @@ export async function loadRooms(
 }
 
 export async function loadRanked(state: LobbyState, context: LobbyViewContext): Promise<void> {
+    state.rankedLoadFailed = false;
     const result = await apiGet("/api/lobby/ranked");
     if (context.isDisposed()) {
         return;
@@ -83,7 +84,7 @@ export async function loadRanked(state: LobbyState, context: LobbyViewContext): 
     const ranked = result.ok ? parseRankedModes(result.data) : null;
     if (ranked === null) {
         console.error("ranks not loaded", result.ok ? "invalid answer" : result.error);
-        return;
+        state.rankedLoadFailed = true;
     }
     state.ranked = ranked;
     context.render();

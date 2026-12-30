@@ -1,7 +1,8 @@
 import { type MountedView } from "@ronin/shared/router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { FakeWebSocket, loseConnection } from "@/__tests__/test-helpers";
+import { FakeWebSocket, hidePageFor, loseConnection } from "@/__tests__/test-helpers";
+import { RESUME_AFTER_HIDDEN_MS } from "@/page-lifetime";
 import { mountRankedView } from "@/ranked";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { STANDARD_TABLE } from "@/table-settings";
@@ -60,6 +61,22 @@ describe("the ranked waiting page", () => {
 
         expect(replace).toHaveBeenCalledExactlyOnceWith("/play/game-1");
         expect(lastTableStore.load()).toEqual(LAST_TABLE);
+    });
+
+    it("keeps its place through a long hide or a returned network, and comes back at once when the socket is gone", () => {
+        FakeWebSocket.latest?.receive(WAITING_ALONE);
+        const waiting = FakeWebSocket.latest;
+
+        hidePageFor(RESUME_AFTER_HIDDEN_MS + 1);
+        window.dispatchEvent(new Event("online"));
+
+        expect(FakeWebSocket.latest).toBe(waiting);
+        expect(waiting?.close).not.toHaveBeenCalled();
+
+        loseConnection();
+        window.dispatchEvent(new Event("online"));
+
+        expect(FakeWebSocket.latest).not.toBe(waiting);
     });
 
     it("stays out of the queue after a refused start until the player waits again", () => {

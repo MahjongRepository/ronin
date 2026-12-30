@@ -68,6 +68,7 @@ export interface LobbyState {
     readonly notice: MessageKey | null;
     readonly liveGame: LiveGameReturn;
     ranked: RankedModes | null;
+    rankedLoadFailed: boolean;
     rankedWaiting: RankedWaiting;
     rooms: LobbyRooms | null;
 }
@@ -93,6 +94,7 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         maintenance: false,
         notice,
         ranked: null,
+        rankedLoadFailed: false,
         rankedWaiting: {},
         rooms: null,
     };

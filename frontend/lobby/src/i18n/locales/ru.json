@@ -396,7 +396,7 @@
     "ranked.error.unknown_game_type": "Такой ранговой игры нет.",
     "ranked.guest_note": "Гости остаются на 2 кю. {register}, чтобы набирать очки ранга.",
     "ranked.last_drops": "Ещё одно последнее место, и ваш ранг станет {rank}. Любое другое место прервёт серию.",
-    "ranked.next.far": "{rank} через {missing}, 1-е место {points}",
+    "ranked.next.far": "До ранга {rank}: {missing}, 1-е место {points}",
     "ranked.next.first": "{rank} за 1-е место",
     "ranked.next.top_three": "{rank} за место в тройке",
     "ranked.next.top_two": "{rank} за 1-е или 2-е место",
