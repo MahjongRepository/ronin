@@ -63,6 +63,7 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 		replayDir:      t.TempDir(),
 		internalSecret: "internal-secret",
 		socket:         server.DefaultSocketConfig(),
+		saveGames:      true,
 	}
 	base, stop := startLogged(t, cfg)
 	startGame(t, base, cfg)
@@ -97,21 +98,23 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 		}
 	}
 
-	base, stop = startLogged(t, cfg)
-	defer stop()
+	rowsOf := func(id string) (rows string) {
+		scanErr := conn.QueryRowContext(t.Context(),
+			"SELECT COALESCE(end_reason, 'open') || ', ' || (SELECT COUNT(*) FROM live_games WHERE game_id = id) || ' live' "+
+				"FROM played_games WHERE id = ?", id).Scan(&rows)
+		if scanErr != nil {
+			t.Fatal(scanErr)
+		}
 
+		return rows
+	}
+
+	base, stop = startLogged(t, cfg)
 	for id, want := range map[string]string{
 		restorable: "open, 1 live", ofAnotherBuild: "error, 0 live", malformed: "error, 0 live",
 		finished: "completed, 0 live",
 	} {
-		var got string
-		err = conn.QueryRowContext(t.Context(),
-			"SELECT COALESCE(end_reason, 'open') || ', ' || (SELECT COUNT(*) FROM live_games WHERE game_id = id) || ' live' "+
-				"FROM played_games WHERE id = ?", id).Scan(&got)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got != want {
+		if got := rowsOf(id); got != want {
 			t.Errorf("rows of %s after the start = %s, want %s", id, got, want)
 		}
 	}
@@ -119,6 +122,19 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 	status, seat := callInternal(t, cfg, http.MethodGet, base+"/players/user-alice/game-session", http.NoBody)
 	if status != http.StatusOK || !strings.Contains(seat, restorable) || !strings.Contains(seat, "ticket-alice") {
 		t.Errorf("alice's seat lookup after the start = %d %s, want her seat in %s", status, seat, restorable)
+	}
+	stop()
+
+	for _, saveGames := range []bool{false, true} {
+		cfg.saveGames = saveGames
+		_, stop = startLogged(t, cfg)
+		if got := rowsOf(restorable); !strings.HasPrefix(got, "error, ") {
+			t.Errorf("rows of %s with saving on = %t after a start without it = %s, want it closed for good", restorable, saveGames, got)
+		}
+		stop()
+	}
+	if got := rowsOf(restorable); got != "error, 0 live" {
+		t.Errorf("rows of %s once saving is on again = %s, want its saved rows dropped", restorable, got)
 	}
 }
 

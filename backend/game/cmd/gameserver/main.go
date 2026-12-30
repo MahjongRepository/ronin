@@ -121,11 +121,14 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
 
-	liveGames, err := store.OpenLiveGames(storeCtx, liveGamesPath(cfg.databasePath), logger)
-	if err != nil {
-		return fmt.Errorf("open live games database: %w", err)
+	var liveGames *store.LiveGames
+	if cfg.saveGames {
+		liveGames, err = store.OpenLiveGames(storeCtx, liveGamesPath(cfg.databasePath), logger)
+		if err != nil {
+			return fmt.Errorf("open live games database: %w", err)
+		}
+		defer func() { err = errors.Join(err, liveGames.Close()) }()
 	}
-	defer func() { err = errors.Join(err, liveGames.Close()) }()
 
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
@@ -183,7 +186,7 @@ func startServer(
 		return nil, err
 	}
 
-	logger.Info("restored saved games", "count", len(restored))
+	logger.Info("restored saved games", "count", len(restored), "saving_games", cfg.saveGames)
 	logger.Info("closed unfinished games", "count", closed)
 	return srv, nil
 }
@@ -191,9 +194,13 @@ func startServer(
 func newServer(
 	storeCtx context.Context, cfg config, db *store.DB, liveGames *store.LiveGames, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, *session.Manager, error) {
-	build, err := runningBuild()
-	if err != nil {
-		return nil, nil, fmt.Errorf("identify the running build: %w", err)
+	var build string
+	if liveGames != nil {
+		var err error
+		build, err = runningBuild()
+		if err != nil {
+			return nil, nil, fmt.Errorf("identify the running build: %w", err)
+		}
 	}
 
 	replays := replayfile.New(cfg.replayDir)

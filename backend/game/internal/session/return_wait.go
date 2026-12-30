@@ -44,33 +44,25 @@ func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) erro
 func (g *game) waitForLostPlayers() error {
 	lostSince := g.clock.Now().Add(-outageSpread)
 	isLost := func(p *participant) bool { return p.lost && !p.leftAt.Value.Before(lostSince) }
-	if g.testPlay || !slices.ContainsFunc(g.participants, isLost) {
+	if !g.saving.on || !slices.ContainsFunc(g.participants, isLost) {
 		g.endGame(endAbandoned, play.Option[store.Result]{})
 		return nil
 	}
 
-	g.freezeAsRebuilt()
-	g.observed.freeze(g.clock.Now())
 	err := g.handOverChangedSeats(func(p *participant) bool { return !isLost(p) })
 	if err != nil {
 		return err
 	}
 
-	return g.waitForReturn(g.clock.Now().Add(g.m.cfg.ReturnWait))
-}
-
-func (g *game) freezeAsRebuilt() {
-	g.dropRequests()
-	g.dropBotStickers()
-	firstTurnPlayed := g.hold.held()
-	g.hold.drop()
-	g.pause = nil
-	g.published = g.engine
-	g.wait = waitOf(g.engine.Awaiting())
-	for _, p := range g.participants {
-		g.firstTurnDue = g.firstTurnDue || (p.timer.extra > 0 && !firstTurnPlayed)
-		p.timer.refund()
+	err = g.m.reload(g)
+	if err != nil {
+		g.log.Error("game without players cannot be reloaded", "error", err)
+		g.endGame(endAbandoned, play.Option[store.Result]{})
+		return nil
 	}
+
+	g.vanish()
+	return nil
 }
 
 func (g *game) waitForReturn(returnBy time.Time) error {
@@ -122,7 +114,6 @@ func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
 
 func (g *game) releaseTable() error {
 	g.returning.due.cancel()
-	g.observed.thaw(g.clock.Now())
 	g.log.Info("game goes on after its wait", "connected", g.connectedCount())
 	if g.leftByAll() {
 		g.endGame(endAbandoned, play.Option[store.Result]{})

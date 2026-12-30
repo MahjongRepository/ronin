@@ -182,8 +182,8 @@ Events are not stored or replayed: a socket only sees what happens while it is o
 gaps, connect the events socket first, then read the snapshot, and on a reconnect read the snapshot again.
 
 A game that never started (nobody joined it within the game server's pending timeout) never gets an end: it stays
-with a `null` `ended_at` in the snapshot and no `game_ended` is sent for it. A game server restart continues the running
-games: `ended_at` stays `null`, no event is sent, and the table waits up to 10 minutes for its players. A game without bots that loses all its players to a network
+with a `null` `ended_at` in the snapshot and no `game_ended` is sent for it. A game server that saves its games (`GAME_SAVE_RUNNING_GAMES`) continues the running
+games after a restart: `ended_at` stays `null`, no event is sent, and the table waits up to 10 minutes for its players. A game without bots that loses all its players to a network
 outage waits in the same way. A game that
 could not be continued is ended as `error` once the game server starts again, or as `abandoned` already at a clean stop
 when its save had failed; its `game_ended` follows then.

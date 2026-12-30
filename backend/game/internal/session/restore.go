@@ -17,7 +17,10 @@ import (
 
 const waitIDsSkippedByRestore = 1000
 
-var errSavedParticipants = errors.New("the saved state is not of the game's players")
+var (
+	errSavedParticipants = errors.New("the saved state is not of the game's players")
+	errNotSaved          = errors.New("the game has no saved rows")
+)
 
 // Restore puts the saved games of this build back in play, each waiting for its players, and returns their
 // ids. A game that cannot be rebuilt is logged and left out.
@@ -55,6 +58,28 @@ func (m *Manager) Restore(ctx context.Context) (restored []string, err error) {
 	return restored, nil
 }
 
+func (m *Manager) reload(g *game) error {
+	if !g.saving.on {
+		return errNotSaved
+	}
+
+	games, err := m.cfg.LiveGames.Saved(m.storeCtx, m.cfg.Build, []string{g.id})
+	switch {
+	case err != nil:
+		return err
+	case len(games) == 0:
+		return errNotSaved
+	}
+
+	err = m.rebuild(games[0], m.cfg.Clock.Now().Add(m.cfg.ReturnWait))
+	if err != nil {
+		return err
+	}
+
+	g.observed.replace()
+	return nil
+}
+
 func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
 	var (
 		g          *game
@@ -68,7 +93,10 @@ func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
 		return err
 	}
 
-	m.registerRebuilt(g)
+	if !m.registerRebuilt(g) {
+		return nil
+	}
+
 	g.guard("resume of a restored game failed", func() error { return g.resumeRebuilt(lastEvents, returnBy) })
 	m.wg.Go(g.run)
 	return nil
@@ -210,9 +238,13 @@ func (g *game) restoreParticipants(saved []savedParticipant) {
 	}
 }
 
-func (m *Manager) registerRebuilt(g *game) {
+func (m *Manager) registerRebuilt(g *game) (registered bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	if m.closed {
+		return false
+	}
 
 	l := &listing{
 		game:            g,
@@ -226,6 +258,11 @@ func (m *Manager) registerRebuilt(g *game) {
 		l.claims[p.spec.Ticket] = &claim
 	}
 
+	if replaced := m.games[g.id]; replaced != nil {
+		l.claims = replaced.claims
+	}
+
 	m.registerLocked(l)
 	m.observed[g.id] = &observerEntry{timeline: g.observed}
+	return true
 }

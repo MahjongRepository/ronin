@@ -194,7 +194,7 @@ order.
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
 * A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, unless its end
-  is already held (The discard hold) or, but for a test game, an outage took its players (Saving and restoring). While anyone stays connected it plays on.
+  is already held (The discard hold) or, in a saved game, an outage took its players (Saving and restoring). While anyone stays connected it plays on.
 * Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
   page and leaving never voids its result. Its AI seats keep their pace, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
@@ -223,7 +223,7 @@ order.
 * The saved games are in a file of their own (`Config.LiveGames`), so a move never waits for the lobby's writes. The finish is
   committed to the main file first and the saved rows go after it, so `Manager.Restore` takes only a game whose row there has no
   end, and drops every other one's rows.
-* With `Config.Build` set, a playing game is saved: its start, then every accepted engine call and seat control in order,
+* With `Config.Build` set (`GAME_SAVE_RUNNING_GAMES=on`), a playing game is saved: its start, then every accepted engine call and seat control in order,
   with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
   spectator learns of it, so nobody can use what a power cut would take back. Test games are never saved.
 * The engine is a pure function of the ruleset, the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
@@ -237,8 +237,9 @@ order.
   hands a seat over or abandons the game. One whose end is held is finished instead.
 * A game without server-run bots whose last player goes waits too, if the network took any player in the last
   `outageSpread` (`waitForLostPlayers`): a missed ping, a blocked send or a socket that ended with no close. A close by the
-  client is a leave. The table is brought to the state a restore would give it (`freezeAsRebuilt`): a hold and a pause are gone, the open decisions'
-  time is given back, and the seats of the lost players are their own again, so a restart meanwhile waits for them too. Test games never wait.
+  client is a leave. The lost players' seats are saved as their own again, and `Manager.reload` rebuilds the game from its saved rows, as a restore
+  would, in place of the running one, which vanishes: one way back for a table, not two. So a game that is not saved is abandoned instead, and one lost while
+  the server stops (`m.closed`) is not put back but left for the next start.
 * A game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
   returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.
 * It waits only for the players who held their seats when the server went down, or whom the outage took, until all are
@@ -261,8 +262,8 @@ order.
 * A restored game's timeline starts over, without the stickers sent before the restart, and its past joins it at the
   release, stamped then. So a request for more entries than are shown is from before the restart and is refused
   (`Observe` answers false), while any other game shows such a request what it has.
-* An outage's return wait stops the timeline's clock (`freeze`, `thaw`): the wait may outlast the delay, and a player who is
-  away could else open the watch page and read the hands of the decision the table stands at.
+* An outage's reload ends every open view of the old timeline within a heartbeat (`replace`): the wait may outlast the delay, and a player who is
+  away could else read the hands of the decision the table stands at.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's

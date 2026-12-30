@@ -40,6 +40,7 @@ type config struct {
 	version        string
 	commit         string
 	botBinary      string
+	saveGames      bool
 }
 
 var errMissing = errors.New("required")
@@ -81,6 +82,11 @@ func loadConfig(getenv func(string) string) (config, error) {
 	cfg.logJSON, err = logfile.IsJSONFormat(getenv("LOG_FORMAT"))
 	if err != nil {
 		return config{}, fmt.Errorf("LOG_FORMAT: %w", err)
+	}
+
+	cfg.saveGames, err = isSwitchedOn(getenv("GAME_SAVE_RUNNING_GAMES"))
+	if err != nil {
+		return config{}, fmt.Errorf("GAME_SAVE_RUNNING_GAMES: %w", err)
 	}
 
 	local, err := isLocalEnvironment(getenv("GAME_ENVIRONMENT"))
@@ -166,4 +172,17 @@ func isLocalEnvironment(value string) (bool, error) {
 	}
 
 	return false, errEnvironment
+}
+
+var errSwitch = errors.New("must be 'on', 'off', or unset")
+
+func isSwitchedOn(value string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "off", "":
+		return false, nil
+	case "on":
+		return true, nil
+	}
+
+	return false, errSwitch
 }

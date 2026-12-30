@@ -122,6 +122,7 @@ services:
       GAME_REPLAY_DIR: /app/data/replays
       GAME_CORS_ORIGINS: https://%%DOMAIN%%
       GAME_BOT_BINARY: /app/bots/ronin-bots
+      GAME_SAVE_RUNNING_GAMES: ${GAME_SAVE_RUNNING_GAMES:-off}
       GOMEMLIMIT: 800MiB
       LOG_FORMAT: json
       COMMAND_LOG_FILE: /proc/1/fd/1

@@ -102,7 +102,7 @@ To install or replace the binary:
    ssh root@<server> 'cd /opt/ronin/bots && chmod 755 ronin-bots.new && mv ronin-bots.new ronin-bots'
    ```
 
-3. Restart the game server, which looks for the levels only when it starts. **A running game comes back only on the same game server binary, and only if every bot level it seats is offered again; otherwise it ends as `error` for good.** Pending games are always lost. So first check that `active_games` and `pending_games` are both 0:
+3. Restart the game server, which looks for the levels only when it starts. **A running game comes back only with saving on (Saving running games), on the same game server binary, and only if every bot level it seats is offered again; otherwise it ends as `error` for good.** Pending games are always lost. So first check that `active_games` and `pending_games` are both 0:
 
    ```
    curl -s http://localhost:8711/status
@@ -116,6 +116,21 @@ To install or replace the binary:
    ```
 
 To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game server the same way, with no game running: one that seats a bot would end as `error`.
+
+## Saving running games
+
+With `GAME_SAVE_RUNNING_GAMES=on` in `/opt/ronin/.env`, running games survive a restart of the same game server binary and a network outage that takes every player. Unset or `off`, nothing is saved, and both end the games.
+
+**Either change ends every running game**, so make it with no game running. Turn maintenance mode on, then:
+
+```bash
+curl -s localhost:8711/status          # active_games and pending_games must both be 0
+micro /opt/ronin/.env                  # GAME_SAVE_RUNNING_GAMES=on, or off
+cd /opt/ronin && docker compose up -d game   # not "restart", which keeps the old settings
+journalctl --namespace=ronin -t ronin-game-1 --since "10 minutes ago" -o cat -g 'restored saved games'   # saving_games must be the new value
+```
+
+Then turn maintenance mode off. While saving is on, a `game cannot be saved` error in the log means that one game plays on unsaved.
 
 ## Backups
 

@@ -67,6 +67,7 @@ func TestLoadConfig_WhenAVariableIsMissingOrInvalid_ShouldRefuseNamingIt(t *test
 	}{
 		{"no internal secret", "AUTH_INTERNAL_API_SECRET", "", errMissing},
 		{"unknown environment", "GAME_ENVIRONMENT", "staging", errEnvironment},
+		{"unclear switch", "GAME_SAVE_RUNNING_GAMES", "yes", errSwitch},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -477,6 +477,9 @@ leaving seat to an AI player, and ends as abandoned (no replay), at its last lea
 `Manager.Shutdown`, or as completed when its game end was only held; a pending game vanishes with no row, since it never started. Past the
 deadline the sockets still open are dropped and the store's context is cancelled.
 
+All of the following needs `GAME_SAVE_RUNNING_GAMES=on`, off unless set. Without it no game is saved: a stop or an outage that takes every player abandons
+the games without server-run bots, and a start closes every unfinished game as `error`.
+
 A game server that starts, after a graceful stop, a crash or a power cut alike, puts the playing games its own binary
 saved, if it runs their bot levels, back in play before it answers anyone. Each stands still until the players who held their seats when the server
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
@@ -484,7 +487,7 @@ each missing seat, whose player may still come back. The lobby and the tournamen
 
 A network outage gets the same wait. When the last connected player of a game with no server-run bots goes and the network,
 not the player, ended a connection of it in the last minute, the table stands still for those it took, for 10
-minutes at most, and ends as abandoned if nobody is there by then. Spectators see nothing new meanwhile.
+minutes at most, and ends as abandoned if nobody is there by then. A live view open at that moment ends, and a new one starts over after the wait, as after a restart.
 
 ## Persistence
 

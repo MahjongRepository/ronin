@@ -123,7 +123,7 @@ func TestOutage_WhenItComesInAHeldDiscardOrARoundEndsPause_ShouldGoOnFromThere(t
 
 	synctest.Test(t, func(t *testing.T) {
 		seed := seedSeating(t, 0, 1, 2, 3)
-		held := newHarness(t, withSeed(seed), withWalls(wallWithoutCalls(t)), withTiming(noWaits), withDiscardHold(time.Second))
+		held := newHarness(t, withSeed(seed), withWalls(wallWithoutCalls(t)), withTiming(noWaits), withDiscardHold(time.Second), withSaving)
 		conns := held.start(names...)
 		discardDrawn(t, held, conns[0])
 		if got := len(ofEvent(conns[1].messages(), wire.EventDraw)); got != 0 {
@@ -136,7 +136,7 @@ func TestOutage_WhenItComesInAHeldDiscardOrARoundEndsPause_ShouldGoOnFromThere(t
 			t.Errorf("alice saw %d discards once back, want bob's", got)
 		}
 
-		paused := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits))
+		paused := newHarness(t, withSeed(seed), withWalls(doubleRonWall(t), shuffledWall(seed, 1)), withTiming(noWaits), withSaving)
 		conns = paused.start(names...)
 		discardDrawn(t, paused, conns[0])
 		for _, winner := range conns[1:3] {
@@ -150,33 +150,69 @@ func TestOutage_WhenItComesInAHeldDiscardOrARoundEndsPause_ShouldGoOnFromThere(t
 	})
 }
 
-func TestOutage_ShouldStopTheSpectatorsClockForAsLongAsTheTableWaits(t *testing.T) {
+func TestOutage_ShouldEndTheOpenLiveViewsAndShowNothingUntilTheTableGoesOn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
 		h.act(conns[0], defaultAnswer(t, lastOpening(t, conns[0])))
+		before := h.spectate(t, 0)
 		for _, conn := range conns {
+			h.m.Disconnect(conn, session.DropNetworkError)
+		}
+		sleep(20 * time.Second)
+
+		select {
+		case found := <-before.found:
+			if found {
+				t.Error("Observe from before the outage = true, want false")
+			}
+		default:
+			t.Error("Observe from before the outage goes on, want it ended")
+		}
+
+		watching := h.spectate(t, 0)
+		sleep(session.DefaultReturnWait - time.Minute)
+		h.reconnect("ticket-Alice")
+		h.reconnect("ticket-Bob")
+		sleep(session.DefaultObserveDelay - time.Millisecond)
+		if got := slices.Concat(before.take().Records, watching.take().Records); len(got) != 0 {
+			t.Errorf("%d bytes of records shown before the delay passed, want none", len(got))
+		}
+
+		sleep(time.Millisecond)
+		if got := eventTypes(recordsOf(t, watching.take())); !slices.Contains(got, wire.EventDiscard) {
+			t.Errorf("shown once the delay passed = %v, want alice's discard too", got)
+		}
+	})
+}
+
+func TestOutage_WhenTheGameIsNotSaved_ShouldEndIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := newHarness(t)
+		for _, conn := range h.start("Alice", "Bob", "Carol", "Dave") {
 			h.m.Disconnect(conn, session.DropNetworkError)
 		}
 		synctest.Wait()
 
-		watching := h.spectate(t, 0)
-		early := watching.take()
-		sleep(session.DefaultReturnWait - time.Second)
-		if inWait := watching.take(); len(early.Records)+len(inWait.Records) != 0 || inWait.AvailableIn != early.AvailableIn {
-			t.Errorf("shown in the wait = %d records, available in %v, want none and the %v of its start",
-				len(recordsOf(t, inWait)), inWait.AvailableIn, early.AvailableIn)
+		if reason, _ := h.playedGame(t); reason.String != "abandoned" {
+			t.Errorf("end_reason = %q, want abandoned", reason.String)
+		}
+	})
+}
+
+func TestOutage_WhenItComesAsTheServerStops_ShouldKeepTheGameForTheNextStart(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
+		h.m.Disconnect(conns[0], session.DropNetworkError)
+		h.m.Disconnect(conns[1], session.DropNetworkError)
+		h.m.KeepSavedGames()
+		err := h.m.Shutdown(t.Context())
+		if err != nil {
+			t.Fatalf("Shutdown error = %v", err)
 		}
 
-		h.reconnect("ticket-Alice")
-		h.reconnect("ticket-Bob")
-		sleep(early.AvailableIn - time.Millisecond)
-		if got := watching.take(); len(got.Records) != 0 {
-			t.Errorf("shown before the delay passed = %v, want none", eventTypes(recordsOf(t, got)))
+		if reason, _ := h.playedGame(t); reason.Valid {
+			t.Errorf("end_reason after the stop = %q, want the game open", reason.String)
 		}
-
-		sleep(session.DefaultObserveDelay)
-		if got := eventTypes(recordsOf(t, watching.take())); !slices.Contains(got, wire.EventDiscard) {
-			t.Errorf("shown once the delay passed = %v, want alice's discard too", got)
-		}
+		h.crash()
 	})
 }

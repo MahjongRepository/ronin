@@ -638,7 +638,7 @@ func (m *Manager) Settle() {
 
 func (m *Manager) KeepSavedGames() {
 	var asked sync.WaitGroup
-	for _, g := range m.registeredGames() {
+	for _, g := range m.stopTakingGames() {
 		asked.Go(func() {
 			g.postAndWait(func() { g.guard("keep saved game failed", g.stopIfSaved) })
 		})
@@ -681,10 +681,11 @@ func (m *Manager) close() []*game {
 	return games
 }
 
-func (m *Manager) registeredGames() []*game {
+func (m *Manager) stopTakingGames() []*game {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	m.closed = true
 	return m.gamesLocked()
 }
 
