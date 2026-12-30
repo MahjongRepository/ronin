@@ -85,3 +85,11 @@ $touch-browser-tab: "(hover: none) and (pointer: coarse) and (display-mode: brow
     position: sticky;
     top: 0;
 }
+
+:root:fullscreen .game__play.board-page,
+:root:fullscreen #app > .replay-board-mode {
+    position: fixed;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+}
