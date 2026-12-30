@@ -91,7 +91,8 @@ the user's request.
   as nesting). A new service gets its own slice.
 * **Containers run locked down**: a read-only root file system, no capabilities, no privilege gain. An app
   writes only to its mounts, so a new writable path needs one. `/tmp` is a volume on disk, not a tmpfs: SQLite
-  sorts there, and the 30-day monitoring report spills hundreds of MB, which a tmpfs would charge to the memory limit. Traefik runs as root and keeps two capabilities; without `DAC_OVERRIDE` it cannot create
+  sorts there, and the 30-day monitoring report spills hundreds of MB, which a tmpfs would charge to the
+  memory limit. Traefik runs as root and keeps two capabilities; without `DAC_OVERRIDE` it cannot create
   `acme.json` on a new server, whose data directory belongs to uid 1000. `backend/docker-compose.local.yml`
   repeats the game's lockdown, so change the two together.
 * **Memory limits**: `mem_limit` caps a container with everything run in it: the bots' worker, a
