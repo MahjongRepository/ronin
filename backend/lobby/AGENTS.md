@@ -320,9 +320,10 @@ refusals, the table settings and the follow room. The decisions inside `seating`
   whole set, and the events sockets not at all. Everyone reads the chat and its owner always writes in it; the switch,
   off in a new tournament, lets the players write too. The chat's history also holds notices (a game's start, failed
   start and end, a change of settings); the client words them.
-* The start time only announces: until it comes, or the owner finishes the tournament, the lobby calls the tournament upcoming and its page shows the description, while
+* The start time only announces: until it comes, or the owner finishes the tournament, the lobby calls the tournament upcoming, while
   the page, the chat and every way to start games work as ever, so an owner can hold a test round. Nothing is
   stored when it passes; each client compares it with its own clock. A tournament without one is never upcoming.
+  The page shows the description until the start time comes or the owner finishes the tournament, whichever is first.
 * The description is one text per language. The page saves it one language per request, since the three at their full length
   outgrow the body cap, so a change of the description alone puts no notice in the chat.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON

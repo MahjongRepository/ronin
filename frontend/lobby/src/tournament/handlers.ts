@@ -269,6 +269,7 @@ function rejoinOnPageShow(state: TournamentState, rejoin: () => void): void {
     }
     Object.assign(state, createTournamentState(), {
         chatOpen: state.chatOpen,
+        descriptionLocale: state.descriptionLocale,
         drafts: state.drafts,
         pastGames: state.pastGames,
         results: state.results,

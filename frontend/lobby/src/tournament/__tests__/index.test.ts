@@ -149,6 +149,10 @@ function typeDescription(locale: string, text: string): void {
     }
 }
 
+function shownDescriptionField(): string | undefined {
+    return host.querySelector(".tournament-description-panel:not([hidden]) textarea")?.id;
+}
+
 function failure(form: string): string | null | undefined {
     return host.querySelector(`[data-form="${form}"] [role='alert']`)?.textContent;
 }
@@ -413,6 +417,20 @@ describe("the announcement of a tournament", () => {
         await vi.advanceTimersByTimeAsync(90_000);
         expect(host.querySelector(".tournament-announcement")).toBeNull();
     });
+
+    it("shows the description without a start time until the owner finishes the tournament", async () => {
+        const description = { ...NO_DESCRIPTION, en: "Eight games" };
+        const socket = await joinOpenTournament({
+            ...OPEN_CONFIG,
+            settings: { ...SETTINGS, description },
+        });
+        expect(host.querySelector(".tournament-announcement")?.textContent.trim()).toBe(
+            "Eight games",
+        );
+
+        socket?.receive({ message: "tournament_finished", type: "error" });
+        expect(host.querySelector(".tournament-announcement")).toBeNull();
+    });
 });
 
 describe("the owner's settings", () => {
@@ -444,6 +462,18 @@ describe("the owner's settings", () => {
         expect(failure("profile")).toBeUndefined();
         expect(isHeld(SAVE)).toBe(true);
         expect(isHeld("#chat-input")).toBe(false);
+    });
+
+    it("open the description in the page's language, switched after the load too, until the owner picks a tab", async () => {
+        await openSettings();
+        document.documentElement.lang = "ru";
+        mounted?.rerender();
+        expect(shownDescriptionField()).toBe("tournament-description-ru");
+
+        press("#tournament-description-tab-ja");
+        document.documentElement.lang = "en";
+        mounted?.rerender();
+        expect(shownDescriptionField()).toBe("tournament-description-ja");
     });
 
     it("save the description a language at a time, keeping what comes after a failed one", async () => {

@@ -8,7 +8,7 @@ import { type ChatEntry, scrollChatToLatest } from "@/chat";
 import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
-import { LOCALES, type Locale, formatList, t } from "@/i18n";
+import { LOCALES, type Locale, formatList, pageLocale, t } from "@/i18n";
 import { loadFailedTemplate } from "@/list-loading";
 import { gameLoaderTemplate } from "@/session";
 import {
@@ -16,6 +16,7 @@ import {
     tableSettingsTemplate,
     tableSummaryTemplate,
 } from "@/table-settings-ui";
+import { selectTabByKey } from "@/tablist";
 import { announcementTemplate } from "@/tournament/announcement-ui";
 import { describeTournamentError } from "@/tournament/errors";
 import {
@@ -47,20 +48,14 @@ import {
     type TournamentConfig,
     type TournamentSettings,
     type TournamentState,
+    hasStarted,
     hasUnsaved,
     isConnectionLost,
     isFinished,
     isLive,
 } from "@/tournament/state";
 import { type TournamentTab } from "@/tournament/tabs";
-import {
-    EARLIEST_START,
-    LATEST_START,
-    isUpcoming,
-    readStartInput,
-    startInputValue,
-    toEpochDate,
-} from "@/tournaments/start";
+import { EARLIEST_START, LATEST_START, readStartInput, startInputValue } from "@/tournaments/start";
 
 interface TournamentActions extends GamesListActions, ResultsActions {
     readonly askDelete: () => void;
@@ -70,6 +65,7 @@ interface TournamentActions extends GamesListActions, ResultsActions {
     readonly refreshPastGames: () => void;
     readonly save: (form: SettingsForm) => void;
     readonly openRound: () => void;
+    readonly selectDescriptionLocale: (locale: Locale) => void;
     readonly selectTab: (tab: TournamentTab) => void;
     readonly sendChat: (text: string) => boolean;
     readonly setChatOpen: (open: boolean) => void;
@@ -92,6 +88,11 @@ const RELOADABLE_PAGE_ERRORS: ReadonlySet<string> = new Set([
     PAGE_ERROR.GAME_START_INVALID,
     PAGE_ERROR.PAGE_SETUP_FAILED,
 ]);
+
+const DESCRIPTION_LOCALES: readonly Locale[] = [
+    "ru",
+    ...LOCALES.filter((locale) => locale !== "ru"),
+];
 
 function backToLobbyLink(): RecoveryLink {
     return { href: "/", label: t("common.back_to_lobby") };
@@ -381,17 +382,40 @@ function profileTemplate(
     `;
 }
 
+function shownDescriptionLocale({ descriptionLocale }: TournamentState): Locale {
+    return descriptionLocale ?? pageLocale();
+}
+
+function descriptionTabsTemplate({ actions, state }: TournamentPage): TemplateResult {
+    return html`
+        <div class="lobby-tabs tournament-description-tabs" role="tablist" aria-labelledby="tournament-description-title" @keydown=${selectTabByKey}>
+            ${DESCRIPTION_LOCALES.map((locale) => {
+                const isSelected = locale === shownDescriptionLocale(state);
+                return html`
+                    <button type="button" role="tab" id="tournament-description-tab-${locale}" lang=${locale}
+                            aria-controls="tournament-description-panel-${locale}"
+                            aria-selected=${isSelected ? "true" : "false"}
+                            tabindex=${isSelected ? "0" : "-1"}
+                            @click=${() => actions.selectDescriptionLocale(locale)}>
+                        ${LANGUAGE_NAMES[locale]}
+                    </button>
+                `;
+            })}
+        </div>
+    `;
+}
+
 function descriptionTemplate(
-    { actions, state }: TournamentPage,
+    page: TournamentPage,
     config: TournamentConfig,
     settings: TournamentSettings,
 ): TemplateResult | typeof nothing {
+    const { actions, state } = page;
     if (isFinished(state)) {
         return nothing;
     }
     const texts = { ...settings.description, ...state.drafts.description };
     const canSave = hasUnsaved(state, "description") && !state.ownerBusy;
-    const isShown = isUpcoming(toEpochDate(settings.starts_at), state.finishedAt);
     function submit(event: SubmitEvent): void {
         event.preventDefault();
         if (canSave) {
@@ -408,19 +432,19 @@ function descriptionTemplate(
             <h3 id="tournament-description-title">${t("tournament.settings.description")}</h3>
             <p class="tournament-form-note">
                 ${t("tournament.settings.description_hint")}
-                ${isShown ? nothing : html`<strong>${t("tournament.settings.description_unshown")}</strong>`}
+                ${hasStarted(state) ? html`<strong>${t("tournament.settings.description_unshown")}</strong>` : nothing}
             </p>
             <div class="settings">
-                ${SettingsGroup(
-                    LOCALES.map(
-                        (
-                            locale,
-                        ) => html`<div class="settings__row tournament-text-row" data-setting="description-${locale}">
-                            <label class="settings__name" for="tournament-description-${locale}" lang=${locale}>${LANGUAGE_NAMES[locale]}</label>
-                            <textarea id="tournament-description-${locale}" lang=${locale} rows="3" maxlength=${config.descriptionMaxLength} .value=${live(texts[locale])} @input=${(event: Event) => edit(locale, event)}></textarea>
-                        </div>`,
+                ${SettingsGroup([
+                    descriptionTabsTemplate(page),
+                    ...DESCRIPTION_LOCALES.map(
+                        (locale) => html`
+                            <div class="tournament-description-panel" id="tournament-description-panel-${locale}" role="tabpanel" aria-labelledby="tournament-description-tab-${locale}" ?hidden=${locale !== shownDescriptionLocale(state)}>
+                                <textarea id="tournament-description-${locale}" lang=${locale} rows="3" maxlength=${config.descriptionMaxLength} aria-labelledby="tournament-description-title tournament-description-tab-${locale}" .value=${live(texts[locale])} @input=${(event: Event) => edit(locale, event)}></textarea>
+                            </div>
+                        `,
                     ),
-                )}
+                ])}
             </div>
             <div class="tournament-form-actions">
                 ${savedTemplate(state, "description", t("tournament.settings.saved"))}

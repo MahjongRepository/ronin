@@ -48,10 +48,18 @@
 
 .tournament-description {
     max-width: 44rem;
-    margin: 0.5rem 0 0;
+    margin: 0;
     line-height: 1.6;
     white-space: pre-line;
     overflow-wrap: anywhere;
+
+    a {
+        unicode-bidi: isolate;
+    }
+
+    time + & {
+        margin-top: 0.5rem;
+    }
 }
 
 .tournament-name-loading {
@@ -226,18 +234,19 @@
     }
 }
 
-.settings .tournament-text-row.settings__row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.4rem;
-    padding-block: 0.65rem;
+.tournament-description-tabs {
+    padding-inline: var(--settings-inset);
 
     @media (width <= breakpoints.$phone) {
         padding-inline: 0.9rem;
     }
+}
 
-    label {
-        margin: 0;
+.tournament-description-panel {
+    padding: 0.875rem var(--settings-inset);
+
+    @media (width <= breakpoints.$phone) {
+        padding-inline: 0.9rem;
     }
 
     textarea {

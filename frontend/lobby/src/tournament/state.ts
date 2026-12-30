@@ -11,6 +11,7 @@ import { NO_OWN_STATS, type OwnStats } from "@/tournament/own-stats";
 import { NO_RESULTS, type TournamentResults } from "@/tournament/results";
 import { NO_ROUND, type RoundDraft, withNewcomers } from "@/tournament/round";
 import { type TournamentTab } from "@/tournament/tabs";
+import { isUpcoming, toEpochDate } from "@/tournaments/start";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",
@@ -66,6 +67,8 @@ interface TournamentState {
     chatMessages: ChatEntry[];
     chatOpen: boolean;
     chatUnread: number;
+    /** Null until the owner picks a tab: the form then follows the language of the page. */
+    descriptionLocale: Locale | null;
     drafts: SettingsDrafts;
     ownStats: OwnStats;
     ownerBusy: boolean;
@@ -97,6 +100,7 @@ function createTournamentState(): TournamentState {
         chatOpen: false,
         chatUnread: 0,
         connectionStatus: "connecting",
+        descriptionLocale: null,
         drafts: NO_DRAFTS,
         finishedAt: null,
         games: [],
@@ -129,6 +133,12 @@ function showOnline(state: TournamentState, players: string[]): void {
 
 function isFinished(state: TournamentState): boolean {
     return state.finishedAt !== null;
+}
+
+/** Without a start time it has not started until the owner finishes it. */
+function hasStarted({ finishedAt, settings }: TournamentState): boolean {
+    const startsAt = toEpochDate(settings?.starts_at ?? null);
+    return finishedAt !== null || (startsAt !== null && !isUpcoming(startsAt, finishedAt));
 }
 
 function hasEnded(state: TournamentState): boolean {
@@ -313,6 +323,7 @@ export {
     TOURNAMENT_NOT_FOUND,
     createTournamentState,
     hasEnded,
+    hasStarted,
     isChatShown,
     isConnectionLost,
     isFinished,

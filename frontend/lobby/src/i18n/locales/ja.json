@@ -751,7 +751,7 @@
     "tournament.settings.chat_hint": "オフにすると、書き込めるのは主催者だけになります。閲覧は全員ができます。",
     "tournament.settings.description": "大会の説明",
     "tournament.settings.description_hint": "大会が始まるまで、ページの上部に表示されます。空欄の言語では英語の説明が、英語も空欄の場合はほかの言語の説明が表示されます。",
-    "tournament.settings.description_unshown": "開始日時が空欄か過ぎているため、現在は表示されていません。",
+    "tournament.settings.description_unshown": "開始日時を過ぎているため、現在は表示されていません。",
     "tournament.settings.ending": "大会の終了と削除",
     "tournament.settings.name": "大会名",
     "tournament.settings.save": "大会の設定を保存",

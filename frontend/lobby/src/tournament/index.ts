@@ -86,6 +86,7 @@ const NO_ACTIONS: TournamentActions = {
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
+    selectDescriptionLocale: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},
@@ -146,6 +147,10 @@ function buildActions(
         refreshOwnStats: lists.ownStats.refresh,
         refreshResults: lists.results.refresh,
         save: (form) => void saveSettings(state, owner, form),
+        selectDescriptionLocale: (locale) => {
+            state.descriptionLocale = locale;
+            owner.render();
+        },
         selectTab: (tab) => {
             state.tab = tab;
             if (isChatShown(state)) {

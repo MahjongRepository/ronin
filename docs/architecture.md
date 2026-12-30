@@ -335,7 +335,7 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
 * A round's request may name a level of server-run bots, easy or medium, for the seats without a player: those a draw leaves over, and
   those a typed table leaves empty, an absent player's included. Such a bot plays under its own name, never the absent player's.
 * A tournament stores the same table settings a room holds, the standard set until its owner changes them, beside its
-  name, an optional start time with a description in ja, en and ru, which its page announces until that time, and whether players may write in its page's chat. A change reaches everyone on the page as `settings_changed` (a join's `joined`
+  name, an optional start time with a description in ja, en and ru, which its page announces until that time or the tournament's finish, whichever is first, and whether players may write in its page's chat. A change reaches everyone on the page as `settings_changed` (a join's `joined`
   carries the set too), and the games of the next start request play on it.
 * The game server never calls the lobby about a game's end. A lobby background task polls the
   `played_games` record of each unfinished tournament game every few seconds; once the game server's

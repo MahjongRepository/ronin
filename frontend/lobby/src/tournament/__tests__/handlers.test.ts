@@ -45,6 +45,7 @@ const NO_ACTIONS: TournamentActions = {
     refreshPastGames: () => {},
     refreshResults: () => {},
     save: () => {},
+    selectDescriptionLocale: () => {},
     selectTab: () => {},
     sendChat: () => false,
     setChatOpen: () => {},

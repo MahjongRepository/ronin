@@ -128,8 +128,9 @@ shown, so a reload or reconnect loses nothing. However the results are sorted, t
 history grows without end, so it stays last on the page, below the chat.
 
 An unfinished tournament whose start time is ahead is upcoming (`tournaments/start.ts`, by this browser's clock): the list groups it
-apart, and its page opens with the start time and the description in the reader's language, else English, else any written
-one. Both pages redraw regularly, so this ends once the time comes. Times are typed and shown in the browser's time zone.
+apart, and its page opens with the start time. The page shows the description, in the reader's language, else English, else
+any written one, until the start time comes or the owner finishes the tournament, whichever is first (`hasStarted`,
+`tournament/state.ts`). Both pages redraw regularly, so this ends once the time comes. Times are typed and shown in the browser's time zone.
 
 The owner starts games in a dialog (`tournament/round-dialog.ts`, its state and rules in `round.ts`). The ladder it
 numbers is the results in the server's order without the bots, then the players online without a result. Once a number

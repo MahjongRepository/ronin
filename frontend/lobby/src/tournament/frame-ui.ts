@@ -5,6 +5,7 @@ import { type ChatEntry, chatComposerTemplate, chatLogTemplate } from "@/chat";
 import { type CurrentGame, currentGamesTemplate } from "@/current-games";
 import { FOUR_PLAYER } from "@/game-modes";
 import { type Locale, type MessageKey, formatDate, formatZonedDateTime, t } from "@/i18n";
+import { linkedText } from "@/linked-text";
 import { listLoadingTemplate } from "@/list-loading";
 import { tableSummaryTemplate } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
@@ -157,15 +158,22 @@ function tabsTemplate({ select, shown, tabs }: TabBar): Part {
 }
 
 function announcementBoxTemplate(
-    startsAt: Date,
+    startsAt: Date | null,
     description: ShownDescription | null,
-): TemplateResult {
+): TemplateResult | typeof nothing {
+    if (startsAt === null && description === null) {
+        return nothing;
+    }
     return html`<section class="tournament-announcement">
-        <time datetime=${startsAt.toISOString()}>${t("tournament.starts_on", { date: formatZonedDateTime(startsAt) })}</time>
+        ${
+            startsAt === null
+                ? nothing
+                : html`<time datetime=${startsAt.toISOString()}>${t("tournament.starts_on", { date: formatZonedDateTime(startsAt) })}</time>`
+        }
         ${
             description === null
                 ? nothing
-                : html`<p class="tournament-description" lang=${description.locale}>${description.text}</p>`
+                : html`<p class="tournament-description" lang=${description.locale}>${linkedText(description.text)}</p>`
         }
     </section>`;
 }
