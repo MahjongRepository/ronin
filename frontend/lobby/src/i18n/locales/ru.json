@@ -406,6 +406,7 @@
     "ranked.points.third": "3-е {points}",
     "ranked.progress": "{rank}, {total}",
     "ranked.title": "Ранговая игра",
+    "ranked.unavailable": "Сейчас не удаётся показать ранги.",
     "ranked.wait.again": "Ждать снова",
     "ranked.wait.connection_lost": "Связь потеряна, поэтому вы больше не ждёте игру.",
     "ranked.wait.countdown": "Боты займут свободные места через {time}",

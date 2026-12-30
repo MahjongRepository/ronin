@@ -380,6 +380,7 @@
     "ranked.points.third": "3rd {points}",
     "ranked.progress": "{rank}, {total}",
     "ranked.title": "Ranked",
+    "ranked.unavailable": "Ranks can't be shown right now.",
     "ranked.wait.again": "Wait again",
     "ranked.wait.connection_lost": "The connection was lost, so you're no longer waiting for a game.",
     "ranked.wait.countdown": "Bots take the empty seats in {time}",

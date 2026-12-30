@@ -111,6 +111,7 @@ function loadLobby(
             }
             state.gamesUnavailable = false;
             state.loadFailed = false;
+            reloadFailedRanked();
             context.render();
             if (feed === null) {
                 release.checkSoon();
@@ -118,7 +119,6 @@ function loadLobby(
             } else {
                 feed.retry();
             }
-            reloadFailedRanked();
         },
         stop: () => {
             stopped = true;

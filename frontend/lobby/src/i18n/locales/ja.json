@@ -367,6 +367,7 @@
     "ranked.points.third": "3位 {points}",
     "ranked.progress": "{rank}・{total}",
     "ranked.title": "ランク戦",
+    "ranked.unavailable": "現在ランクを表示できません。",
     "ranked.wait.again": "もう一度待つ",
     "ranked.wait.connection_lost": "接続が切れたため、対局の待機が終了しました。",
     "ranked.wait.countdown": "あと{time}で空席にボットが入ります",

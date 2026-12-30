@@ -68,6 +68,14 @@ function listedRoom(roomId: string): Record<string, unknown> {
     };
 }
 
+function rankedMode(seats: number): Record<string, unknown> {
+    return {
+        games: [],
+        progress: { bar: { end: 700, start: 100 }, rank: "1d", total: 450 },
+        seats,
+    };
+}
+
 function pageOf(script: string): string {
     return `<script type="module" src="${script}"></script>`;
 }
@@ -392,12 +400,16 @@ describe("the tables request", () => {
         vi.mocked(fetch)
             .mockRejectedValueOnce(new TypeError("offline"))
             .mockRejectedValueOnce(new TypeError("offline"))
+            .mockRejectedValueOnce(new TypeError("offline"))
             .mockResolvedValueOnce(
                 Response.json({
                     lobby_ws_url: "ws://lobby",
                     my_room: null,
                     rooms: [listedRoom("room-1")],
                 }),
+            )
+            .mockResolvedValueOnce(
+                Response.json({ is_guest: false, modes: [rankedMode(4), rankedMode(3)] }),
             );
         mounted = mountLobby();
 
@@ -410,12 +422,18 @@ describe("the tables request", () => {
         retries[0]?.click();
         await vi.waitFor(() => expect(attachFeed).toHaveBeenCalledOnce());
 
-        expect(host.querySelector("[role='alert']")).toBeNull();
         expect(host.querySelector('a[href="/rooms/room-1"]')).not.toBeNull();
-        const rankedRequests = vi
-            .mocked(fetch)
-            .mock.calls.filter(([path]) => path === "/api/lobby/ranked");
-        expect(rankedRequests).toHaveLength(3);
+        const retriesOfRanks = host.querySelectorAll<HTMLButtonElement>("[role='alert'] button");
+        expect(retriesOfRanks).toHaveLength(1);
+        expect(host.querySelector('.lobby-ranked[aria-busy="false"]')).toBeNull();
+
+        retriesOfRanks[0]?.click();
+        await vi.waitFor(() =>
+            expect(host.querySelectorAll('.lobby-ranked[aria-busy="false"]')).toHaveLength(2),
+        );
+
+        expect(host.querySelector("[role='alert']")).toBeNull();
+        expect(attachFeed).toHaveBeenCalledOnce();
     });
 });
 

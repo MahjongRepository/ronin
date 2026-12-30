@@ -7,6 +7,7 @@ import { currentGamesTemplate } from "@/current-games";
 import { BOT_LEVELS, BOT_RANK_NAMES, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
 import { hintControl } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
+import { loadFailedTemplate } from "@/list-loading";
 import { type RankedModes, type RankedWaiting } from "@/lobby/ranked";
 import { rankedTemplate } from "@/lobby/ranked-ui";
 import {
@@ -402,7 +403,10 @@ function listsTemplate(
     if (state.loadFailed) {
         return tablesFailedTemplate(actions);
     }
-    return html`${tablesTemplate(rooms, state.liveGame.playing, state.creating !== null)}
+    const onlyRankedFailed =
+        state.rankedLoadFailed && !state.gamesUnavailable && !state.liveGame.playing;
+    return html`${onlyRankedFailed ? html`<section class="lobby-section">${loadFailedTemplate("ranked.unavailable", actions.retryGames)}</section>` : nothing}
+        ${tablesTemplate(rooms, state.liveGame.playing, state.creating !== null)}
         ${currentGamesTemplate(
             state.account.kind === "loaded" ? state.games : null,
             "lobby-games-title",

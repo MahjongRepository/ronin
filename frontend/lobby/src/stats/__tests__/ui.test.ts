@@ -440,8 +440,12 @@ describe("mountPlayerStatsView", () => {
         expect(placeRates(host)).toEqual([]);
         const [fourPlayers, threePlayers] = host.querySelectorAll(".stats-ranked tr td");
         expect(fourPlayers?.textContent).toBe("—");
-        expect(threePlayers?.textContent).toBe("1 dan, 450");
-        expect(host.querySelector(".stats-ranked-place")?.textContent).toBe("avg place 1.75");
+        expect(threePlayers?.textContent).toBe(
+            t("ranked.progress", { rank: t("rank.1d"), total: 450 }),
+        );
+        expect(host.querySelector(".stats-ranked-place")?.textContent).toBe(
+            t("stats.ranked.avg_place", { place: "1.75" }),
+        );
     });
 
     it("moves an old hard bot's address to its level's page, never offering achievements", async () => {
