@@ -83,11 +83,9 @@ CMD ["-addr", "0.0.0.0:8712"]
 
 FROM alpine:${ALPINE_VERSION} AS runtime
 
-RUN apk add --no-cache ca-certificates tzdata
-
 WORKDIR /app
 
-RUN addgroup -g 1000 app && adduser -u 1000 -G app -s /bin/sh -D app
+RUN test -s /etc/ssl/certs/ca-certificates.crt && addgroup -g 1000 app && adduser -u 1000 -G app -s /bin/sh -D app
 
 COPY --from=game-builder /out/gameserver /out/stats-rebuild /out/rename-bots \
     /out/lobby /out/lobby-admin /app/
@@ -97,7 +95,7 @@ COPY --from=lobby-builder /app/frontend/lobby/dist /app/frontend/lobby/dist
 COPY --from=game-v2-builder /app/frontend/game_v2/dist /app/frontend/game_v2/dist
 COPY frontend/lobby/public /app/frontend/lobby/public
 
-RUN mkdir -p /app/data/logs /app/data/replays /app/data/db && \
+RUN mkdir -p /app/data/replays /app/data/db && \
     chown -R app:app /app/data
 
 ARG APP_VERSION=dev
