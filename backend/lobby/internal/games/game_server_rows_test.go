@@ -59,15 +59,15 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		t.Fatalf("sanma history = %+v, %v; want the one sanma game", sanmaPage, err)
 	}
 
-	if sanmaPage.total != 1 || sanmaPage.scopeTotal != 2 {
-		t.Errorf("alice's sanma games = %d of %d, want 1 of 2", sanmaPage.total, sanmaPage.scopeTotal)
+	if sanmaPage.total != 1 || sanmaPage.scopeTotal != 3 {
+		t.Errorf("alice's sanma games = %d of %d, want 1 of 3", sanmaPage.total, sanmaPage.scopeTotal)
 	}
 
 	exec(t, conn, "INSERT INTO played_games (id, started_at, ended_at, end_reason, data) "+
 		"SELECT 'game-sanma-tonpusen', started_at, ended_at, end_reason, replace(replace(data, 'sanma_hanchan', 'sanma_tonpusen'), 'game-sanma', 'game-sanma-tonpusen') "+
 		"FROM played_games WHERE id = 'game-sanma'")
 
-	for gameType, want := range map[string]int{"hanchan": 1, "sanma_hanchan": 2} {
+	for gameType, want := range map[string]int{"hanchan": 2, "sanma_hanchan": 2} {
 		filtered, filterErr := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {gameType}, "scope": {"all"}}, aliceID), "")
 		if filterErr != nil || filtered.total != want {
 			t.Errorf("history of %s's player count = %d games, %v; want %d, both lengths", gameType, filtered.total, filterErr, want)

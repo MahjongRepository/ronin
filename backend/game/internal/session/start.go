@@ -202,12 +202,25 @@ func (g *game) startRow(startedAt time.Time) store.GameStart {
 		GameType:  gameTypeOf(g.ruleset),
 		Timer:     g.timer,
 		Seats:     seats,
+		Ranked:    g.ranked,
 	}
 }
 
 func (g *game) recordStart() error {
 	if g.testPlay {
 		return nil
+	}
+
+	if g.ranked {
+		if g.bots != nil {
+			g.start.BotBinaryHash = g.bots.BinaryHash()
+		}
+
+		var err error
+		g.registeredProgressBySeatAtStart, err = g.m.cfg.DB.RegisteredProgressBySeat(g.m.storeCtx, g.start)
+		if err != nil {
+			return err
+		}
 	}
 
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)

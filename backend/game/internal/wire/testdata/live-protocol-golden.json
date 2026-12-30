@@ -458,6 +458,32 @@
       "hex": "826cb5616368696576656d656e74735f756e6c6f636b6564cc869282cc87cd07e4cc88a673696c76657282cc87cd081fcc88a4676f6c64"
     },
     {
+      "name": "ranked_settled",
+      "payload": {
+        "108": "ranked_settled",
+        "138": {
+          "141": "1k",
+          "142": 350,
+          "143": 100,
+          "144": 400
+        },
+        "139": {
+          "141": "1d",
+          "142": 550,
+          "143": 100,
+          "144": 700
+        },
+        "140": "up",
+        "145": {
+          "141": "2d",
+          "146": 150,
+          "148": 200,
+          "147": 1
+        }
+      },
+      "hex": "856cae72616e6b65645f736574746c6564cc8a84cc8da2316bcc8ecd015ecc8f64cc90cd0190cc8b84cc8da23164cc8ecd0226cc8f64cc90cd02bccc8ca27570cc9184cc8da23264cc92cc96cc94ccc8cc9301"
+    },
+    {
       "name": "sanma_game_started",
       "payload": {
         "1": 8,
@@ -869,7 +895,18 @@
     "TEST_PLAY": 137,
     "NO_YAKU_WAITS": 138,
     "NO_YAKU_DISCARDS": 139,
-    "RETURN_WAIT": 140
+    "RETURN_WAIT": 140,
+    "RANK_BEFORE": 141,
+    "RANK_AFTER": 142,
+    "RANK_CHANGE": 143,
+    "RANK": 144,
+    "RANK_TOTAL": 145,
+    "RANK_BAR_START": 146,
+    "RANK_BAR_END": 147,
+    "RANK_NEXT_STEP": 148,
+    "RANK_POINTS_MISSING": 149,
+    "RANK_WORST_PLACE": 150,
+    "RANK_FIRST_PAYS": 151
   },
   "characters": {
     "1": {

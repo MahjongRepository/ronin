@@ -123,12 +123,7 @@ func (db *DB) addPlayerTotals(
 		return nil, nil
 	}
 
-	userIDs := make([]string, 0, len(start.Seats))
-	for _, player := range start.Seats {
-		userIDs = append(userIDs, player.UserID)
-	}
-
-	accounts, err := registeredAccounts(ctx, tx, userIDs)
+	accounts, err := registeredAccounts(ctx, tx, userIDsOf(start.Seats))
 	if errors.Is(err, ErrNoLobbyViews) {
 		db.logger.Warn("no view of the lobby's accounts and tournaments, the game's stats and achievements are not counted: "+
 			"run stats-rebuild once the lobby migrates the database", "game_id", start.GameID)
@@ -331,6 +326,15 @@ func registeredAccounts(ctx context.Context, q rowQuerier, userIDs []string) (ma
 	}
 
 	return accounts, nil
+}
+
+func userIDsOf(seats []Player) []string {
+	userIDs := make([]string, 0, len(seats))
+	for _, player := range seats {
+		userIDs = append(userIDs, player.UserID)
+	}
+
+	return userIDs
 }
 
 func readPairs[V any](ctx context.Context, q rowQuerier, query string, args ...any) (pairs map[string]V, err error) {

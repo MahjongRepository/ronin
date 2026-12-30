@@ -22,6 +22,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
+	"github.com/MahjongRepository/ronin/backend/internal/ranks"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
@@ -177,6 +178,97 @@ func TestDisconnect_WhenEveryoneLeavesARankedGameOfPeopleOnly_ShouldPlayItToItsR
 
 		sleep(3 * time.Hour)
 		h.assertCompletedWithStats(t, userIDs...)
+	})
+}
+
+func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefuseANewGameUntilThen(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := oneWallHarness(t)
+		h.createHumanPlayers(t, "user-Alice")
+		db := h.openDB(t)
+		_, err := db.ExecContext(t.Context(),
+			"CREATE TRIGGER block_rank BEFORE INSERT ON player_ranks BEGIN SELECT RAISE(ABORT, 'rank blocked'); END")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ranked := session.GameSettings{Ranked: true}
+		err = h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled, play.RulesetRonin4P, ranked)
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice := h.join("Alice")
+		for range 3 * time.Hour / (100 * time.Millisecond) {
+			if len(ofEvent(alice.messages(), wire.EventGameEnd)) > 0 {
+				break
+			}
+
+			sleep(100 * time.Millisecond)
+		}
+
+		next := func() error {
+			return h.m.CreatePendingGame("game-0002", specs("Alice"), easyBots(3), session.SeatingShuffled, play.RulesetRonin4P, ranked)
+		}
+		if err = next(); !errors.Is(err, session.ErrPlayerPlaying) {
+			t.Errorf("CreatePendingGame before the result is stored = %v, want ErrPlayerPlaying", err)
+		}
+		if playing, isPlaying := h.m.PlayingGame("user-Alice"); isPlaying || len(h.m.PlayingGames().UserIDs) != 0 {
+			t.Errorf("PlayingGame of the ended game = %+v, want none", playing)
+		}
+		if got := ofSession(alice.messages(), "ranked_settled"); len(got) != 0 {
+			t.Errorf("alice was told %v before the result is stored", got)
+		}
+
+		_, err = db.ExecContext(t.Context(), "DROP TRIGGER block_rank")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		sleep(time.Second)
+		_, data := h.playedGame(t)
+		var row struct {
+			Standings []struct {
+				UserID  string `json:"user_id"`
+				Place   int    `json:"place"`
+				StandIn string `json:"stand_in"`
+			} `json:"standings"`
+		}
+		err = json.Unmarshal([]byte(data), &row)
+		if err != nil {
+			t.Fatalf("data %s: %v", data, err)
+		}
+
+		var alicePlace int
+		standIns := map[string]string{}
+		for _, standing := range row.Standings {
+			if standing.UserID == "user-Alice" {
+				alicePlace = standing.Place
+			}
+			if standing.StandIn != "" {
+				standIns[standing.UserID] = standing.StandIn
+			}
+		}
+		if diff := cmp.Diff(map[string]string{"user-Bob": "absent"}, standIns); diff != "" {
+			t.Errorf("stand-ins differ (-want +got):\n%s", diff)
+		}
+
+		hanchan := ranks.Game{Seats: 4}
+		outcome := ranks.Progress{}.Settle(alicePlace, hanchan)
+		wantTold := []wire.Map{messaging.RankedSettled(ranks.Progress{}, outcome, hanchan)}
+		if diff := cmp.Diff(wantTold, ofSession(alice.messages(), "ranked_settled")); diff != "" {
+			t.Errorf("what alice was told differs (-want +got):\n%s", diff)
+		}
+
+		wantRanks := map[string][]int{"user-Alice": {outcome.After.Total, 1, alicePlace}}
+		gotRanks := storedByUser[[]int](t, h, "SELECT user_id, json_array(total, people_games, people_places) FROM player_ranks")
+		if diff := cmp.Diff(wantRanks, gotRanks); diff != "" {
+			t.Errorf("player_ranks differ (-want +got):\n%s", diff)
+		}
+
+		if err = next(); err != nil {
+			t.Errorf("CreatePendingGame once the result is stored = %v", err)
+		}
 	})
 }
 

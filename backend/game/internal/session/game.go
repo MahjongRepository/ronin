@@ -16,6 +16,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/character"
+	"github.com/MahjongRepository/ronin/backend/internal/ranks"
 )
 
 const (
@@ -128,7 +129,8 @@ type game struct {
 	end           ending
 	answerTimes   [tile.MaxSeats]answerTimes
 
-	drawNoticeFrameByDrawingSeat [tile.MaxSeats][]byte
+	drawNoticeFrameByDrawingSeat    [tile.MaxSeats][]byte
+	registeredProgressBySeatAtStart map[int]ranks.Progress
 }
 
 func newGame(

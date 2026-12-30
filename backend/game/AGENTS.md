@@ -318,6 +318,10 @@ formats the lobby reads.
   no tournament row, and a game with several of its bots counts once for each. Only humans earn achievements.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
+  A completed ranked game settles its registered humans' `player_ranks` in that transaction too (`store/player_ranks.go`):
+  one read there gives both the ranks before and after in the row's JSON and the new `player_ranks` rows, written only
+  when the finish wrote the row. No tool can rebuild a rank, so it never depends on the stats, and an error, a missing
+  view included, rolls the whole finish back. The store's transactions are immediate, since this one reads before it writes.
   A `player_stats` row is one slice of a player's games of a type, by the `opponents` they met (`playerstats.OpponentsOf`): all
   people, all bots of one level, or `mixed` for every other table. A game counts in exactly one slice, so the player's total is
   the merge of at most five rows and is never stored. A bot's level is the one in its seat's name (`ai-<level>-N`), else the

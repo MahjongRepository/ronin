@@ -50,11 +50,15 @@ order.
 * A user plays a game from its creation, pending included, until its end is claimed or Shutdown
   empties the registry, disconnected or not: the lobby's per-user lookup and the refusal of a user
   already playing answer from this.
+* A ranked game's users stay refused for a new game past that, until its finish write has its last answer
+  (`settlingUserIDs`), so no game starts on a rank about to change. The lookup and the games list do not name them.
 * A withdrawn game id is refused for a ticket's lifetime (24 h): the lobby withdraws a creation it got no
   answer to, and that creation may still arrive.
 * The start row claims the game id: it is written once on the goroutine after the engine game is
   built and before anything of the game is published, and a conflict or a failed write fails the
-  game before play.
+  game before play. A ranked start first reads the registered players' ranks, once
+  (`registeredProgressBySeatAtStart`; a seat it lacks is a guest's or a bot's), and fails with no row when it cannot
+  tell accounts from guests or read a rank.
 * The session calls `engine.Game.Begin` only once every seat confirmed the start or its timeout
   confirmed for them, so the start screen shows over the dealt table.
 
@@ -208,9 +212,11 @@ order.
   game's goroutine then runs the finalizer (replay save, finish row, closes), each step its own
   panic boundary, so a fault in one still lets every connection close.
 * `achievements_unlocked` goes out after the finish write, so after the game end, and may be lost: the lobby's
-  achievements page has every unlock.
+  achievements page has every unlock. `ranked_settled` does too, to each connected registered player of a ranked game,
+  and nothing goes out when the write failed; `player_ranks` has the result.
 * The finish row is built whole from the start row, never from engine or connection state at the
-  end, so a seat that never connected keeps its name and `user_id`, and the first finish wins. A game
+  end, so a seat that never connected keeps its name and `user_id`, and the first finish wins. The one
+  exception is a ranked game's `stand_in`, why a person is away as the game ends (`standInsBySeat`). A game
   that never started, whose start row was refused, or that is a test game records none and saves no replay, so it never
   touches another game's row or replay file.
 * The replay holds the engine's events only, each draw once and no opening or notice, plus the seat

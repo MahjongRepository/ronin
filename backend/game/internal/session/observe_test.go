@@ -312,6 +312,7 @@ func TestObserve_WhenTheGameIsRanked_ShouldShowAHandOnlyOnceItEndedAndIsOldEnoug
 		seed := seedSeating(t, 0, 1)
 		h := newHarness(t, withSeed(seed), withWalls(secondSeatTsumoWall(t), shuffledWall(seed, 1)),
 			withTiming(noWaits), withTestObserveDelay())
+		h.createHumanPlayers(t)
 		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled,
 			play.RulesetRonin4P, session.GameSettings{Ranked: true, BaseTurn: play.Some(time.Hour)})
 		if err != nil {

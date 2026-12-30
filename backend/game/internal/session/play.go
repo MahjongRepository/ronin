@@ -337,8 +337,30 @@ func (g *game) broadcastEvents(events []play.Emitted, openings []messaging.Openi
 		return errGameOverNoEnd
 	}
 
+	if g.ranked {
+		result.StandInsBySeat = g.standInsBySeat()
+	}
+
 	g.endGame(endCompleted, play.Some(result))
 	return nil
+}
+
+func (g *game) standInsBySeat() map[int]store.StandIn {
+	standIns := map[int]store.StandIn{}
+	for _, p := range g.participants {
+		if p.conn != nil || !p.standIn.OK {
+			continue
+		}
+
+		switch p.standIn.Value {
+		case wire.SeatControlAbsent:
+			standIns[p.seat.Index()] = store.StandInAbsent
+		case wire.SeatControlLeft:
+			standIns[p.seat.Index()] = store.StandInLeft
+		}
+	}
+
+	return standIns
 }
 
 func gameResult(events []play.Emitted, table func() messaging.Table) (store.Result, bool) {

@@ -145,10 +145,10 @@ func (g *game) finish() {
 		g.addStats(&e.result.Value, e.content)
 	}
 
-	var unlocked store.SeatUnlocks
+	var recorded store.Recorded
 	if g.startRecorded {
 		err := retryStoreWrite(g.m.storeCtx, g.clock, func() (recordErr error) {
-			unlocked, recordErr = g.recordFinish(reason, e)
+			recorded, recordErr = g.recordFinish(reason, e)
 			return recordErr
 		})
 		if err != nil {
@@ -159,9 +159,13 @@ func (g *game) finish() {
 		}
 	}
 
+	g.m.stopSettling(g)
 	for _, ended := range e.seats {
-		if unlocked != nil {
-			g.sendUnlocked(ended.conn, unlocked[ended.seat.Index()])
+		if recorded.Unlocked != nil {
+			g.sendUnlocked(ended.conn, recorded.Unlocked[ended.seat.Index()])
+		}
+		if settled, isSettled := recorded.SettledBySeat[ended.seat.Index()]; isSettled {
+			g.sendSettled(ended.conn, settled)
 		}
 
 		g.closeEnded(ended.conn, reason)
@@ -178,6 +182,15 @@ func (g *game) sendUnlocked(conn Connection, unlocks []achievements.Unlock) {
 	err := protect(func() error { return send(conn, messaging.AchievementsUnlocked(unlocks)) })
 	if err != nil {
 		g.log.Error("send the achievements unlocked in a completed game", "error", err)
+	}
+}
+
+func (g *game) sendSettled(conn Connection, settled store.Settled) {
+	err := protect(func() error {
+		return send(conn, messaging.RankedSettled(settled.Before, settled.Outcome, g.start.RankedGame()))
+	})
+	if err != nil {
+		g.log.Error("send the settled rank of a completed game", "error", err)
 	}
 }
 
@@ -249,21 +262,21 @@ func (g *game) readAchievements(records []wire.Map) []achievements.Game {
 
 var errNoResult = errors.New("a completed game has no result")
 
-func (g *game) recordFinish(reason endReason, e ending) (store.SeatUnlocks, error) {
+func (g *game) recordFinish(reason endReason, e ending) (store.Recorded, error) {
 	db, ctx := g.m.cfg.DB, g.m.storeCtx
 	switch reason {
 	case endCompleted:
 		if !e.result.OK {
-			return nil, errNoResult
+			return store.Recorded{}, errNoResult
 		}
 
 		return db.RecordCompleted(ctx, g.start, e.endedAt, e.result.Value)
 	case endAbandoned:
-		return nil, db.RecordAbandoned(ctx, g.start, e.endedAt)
+		return store.Recorded{}, db.RecordAbandoned(ctx, g.start, e.endedAt)
 	case endFailed:
 	}
 
-	return nil, db.RecordFailed(ctx, g.start, e.endedAt)
+	return store.Recorded{}, db.RecordFailed(ctx, g.start, e.endedAt)
 }
 
 func closeWithInternalError(conn Connection) error {

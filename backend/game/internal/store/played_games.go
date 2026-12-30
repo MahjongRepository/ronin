@@ -17,11 +17,13 @@ import (
 
 // GameStart is what a game's row records from its start on.
 type GameStart struct {
-	GameID    string
-	StartedAt time.Time
-	GameType  string
-	Timer     Timer
-	Seats     []Player
+	GameID        string
+	StartedAt     time.Time
+	GameType      string
+	Timer         Timer
+	Seats         []Player
+	Ranked        bool
+	BotBinaryHash string
 }
 
 type Timer struct {
@@ -45,11 +47,24 @@ type Placement struct {
 	FinalScore int
 }
 
+type StandIn string
+
+const (
+	StandInAbsent StandIn = "absent"
+	StandInLeft   StandIn = "left"
+)
+
 type Result struct {
-	RoundsPlayed int
-	Placements   []Placement
-	SeatStats    []playerstats.Stats
-	Achievements []achievements.Game
+	RoundsPlayed   int
+	Placements     []Placement
+	SeatStats      []playerstats.Stats
+	Achievements   []achievements.Game
+	StandInsBySeat map[int]StandIn
+}
+
+type Recorded struct {
+	Unlocked      SeatUnlocks
+	SettledBySeat map[int]Settled
 }
 
 type endReason string
@@ -85,18 +100,29 @@ type playedGameJSON struct {
 	EndReason      *endReason     `json:"end_reason"`
 	GameType       string         `json:"game_type"`
 	Timer          Timer          `json:"timer,omitzero"`
+	Ranked         bool           `json:"ranked,omitempty"`
+	BotBinaryHash  string         `json:"bot_binary_hash,omitempty"`
 	RoundsPlayed   *int           `json:"num_rounds_played"`
 	Standings      []standingJSON `json:"standings"`
 	FinalScoreUnit string         `json:"final_score_unit,omitempty"`
 }
 
 type standingJSON struct {
-	Name       string `json:"name"`
-	Seat       int    `json:"seat"`
-	UserID     string `json:"user_id"`
-	Score      *int   `json:"score"`
-	FinalScore *int   `json:"final_score"`
-	Place      *int   `json:"place,omitempty"`
+	Name       string       `json:"name"`
+	Seat       int          `json:"seat"`
+	UserID     string       `json:"user_id"`
+	Score      *int         `json:"score"`
+	FinalScore *int         `json:"final_score"`
+	Place      *int         `json:"place,omitempty"`
+	Rank       *settledJSON `json:"rank,omitempty"`
+	StandIn    StandIn      `json:"stand_in,omitempty"`
+}
+
+type settledJSON struct {
+	Before      string `json:"before"`
+	TotalBefore int    `json:"total_before"`
+	After       string `json:"after"`
+	TotalAfter  int    `json:"total_after"`
 }
 
 type finish struct {
@@ -127,58 +153,93 @@ func (db *DB) RecordStart(ctx context.Context, start GameStart) error {
 // each seat's player from the start. It returns ErrUnknownSeat for a placement of no seated player.
 func (db *DB) RecordCompleted(
 	ctx context.Context, start GameStart, endedAt time.Time, result Result,
-) (SeatUnlocks, error) {
+) (recorded Recorded, err error) {
+	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
+		var writeErr error
+		recorded, writeErr = db.recordCompleted(ctx, tx, start, finish{endedAt: endedAt, reason: endCompleted}, result)
+		return writeErr
+	})
+	if err != nil {
+		return Recorded{}, fmt.Errorf("record game %s: %w", start.GameID, err)
+	}
+
+	return recorded, nil
+}
+
+func (db *DB) recordCompleted(
+	ctx context.Context, tx *sql.Tx, start GameStart, end finish, result Result,
+) (Recorded, error) {
+	var settled map[int]Settled
+	var ranksAfter map[int]playerRank
+	var err error
+	if start.Ranked {
+		settled, ranksAfter, err = settleRanks(ctx, tx, start, result.Placements)
+		if err != nil {
+			return Recorded{}, fmt.Errorf("settle its ranks: %w", err)
+		}
+	}
+
+	standings, err := placedStandings(start, result, settled)
+	if err != nil {
+		return Recorded{}, err
+	}
+
+	data, err := playedGameData(start, &end, new(result.RoundsPlayed), standings)
+	if err != nil {
+		return Recorded{}, err
+	}
+
+	written, err := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
+	if err != nil {
+		return Recorded{}, err
+	}
+	if !written {
+		db.warnAlreadyFinished(start.GameID)
+		return Recorded{}, nil
+	}
+
+	err = writePlayerRanks(ctx, tx, start.Seats, ranksAfter)
+	if err != nil {
+		return Recorded{}, fmt.Errorf("settle its ranks: %w", err)
+	}
+
+	unlocked, err := db.addPlayerTotals(ctx, tx, start, end.endedAt, result)
+	if err != nil {
+		return Recorded{}, fmt.Errorf("record its player totals: %w", err)
+	}
+
+	return Recorded{Unlocked: unlocked, SettledBySeat: settled}, nil
+}
+
+func placedStandings(start GameStart, result Result, settled map[int]Settled) ([]standingJSON, error) {
 	standings := make([]standingJSON, 0, len(result.Placements))
 	for _, p := range result.Placements {
 		if p.Seat < 0 || p.Seat >= len(start.Seats) {
-			return nil, fmt.Errorf("record game %s: seat %d: %w", start.GameID, p.Seat, ErrUnknownSeat)
+			return nil, fmt.Errorf("seat %d: %w", p.Seat, ErrUnknownSeat)
 		}
 
 		player := start.Seats[p.Seat]
-		standings = append(standings, standingJSON{
+		standing := standingJSON{
 			Name:       player.Name,
 			Seat:       p.Seat,
 			UserID:     player.UserID,
 			Place:      new(p.Place),
 			Score:      new(p.Score),
 			FinalScore: new(p.FinalScore),
-		})
-	}
-
-	end := finish{endedAt: endedAt, reason: endCompleted}
-	data, err := playedGameData(start, &end, new(result.RoundsPlayed), standings)
-	if err != nil {
-		return nil, err
-	}
-
-	return db.recordCompleted(ctx, start, end, data, result)
-}
-
-func (db *DB) recordCompleted(
-	ctx context.Context, start GameStart, end finish, data string, result Result,
-) (unlocked SeatUnlocks, err error) {
-	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
-		written, writeErr := writeRow(ctx, tx, upsertFinishSQL, start, &end, data)
-		if writeErr != nil {
-			return writeErr
+			StandIn:    result.StandInsBySeat[p.Seat],
 		}
-		if !written {
-			db.warnAlreadyFinished(start.GameID)
-			return nil
+		if rank, isSettled := settled[p.Seat]; isSettled {
+			after := rank.Outcome.After
+			standing.Rank = &settledJSON{
+				Before: rank.Before.Rank.Code(), TotalBefore: rank.Before.Total,
+				After: after.Rank.Code(), TotalAfter: after.Total,
+			}
 		}
 
-		unlocked, writeErr = db.addPlayerTotals(ctx, tx, start, end.endedAt, result)
-		if writeErr != nil {
-			return fmt.Errorf("record its player totals: %w", writeErr)
-		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("record game %s: %w", start.GameID, err)
+		standings = append(standings, standing)
 	}
 
-	return unlocked, nil
+	return standings, nil
 }
 
 func (db *DB) RecordAbandoned(ctx context.Context, start GameStart, endedAt time.Time) error {
@@ -327,6 +388,8 @@ func playedGameData(start GameStart, end *finish, roundsPlayed *int, standings [
 		StartedAt:      gametime.JSON(start.StartedAt),
 		GameType:       start.GameType,
 		Timer:          start.Timer,
+		Ranked:         start.Ranked,
+		BotBinaryHash:  start.BotBinaryHash,
 		RoundsPlayed:   roundsPlayed,
 		Standings:      standings,
 		FinalScoreUnit: FinalScoreUnit,

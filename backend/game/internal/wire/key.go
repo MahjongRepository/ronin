@@ -147,9 +147,20 @@ const (
 	KeyNoYakuWaits         Key = 138
 	KeyNoYakuDiscards      Key = 139
 	KeyReturnWait          Key = 140
+	KeyRankBefore          Key = 141
+	KeyRankAfter           Key = 142
+	KeyRankChange          Key = 143
+	KeyRank                Key = 144
+	KeyRankTotal           Key = 145
+	KeyRankBarStart        Key = 146
+	KeyRankBarEnd          Key = 147
+	KeyRankNextStep        Key = 148
+	KeyRankPointsMissing   Key = 149
+	KeyRankWorstPlace      Key = 150
+	KeyRankFirstPays       Key = 151
 )
 
-const keyCount = int(KeyReturnWait) + 1
+const keyCount = int(KeyRankFirstPays) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -293,6 +304,17 @@ var keyNames = [keyCount]string{
 	KeyNoYakuWaits:         "NO_YAKU_WAITS",
 	KeyNoYakuDiscards:      "NO_YAKU_DISCARDS",
 	KeyReturnWait:          "RETURN_WAIT",
+	KeyRankBefore:          "RANK_BEFORE",
+	KeyRankAfter:           "RANK_AFTER",
+	KeyRankChange:          "RANK_CHANGE",
+	KeyRank:                "RANK",
+	KeyRankTotal:           "RANK_TOTAL",
+	KeyRankBarStart:        "RANK_BAR_START",
+	KeyRankBarEnd:          "RANK_BAR_END",
+	KeyRankNextStep:        "RANK_NEXT_STEP",
+	KeyRankPointsMissing:   "RANK_POINTS_MISSING",
+	KeyRankWorstPlace:      "RANK_WORST_PLACE",
+	KeyRankFirstPays:       "RANK_FIRST_PAYS",
 }
 
 func (k Key) String() string {

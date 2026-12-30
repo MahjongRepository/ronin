@@ -141,9 +141,10 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game/internal/wire$
             - github.com/MahjongRepository/ronin/backend/internal/character$
             - github.com/MahjongRepository/ronin/backend/internal/achievements$
+            - github.com/MahjongRepository/ronin/backend/internal/ranks$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: messaging sits under the session and over the wire, so it imports only the wire, the engine's public packages and the shared character and achievement catalogues of the module
+              desc: messaging sits under the session and over the wire, so it imports only the wire, the engine's public packages and the shared character and achievement catalogues and rank rules of the module
         replay-layer:
           list-mode: lax
           files:
@@ -230,6 +231,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/internal/character$
             - github.com/MahjongRepository/ronin/backend/internal/playerstats$
             - github.com/MahjongRepository/ronin/backend/internal/achievements$
+            - github.com/MahjongRepository/ronin/backend/internal/ranks$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: session sits under the server and over messaging, the stats fold and the bots, using the store and replayfile leaves; it never imports the replay runner or the server
@@ -265,9 +267,10 @@ linters:
             - github.com/MahjongRepository/ronin/backend/internal/gametime$
             - github.com/MahjongRepository/ronin/backend/internal/playerstats$
             - github.com/MahjongRepository/ronin/backend/internal/achievements$
+            - github.com/MahjongRepository/ronin/backend/internal/ranks$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: store is a leaf the session and the server use, so it imports of the module only the shared database layer, the stored form of game times, the persisted player stats and the achievement progress
+              desc: store is a leaf the session and the server use, so it imports of the module only the shared database layer, the stored form of game times, the persisted player stats, the achievement progress and the rank rules
         auth-leaf:
           files:
             - "**/backend/game/internal/auth/**"

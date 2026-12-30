@@ -40,6 +40,8 @@ type Manager struct {
 	withdrawn map[string]time.Time
 	conns     map[string]*connEntry
 	observed  map[string]*observerEntry
+
+	settlingUserIDs map[string]bool
 }
 
 type listing struct {
@@ -119,6 +121,8 @@ func newManager(ctx context.Context, cfg Config) *Manager {
 		withdrawn: map[string]time.Time{},
 		conns:     map[string]*connEntry{},
 		observed:  map[string]*observerEntry{},
+
+		settlingUserIDs: map[string]bool{},
 	}
 }
 
@@ -248,7 +252,7 @@ func (m *Manager) CreatePendingGame(
 		return ErrPlayerCount
 	case !m.runsBots(botLevels):
 		return ErrBotLevel
-	case m.anyPlayingLocked(players):
+	case m.anyPlayingOrSettlingLocked(players):
 		return ErrPlayerPlaying
 	case len(m.games) >= m.cfg.Capacity:
 		return ErrAtCapacity
@@ -287,9 +291,9 @@ func (m *Manager) anyTicketBoundLocked(players []PlayerSpec) bool {
 	return slices.ContainsFunc(players, func(spec PlayerSpec) bool { return m.tickets[spec.Ticket] != nil })
 }
 
-func (m *Manager) anyPlayingLocked(players []PlayerSpec) bool {
+func (m *Manager) anyPlayingOrSettlingLocked(players []PlayerSpec) bool {
 	for _, spec := range players {
-		if _, playing := m.playingLocked(spec.UserID); playing {
+		if _, playing := m.playingLocked(spec.UserID); playing || m.settlingUserIDs[spec.UserID] {
 			return true
 		}
 	}
@@ -583,6 +587,9 @@ func (m *Manager) release(g *game, conns []Connection) {
 		if l := m.tickets[p.spec.Ticket]; l != nil && l.game == g {
 			delete(m.tickets, p.spec.Ticket)
 		}
+		if g.ranked {
+			m.settlingUserIDs[p.spec.UserID] = true
+		}
 	}
 
 	for _, conn := range conns {
@@ -592,6 +599,19 @@ func (m *Manager) release(g *game, conns []Connection) {
 	m.sweepObservedLocked(m.cfg.Clock.Now())
 	if entry := m.observed[g.id]; entry != nil && entry.timeline == g.observed {
 		entry.expiresAt = play.Some(g.end.endedAt.Add(entry.timeline.started.ObserveDelay + observedRetention))
+	}
+}
+
+func (m *Manager) stopSettling(g *game) {
+	if !g.ranked {
+		return
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	for _, p := range g.participants {
+		delete(m.settlingUserIDs, p.spec.UserID)
 	}
 }
 
