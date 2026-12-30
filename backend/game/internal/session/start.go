@@ -12,6 +12,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
 const botNamePrefix = "ai-"
@@ -128,6 +129,7 @@ func (g *game) startGame() error {
 
 	g.roster = roster
 	for i, seat := range botSeats {
+		g.roster.Characters[seat.Index()] = g.pickBotCharacter()
 		g.botFeeds[seat.Index()] = bots.NewFeed(g.id, seat, g.botLevels[i], g.ruleset)
 	}
 
@@ -158,6 +160,16 @@ func (g *game) startGame() error {
 	g.replay = messaging.NewReplayLog(seed, g.roster)
 	g.log.Info("pending game completed")
 	return g.openFirstWait(events)
+}
+
+func (g *game) pickBotCharacter() play.Option[character.ID] {
+	pick := g.m.cfg.Pick
+	if pick == nil {
+		return play.Option[character.ID]{}
+	}
+
+	characters := character.All()
+	return play.Some(characters[pick(len(characters))].ID)
 }
 
 func (g *game) recordStart() error {

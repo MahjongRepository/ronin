@@ -79,7 +79,7 @@ func TestSticker_WhenSeatsSendKnownUnknownAndEarlyIDs_ShouldBroadcastEachSenders
 	})
 }
 
-func TestBotSticker_WhenBotsPlayAGame_ShouldComeFromEasyAndMediumBotsAFewTimesAndNeverOnTurbo(t *testing.T) {
+func TestBotSticker_WhenBotsPlayAGame_ShouldComeInTheirPickedCharacterFromEasyAndMediumBotsAFewTimesAndNeverOnTurbo(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		levels   []bots.Level
@@ -95,6 +95,7 @@ func TestBotSticker_WhenBotsPlayAGame_ShouldComeFromEasyAndMediumBotsAFewTimesAn
 				seed := seedSeating(t, 0)
 				h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), func(c *session.Config) {
 					c.BotSticker = func() play.Option[time.Duration] { return play.Some(2 * time.Second) }
+					c.Pick = func(n int) int { return n - 1 }
 				})
 				err := h.m.CreatePendingGame(testGameID, specs("Alice"), tc.levels, session.SeatingShuffled,
 					play.RulesetRonin4P, tc.settings)
@@ -105,9 +106,25 @@ func TestBotSticker_WhenBotsPlayAGame_ShouldComeFromEasyAndMediumBotsAFewTimesAn
 				alice := h.join("Alice")
 				sleep(3 * time.Hour)
 
+				seated, _ := ofEvent(alice.messages(), wire.EventGameStarted)[0].Get(wire.KeyPlayers)
+				for _, entry := range seated.(wire.Array) {
+					player := entry.(wire.Map)
+					if intOf(t, player, wire.KeyAIPlayer) == 0 {
+						continue
+					}
+
+					if got := intOf(t, player, wire.KeyCharacter); got != int(character.Hiroshi) {
+						t.Errorf("character of the bot in seat %d = %d, want the picked %d",
+							intOf(t, player, wire.KeySeat), got, character.Hiroshi)
+					}
+				}
+
 				bySeat := map[int]int{}
 				for _, sticker := range ofSession(alice.messages(), "sticker") {
 					bySeat[intOf(t, sticker, wire.KeySeat)]++
+					if got := intOf(t, sticker, wire.KeyCharacter); got != int(character.Hiroshi) {
+						t.Errorf("character of a bot's sticker = %d, want the picked %d", got, character.Hiroshi)
+					}
 				}
 
 				want := map[int]int{}

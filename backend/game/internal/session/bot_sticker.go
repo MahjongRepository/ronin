@@ -10,11 +10,10 @@ import (
 )
 
 const (
-	botStickersPerGame  = 3
-	botStickerChance    = 0.02
-	botStickerEarliest  = 1500 * time.Millisecond
-	botStickerLatest    = 5 * time.Second
-	botStickerCharacter = character.Yuki
+	botStickersPerGame = 3
+	botStickerChance   = 0.02
+	botStickerEarliest = 1500 * time.Millisecond
+	botStickerLatest   = 5 * time.Second
 )
 
 type botStickers struct {
@@ -61,14 +60,14 @@ func (g *game) botStickerDue(seat tile.Seat, token uint64) error {
 		return nil
 	}
 
-	sticker := 1
+	shown, sticker := g.characterAt(seat), 1
 	if pick := g.m.cfg.Pick; pick != nil {
-		sticker += pick(character.StickerCount(botStickerCharacter))
+		sticker += pick(character.StickerCount(shown))
 	}
 
 	plan.sent++
 	plan.readyAt = g.clock.Now().Add(stickerCooldown)
-	return g.showSticker(seat, botStickerCharacter, sticker)
+	return g.showSticker(seat, shown, sticker)
 }
 
 func (g *game) dropBotStickers() {

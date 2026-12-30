@@ -33,11 +33,7 @@ func (g *game) sticker(conn Connection, sticker int) error {
 		return nil
 	}
 
-	shown := character.Yuki
-	if p.spec.Character.OK {
-		shown = p.spec.Character.Value
-	}
-
+	shown := g.characterAt(p.seat)
 	if !character.IsKnownSticker(shown, sticker) {
 		sendSessionError(p.connLog(conn), conn, messaging.SessionInvalidMessage, "Unknown sticker")
 		return nil
@@ -45,6 +41,10 @@ func (g *game) sticker(conn Connection, sticker int) error {
 
 	p.stickerReadyAt = now.Add(stickerCooldown)
 	return g.showSticker(p.seat, shown, sticker)
+}
+
+func (g *game) characterAt(seat tile.Seat) character.ID {
+	return settingOr(g.roster.Characters[seat.Index()], character.Yuki)
 }
 
 func (g *game) showSticker(seat tile.Seat, shown character.ID, sticker int) error {
