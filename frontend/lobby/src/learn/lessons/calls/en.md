@@ -36,7 +36,7 @@ Call pon to take a discard and finish a triplet. It can come from any player. Th
 
 ## An open hand can win
 
-After pon you discarded 4p, and now you wait for 5m and 8m. A hand with a called group is open, but it can still win. The player on your right discards 8m. What do you call?
+After pon you discarded 4p, and now you wait for 5m and 8m. A hand with a called group is open, but it can still win. The player on your right discards 8m. What do you call to win?
 
 `hand 67m55p777z ^ 8m | 111's 4'23s` From your right
 
