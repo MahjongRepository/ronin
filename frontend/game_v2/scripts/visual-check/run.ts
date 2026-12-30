@@ -138,10 +138,17 @@ async function runPage(
 ): Promise<PageReport> {
     const report = new PageReport();
     const page = await context.newPage();
+    const { requiredConsoleError } = pageCase;
+    let requiredErrorLogged = false;
     page.on("console", (message) => {
-        if (message.type() === "error") {
-            report.failures.push(`console error: ${message.text()}`);
+        if (message.type() !== "error") {
+            return;
         }
+        if (requiredConsoleError !== undefined && message.text().startsWith(requiredConsoleError)) {
+            requiredErrorLogged = true;
+            return;
+        }
+        report.failures.push(`console error: ${message.text()}`);
     });
     page.on("pageerror", (error) => report.failures.push(`page error: ${error.message}`));
     page.on("requestfailed", (request) => {
@@ -156,6 +163,9 @@ async function runPage(
         await page.waitForTimeout(SETTLE_MS);
         await checkTileFaces(page, report);
         report.summary = await checkPage({ page, report, viewport }, pageCase);
+        if (requiredConsoleError !== undefined) {
+            report.expect(requiredErrorLogged, `no console error "${requiredConsoleError}"`);
+        }
         await shootPage(page, viewport, join(shots, `${viewport.name}-${pageCase.name}`));
         if (pageCase.contrast === true && CONTRAST_VIEWPORTS.has(viewport.name)) {
             report.summary += `, ${await checkContrast(page, report, viewport.engine === webkit)}`;

@@ -291,6 +291,7 @@ export const PAGES: readonly PageCase[] = [
         ...replayCase("damaged", [".replay-status__incomplete--end"]),
         at: [FLOOR, MID_DESKTOP],
         prepare: goToReplayEnd,
+        requiredConsoleError: "The replay is damaged: Record 31:",
     },
     { ...replayCase("double_ron", [".round-end-result__next"]), at: [FLOOR, SHORT_TABLET] },
     {

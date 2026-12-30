@@ -85,6 +85,7 @@ export type PageCase = PageKind & {
     readonly at?: readonly string[];
     /** Its texts, marks and faces are measured for contrast, at `CONTRAST_VIEWPORTS` (`checkContrast`). */
     readonly contrast?: boolean;
+    readonly requiredConsoleError?: string;
 };
 
 export type BoardCase = Extract<PageCase, { readonly kind: "board" }>;

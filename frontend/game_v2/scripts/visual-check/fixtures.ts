@@ -11,6 +11,7 @@ export const APP_ROOT = resolve(import.meta.dirname, "../..");
 const DIST = join(APP_ROOT, "dist-dev");
 const ASSET_PREFIX = "/game-assets/v2/";
 const MANIFEST_PATH = "/static/manifest.webmanifest";
+const BROWSER_ERRORS_PATH = "/api/lobby/browser-errors";
 const REPLAY_FIXTURE = join(APP_ROOT, "src/fixtures/replays/four_kans.msgpack");
 const TRANSCRIPT_FIXTURE = join(APP_ROOT, "src/fixtures/seat-scenarios/call_prompt_seat_1.json");
 
@@ -77,6 +78,10 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     const { pathname } = new URL(request.url ?? "/", "http://visual-check");
     if (pathname === MANIFEST_PATH) {
         response.writeHead(200, { "Content-Type": "application/manifest+json" }).end("{}");
+        return;
+    }
+    if (request.method === "POST" && pathname === BROWSER_ERRORS_PATH) {
+        response.writeHead(204).end();
         return;
     }
     let file: string | null = null;
