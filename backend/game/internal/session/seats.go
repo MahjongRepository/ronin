@@ -224,7 +224,8 @@ func (g *game) releaseSeat(p *participant) error {
 }
 
 func (g *game) leftByAll() bool {
-	return (g.testPlay || len(g.botLevels) == 0) && g.connectedCount() == 0
+	needsAPlayer := g.testPlay || (len(g.botLevels) == 0 && !g.ranked)
+	return needsAPlayer && g.connectedCount() == 0
 }
 
 func (g *game) handOver(p *participant, standIn play.Option[wire.SeatControlReason]) error {

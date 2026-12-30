@@ -81,6 +81,23 @@
     ],
     "test_play": true
   },
+  "ranked_request": {
+    "game_id": "game-0002",
+    "players": [
+      {
+        "name": "carol",
+        "user_id": "user-carol",
+        "game_ticket": "ticket-carol"
+      },
+      {
+        "name": "dave",
+        "user_id": "user-dave",
+        "game_ticket": "ticket-dave"
+      }
+    ],
+    "bots": ["easy", "easy"],
+    "ranked": true
+  },
   "response": {
     "status": 201,
     "body": {

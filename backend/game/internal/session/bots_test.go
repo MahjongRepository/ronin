@@ -32,6 +32,8 @@ type fakeBots struct {
 
 func (f *fakeBots) Levels() []bots.Level { return []bots.Level{bots.Easy, bots.Medium} }
 
+func (f *fakeBots) BinaryHash() string { return "0123456789ab" }
+
 func (f *fakeBots) Decide(_ context.Context, question bots.Question) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

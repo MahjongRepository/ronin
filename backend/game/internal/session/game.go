@@ -103,6 +103,7 @@ type game struct {
 	timer         store.Timer
 	participants  []*participant
 	testPlay      bool
+	ranked        bool
 	bots          Bots
 	botLevels     []bots.Level
 	botCharacters []play.Option[character.ID]
@@ -143,6 +144,7 @@ func newGame(
 		inbox:        make(chan func()),
 		ended:        make(chan struct{}),
 		testPlay:     settings.TestPlay,
+		ranked:       settings.Ranked,
 		bots:         m.cfg.Bots,
 		botLevels:    botLevels,
 		seating:      seating,

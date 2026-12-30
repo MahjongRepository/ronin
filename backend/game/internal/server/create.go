@@ -53,7 +53,7 @@ func (r createGameRequest) botNames() []string {
 
 func parseCreateGame(body []byte) (createGameRequest, bool) {
 	fields, ok := objectOf(body, "game_id", "players", "bots", "bot_winds", "fixed_seats", "mode", "length",
-		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules", "test_play")
+		"turbo", "turn_seconds", "bank_seconds", "observe_delay_seconds", "hints", "rules", "test_play", "ranked")
 	if !ok {
 		return createGameRequest{}, false
 	}
@@ -106,16 +106,17 @@ func settingsOf(fields map[string]json.RawMessage) (session.GameSettings, bool) 
 	delay, delayOK := secondsOf(fields, "observe_delay_seconds", 0, maxObserveDelaySeconds)
 	hints, hintsOK := hintsOf(fields)
 	testPlay, testPlayOK := boolOf(fields["test_play"])
+	ranked, rankedOK := boolOf(fields["ranked"])
 	if !turboOK || (turbo && (turn.OK || bank.OK)) {
 		return session.GameSettings{}, false
 	}
 
-	if !turnOK || !bankOK || !delayOK || !hintsOK || !testPlayOK {
+	if !turnOK || !bankOK || !delayOK || !hintsOK || !testPlayOK || !rankedOK || (ranked && testPlay) {
 		return session.GameSettings{}, false
 	}
 
 	return session.GameSettings{
-		Turbo: turbo, BaseTurn: turn, Bank: bank, ObserveDelay: delay, Hints: hints, TestPlay: testPlay,
+		Turbo: turbo, BaseTurn: turn, Bank: bank, ObserveDelay: delay, Hints: hints, TestPlay: testPlay, Ranked: ranked,
 	}, true
 }
 

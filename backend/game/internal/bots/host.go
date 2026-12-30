@@ -2,10 +2,14 @@ package bots
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
+	"os"
 	"runtime/debug"
 	"slices"
 	"sync"
@@ -18,6 +22,8 @@ const (
 	defaultWatchdog = 2 * time.Second
 	firstBackoff    = time.Second
 	longestBackoff  = 30 * time.Second
+
+	binaryHashDigits = 12
 )
 
 var (
@@ -33,6 +39,7 @@ type Host struct {
 	log      *slog.Logger
 	watchdog time.Duration
 	levels   []Level
+	hash     string
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -64,10 +71,16 @@ type answer struct {
 }
 
 func Start(ctx context.Context, path string, log *slog.Logger) (*Host, error) {
+	hash, err := hashBinary(path)
+	if err != nil {
+		return nil, err
+	}
+
 	ctx, cancel := context.WithCancel(ctx)
 	h := &Host{
 		path:         path,
 		log:          log,
+		hash:         hash,
 		watchdog:     defaultWatchdog,
 		ctx:          ctx,
 		cancel:       cancel,
@@ -83,12 +96,33 @@ func Start(ctx context.Context, path string, log *slog.Logger) (*Host, error) {
 	}
 
 	h.levels = levels
+	h.log.Info("bot binary hashed", "hash", hash)
 	go h.run()
 	return h, nil
 }
 
+func hashBinary(path string) (string, error) {
+	binary, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = binary.Close() }()
+
+	digest := sha256.New()
+	_, err = io.Copy(digest, binary)
+	if err != nil {
+		return "", fmt.Errorf("hash the bot binary: %w", err)
+	}
+
+	return hex.EncodeToString(digest.Sum(nil))[:binaryHashDigits], nil
+}
+
 func (h *Host) Levels() []Level {
 	return slices.Clone(h.levels)
+}
+
+func (h *Host) BinaryHash() string {
+	return h.hash
 }
 
 func (h *Host) Decide(ctx context.Context, question Question) (int, error) {

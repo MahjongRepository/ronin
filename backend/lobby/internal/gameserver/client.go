@@ -145,6 +145,7 @@ type NewGame struct {
 	BotWinds   []int           `json:"bot_winds,omitempty"`
 	FixedSeats bool            `json:"fixed_seats,omitzero"`
 	TestPlay   bool            `json:"test_play,omitzero"`
+	Ranked     bool            `json:"ranked,omitzero"`
 
 	Turbo               bool        `json:"turbo,omitzero"`
 	TurnSeconds         *int        `json:"turn_seconds,omitempty"`

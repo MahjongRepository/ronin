@@ -271,7 +271,8 @@ func (m *Manager) CreatePendingGame(
 	})
 
 	m.wg.Go(g.run)
-	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels), "test_play", settings.TestPlay)
+	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels), "test_play", settings.TestPlay,
+		"ranked", settings.Ranked)
 	return nil
 }
 

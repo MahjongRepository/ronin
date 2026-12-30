@@ -153,6 +153,32 @@ func TestDisconnect_WhenTheLastPlayerLeavesAGameWithNoBots_ShouldAbandonItAndDis
 	})
 }
 
+func TestDisconnect_WhenEveryoneLeavesARankedGameOfPeopleOnly_ShouldPlayItToItsResult(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1, 2, 3)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)))
+		names := []string{"Alice", "Bob", "Carol", "Dave"}
+		userIDs := []string{"user-Alice", "user-Bob", "user-Carol", "user-Dave"}
+		h.createHumanPlayers(t, userIDs...)
+		err := h.m.CreatePendingGame(testGameID, specs(names...), nil, session.SeatingShuffled, play.RulesetRonin4P,
+			session.GameSettings{Ranked: true})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		conns := make([]*fakeConn, len(names))
+		for i, name := range names {
+			conns[i] = h.join(name)
+		}
+		for _, conn := range conns {
+			h.m.Disconnect(conn, session.DropClientClosed)
+		}
+
+		sleep(3 * time.Hour)
+		h.assertCompletedWithStats(t, userIDs...)
+	})
+}
+
 func startTestPlay(t *testing.T) (*harness, *fakeConn) {
 	t.Helper()
 	h := oneWallHarness(t, func(c *session.Config) { c.Bots = nil })

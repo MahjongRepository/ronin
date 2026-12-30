@@ -121,9 +121,11 @@ wait the seat is not part of, whether another seat still owes an answer.
   it; unset, missing or failing its handshake, the server starts with no bot levels. The levels are decided once, at start:
   a crash later respawns the worker and withdraws nothing. A saved game that seats a level missing at the start is not
   restored and ends as `error`.
+* The bots' version is a short hash of the binary (`Host.BinaryHash`), taken once at start too, so a respawn after the file was
+  replaced still reports the old one.
 * Requests carry no ids, so `Host` always reads a written request's reply, whether or not its caller still waits.
   `cmd/gameserver` closes the host after the session has shut down.
-* The session sees it only as `session.Bots` (levels, decide, release), nil when there are no levels, and seats the bots a
+* The session sees it only as `session.Bots` (levels, the binary's hash, decide, release), nil when there are no levels, and seats the bots a
   creation names (`internal/session/AGENTS.md`, AI seats). Whatever goes wrong with the worker is an error of that one
   decision, which then plays an offered win, else its default.
 * A `Feed` holds the current hand's events one bot seat may see, already in the worker's form, and is used only on its

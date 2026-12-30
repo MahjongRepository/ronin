@@ -32,6 +32,7 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 		SanmaRequest    json.RawMessage `json:"sanma_request"`
 		BotsRequest     json.RawMessage `json:"bots_request"`
 		TestPlayRequest json.RawMessage `json:"test_play_request"`
+		RankedRequest   json.RawMessage `json:"ranked_request"`
 		Response        committedAnswer `json:"response"`
 		SanmaResponse   committedAnswer `json:"sanma_response"`
 		GameSession     struct {
@@ -92,6 +93,7 @@ func TestClient_WhenPlayingTheCommittedCreation_ShouldSendItsRequestAndReadItsAn
 		{exchange.SanmaRequest, exchange.SanmaResponse, []string{"ai-easy-1"}},
 		{exchange.BotsRequest, exchange.Response, []string{"ai-easy-1", "ai-easy-2"}},
 		{exchange.TestPlayRequest, exchange.Response, nil},
+		{exchange.RankedRequest, exchange.Response, []string{"ai-easy-1", "ai-easy-2"}},
 	} {
 		request := creation.request
 		answers <- creation.answer

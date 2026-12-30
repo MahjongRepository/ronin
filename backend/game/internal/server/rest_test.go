@@ -97,6 +97,8 @@ func TestCreateGame_WhenBodyInvalid_ShouldAnswer400(t *testing.T) {
 		{"game id too short", gameBody("abc", "alice"), "Invalid request body"},
 		{"a seat nobody fills", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": easyBots(2)}, "Invalid request body"},
 		{"a test game of two players", map[string]any{"game_id": testGameID, "players": gameBody(testGameID, "alice", "bob").Players, "test_play": true}, "Invalid request body"},
+		{"a ranked test game", map[string]any{"game_id": testGameID, "players": []any{alice}, "test_play": true, "ranked": true}, "Invalid request body"},
+		{"ranked as a string", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "ranked": "true"}, "Invalid request body"},
 		{"bots as a string", map[string]any{"game_id": testGameID, "players": []any{alice}, "bots": "easy"}, "Invalid request body"},
 		{"fixed seats as a string", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "fixed_seats": "true"}, "Invalid request body"},
 		{"turn of zero", map[string]any{"game_id": testGameID, "bots": easyBots(3), "players": []any{alice}, "turn_seconds": 0}, "Invalid request body"},
@@ -313,6 +315,7 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 	var exchange struct {
 		Request  json.RawMessage `json:"bots_request"`
 		TestPlay json.RawMessage `json:"test_play_request"`
+		Ranked   json.RawMessage `json:"ranked_request"`
 	}
 	err = json.Unmarshal(content, &exchange)
 	if err != nil {
@@ -341,6 +344,10 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 
 	if got := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Request), internalBearer); got.status != http.StatusCreated {
 		t.Errorf("POST /games with %s's bots request = %d %v, want 201", createGamePath, got.status, got.body)
+	}
+
+	if got := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Ranked), internalBearer); got.status != http.StatusCreated {
+		t.Errorf("POST /games with %s's ranked request = %d %v, want 201", createGamePath, got.status, got.body)
 	}
 }
 

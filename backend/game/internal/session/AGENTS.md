@@ -193,9 +193,9 @@ order.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
-* A started game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, unless its end
+* A started unranked game with no server-run bot, or a test game, is abandoned when its last connected participant leaves, unless its end
   is already held (The discard hold) or, in a saved game, an outage took its players (Saving and restoring). While anyone stays connected it plays on.
-* Any other started game with a server-run bot plays on to its recorded end with nobody connected too, so its only player may reload the
+* Any other started game, one with a server-run bot or a ranked one (`GameSettings.Ranked`), plays on to its recorded end with nobody connected too, so its only player may reload the
   page and leaving never voids its result. Its AI seats keep their pace, and a round end then opens no pause: the next round is
   dealt in the same step, once the round's end was shown.
 * Every handover outside a held game end, either way, writes the replay's seat control record and sends seat_control to the
@@ -236,7 +236,7 @@ order.
 * A game that ended before its finish was recorded is not restored and ends as `error`: only a crash within the hold of a game's end does that.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
-* A game without server-run bots whose last player goes waits too, if the network took that player and another one within
+* An unranked game without server-run bots whose last player goes waits too, if the network took that player and another one within
   `outageSpread` (`endOrWaitWithout`). One lost phone is no outage: waiting for it would keep everyone who left on purpose from a new game. Lost is a missed ping, a blocked send or a socket that ended with no close. A close by the
   client is a leave. The lost players' seats are saved as their own again, and `Manager.reload` rebuilds the game from its saved rows, as a restore
   would, in place of the running one, which vanishes: one way back for a table, not two. So a game that is not saved is abandoned instead, and one lost while
@@ -247,7 +247,7 @@ order.
   connected at once or `Config.ReturnWait` after the wait's start. One who returns and leaves again meanwhile, even by closing
   the page, is still waited for, since a reload looks the same. The release hands over the seats that changed, starts the
   clocks and sends each seat a snapshot without the key, followed at once by its opening. With nobody connected at that
-  moment, a game with no server-run bot ends abandoned.
+  moment, an unranked game with no server-run bot ends abandoned.
 
 ## Observer timeline
 

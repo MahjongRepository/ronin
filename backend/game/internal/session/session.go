@@ -133,6 +133,7 @@ type GameSettings struct {
 	ObserveDelay play.Option[time.Duration]
 	Hints        play.Option[bool]
 	TestPlay     bool
+	Ranked       bool
 }
 
 func settingOr[T any](setting play.Option[T], fallback T) T {
@@ -149,6 +150,7 @@ type Agent interface {
 
 type Bots interface {
 	Levels() []bots.Level
+	BinaryHash() string
 	Decide(ctx context.Context, question bots.Question) (int, error)
 	Release(gameID string)
 }
