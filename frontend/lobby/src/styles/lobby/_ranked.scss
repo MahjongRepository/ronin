@@ -3,16 +3,6 @@
 .lobby-ranked {
     margin-top: 0.875rem;
 
-    @media (width <= 384px) {
-        .lobby-choice {
-            column-gap: 0.5rem;
-        }
-
-        .lobby-choice-btn {
-            padding-inline: 0.625rem;
-        }
-    }
-
     .lobby-choices > :first-child {
         border-top: 0;
     }

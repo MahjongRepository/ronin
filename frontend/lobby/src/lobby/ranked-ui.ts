@@ -2,7 +2,7 @@ import { rankName } from "@ronin/shared/rank-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, type GameMode } from "@/game-modes";
-import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
+import { formatNumber, t, tParts } from "@/i18n";
 import {
     type RankProgress,
     type RankedMode,
@@ -26,24 +26,11 @@ const HIDDEN_SAMPLE_PROGRESS: RankProgress = {
     rank: "6d",
 };
 
-const PLACE_POINTS = [
-    "ranked.points.first",
-    "ranked.points.second",
-    "ranked.points.third",
-    "ranked.points.fourth",
-] as const satisfies readonly MessageKey[];
-
-function signedPoints(points: number): string {
-    return formatNumber(points, { signDisplay: "exceptZero" });
-}
-
-function scheduleTemplate(schedule: RankedSchedule): (TemplateResult | typeof nothing)[] {
-    return PLACE_POINTS.map((key, index) => {
-        const points = schedule[index] ?? 0;
-        return points === 0
-            ? nothing
-            : html`<span class="lobby-label-part">${t(key, { points: signedPoints(points) })}</span> `;
-    });
+function scheduleText(schedule: RankedSchedule): string {
+    const points = schedule
+        .map((placePoints) => formatNumber(placePoints, { signDisplay: "exceptZero" }))
+        .join(" / ");
+    return t("ranked.schedule", { points });
 }
 
 function progressText({ neededUnlessHighest, points, rank }: RankProgress): string {
@@ -106,11 +93,7 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
                 ><span id=${labelId} class="lobby-action-label">${t(GAME_LENGTH_NAMES[length])}</span>
                 ${waitingTemplate(view.waiting[gameType])}</span
             >
-            <span class="lobby-action-hint lobby-ranked-loaded"
-                ><span class="lobby-label-parts"
-                    >${scheduleTemplate(schedule)}</span
-                ></span
-            >
+            <span class="lobby-action-hint lobby-ranked-loaded">${scheduleText(schedule)}</span>
         </span>
         ${playTemplate(gameType, describedBy, view.closed || view.isGuest)}
     </div>`;
