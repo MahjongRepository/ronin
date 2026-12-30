@@ -22,6 +22,7 @@ flowchart LR
     subgraph Lobby["Lobby server"]
         Auth["Auth<br/>session cookie or X-API-Key"]
         Rooms["Rooms<br/>seating.Seating"]
+        Ranked["Ranked queues<br/>/ws/ranked/{game_type}"]
         Standby["Bot standby<br/>/ws/bots/standby, the standby pool"]
         Tour["Tournaments<br/>tournament.Tournaments (online players, chat)"]
         Occ["Occupancy<br/>one place per user"]
@@ -45,17 +46,17 @@ flowchart LR
     Metrics[("metrics.db")]
 
     LobbyPages -- "HTTP + JSON WebSocket" --> Auth
-    Auth --> Rooms & Tour & Standby
+    Auth --> Rooms & Ranked & Tour & Standby
     Tour --> DB
     Tour -. "poll played_games<br/>for game ends" .-> DB
-    Rooms & Standby --> Occ
+    Rooms & Ranked & Standby --> Occ
     Rooms -- "claim idle bots at Start" --> Standby
-    Rooms & Tour --> Start
+    Rooms & Ranked & Tour --> Start
     Start -- "POST /games" --> REST
     Occ -- "GET /players/{user_id}" --> REST
-    Live -. "poll GET /games while watched<br/>or a room is occupied<br/>(bearer secret)" .-> REST
-    Rooms -. "every change of the rooms" .-> Live
-    Live -. "/ws/lobby: rooms and games,<br/>on each change" .-> LobbyPages
+    Live -. "poll GET /games while watched,<br/>a room is occupied or<br/>someone waits for a ranked game<br/>(bearer secret)" .-> REST
+    Rooms & Ranked -. "every change of the rooms<br/>and of who waits" .-> Live
+    Live -. "/ws/lobby: rooms, games and<br/>ranked waits, on each change" .-> LobbyPages
     Start -- "GET /players/{user_id}/game-session<br/>(recovery, bearer secret)" --> REST
     Start -. "game_starting:<br/>ws_url + game_ticket" .-> LobbyPages
     LobbyPages -. "navigate" .-> GameClient
@@ -120,14 +121,14 @@ API a JSON 401, while a public route (the replay and observe pages among them) s
 
 ## Occupancy: one place per user
 
-A user is in at most one of: a room seat, the bot standby pool (idle or claimed, bot accounts only), or a
-live game. Rooms and the standby socket apply the one rule through `seating`'s admission step. The
-WebSocket joins are the only gates: room creation does not check. The tournament socket is
+A user is in at most one of: a room seat, the bot standby pool (idle or claimed, bot accounts only), a ranked
+queue, or a live game. Rooms, the ranked queues and the standby socket apply the one rule through `seating`'s
+admission step. The WebSocket joins are the only gates: room creation does not check. The tournament socket is
 outside the rule: being online on a tournament page holds no place.
 
 ```mermaid
 sequenceDiagram
-    participant H as Room/standby WebSocket handler
+    participant H as Room/ranked/standby WebSocket handler
     participant O as Occupancy
     participant G as Game server
 
@@ -136,13 +137,13 @@ sequenceDiagram
     G-->>O: 200 playing / 404 not playing
     Note over H,O: one step under the seating lock
     O->>O: close the admission; playing or handed to a game → already_in_game
-    H->>H: room or standby conflict check
-    H->>H: seat or stand by the user, or take over their own place
+    H->>H: room, queue or standby conflict check
+    H->>H: seat, queue or stand by the user, or take over their own place
 ```
 
 The lookup can go stale: a game start may hand the user to a game while the request is in flight.
 `seating.StartGame` therefore marks every open admission of its players, and every conflict check rejects
-a marked one as `already_in_game` in the same locked step that would seat or stand by.
+a marked one as `already_in_game` in the same locked step that would seat, queue or stand by.
 
 A join to the place the user already holds (their seat in that room, full or not, or their idle standby
 entry) is admitted and takes the place over: the new connection keeps the seat, readiness and arrival order
@@ -162,16 +163,17 @@ for another page stays online there and is not handed that game. A page that nev
 lobby cannot tell when it was opened, so its retries still count as the player's act.
 
 A place is never traded for another, except a room seat held for a lost connection, which a successful join
-elsewhere releases (`backend/lobby/AGENTS.md`, Rooms). Once the place's game is being created nothing is
+elsewhere releases (`backend/lobby/AGENTS.md`, Rooms), and one ranked queue for another, which a newer page of the
+user takes. A ranked queue holds no place for a lost connection. Once the place's game is being created nothing is
 taken over: a transitioning room refuses the join as `room_transitioning` and a claimed bot gets
 `match_starting`, from every socket; a standing-by bot's room join is refused as `already_in_standby`. A
 later join finds the game and is handed it (below). The room page retries such a join on its own after a
 short delay. The occupancy check runs first in the seating step, so a join whose lookup overlapped its own
 room's start is answered `already_in_game` with the game, never `room_not_found`.
 
-The game server is the backstop: `POST /games` refuses a player already in one of its games with
-409, and "playing" is answered only from its in-memory sessions (a disconnected participant still
-counts until the game ends), never from `played_games`, whose `ended_at` stays NULL after a crash.
+The game server is the backstop: `POST /games` refuses a player already in one of its games, or whose last ranked game
+is not stored yet, with 409, and "playing" is answered only from its in-memory sessions (a disconnected participant
+still counts until the game ends), never from `played_games`, whose `ended_at` stays NULL after a crash.
 
 ## Recovering a lost handoff
 
@@ -191,8 +193,8 @@ re-minted, cached or rotated:
   id, and adds the `ws_url` and `game_client_url` a start would send (a start's own `game_starting`
   carries `seat_version` 0). A lookup failure is an error,
   not "not playing": unlike the occupancy lookup it never fails open.
-* Three entry points: a room or bot standby join refused as `already_in_game` is answered
-  with `game_starting` (both lobby pages and the standby bot already follow it; the room page of a room
+* Three entry points: a room, ranked or bot standby join refused as `already_in_game` is answered
+  with `game_starting` (the lobby pages and the standby bot already follow it; the room page of a room
   removed by its game's start redirects a playing user to that game's page); a tournament page join of a
   player of that tournament's live game gets its `game_starting` and a 1000 close (Tournaments); and the game
   page, finding no handoff in its tab, fetches `GET /api/game-session` (a same-origin JSON route under the
@@ -315,6 +317,28 @@ by the same occupancy rules as a room join and claimed until the start settles. 
 gets their live game's handoff instead, and any other refusal is a JSON error that starts nothing. The game is
 never remembered for a follow room.
 
+## Ranked games
+
+A ranked game counts for the rank of each registered person at the table, kept apart for four and three players. The rules
+are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed.
+
+* The home page links to `/ranked/{game_type}`, one address per stored game type. That page's socket,
+  `/ws/ranked/{game_type}`, is the only way into a ranked game, for browser sessions only, guests included. Being
+  connected is waiting: no seat is held, and who waits is in memory only.
+* A game starts at once when the table is full or a waiter asks for bots, else 60 s after the first waiter came. The
+  lobby fills the empty seats with medium and easy bots the game server runs, by the lowest rank at the table, a guest
+  counting as 2 kyu. While the game server does not run both levels, only a full table starts.
+* It is played on the standard table settings and created with `ranked`. A failed start ends the wait of everyone at that
+  table with the reason.
+* A tournament's start may take someone who waits: once that game exists they leave the queue as `already_in_game`.
+* The game server reads the players' ranks once, at the start, and a game whose ranks it cannot read does not start. Each
+  player gets the table's ranks and bot levels, and their own stakes, in `GAME_OPTIONS`.
+* The transaction that stores a completed ranked game also settles it: its first finish changes each registered person's
+  row in `player_ranks`, once. Until that write is done or has finally failed, the game server refuses the game's people
+  a new game, though it no longer counts them as playing, so no game starts on a rank about to change. `ranked_settled`
+  tells each connected registered player the result after the write, so after the game end, and may be lost: the lobby
+  shows the stored rank.
+
 ## Bot standby
 
 `/ws/bots/standby` is a bot-only lobby socket where a bot account declares its level and game mode and waits idle in
@@ -360,14 +384,14 @@ events are only in memory, in the lobby's `tournament.Tournaments`, and lost on 
 * Finishing a tournament closes its sockets and refuses new starts; running games play on
   and the poller still records their ends.
 
-## Game start (shared by rooms, bot games and tournaments)
+## Game start (shared by rooms, ranked games, bot games and tournaments)
 
 `seating.StartGame` (`backend/lobby/internal/seating/start.go`) is the one handoff;
 a bot game uses its core, `createGame`, since its human has no socket and gets the handoff in the HTTP answer.
 
 ```mermaid
 sequenceDiagram
-    participant C as Room handler or tournament API
+    participant C as Room handler, ranked queue or tournament API
     participant T as seating.StartGame
     participant O as Occupancy
     participant GS as Game server REST
@@ -377,8 +401,8 @@ sequenceDiagram
     C->>T: StartGame(players, options: mode, bot levels, fixed seats, table settings)
     T->>T: game_id = a new UUID (fresh per attempt)
     T->>T: mint one random ticket per player
-    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, bot_winds?, fixed_seats?, test_play?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
-    GS->>GS: bind tickets, refuse user already playing (409), a bot level it does not run (422), capacity (503)
+    T->>GS: POST /games (internal secret) {game_id, players[name,user_id,game_ticket,character?], bots?, bot_winds?, fixed_seats?, test_play?, ranked?, mode?, turbo? or turn_seconds? and bank_seconds?, observe_delay_seconds?, hints?, length?, rules?}
+    GS->>GS: bind tickets, refuse user already playing or with an unstored ranked game (409), a bot level it does not run (422), capacity (503)
     alt 201
         GS->>SM: CreatePendingGame (pending timeout armed)
         GS-->>T: 201
@@ -400,7 +424,7 @@ sequenceDiagram
 
 Every outcome hands the players to the game in occupancy; only a 201 delivers tickets and closes the
 sockets. A refusal or no answer returns a `seating.StartError` and the caller recovers (the room reopens, the
-tournament table fails). A fresh id per attempt means a timed-out request that did create the game leaves an
+ranked wait ends, the tournament table fails). A fresh id per attempt means a timed-out request that did create the game leaves an
 orphan instead of colliding with a retry. The orphan would hold its players as playing until its pending
 timeout (a room's retry refused as `player_in_game`),
 so only a failure that got no answer withdraws the id: the game server abandons the game if it
@@ -408,8 +432,8 @@ exists and nobody joined it, and refuses a creation under that id that arrives l
 withdrawal leaves the orphan to its pending timeout. A tournament's game is also withdrawn when its
 `tournament_games` row cannot be saved, which happens before any player is sent to it.
 
-After a 201 the room handler remembers the game for its follow room (Rooms), before it removes the room; a bot
-game's or a tournament's start remembers nothing.
+After a 201 the room handler remembers the game for its follow room (Rooms), before it removes the room; a ranked
+game's, a bot game's or a tournament's start remembers nothing.
 
 ## Game server: a game's life
 
@@ -420,9 +444,9 @@ stateDiagram-v2
     PENDING --> PLAYING: pending timeout, someone connected (absent seats → AI)
     PENDING --> ENDING: pending timeout, nobody connected (abandoned)
     PENDING --> ENDING: server fault
-    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI; the last one too in a game with server-run bots) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
+    PLAYING --> PLAYING: action / timeout / disconnect (seat → AI; the last one too in a ranked game or one with server-run bots) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
-    PLAYING --> ENDING: last connected participant leaves a game with no server-run bots (abandoned)
+    PLAYING --> ENDING: last connected participant leaves an unranked game with no server-run bots (abandoned)
     PLAYING --> PLAYING: an outage takes the last players of such a game (it waits for them)
     PLAYING --> PLAYING: restart of the same binary (saved game restored)
     PLAYING --> ENDING: graceful stop of a game that is not saved (abandoned)
@@ -445,12 +469,12 @@ clients rely on:
 * The end is claimed once, for every reason: the claim drops the game and its tickets from the registry, so
   the lobby's "playing" answer flips at once, and the finalizer then saves the replay, posts the finish
   record and closes the sockets.
-* A started game plays to its end and keeps its replay, row and stats while anyone stays connected, and one with
-  server-run bots even with nobody connected: a seat that leaves is played by the tsumogiri AI, which declares any win offered to it (tsumo or
-  ron), and its player counts as playing until the end. Once a game end is held no seat is handed over and the game ends
-  completed, at once when the last participant leaves.
+* A started game plays to its end and keeps its replay, row and stats while anyone stays connected, and a ranked one
+  or one with server-run bots even with nobody connected: a seat that leaves is played by the tsumogiri AI, which
+  declares any win offered to it (tsumo or ron), and its player counts as playing until the end. Once a game end is
+  held no seat is handed over and the game ends completed, at once when the last participant leaves.
 * Abandoned means that nobody was connected when the game was due to start (it leaves no row), that the last connected
-  participant left a game with no server-run bots, that nobody was connected to such a game when
+  participant left an unranked game with no server-run bots, that nobody was connected to such a game when
   its wait after a restart or an outage ran out, or that the server was stopped, not crashed, during a game whose save had failed (these rows say
   `abandoned`, with no replay, scores or stats). A test game its player left is abandoned too, but has no row to say so.
 * A participant is keyed by its ticket for the whole game and its seat never rotates, so a reconnect with
@@ -473,19 +497,19 @@ stops taking connections, and `Server.Shutdown` first stops every saved playing 
 the next start, unless its game end is only held. Then it closes every socket with 1012 and waits until each ran its
 disconnect, `Manager.Shutdown` drains the finalizers and the store writes, and the database
 closes last. In the games not stopped, timers and AI play keep running while the sockets drain. Such a game hands each
-leaving seat to an AI player, and ends as abandoned (no replay), at its last leave or, with server-run bots, in
+leaving seat to an AI player, and ends as abandoned (no replay), at its last leave or, when ranked or with server-run bots, in
 `Manager.Shutdown`, or as completed when its game end was only held; a pending game vanishes with no row, since it never started. Past the
 deadline the sockets still open are dropped and the store's context is cancelled.
 
 All of the following needs `GAME_SAVE_RUNNING_GAMES=on`, off unless set. Without it no game is saved: a stop or an outage that takes every player abandons
-the games without server-run bots, and a start closes every unfinished game as `error`.
+the unranked games without server-run bots, and a start closes every unfinished game as `error`.
 
 A game server that starts, after a graceful stop, a crash or a power cut alike, puts the playing games its own binary
 saved, if it runs their bot levels, back in play before it answers anyone. Each stands still until the players who held their seats when the server
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
 each missing seat, whose player may still come back. The lobby and the tournament API see one uninterrupted game.
 
-A network outage gets the same wait. When the network, not the player, ends the connection of the last player of a game with no server-run bots, and of
+A network outage gets the same wait. When the network, not the player, ends the connection of the last player of an unranked game with no server-run bots, and of
 another one within the minute before, the table stands still for those it took, for 10
 minutes at most, and ends as abandoned if nobody is there by then. After such a wait, or a restart, the game can no longer be watched live; its replay is whole.
 
@@ -500,6 +524,7 @@ minutes at most, and ends as abandoned if nobody is there by then. After such a 
 | `live_games`, `live_game_steps` (SQLite, their own file, in no backup) | Game server: a playing game's start (its seed and tickets among it), then every step before it is shown; deleted after the game's finish | Game server, once, when it starts |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row per kind of opponents: people, hard, medium or easy bots, mixed. A bot of a known level counts under the level's id (`ai-easy`, `ai-medium`, `ai-hard`), which has no `players` row | Lobby stats API, which also merges them into the total |
+| `player_ranks` (SQLite) | Game server: a completed ranked game's finish, in its transaction. One row per account and number of seats; no tool can rebuild it | Lobby home page, ranked starts (the lowest rank picks the bots), players list and profile; game server, at a ranked game's start and finish |
 | `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents; none for a bot level | Lobby stats API, the recent games chart |
 | `tournament_player_stats` (SQLite) | Game server: with `player_stats`, in the same transactions, none for a bot level; the lobby deletes a tournament's with it | Lobby tournament page, My stats |
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions. The counters and the UTC day of each unlock, packed; humans only | Lobby session answer, achievements API and the medals of the stats card |
@@ -558,7 +583,7 @@ honours this contract can replace it.
   16 s whatever else is heard. It opens another at once after losing a seat it had held for 5 s, before the seat's AI
   plays, and retries at most 5 s apart; it also retries at once when
   the browser comes back online or the page into view. It leaves the dead socket open until the seat is held on the new one, which makes the server close the old with 4002: closing it first
-  would reach the server as the player leaving, which hands the seat to an AI player, or abandons a game with no server-run bots when nobody else is connected.
+  would reach the server as the player leaving, which hands the seat to an AI player, or abandons an unranked game with no server-run bots when nobody else is connected.
 * **Tables that wait:** after a restart, or an outage that took every player, the reconnect snapshot carries `RETURN_WAIT`, the seconds the table still waits for
   its players at most, and no decision. The server may stay silent for that long, which is no lost connection, and
   answers a RESYNC with another such snapshot. The first snapshot without the key ends the wait; a seat control
@@ -573,8 +598,9 @@ honours this contract can replace it.
 * **Continue:** the end screen's Confirm goes to `GET /games/{game_id}/continue`. A tournament's game
   goes to its tournament page. Any other game goes to its follow room (Rooms) when the user
   played it, maintenance mode is off and the room can still admit them, the first Confirm opening it, and
-  to the lobby otherwise: a bot game, a forgotten one, or a follow room already started or gone. The
-  route asks no game server whether the game ended.
+  to the lobby otherwise: a ranked game, a bot game, a forgotten one, or a follow room already started or gone. The
+  route asks no game server whether the game ended. A ranked game's end screen also has Play again, a link to the
+  lobby's `/ranked/{game_type}`, which opens once `ranked_settled` arrived or the socket closed.
 * **Replays:** `GET /api/replays/{game_id}` returns `application/msgpack` with `Content-Encoding: gzip`,
   no login required, cached `immutable`. The client asks for `?v=<REPLAY_VERSION>&revision=<n>`, which the lobby
   ignores, so a client built for a new replay version, or for a new revision after the stored replays were rewritten
@@ -622,7 +648,8 @@ honours this contract can replace it.
   from `?from=N`; it sends nothing. The game server pushes each event as it gets older than the game's own
   observe delay (`observe_delay_seconds` of `POST /games`, 5 minutes when absent; at 0 at once, as the
   players see it), never the seed, a wall or its salt, and at least every 15 seconds an empty message,
-  so a silent socket is a lost one. A message is one MessagePack map whose fields are the schema's
+  so a silent socket is a lost one. An event of a ranked game waits for the end of its round too, whatever the
+  delay, so nothing shows of a round still being played. A message is one MessagePack map whose fields are the schema's
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
   (`docs/replay-format.md`). The `next` cursor counts records and stickers alike: a page that lost its
   socket opens it again from there. Close 1000 follows the game's end, 4010 says the game server observes no
