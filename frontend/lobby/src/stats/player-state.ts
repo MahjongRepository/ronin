@@ -1,7 +1,9 @@
+import { type RankCode } from "@ronin/shared/rank-names";
+
 import { isCount, isRecord } from "@/api";
 import { FOUR_PLAYER, GAME_MODES, type GameMode } from "@/game-modes";
 import { type Medals, parseMedals } from "@/medals";
-import { type Rank, readRank } from "@/ranks";
+import { readRank } from "@/ranks";
 import {
     type StatsCategory,
     type StatsTotals,
@@ -100,7 +102,7 @@ export interface RankedGames {
 
 export interface RankedRecord {
     readonly people: RankedGames;
-    readonly rank: Rank;
+    readonly rank: RankCode;
     readonly seats: number;
     readonly solo: RankedGames;
     readonly total: number;

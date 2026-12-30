@@ -1,3 +1,4 @@
+import { rankName } from "@ronin/shared/rank-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, type GameMode } from "@/game-modes";
@@ -10,7 +11,6 @@ import {
     type RankedWaiting,
 } from "@/lobby/ranked";
 import { barTemplate } from "@/progress-bar";
-import { RANK_NAMES } from "@/ranks";
 
 export interface RankedView {
     readonly closed: boolean;
@@ -67,15 +67,15 @@ function nextStepText({ firstPays, pointsMissing, rank, worstPlace }: RankNextSt
         ? t("ranked.next.far", {
               missing: formatNumber(pointsMissing),
               points: signedPoints(firstPays),
-              rank: t(RANK_NAMES[rank]),
+              rank: rankName(rank),
           })
-        : t(key, { rank: t(RANK_NAMES[rank]) });
+        : t(key, { rank: rankName(rank) });
 }
 
 function progressTemplate({ bar, rank, total }: RankProgress): TemplateResult {
     return html`<span class="lobby-ranked-progress">
         <span class="lobby-ranked-rank"
-            >${t("ranked.progress", { rank: t(RANK_NAMES[rank]), total: formatNumber(total) })}</span
+            >${t("ranked.progress", { rank: rankName(rank), total: formatNumber(total) })}</span
         >
         ${bar === null ? nothing : barTemplate(total - bar.start, bar.end - bar.start)}
     </span>`;
@@ -107,11 +107,21 @@ function playTemplate(gameType: string, describedBy: string, closed: boolean): T
           >`;
 }
 
+function outlookTemplate({ lastDropsTo, nextStep }: RankedGame): TemplateResult | typeof nothing {
+    if (lastDropsTo !== null) {
+        return html`<span class="lobby-action-hint lobby-ranked-loaded lobby-ranked-warning"
+            >${t("ranked.last_drops", { rank: rankName(lastDropsTo) })}</span
+        >`;
+    }
+    return nextStep === null
+        ? nothing
+        : html`<span class="lobby-action-hint lobby-ranked-loaded">${nextStepText(nextStep)}</span>`;
+}
+
 function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): TemplateResult {
     const gameType = mode.gameTypes[length];
     const labelId = `lobby-ranked-${gameType}`;
     const game = view.modeUnlessLoading?.games.get(gameType) ?? HIDDEN_SAMPLE_GAME;
-    const nextStep = view.isGuest ? null : game.nextStep;
     return html`<div class="lobby-choice">
         <span class="lobby-action-text">
             <span class="lobby-ranked-label"
@@ -123,23 +133,10 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
                     >${scheduleParts(game.schedule).map((part) => html`<span class="lobby-label-part">${part}</span> `)}</span
                 ></span
             >
-            ${
-                nextStep === null
-                    ? nothing
-                    : html`<span class="lobby-action-hint lobby-ranked-loaded">${nextStepText(nextStep)}</span>`
-            }
+            ${view.isGuest ? nothing : outlookTemplate(game)}
         </span>
         ${playTemplate(gameType, `${rankedTitleId(mode)} ${labelId}`, view.closed)}
     </div>`;
-}
-
-function dropWarning(mode: RankedMode | null): TemplateResult | typeof nothing {
-    const drop = [...(mode?.games.values() ?? [])].find(({ lastDropsTo }) => lastDropsTo !== null);
-    return drop?.lastDropsTo
-        ? html`<p class="lobby-ranked-warning">
-              ${t("ranked.last_drops", { rank: t(RANK_NAMES[drop.lastDropsTo]) })}
-          </p>`
-        : nothing;
 }
 
 function rankedTitleId(mode: GameMode): string {
@@ -162,6 +159,5 @@ export function rankedTemplate(mode: GameMode, view: RankedView): TemplateResult
         <div class="lobby-choices">
             ${GAME_LENGTHS.map((length) => gameTemplate(mode, length, view))}
         </div>
-        ${dropWarning(view.modeUnlessLoading)}
     </section>`;
 }

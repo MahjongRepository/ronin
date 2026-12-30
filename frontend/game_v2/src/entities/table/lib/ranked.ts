@@ -1,19 +1,9 @@
+import { type RankCode, rankName } from "@ronin/shared/rank-names";
+
 import { type TableState } from "@/entities/table/model/types";
 import { type GameLength } from "@/shared/game-mode";
 import { type MessageKey, formatNumber, t } from "@/shared/i18n";
-import { GAME_TYPE, type GameType, type RankCode, type RankedOptions } from "@/shared/protocol";
-
-const RANK_NAMES: Readonly<Record<RankCode, MessageKey>> = {
-    "1d": "rank.1d",
-    "1k": "rank.1k",
-    "2d": "rank.2d",
-    "2k": "rank.2k",
-    "3d": "rank.3d",
-    "4d": "rank.4d",
-    "5d": "rank.5d",
-    "6d": "rank.6d",
-    "7d": "rank.7d",
-};
+import { GAME_TYPE, type GameType, type RankedOptions } from "@/shared/protocol";
 
 const BOT_LEVELS = {
     easy: "ranked.bot.easy",
@@ -61,10 +51,6 @@ export type RankedStakesDisplay =
 
 export interface ViewerStake extends RankTotal {
     readonly outcomesByPlace: AccountStake["outcomesByPlace"];
-}
-
-export function rankName(rank: RankCode): string {
-    return t(RANK_NAMES[rank]);
 }
 
 export function rankTotalText({ rank, total }: RankTotal): string {

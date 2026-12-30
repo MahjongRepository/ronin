@@ -1,8 +1,10 @@
+import { RANK_CODES, type RankCode } from "@ronin/shared/rank-names";
+
 import { isCount, isRecord } from "@/api";
 import { type ColumnSort, nextColumnSort } from "@/column-sort";
 import { FOUR_PLAYER, type GameMode, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
-import { RANKS, type Rank, readRank } from "@/ranks";
+import { readRank } from "@/ranks";
 
 const PLACE_COUNT = 4;
 const YAKU_IPPATSU = 3;
@@ -101,12 +103,12 @@ export interface StatsFigures {
 export interface StatsPlayer {
     readonly category: StatsCategory;
     readonly isBot: boolean;
-    readonly rank: Rank | null;
+    readonly rank: RankCode | null;
     readonly username: string;
 }
 
 export interface PlayerRowFigures extends StatsFigures {
-    readonly rank: Rank | null;
+    readonly rank: RankCode | null;
 }
 
 const PLAYER_FIGURES = [
@@ -353,7 +355,7 @@ function sortValue(figures: PlayerRowFigures, column: PlayerFigure): number | nu
     if (column !== "rank") {
         return figures[column];
     }
-    return figures.rank === null ? null : RANKS.indexOf(figures.rank);
+    return figures.rank === null ? null : RANK_CODES.indexOf(figures.rank);
 }
 
 function comparePlayers(sort: PlayersSort): (left: PlayerRow, right: PlayerRow) => number {

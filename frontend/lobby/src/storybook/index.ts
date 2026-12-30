@@ -1,3 +1,4 @@
+import { type RankCode } from "@ronin/shared/rank-names";
 import { type MountedView } from "@ronin/shared/router";
 import { type TemplateResult, html, render } from "lit-html";
 
@@ -8,7 +9,6 @@ import { rankedTemplate } from "@/lobby/ranked-ui";
 import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
 import { type RankedState, createRankedState } from "@/ranked/state";
 import { rankedPageTemplate } from "@/ranked/ui";
-import { type Rank } from "@/ranks";
 import { turboBadge } from "@/turbo-badge";
 
 const STORYBOOK_TITLE = "Lobby storybook";
@@ -16,7 +16,7 @@ const STORYBOOK_TITLE = "Lobby storybook";
 function rankedGameSample(
     schedule: readonly number[],
     step: RankNextStep,
-    drop?: Rank,
+    drop?: RankCode,
 ): RankedGame {
     return { lastDropsTo: drop ?? null, nextStep: step, schedule };
 }

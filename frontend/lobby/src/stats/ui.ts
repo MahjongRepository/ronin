@@ -1,3 +1,4 @@
+import { rankName } from "@ronin/shared/rank-names";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -12,7 +13,6 @@ import { listLoadingTemplate } from "@/list-loading";
 import { type Medals } from "@/medals";
 import { medalsTemplate } from "@/medals-ui";
 import { modeSwitchTemplate, segmentsTemplate } from "@/mode-switch";
-import { RANK_NAMES } from "@/ranks";
 import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
 import { placeLabels } from "@/stats/place-labels";
@@ -202,7 +202,7 @@ const PLAYER_FIGURE_COLUMNS: Readonly<Record<PlayerFigure, PlayerFigureColumn>> 
     },
     rank: {
         label: "stats.players.column.rank",
-        text: (figures) => (figures.rank === null ? NO_VALUE : t(RANK_NAMES[figures.rank])),
+        text: (figures) => (figures.rank === null ? NO_VALUE : rankName(figures.rank)),
     },
     riichiRate: {
         label: "stats.players.column.riichi_rate",
@@ -709,7 +709,7 @@ function playerHeader({
 }
 
 function rankedProgress({ rank, total }: RankedRecord): TemplateResult {
-    const progress = { rank: t(RANK_NAMES[rank]), total: formatNumber(total) };
+    const progress = { rank: rankName(rank), total: formatNumber(total) };
     return html`<span class="stats-ranked-progress">${t("ranked.progress", progress)}</span>`;
 }
 

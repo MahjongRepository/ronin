@@ -1,3 +1,4 @@
+import { rankName } from "@ronin/shared/rank-names";
 import { render } from "lit-html";
 import { describe, expect, it } from "vitest";
 
@@ -194,7 +195,7 @@ describe("PlayBoard", () => {
         drawPlay(host, { ...rankedGameEnd(), rankedSettled: DOWN_TO_3_DAN });
 
         expect(host.querySelector(".rank-result__title")?.textContent).toBe(
-            t("ranked.result.down", { rank: t("rank.3d") }),
+            t("ranked.result.down", { rank: rankName("3d") }),
         );
     });
 

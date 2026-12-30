@@ -1,3 +1,4 @@
+import { rankName } from "@ronin/shared/rank-names";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type SessionUser } from "@/app/session";
@@ -250,7 +251,7 @@ describe("renderLobby", () => {
         const warnings = [...host.querySelectorAll(".lobby-mode")].map((mode) =>
             mode.querySelector(".lobby-ranked-warning")?.textContent?.trim(),
         );
-        expect(warnings).toEqual([t("ranked.last_drops", { rank: t("rank.3d") }), undefined]);
+        expect(warnings).toEqual([t("ranked.last_drops", { rank: rankName("3d") }), undefined]);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

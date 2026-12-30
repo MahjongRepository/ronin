@@ -1,8 +1,10 @@
+import { type RankCode, rankName } from "@ronin/shared/rank-names";
+
 import { type TableState } from "@/entities/table/model/types";
 import { type MessageKey, formatNumber, t } from "@/shared/i18n";
-import { type RankCode, type RankedSettledMessage } from "@/shared/protocol";
+import { type RankedSettledMessage } from "@/shared/protocol";
 
-import { type RankTotal, rankName, rankTotalText, viewerAccountStake } from "./ranked";
+import { type RankTotal, rankTotalText, viewerAccountStake } from "./ranked";
 
 type NextStep = NonNullable<RankedSettledMessage["nextStep"]>;
 type RankProgress = RankedSettledMessage["after"];

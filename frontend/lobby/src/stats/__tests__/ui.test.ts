@@ -1,3 +1,4 @@
+import { rankName } from "@ronin/shared/rank-names";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -441,7 +442,7 @@ describe("mountPlayerStatsView", () => {
         const [fourPlayers, threePlayers] = host.querySelectorAll(".stats-ranked tr td");
         expect(fourPlayers?.textContent).toBe("—");
         expect(threePlayers?.textContent).toBe(
-            t("ranked.progress", { rank: t("rank.1d"), total: 450 }),
+            t("ranked.progress", { rank: rankName("1d"), total: 450 }),
         );
         expect(host.querySelector(".stats-ranked-place")?.textContent).toBe(
             t("stats.ranked.avg_place", { place: "1.75" }),

@@ -10,7 +10,7 @@ const LIVE_GAME = {
     ws_url: "ws://game/ws",
 };
 
-const context = { isDisposed: () => false, render: () => {} };
+const context = { isDisposed: () => false, onGameOver: () => {}, render: () => {} };
 
 function answerGameSession(status: number, body: unknown): void {
     vi.stubGlobal(

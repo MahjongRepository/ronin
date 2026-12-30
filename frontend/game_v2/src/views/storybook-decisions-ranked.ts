@@ -1,6 +1,8 @@
+import { type RankCode } from "@ronin/shared/rank-names";
+
 import { type LiveClient, type LiveEvent } from "@/entities/client";
 import { CALLOUT_MS } from "@/entities/table";
-import { type RankCode, type RankedOptions, WIRE_KEY } from "@/shared/protocol";
+import { type RankedOptions, WIRE_KEY } from "@/shared/protocol";
 
 type WireRecord = Record<string, unknown>;
 

@@ -41,7 +41,8 @@ gives way.
   Pico form rules and theme tokens, non-button links and the board debug overlay belong to the storybook stylesheet.
 * `package.json` `sideEffects` lists every module with an import-time effect; a new one goes there or the build drops it.
 * Language follows `docs/i18n.md`; read its *In code* before adding text or a code that is shown. Specific to this app:
-  the shared settings rows and the yaku names (`yakuName` from `@ronin/shared/yaku-names`) translate through
+  the shared settings rows, the yaku names (`yakuName` from `@ronin/shared/yaku-names`) and the rank names
+  (`rankName` from `@ronin/shared/rank-names`) translate through
   `frontend/shared`'s own catalogs, never the game's. Debug output stays English.
 * The language, the wind letters' script and the board's appearance are page state, never client state: a settings
   change goes through the view's `deps.setLanguage`, `deps.setWinds` or `deps.setBoardAppearance` and redraws, never

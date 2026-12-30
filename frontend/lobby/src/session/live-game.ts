@@ -17,6 +17,7 @@ export interface LiveGameReturn {
 
 export interface LiveGameContext {
     readonly isDisposed: () => boolean;
+    readonly onGameOver: () => void;
     readonly render: () => void;
 }
 
@@ -65,6 +66,7 @@ function finishReturn(
     live.returning = false;
     if (lookup.kind === "none") {
         live.playing = false;
+        context.onGameOver();
     } else {
         live.returnFailed = true;
     }

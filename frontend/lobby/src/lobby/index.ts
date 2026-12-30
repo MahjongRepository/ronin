@@ -159,7 +159,11 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
             host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.focus();
         },
         retryGames: () => gamesFeed?.retry(),
-        returnToGame: () => void returnToGame(state.liveGame, context),
+        returnToGame: () =>
+            void returnToGame(state.liveGame, {
+                ...context,
+                onGameOver: () => void loadRanked(state, context),
+            }),
     };
 
     function render(): void {

@@ -8,6 +8,7 @@
 
         @media (width <= breakpoints.$tablet) {
             min-height: 4.75rem;
+            column-gap: 0.5rem;
         }
     }
 
@@ -84,10 +85,7 @@
     color: var(--ronin-success);
 }
 
-.lobby-ranked-warning {
-    margin: 0.5rem 0 0;
-    font-size: 0.875rem;
-    line-height: 1.4;
+.lobby-ranked .lobby-ranked-warning {
     color: var(--ronin-warning);
 }
 

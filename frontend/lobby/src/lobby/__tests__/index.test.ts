@@ -14,7 +14,7 @@ import { GAME_REOPEN_OFFER_MS } from "@/session";
 import { RECONNECT_FIRST_DELAY_MS } from "@/socket-session";
 import { TOURNAMENT_TABLE } from "@/table-settings";
 
-type ShowGames = (games: [], bots: ModeBotCounts) => void;
+type ShowGames = (games: [], bots: ModeBotCounts, playing?: boolean) => void;
 
 let showGames: ShowGames | null = null;
 
@@ -24,6 +24,11 @@ vi.mock("@/lobby/lobby-feed", () => ({
         return { retry: () => {}, stop: () => {} };
     },
 }));
+
+const BOTS_AVAILABLE: ModeBotCounts = {
+    hanchan: { easy: 0, hard: 0, medium: 3 },
+    sanma_hanchan: { easy: 0, hard: 0, medium: 2 },
+};
 
 const HANDOFF = {
     game_client_url: "/play",
@@ -74,6 +79,10 @@ function rankedMode(seats: number): Record<string, unknown> {
         progress: { bar: { end: 700, start: 100 }, rank: "1d", total: 450 },
         seats,
     };
+}
+
+function countRankedRequests(): number {
+    return vi.mocked(fetch).mock.calls.filter(([path]) => path === "/api/lobby/ranked").length;
 }
 
 function pageOf(script: string): string {
@@ -156,10 +165,7 @@ beforeEach(async () => {
     document.body.append(nav, host);
     mounted = mountLobby();
     await vi.waitFor(() => expect(showGames).not.toBeNull());
-    showGames?.([], {
-        hanchan: { easy: 0, hard: 0, medium: 3 },
-        sanma_hanchan: { easy: 0, hard: 0, medium: 2 },
-    });
+    showGames?.([], BOTS_AVAILABLE);
 });
 
 afterEach(async () => {
@@ -389,6 +395,19 @@ describe("a deploy under an open lobby", () => {
         await vi.advanceTimersByTimeAsync(MAX_CHECK_DELAY_MS + UNANSWERED_RETRY_MS);
 
         expect(reload).not.toHaveBeenCalled();
+    });
+});
+
+describe("Return to game", () => {
+    it("loads the ranks again when the game turns out to be over", async () => {
+        showGames?.([], BOTS_AVAILABLE, true);
+        const before = countRankedRequests();
+
+        host.querySelector<HTMLButtonElement>(".lobby-return-btn")?.click();
+        answerStart(404, { error: "not_playing" });
+
+        await vi.waitFor(() => expect(host.querySelector(".lobby-return-btn")).toBeNull());
+        expect(countRankedRequests()).toBe(before + 1);
     });
 });
 

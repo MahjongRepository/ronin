@@ -98,7 +98,7 @@ function waitTemplate(
             <button type="button" class="ranked-wait-start" ?disabled=${!canStartWithBots(state, now)} @click=${actions.startWithBots}>
                 ${t("ranked.wait.start_with_bots")}
             </button>
-            <button type="button" class="secondary" @click=${actions.cancel}>${t("common.cancel")}</button>
+            <button type="button" class="secondary" ?disabled=${isStarting(state, now)} @click=${actions.cancel}>${t("common.cancel")}</button>
         </div>`;
 }
 

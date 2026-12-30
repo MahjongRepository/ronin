@@ -1,9 +1,10 @@
+import { RANK_CODES } from "@ronin/shared/rank-names";
 import { z } from "zod/mini";
 
 import { SESSION_MESSAGE_TYPE } from "@/shared/protocol/constants";
 import { WIRE_KEY } from "@/shared/protocol/wire-keys";
 
-const rankCodeSchema = z.enum(["2k", "1k", "1d", "2d", "3d", "4d", "5d", "6d", "7d"]);
+const rankCodeSchema = z.enum(RANK_CODES);
 
 const rankPointsSchema = z.int().check(z.gte(0));
 
@@ -135,6 +136,5 @@ export function coversRankedSeats(ranked: RankedOptions | null, seatCount: numbe
     );
 }
 
-export type RankCode = z.output<typeof rankCodeSchema>;
 export type RankedOptions = z.output<typeof rankedOptionsSchema>;
 export type RankedSettledMessage = z.output<typeof rankedSettledSchema>;

@@ -49,6 +49,11 @@ describe("the ranked waiting page", () => {
         lastTableStore.save(LAST_TABLE);
         FakeWebSocket.latest?.receive(WAITING_ALONE);
 
+        host.querySelector<HTMLButtonElement>(".ranked-wait-start")?.click();
+        expect(host.querySelectorAll(".ranked-wait-actions button:not([disabled])")).toHaveLength(
+            0,
+        );
+
         FakeWebSocket.latest?.receive({
             game_client_url: "/play",
             game_id: "game-1",

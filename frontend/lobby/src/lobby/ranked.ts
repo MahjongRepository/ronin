@@ -1,6 +1,8 @@
+import { type RankCode } from "@ronin/shared/rank-names";
+
 import { isCount, isRecord, readString } from "@/api";
 import { GAME_MODES, type GameMode } from "@/game-modes";
-import { type Rank, readRank } from "@/ranks";
+import { readRank } from "@/ranks";
 
 export interface RankBar {
     readonly end: number;
@@ -9,19 +11,19 @@ export interface RankBar {
 
 export interface RankProgress {
     readonly bar: RankBar | null;
-    readonly rank: Rank;
+    readonly rank: RankCode;
     readonly total: number;
 }
 
 export interface RankNextStep {
     readonly firstPays: number;
     readonly pointsMissing: number;
-    readonly rank: Rank;
+    readonly rank: RankCode;
     readonly worstPlace: number | null;
 }
 
 export interface RankedGame {
-    readonly lastDropsTo: Rank | null;
+    readonly lastDropsTo: RankCode | null;
     readonly nextStep: RankNextStep | null;
     readonly schedule: readonly number[];
 }
@@ -66,7 +68,7 @@ function parseNextStep(value: unknown): RankNextStep | null {
     };
 }
 
-function readLastDrop(outcomes: unknown): Rank | null {
+function readLastDrop(outcomes: unknown): RankCode | null {
     const last: unknown = Array.isArray(outcomes) ? outcomes.at(-1) : null;
     return isRecord(last) && last.change === "down" ? readRank(last.rank) : null;
 }
