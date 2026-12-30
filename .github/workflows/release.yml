@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     concurrency:
       group: release-image
-      cancel-in-progress: false
+      queue: max
 
     permissions:
       contents: read
