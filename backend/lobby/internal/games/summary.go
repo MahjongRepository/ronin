@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/database"
+	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 )
 
 const (
@@ -36,7 +37,7 @@ type Summary struct {
 // being unfinished, with the completed games' durations.
 func SummarizeStartedSince(ctx context.Context, conn *database.DB, since time.Time) (summary Summary, err error) {
 	rows, err := conn.QueryContext(ctx,
-		"SELECT end_reason, started_at, ended_at FROM played_games WHERE started_at >= ?", columnTime(since))
+		"SELECT end_reason, started_at, ended_at FROM played_games WHERE started_at >= ?", gametime.Column(since))
 	if err != nil {
 		return Summary{}, fmt.Errorf("summarize games: %w", err)
 	}
@@ -82,12 +83,12 @@ func SummarizeStartedSince(ctx context.Context, conn *database.DB, since time.Ti
 }
 
 func durationSeconds(startedAt, endedAt string) (float64, error) {
-	start, err := parseStoredTime(startedAt)
+	start, err := gametime.ParseOffsetFreeAsUTC(startedAt)
 	if err != nil {
 		return 0, fmt.Errorf("game start %q: %w", startedAt, err)
 	}
 
-	end, err := parseStoredTime(endedAt)
+	end, err := gametime.ParseOffsetFreeAsUTC(endedAt)
 	if err != nil {
 		return 0, fmt.Errorf("game end %q: %w", endedAt, err)
 	}
@@ -116,14 +117,4 @@ func durationStatsOf(durations []float64) *durationStats {
 func nearestRankPercentile(sorted []float64, percent int) float64 {
 	rank := max((percent*len(sorted)+99)/100, 1)
 	return sorted[rank-1]
-}
-
-func columnTime(t time.Time) string {
-	utc := t.UTC()
-	layout := "2006-01-02T15:04:05"
-	if utc.Nanosecond()/int(time.Microsecond) != 0 {
-		layout += ".000000"
-	}
-
-	return utc.Format(layout) + "+00:00"
 }

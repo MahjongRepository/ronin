@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
+	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -219,11 +220,11 @@ func (db *DB) closeUnfinished(ctx context.Context, tx *sql.Tx, row storedRow, en
 	if err != nil {
 		db.logger.Warn("unfinished game holds unreadable data, closing only its end columns",
 			"game_id", row.id, "error", err)
-		_, err = tx.ExecContext(ctx, closeUnfinishedColumnsSQL, columnTime(end.endedAt), string(end.reason), row.id)
+		_, err = tx.ExecContext(ctx, closeUnfinishedColumnsSQL, gametime.Column(end.endedAt), string(end.reason), row.id)
 		return err
 	}
 
-	_, err = tx.ExecContext(ctx, closeUnfinishedSQL, columnTime(end.endedAt), string(end.reason), data, row.id)
+	_, err = tx.ExecContext(ctx, closeUnfinishedSQL, gametime.Column(end.endedAt), string(end.reason), data, row.id)
 	return err
 }
 
@@ -233,7 +234,7 @@ func finishedData(data string, end finish) (string, error) {
 		return "", err
 	}
 
-	game.EndedAt, game.EndReason, game.FinalScoreUnit = new(jsonTime(end.endedAt)), &end.reason, FinalScoreUnit
+	game.EndedAt, game.EndReason, game.FinalScoreUnit = new(gametime.JSON(end.endedAt)), &end.reason, FinalScoreUnit
 	return encodeGame(game)
 }
 
@@ -280,10 +281,10 @@ func writeRow(
 ) (bool, error) {
 	var endedAt, reason any
 	if end != nil {
-		endedAt, reason = columnTime(end.endedAt), string(end.reason)
+		endedAt, reason = gametime.Column(end.endedAt), string(end.reason)
 	}
 
-	result, err := tx.ExecContext(ctx, query, start.GameID, columnTime(start.StartedAt), endedAt, reason, data)
+	result, err := tx.ExecContext(ctx, query, start.GameID, gametime.Column(start.StartedAt), endedAt, reason, data)
 	if err != nil {
 		return false, err
 	}
@@ -304,7 +305,7 @@ func seatOrderStandings(start GameStart) []standingJSON {
 func playedGameData(start GameStart, end *finish, roundsPlayed *int, standings []standingJSON) (string, error) {
 	game := playedGameJSON{
 		GameID:         start.GameID,
-		StartedAt:      jsonTime(start.StartedAt),
+		StartedAt:      gametime.JSON(start.StartedAt),
 		GameType:       start.GameType,
 		Timer:          start.Timer,
 		RoundsPlayed:   roundsPlayed,
@@ -313,7 +314,7 @@ func playedGameData(start GameStart, end *finish, roundsPlayed *int, standings [
 	}
 
 	if end != nil {
-		game.EndedAt, game.EndReason = new(jsonTime(end.endedAt)), &end.reason
+		game.EndedAt, game.EndReason = new(gametime.JSON(end.endedAt)), &end.reason
 	}
 
 	return encodeGame(game)
@@ -330,22 +331,4 @@ func encodeGame(game playedGameJSON) (string, error) {
 	}
 
 	return string(bytes.TrimSuffix(data.Bytes(), []byte("\n"))), nil
-}
-
-func columnTime(t time.Time) string {
-	return isoformat(t, "+00:00")
-}
-
-func jsonTime(t time.Time) string {
-	return isoformat(t, "Z")
-}
-
-func isoformat(t time.Time, utcSuffix string) string {
-	utc := t.UTC()
-	layout := "2006-01-02T15:04:05"
-	if utc.Nanosecond()/int(time.Microsecond) != 0 {
-		layout += ".000000"
-	}
-
-	return utc.Format(layout) + utcSuffix
 }

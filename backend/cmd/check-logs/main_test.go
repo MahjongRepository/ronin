@@ -3,7 +3,9 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -167,5 +169,21 @@ func TestReadReportedGames_WhenRowsSpanTheCutoff_ShouldReportUnfinishedAndNamedR
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("readReportedGames mismatch (-want +got):\n%s", diff)
+	}
+}
+
+func TestDescribeReplay_WhenTheReplayCannotBeReached_ShouldNotCallItMissing(t *testing.T) {
+	dir := t.TempDir()
+	if got := describeReplay(dir, gameID); got != "no replay" {
+		t.Errorf("describeReplay with nothing stored = %q, want no replay", got)
+	}
+
+	err := os.WriteFile(filepath.Join(dir, gameID[:2]), nil, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := describeReplay(dir, gameID); !strings.HasPrefix(got, "replay unreadable: ") {
+		t.Errorf("describeReplay behind a broken directory = %q, want replay unreadable", got)
 	}
 }

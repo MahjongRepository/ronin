@@ -13,6 +13,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/tileimage"
+	"github.com/MahjongRepository/ronin/backend/internal/cors"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
@@ -134,7 +135,7 @@ func New(cfg Config) (*Server, error) {
 	mux.HandleFunc("GET /tiles", s.tileImage)
 	mux.HandleFunc("GET /ws/{game_id}", s.serveSocket)
 	mux.HandleFunc("GET /ws/{game_id}/observe", s.serveObserver)
-	s.handler = newCORS(cfg.CORSOrigins, mux)
+	s.handler = cors.New(cfg.CORSOrigins, nil, mux)
 	return s, nil
 }
 

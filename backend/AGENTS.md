@@ -10,8 +10,8 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
   client (`lobby/AGENTS.md`).
 * `internal/` holds only the leaves both servers use: formats the game server writes and the lobby reads
   (replay files, the persisted player stats, achievement progress and its catalogue, the character
-  catalogue) and helpers both composition roots share (the database access, the log file,
-  the `-profiledir` run profiles, the log of command runs).
+  catalogue, the text of a stored game's times) and helpers both servers share (the database access, CORS,
+  the log file, the `-profiledir` run profiles, the log of command runs).
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
@@ -47,6 +47,8 @@ Each table has one writer:
 * The game server owns the writes of `played_games`, `player_stats`, `player_recent_places` and
   `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
+* A time in `played_games` is written and read through `internal/gametime` alone: the columns are compared as
+  text, so another spelling of the same instant sorts wrong.
 * Fixtures in `internal/testdata`, read by tests on both sides, pin these seams.
 
 ## Tests

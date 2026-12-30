@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
+	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 )
 
@@ -441,8 +442,6 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 	return games, nil
 }
 
-const offsetFreeISOLayout = "2006-01-02T15:04:05.999999999"
-
 var errNoEndTime = errors.New("the row has no ended_at")
 
 func endTimeOf(game playedGameJSON) (time.Time, error) {
@@ -450,17 +449,7 @@ func endTimeOf(game playedGameJSON) (time.Time, error) {
 		return time.Time{}, errNoEndTime
 	}
 
-	endedAt, err := time.Parse(time.RFC3339Nano, *game.EndedAt)
-	if err == nil {
-		return endedAt, nil
-	}
-
-	endedAt, offsetFreeErr := time.ParseInLocation(offsetFreeISOLayout, *game.EndedAt, time.UTC)
-	if offsetFreeErr != nil {
-		return time.Time{}, err
-	}
-
-	return endedAt, nil
+	return gametime.ParseOffsetFreeAsUTC(*game.EndedAt)
 }
 
 func (db *DB) ReplacePlayerTotals(

@@ -10,13 +10,16 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+
+	"github.com/MahjongRepository/ronin/backend/internal/cors"
 )
 
 const maxRequestBodyBytes = 4096
 
 func (s *Site) Handler(mux *http.ServeMux) http.Handler {
 	routed := s.answerUnroutedWithErrorPage(mux)
-	return s.allowTrustedHosts(s.addSecurityHeaders(s.recoverPanics(capBody(newCORS(s.cfg.CORSOrigins, routed)))))
+	withCORS := cors.New(s.cfg.CORSOrigins, []string{"X-API-Key"}, routed)
+	return s.allowTrustedHosts(s.addSecurityHeaders(s.recoverPanics(capBody(withCORS))))
 }
 
 func (s *Site) answerUnroutedWithErrorPage(mux *http.ServeMux) http.Handler {

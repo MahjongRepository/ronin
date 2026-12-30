@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/database"
+	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
 const (
@@ -244,13 +246,22 @@ func describeState(row *gameRow, live liveGames) string {
 	}
 }
 
-func replayExists(replayDir, gameID string) bool {
-	if len(gameID) < 4 {
-		return false
+func describeReplay(replayDir, gameID string) string {
+	if !replayfile.IsValidGameID(gameID) {
+		return "no replay"
 	}
 
-	info, err := os.Stat(filepath.Join(replayDir, gameID[0:2], gameID[2:4], gameID+".msgpack.gz"))
-	return err == nil && info.Mode().IsRegular()
+	info, err := os.Stat(filepath.Join(replayDir, filepath.FromSlash(replayfile.Path(gameID))))
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "no replay"
+	case err != nil:
+		return fmt.Sprintf("replay unreadable: %v", err)
+	case !info.Mode().IsRegular():
+		return "replay unreadable: not a regular file"
+	default:
+		return "replay saved"
+	}
 }
 
 func formatStatus(status map[string]any) string {
@@ -303,12 +314,8 @@ func formatGames(errs []logError, rows []gameRow, live liveGames, replayDir stri
 
 	for _, gameID := range gameIDs {
 		row := rowsByID[gameID]
-		replay := "no replay"
-		if replayExists(replayDir, gameID) {
-			replay = "replay saved"
-		}
-
-		fmt.Fprintf(&out, "%s: %s; %d errors; %s\n", gameID, describeState(row, live), errorCounts[gameID], replay)
+		fmt.Fprintf(&out, "%s: %s; %d errors; %s\n", gameID, describeState(row, live), errorCounts[gameID],
+			describeReplay(replayDir, gameID))
 		if row != nil {
 			fmt.Fprintf(&out, "started %s, ended %s; players: %s\n", row.startedAt, orDash(row.endedAt),
 				playersText(row))

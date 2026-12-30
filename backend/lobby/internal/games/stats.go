@@ -13,6 +13,7 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/database"
+	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
@@ -330,7 +331,7 @@ func yakumanEntries(ctx context.Context, conn *database.DB) (entries []yakumanEn
 			return nil, fmt.Errorf("decode a yakuman win of %s: %w", entry.Username, err)
 		}
 
-		started, timeErr := parseStoredTime(startedAt)
+		started, timeErr := gametime.ParseOffsetFreeAsUTC(startedAt)
 		if timeErr != nil {
 			return nil, fmt.Errorf("game %s start: %w", win.GameID, timeErr)
 		}

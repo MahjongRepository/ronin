@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 )
 
 var (
@@ -60,15 +62,7 @@ func parseCutoff(systemdAnalyzeOutput string) (cutoff, error) {
 	}
 
 	instant := time.Unix(seconds, microseconds*int64(time.Microsecond)).UTC()
-	return cutoff{journalSince: journalSince, utcISO: isoformat(instant)}, nil
-}
-
-func isoformat(t time.Time) string {
-	if t.Nanosecond() == 0 {
-		return t.Format("2006-01-02T15:04:05-07:00")
-	}
-
-	return t.Format("2006-01-02T15:04:05.000000-07:00")
+	return cutoff{journalSince: journalSince, utcISO: gametime.Column(instant)}, nil
 }
 
 func resolveCutoff(ctx context.Context, since string) (cutoff, error) {

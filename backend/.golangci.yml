@@ -251,6 +251,7 @@ linters:
             - github.com/MahjongRepository/ronin/backend/game/internal/tenhou$
             - github.com/MahjongRepository/ronin/backend/game/internal/tileimage$
             - github.com/MahjongRepository/ronin/backend/internal/character$
+            - github.com/MahjongRepository/ronin/backend/internal/cors$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
               desc: server sits under the composition roots and over the session, and reads the engine only through its seam types
@@ -261,11 +262,12 @@ linters:
             - "!$test"
           allow:
             - github.com/MahjongRepository/ronin/backend/internal/database$
+            - github.com/MahjongRepository/ronin/backend/internal/gametime$
             - github.com/MahjongRepository/ronin/backend/internal/playerstats$
             - github.com/MahjongRepository/ronin/backend/internal/achievements$
           deny:
             - pkg: github.com/MahjongRepository/ronin/backend
-              desc: store is a leaf the session and the server use, so it imports of the module only the shared database layer, the persisted player stats and the achievement progress
+              desc: store is a leaf the session and the server use, so it imports of the module only the shared database layer, the stored form of game times, the persisted player stats and the achievement progress
         auth-leaf:
           files:
             - "**/backend/game/internal/auth/**"
