@@ -51,7 +51,7 @@ func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
 		lastEvents []play.Emitted
 	)
 	err := protect(func() (rebuildErr error) {
-		g, lastEvents, rebuildErr = m.rebuiltGame(saved)
+		g, lastEvents, rebuildErr = m.rebuiltGame(saved, returnBy)
 		return rebuildErr
 	})
 	if err != nil {
@@ -64,7 +64,9 @@ func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
 	return nil
 }
 
-func (m *Manager) rebuiltGame(saved store.SavedGame) (g *game, lastEvents []play.Emitted, err error) {
+func (m *Manager) rebuiltGame(
+	saved store.SavedGame, returnBy time.Time,
+) (g *game, lastEvents []play.Emitted, err error) {
 	var start savedStart
 	err = json.Unmarshal(saved.Start, &start)
 	if err != nil {
@@ -88,6 +90,7 @@ func (m *Manager) rebuiltGame(saved store.SavedGame) (g *game, lastEvents []play
 	g.seatAll(start.Seed)
 	g.start, g.startRecorded = g.startRow(start.StartedAt), true
 	g.observed = newObserverTimeline(g.startedGame(start.Seed))
+	g.observed.returnBy = play.Some(returnBy)
 
 	lastEvents, err = g.rerun(start.Seed, start.AbsentSeats, saved.Steps)
 	if err != nil {

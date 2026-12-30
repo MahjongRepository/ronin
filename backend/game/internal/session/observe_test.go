@@ -306,3 +306,52 @@ func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepIt
 		}
 	})
 }
+
+func TestObserve_WhenTheGameIsRestored_ShouldStartOverAndKeepItsDelayFromTheRelease(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		before, _ := fourSeatsWithoutCalls(t, "Alice", "Bob")
+		h := before.crash()
+		select {
+		case found := <-h.spectate(t, 1).found:
+			if found {
+				t.Error("Observe from before the restart = true, want false")
+			}
+		default:
+			t.Error("Observe from before the restart goes on, want it refused")
+		}
+
+		watching := h.spectate(t, 0)
+		waiting := watching.take()
+		if want := session.DefaultReturnWait + session.DefaultObserveDelay; len(waiting.Records) != 0 || waiting.AvailableIn != want {
+			t.Errorf("shown in the wait = %d records, available in %v, want none, %v",
+				len(recordsOf(t, waiting)), waiting.AvailableIn, want)
+		}
+
+		sleep(time.Minute)
+		alice := h.reconnect("ticket-Alice")
+		h.reconnect("ticket-Bob")
+		if got := h.spectate(t, 0).take().AvailableIn; got != session.DefaultObserveDelay {
+			t.Errorf("available in %v at the release, want %v", got, session.DefaultObserveDelay)
+		}
+
+		sleep(5 * time.Second)
+		h.act(alice, defaultAnswer(t, lastOpening(t, alice)))
+		sleep(session.DefaultObserveDelay - 5*time.Second - time.Millisecond)
+		if early := watching.take(); len(early.Records) != 0 {
+			t.Errorf("records shown before the delay passed = %v, want none", eventTypes(recordsOf(t, early)))
+		}
+
+		sleep(time.Millisecond)
+		shown := watching.take()
+		if len(shown.Records) == 0 {
+			t.Fatal("no records are shown once the release is old enough")
+		}
+
+		back := h.spectate(t, shown.Next)
+		sleep(5 * time.Second)
+		want := recordsOf(t, watching.take())
+		if diff := cmp.Diff(want, recordsOf(t, back.take())); diff != "" || len(want) == 0 {
+			t.Errorf("of %d records after %d a spectator back there was shown others (-want +got):\n%s", len(want), shown.Next, diff)
+		}
+	})
+}
