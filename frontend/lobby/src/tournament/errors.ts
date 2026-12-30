@@ -73,7 +73,6 @@ function describeUnstartedReason(code: string | undefined): string {
 
 export {
     TOURNAMENT_DELETED,
-    TOURNAMENT_ERROR_CODES,
     TOURNAMENT_FINISHED,
     describeRoundRefusal,
     describeTournamentError,

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -41,13 +42,14 @@ func TestRun_WhenTheFixturesWereJustWritten_ShouldFindNoDrift(t *testing.T) {
 		"-seat-scenarios", t.TempDir(), "-sanma-seat-scenarios", t.TempDir(),
 		"-replays", t.TempDir(), "-sanma-replays", t.TempDir(),
 	}
-	var stderr bytes.Buffer
+	var stdout, stderr bytes.Buffer
 	if code := run(t.Context(), dirs, io.Discard, &stderr); code != 0 {
 		t.Fatalf("writing run exit = %d, stderr:\n%s", code, stderr.String())
 	}
 
-	if code := run(t.Context(), append([]string{"-check"}, dirs...), io.Discard, &stderr); code != 0 {
-		t.Errorf("check run exit = %d, stderr:\n%s", code, stderr.String())
+	code := run(t.Context(), append([]string{"-check"}, dirs...), &stdout, &stderr)
+	if code != 0 || !strings.Contains(stdout.String(), "up to date") {
+		t.Errorf("check run exit = %d, stdout %q, stderr:\n%s", code, stdout.String(), stderr.String())
 	}
 }
 

@@ -56,6 +56,15 @@ function offersAt(state: LiveClient): readonly unknown[] | undefined {
 }
 
 describe("sanma seat transcripts", () => {
+    it("names the game a hanchan in its info", () => {
+        const [state] = checkpoints("nuki_turn_seat_0", ["nuki offer"]);
+        const { overlay } = playDisplay(state, { ...NO_PLAY_UI, gameInfoOpen: true });
+        expect(overlay?.panel).toMatchObject({
+            kind: "game_info",
+            rules: { gameLength: "Hanchan" },
+        });
+    });
+
     it("runs every generated transcript with exactly the effects the client's policy adds to it", () => {
         expect(SANMA_SCENARIO_NAMES.length).toBeGreaterThan(0);
         for (const name of SANMA_SCENARIO_NAMES) {
