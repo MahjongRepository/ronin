@@ -146,7 +146,7 @@ Several checkouts run their stacks and checks at the same time.
     change on the production server by another route.
 * After a structural change, update the nearest `AGENTS.md` it invalidates; after a rule change,
   update `docs/game-rules.md` and the players' rules page at `/man`
-  (`backend/lobby/internal/web/templates/man.*.html`). Keep `AGENTS.md` to architecture, invariants and rules the code
+  (`backend/lobby/internal/web/templates/man/`). Keep `AGENTS.md` to architecture, invariants and rules the code
   cannot show: no route or message tables, enum value lists, env var lists or exhaustive file
   inventories, because the code is their reference.
 * Commit subjects use `feat:` / `bug:` / `chore:` prefixes (`bin/release-notes.sh` groups by them); a

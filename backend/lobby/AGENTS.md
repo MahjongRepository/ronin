@@ -181,7 +181,9 @@ package only when one is needed.
   (`frontend/lobby/`) draws the page from `/api/lobby/*`. The shell carries the session (the session
   API's answer, never a credential) in a meta tag, so the app draws its first frame without asking.
   Only the terms, privacy, rules (`/man`) and error pages render server content, through `base.html`, which holds the
-  chrome's mounts and no navigation of its own. The chrome's POST `/logout` is the one HTML form; a new
+  chrome's mounts and no navigation of its own. Each tab of the rules (`templates/man/`) is an address of its own, so that it
+  can be linked. The rules tab keeps the sections `wall-check` and `fair-play` for old links, and the tournaments tab repeats the
+  Tournament preset of `frontend/lobby/src/table-settings.ts`: change both together. The chrome's POST `/logout` is the one HTML form; a new
   one checks CSRF the same way.
 * The game client's pages stay on the lobby's origin, which the `sessionStorage` handoff needs
   (`docs/architecture.md`, Game client contract).

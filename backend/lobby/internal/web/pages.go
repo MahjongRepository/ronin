@@ -24,10 +24,19 @@ const (
 const (
 	termsDocument   = "legal/terms"
 	privacyDocument = "legal/privacy"
-	manualDocument  = "man"
 )
 
-var documents = [...]string{termsDocument, privacyDocument, manualDocument}
+const (
+	manualFrame               = "man/frame"
+	manualRulesDocument       = "man/rules"
+	manualTournamentsDocument = "man/tournaments"
+	manualWallDocument        = "man/wall"
+)
+
+var (
+	legalDocuments  = [...]string{termsDocument, privacyDocument}
+	manualDocuments = [...]string{manualRulesDocument, manualTournamentsDocument, manualWallDocument}
+)
 
 func documentPage(document, locale string) string {
 	return document + "." + locale + ".html"
@@ -55,17 +64,40 @@ func parsePages() (map[string]*template.Template, error) {
 		return nil, err
 	}
 
-	for _, document := range documents {
-		for _, locale := range locales {
-			name := documentPage(document, locale)
-			pages[name], err = extend(base, name)
-			if err != nil {
-				return nil, err
-			}
+	for _, locale := range locales {
+		err = addDocuments(pages, base, legalDocuments[:], locale)
+		if err != nil {
+			return nil, err
+		}
+
+		frame, err := extend(base, documentPage(manualFrame, locale))
+		if err != nil {
+			return nil, err
+		}
+
+		err = addDocuments(pages, frame, manualDocuments[:], locale)
+		if err != nil {
+			return nil, err
 		}
 	}
 
 	return pages, nil
+}
+
+func addDocuments(
+	pages map[string]*template.Template, parent *template.Template, documents []string, locale string,
+) error {
+	for _, document := range documents {
+		name := documentPage(document, locale)
+		page, err := extend(parent, name)
+		if err != nil {
+			return err
+		}
+
+		pages[name] = page
+	}
+
+	return nil
 }
 
 func extend(parent *template.Template, name string) (*template.Template, error) {
@@ -102,6 +134,7 @@ type pageData struct {
 	Locale      string
 	CSRFToken   string
 	SessionSeed string
+	Document    string
 	ErrorStatus int
 	ErrorCode   string
 	ErrorAction string
@@ -218,11 +251,19 @@ func (s *Site) privacy(w http.ResponseWriter, r *http.Request) {
 	s.document(w, r, privacyDocument)
 }
 
-func (s *Site) manual(w http.ResponseWriter, r *http.Request) {
-	s.document(w, r, manualDocument)
+func (s *Site) manualRules(w http.ResponseWriter, r *http.Request) {
+	s.document(w, r, manualRulesDocument)
+}
+
+func (s *Site) manualTournaments(w http.ResponseWriter, r *http.Request) {
+	s.document(w, r, manualTournamentsDocument)
+}
+
+func (s *Site) manualWall(w http.ResponseWriter, r *http.Request) {
+	s.document(w, r, manualWallDocument)
 }
 
 func (s *Site) document(w http.ResponseWriter, r *http.Request, document string) {
 	locale, _ := requestLocale(r)
-	s.render(w, r, http.StatusOK, documentPage(document, locale), pageData{})
+	s.render(w, r, http.StatusOK, documentPage(document, locale), pageData{Document: document})
 }

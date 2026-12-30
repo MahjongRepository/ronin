@@ -1,0 +1,99 @@
+{{define "title"}}{{.TitleWithPage "Tournament rules"}}{{end}}
+
+{{define "tab"}}
+    <p class="lobby-rules-intro">Tournament games are for four players. Guests can play too.</p>
+
+    <h2 id="taking-part">Taking part</h2>
+    <ol>
+        <li>Open the tournament from <a href="/tournaments">the list</a> or by the link its owner sent you.</li>
+        <li>Stay on its page. While it is open, you are online and can be given a seat.</li>
+        <li>When the owner starts the games, yours opens by itself.</li>
+        <li>If you leave a game or lose the connection, open the tournament&rsquo;s page again. It takes you back to your seat.</li>
+    </ol>
+
+    <h2 id="tournament-rules">Table rules</h2>
+    <p>The owner chooses the rules, and the Settings tab of the tournament shows them. A new tournament has the standard ones. With the Tournament preset, these are different:</p>
+    <table>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">Standard</th>
+                <th scope="col">Tournament</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Starting points</th>
+                <td>25,000</td>
+                <td>30,000</td>
+            </tr>
+            <tr>
+                <th scope="row">Uma</th>
+                <td>+20&nbsp;+10 &minus;10&nbsp;&minus;20</td>
+                <td>+30&nbsp;+10 &minus;10&nbsp;&minus;30</td>
+            </tr>
+            <tr>
+                <th scope="row">Oka</th>
+                <td>+20</td>
+                <td>Off</td>
+            </tr>
+            <tr>
+                <th scope="row">Busting</th>
+                <td>On</td>
+                <td>Off</td>
+            </tr>
+            <tr>
+                <th scope="row">Dealer in first place</th>
+                <td>On</td>
+                <td>Off</td>
+            </tr>
+            <tr>
+                <th scope="row">Extra round</th>
+                <td>On</td>
+                <td>Off</td>
+            </tr>
+            <tr>
+                <th scope="row">Shared places</th>
+                <td>Off</td>
+                <td>On</td>
+            </tr>
+            <tr>
+                <th scope="row">Double yakuman</th>
+                <td>On</td>
+                <td>Off</td>
+            </tr>
+            <tr>
+                <th scope="row">Hints</th>
+                <td>On</td>
+                <td>Off</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="lobby-rules-note">With busting off, you can declare riichi at any score. With shared places, players with equal points split the uma. If the owner changes the rules, games already running keep theirs. <a href="/man">All other rules</a> are the same.</p>
+
+    <h2 id="seating">Seating</h2>
+    <dl>
+        <div>
+            <dt>Random</dt>
+            <dd>Tables and winds are drawn by lot.</dd>
+        </div>
+        <div>
+            <dt>Swiss</dt>
+            <dd>Players with close results meet, with as few repeat opponents as possible. Winds even out over the games.</dd>
+        </div>
+        <div>
+            <dt>By number</dt>
+            <dd>The owner seats the players by hand.</dd>
+        </div>
+        <div>
+            <dt>Bots</dt>
+            <dd>If the owner allows it, bots take the empty seats.</dd>
+        </div>
+    </dl>
+
+    <h2 id="results">Results</h2>
+    <p>Places go by the results of all finished games added up, uma and oka included. Players with equal totals share a place. My stats, on the tournament&rsquo;s page, counts only your games in this tournament.</p>
+
+    <h2 id="own-tournament">Your own tournament</h2>
+    <p>Anyone with an account can create a tournament on <a href="/tournaments">the Tournaments page</a>. You choose its rules, start the games and finish it when it is over.</p>
+{{end}}

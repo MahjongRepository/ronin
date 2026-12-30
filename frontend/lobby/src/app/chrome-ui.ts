@@ -530,7 +530,7 @@ function devLinksTemplate(meta: PageMeta): TemplateResult | typeof nothing {
 export function footerTemplate(meta: PageMeta, path: string): TemplateResult {
     return html`<div class="footer-content">
         <div class="footer-links">
-            <a href="/man" aria-current=${currentPage(path, "/man")}>${t("footer.rules")}</a>
+            <a href="/man" aria-current=${currentSection(path, "/man")}>${t("footer.rules")}</a>
             <a href=${FEEDBACK_URLS[pageLocale()]} target="_blank" rel="noopener">${t("footer.feedback")}</a>
             <a href="/terms" aria-current=${currentPage(path, "/terms")}>${t("footer.terms")}</a>
             <a href="/privacy" aria-current=${currentPage(path, "/privacy")}>${t("footer.privacy")}</a>

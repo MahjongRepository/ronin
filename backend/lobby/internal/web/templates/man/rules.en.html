@@ -1,0 +1,201 @@
+{{define "title"}}{{.TitleWithPage "Rules"}}{{end}}
+
+{{define "tab"}}
+    <p class="lobby-rules-intro">These are the default rules. A custom table or a tournament can change <a href="#table-rules">some of them</a>. New to riichi? Start with <a href="/learn">our lessons</a> or the <a href="https://riichi.wiki/Rules_overview" target="_blank" rel="noopener">rules overview on riichi.wiki</a>.</p>
+
+    <h2 id="points">Points</h2>
+    <table>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">4 players</th>
+                <th scope="col">3 players</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Start</th>
+                <td>25,000</td>
+                <td>35,000</td>
+            </tr>
+            <tr>
+                <th scope="row">Target</th>
+                <td>30,000</td>
+                <td>40,000</td>
+            </tr>
+            <tr>
+                <th scope="row">Uma</th>
+                <td>+20&nbsp;+10 &minus;10&nbsp;&minus;20</td>
+                <td>+20&nbsp;0&nbsp;&minus;20</td>
+            </tr>
+            <tr>
+                <th scope="row">Oka</th>
+                <td>+20</td>
+                <td>+15</td>
+            </tr>
+            <tr>
+                <th scope="row">Honba</th>
+                <td>300</td>
+                <td>200</td>
+            </tr>
+            <tr>
+                <th scope="row">Noten payments</th>
+                <td>3,000</td>
+                <td>2,000</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="lobby-rules-note">Final score: your points minus the target, divided by 1,000, plus uma, plus oka for first place.</p>
+
+    <h2 id="timer">Timer</h2>
+    <table>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">Standard</th>
+                <th scope="col">Turbo</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">Each turn or call</th>
+                <td>5&nbsp;s</td>
+                <td>1&nbsp;s</td>
+            </tr>
+            <tr>
+                <th scope="row">Time bank each round</th>
+                <td>20&nbsp;s</td>
+                <td>3&nbsp;s</td>
+            </tr>
+            <tr>
+                <th scope="row">Added by a turn within 1&nbsp;s</th>
+                <td>+1&nbsp;s, up&nbsp;to&nbsp;20&nbsp;s</td>
+                <td>+1&nbsp;s, up&nbsp;to&nbsp;5&nbsp;s</td>
+            </tr>
+            <tr>
+                <th scope="row">Dealer&rsquo;s first turn</th>
+                <td>5&nbsp;s</td>
+                <td>4&nbsp;s</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="lobby-rules-note">Pressing Riichi, or a call with several choices, restarts the seconds for that decision once. If your time runs out or you are disconnected, Ronin still declares a win for you.</p>
+
+    <h2 id="calls">Calls and wins</h2>
+    <dl>
+        <div>
+            <dt>Kuikae</dt>
+            <dd>Not allowed, neither with the same tile nor with the other end of a chii.</dd>
+        </div>
+        <div>
+            <dt>Double and triple ron</dt>
+            <dd>Every winner is paid. Honba and riichi sticks go to the winner closest to the discarder in turn order.</dd>
+        </div>
+        <div>
+            <dt>Robbing a closed kan</dt>
+            <dd>Only with Kokushi Musou.</dd>
+        </div>
+        <div>
+            <dt>Pao</dt>
+            <dd>For Daisangen and Daisuushii. Whoever feeds the last set pays the whole hand on a tsumo, and half of it plus the honba if someone else deals in.</dd>
+        </div>
+    </dl>
+
+    <h2 id="riichi">Riichi and waits</h2>
+    <dl>
+        <div>
+            <dt>Riichi</dt>
+            <dd>Needs 1,000 points and at least 4 tiles left to draw (3 with three players).</dd>
+        </div>
+        <div>
+            <dt>Waits</dt>
+            <dd>A tile counts as a wait unless you hold all four copies yourself, melds included.</dd>
+        </div>
+        <div>
+            <dt>Closed kan in riichi</dt>
+            <dd>Only with the tile you just drew, and only if your waits and the groups of your hand stay the same.</dd>
+        </div>
+    </dl>
+
+    <h2 id="scoring">Yaku, dora and scoring</h2>
+    <dl>
+        <div>
+            <dt>Open Tanyao</dt>
+            <dd>Allowed.</dd>
+        </div>
+        <div>
+            <dt>Red fives</dt>
+            <dd>One in each suit. With three players, only in pin and sou.</dd>
+        </div>
+        <div>
+            <dt>Kan dora</dt>
+            <dd>Shown at once after a closed kan, and on your next discard, kan or kita after an open or added one.</dd>
+        </div>
+        <div>
+            <dt>Nagashi Mangan</dt>
+            <dd>Counts at an exhaustive draw. It pays like a mangan tsumo, without honba or riichi sticks.</dd>
+        </div>
+        <div>
+            <dt>Yakuman</dt>
+            <dd>13 han or more is a kazoe yakuman. Daisuushii, Suuankou Tanki, 13-sided Kokushi Musou and 9-sided Chuuren Poutou are double. Different yakuman add up.</dd>
+        </div>
+        <div>
+            <dt>Not used</dt>
+            <dd>Renhou and kiriage mangan.</dd>
+        </div>
+    </dl>
+
+    <h2 id="abortive-draws">Abortive draws</h2>
+    <p>Kyuushu Kyuuhai (your choice), four winds, four riichi, and four kans by two or more players. The round is replayed with one more honba, and riichi sticks stay on the table.</p>
+
+    <h2 id="game-end">End of the game</h2>
+    <dl>
+        <div>
+            <dt>Busting</dt>
+            <dd>A score below 0 ends the game at once.</dd>
+        </div>
+        <div>
+            <dt>Extra round</dt>
+            <dd>If everyone finishes below the target, up to one more wind is played. The game ends when the deal passes with anyone at or above the target.</dd>
+        </div>
+        <div>
+            <dt>Dealer in first place</dt>
+            <dd>From the last round on, a dealer who wins or is tenpai at an exhaustive draw ends the game if that leaves them first and at or above the target.</dd>
+        </div>
+        <div>
+            <dt>Ties</dt>
+            <dd>Broken by starting seat, East first.</dd>
+        </div>
+        <div>
+            <dt>Leftover riichi sticks</dt>
+            <dd>Go to first place.</dd>
+        </div>
+    </dl>
+
+    <h2 id="three-players">Three players</h2>
+    <dl>
+        <div>
+            <dt>Tiles</dt>
+            <dd>2m to 8m are not used, and chii is not allowed.</dd>
+        </div>
+        <div>
+            <dt>Tsumo</dt>
+            <dd>Nobody pays the missing player&rsquo;s share.</dd>
+        </div>
+        <div>
+            <dt>Kita</dt>
+            <dd>Each North you set aside is worth 1 dora, plus 1 for each dora indicator that shows West. Other players can ron it. If nobody does, you draw another tile.</dd>
+        </div>
+        <div>
+            <dt>Abortive draws</dt>
+            <dd>Only Kyuushu Kyuuhai and four kans.</dd>
+        </div>
+    </dl>
+
+    <h2 id="table-rules">Table rules</h2>
+    <p>The rules above are the defaults. The host of a custom table, or the owner of a tournament, can change the timer. At tables for four they can also change the starting points, uma, oka, busting, the dealer in first place, the extra round, shared places on a tie, double yakuman and a draw on triple ron. With busting off, you can declare riichi at any score. During the game, Game info shows what was changed.</p>
+    <p>The Tournaments tab shows what <a href="/man/tournaments#tournament-rules">the Tournament preset</a> changes.</p>
+
+    <h2 id="fair-play">Fair play</h2>
+    <p id="wall-check">The whole wall is shuffled before the first discard, and the order of its tiles never changes. The Wall tab explains <a href="/man/wall">how to check it yourself</a>.</p>
+{{end}}

@@ -1,0 +1,99 @@
+{{define "title"}}{{.TitleWithPage "大会のルール"}}{{end}}
+
+{{define "tab"}}
+    <p class="lobby-rules-intro">大会の対局は四人打ちです。ゲストも参加できます。</p>
+
+    <h2 id="taking-part">参加方法</h2>
+    <ol>
+        <li><a href="/tournaments">大会の一覧</a>か、主催者から届いたリンクで大会のページを開きます。</li>
+        <li>ページを開いたまま待ちます。開いている間はオンラインになり、席が割り当てられます。</li>
+        <li>主催者が対局を始めると、自分の対局が自動で開きます。</li>
+        <li>対局から離れたり接続が切れたりしたときは、大会のページをもう一度開くと自分の席に戻れます。</li>
+    </ol>
+
+    <h2 id="tournament-rules">卓のルール</h2>
+    <p>ルールは主催者が決め、大会ページの「設定」タブに表示されます。新しい大会は標準のルールです。プリセットの「大会」では次の点が変わります。</p>
+    <table>
+        <thead>
+            <tr>
+                <td></td>
+                <th scope="col">標準</th>
+                <th scope="col">大会</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">配給原点</th>
+                <td>25,000</td>
+                <td>30,000</td>
+            </tr>
+            <tr>
+                <th scope="row">ウマ</th>
+                <td>+20&nbsp;+10 &minus;10&nbsp;&minus;20</td>
+                <td>+30&nbsp;+10 &minus;10&nbsp;&minus;30</td>
+            </tr>
+            <tr>
+                <th scope="row">オカ</th>
+                <td>+20</td>
+                <td>オフ</td>
+            </tr>
+            <tr>
+                <th scope="row">トビ</th>
+                <td>オン</td>
+                <td>オフ</td>
+            </tr>
+            <tr>
+                <th scope="row">和了り止め・テンパイ止め</th>
+                <td>オン</td>
+                <td>オフ</td>
+            </tr>
+            <tr>
+                <th scope="row">延長</th>
+                <td>オン</td>
+                <td>オフ</td>
+            </tr>
+            <tr>
+                <th scope="row">同点時の順位分け</th>
+                <td>オフ</td>
+                <td>オン</td>
+            </tr>
+            <tr>
+                <th scope="row">ダブル役満</th>
+                <td>オン</td>
+                <td>オフ</td>
+            </tr>
+            <tr>
+                <th scope="row">ヒント</th>
+                <td>オン</td>
+                <td>オフ</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="lobby-rules-note">トビなしでは、持ち点に関係なくリーチできます。同点時の順位分けでは、同点の人でウマを等分します。主催者がルールを変更しても、進行中の対局には影響しません。<a href="/man">ほかのルール</a>は同じです。</p>
+
+    <h2 id="seating">席の決め方</h2>
+    <dl>
+        <div>
+            <dt>ランダム</dt>
+            <dd>卓と席をくじで決めます。</dd>
+        </div>
+        <div>
+            <dt>スイス式</dt>
+            <dd>成績の近い人同士が対局し、同じ相手との再戦はできるだけ避けます。席の風は対局を重ねるごとに均等になります。</dd>
+        </div>
+        <div>
+            <dt>番号指定</dt>
+            <dd>主催者が席を決めます。</dd>
+        </div>
+        <div>
+            <dt>ボット</dt>
+            <dd>主催者が認めた場合、空席にボットが入ります。</dd>
+        </div>
+    </dl>
+
+    <h2 id="results">成績</h2>
+    <p>順位は、終了した全対局のポイント (ウマとオカを含む) の合計で決まります。合計が同じ人は同順位です。大会ページの「自分の成績」には、その大会での対局だけが集計されます。</p>
+
+    <h2 id="own-tournament">大会を開く</h2>
+    <p>アカウントがあれば、<a href="/tournaments">大会のページ</a>で大会を作成できます。ルールの設定、対局の開始、大会の終了は主催者が行います。</p>
+{{end}}
