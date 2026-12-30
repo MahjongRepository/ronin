@@ -730,11 +730,11 @@
         "other": "Bots take {count} seats."
     },
     "tournament.round.bots": "Empty seats",
-    "tournament.round.easy_bot_for": "Easy bot for {player}",
+    "tournament.round.easy_bot_for": "Easy bot (for {player})",
     "tournament.round.manual": "By number",
     "tournament.round.manual_bots_hint": "One table per line, up to four numbers from the list below, East to North. Bots play for players marked Offline or Playing, for 0 and for the seats left when a line has fewer than four numbers.",
     "tournament.round.manual_hint": "One table per line, four numbers from the list below, East to North.",
-    "tournament.round.medium_bot_for": "Medium bot for {player}",
+    "tournament.round.medium_bot_for": "Medium bot (for {player})",
     "tournament.round.no_bots": "No bots",
     "tournament.round.offline": "Offline",
     "tournament.round.players": "Players",
