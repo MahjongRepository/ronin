@@ -60,9 +60,23 @@ type CompletedGame struct {
 	GameID       string
 	GameType     string
 	EndedAt      time.Time
-	UserIDs      map[int]string
-	Opponents    map[int]playerstats.Opponents
+	Credits      map[int]SeatCredit
 	TournamentID string
+}
+
+type SeatCredit struct {
+	UserID    string
+	Kind      playerstats.Opponents
+	Opponents playerstats.Opponents
+}
+
+func (c SeatCredit) IsLevel() bool {
+	_, isLevel := playerstats.LevelID(c.Kind)
+	return isLevel
+}
+
+func (c SeatCredit) EarnsAchievements() bool {
+	return c.Kind == playerstats.People
 }
 
 // StatsKey names one player_stats row. A game counts in one of its player's rows of a type, the one of
@@ -128,23 +142,21 @@ func (db *DB) addPlayerTotals(
 		return nil, fmt.Errorf("read the game's tournament: %w", err)
 	}
 
-	kinds := seatKinds(start.Seats, accounts)
 	unlocked := make(SeatUnlocks, len(start.Seats))
-	for seat, player := range start.Seats {
-		if _, registered := accounts[player.UserID]; !registered {
+	for seat, credit := range seatCredits(start.Seats, accounts) {
+		if !mayHaveRows(credit.UserID, accounts) {
 			continue
 		}
 
 		if result.SeatStats != nil {
-			key := StatsKey{UserID: player.UserID, GameType: start.GameType, Opponents: playerstats.OpponentsOf(kinds, seat)}
-			err = addSeatStats(ctx, tx, key, tournaments[start.GameID], result.SeatStats[seat])
+			err = addSeatStats(ctx, tx, credit, start.GameType, tournaments[start.GameID], result.SeatStats[seat])
 			if err != nil {
 				return nil, err
 			}
 		}
 
-		if result.Achievements != nil {
-			unlocked[seat], err = addSeatAchievements(ctx, tx, player.UserID, result.Achievements[seat], UTCDay(endedAt))
+		if result.Achievements != nil && credit.EarnsAchievements() {
+			unlocked[seat], err = addSeatAchievements(ctx, tx, credit.UserID, result.Achievements[seat], UTCDay(endedAt))
 			if err != nil {
 				return nil, err
 			}
@@ -178,10 +190,38 @@ func seatKinds(seats []Player, accounts map[string]playerstats.Opponents) []play
 	return kinds
 }
 
-func addSeatStats(ctx context.Context, tx *sql.Tx, key StatsKey, tournamentID string, game playerstats.Stats) error {
+func seatCredits(seats []Player, accounts map[string]playerstats.Opponents) []SeatCredit {
+	kinds := seatKinds(seats, accounts)
+	credits := make([]SeatCredit, len(seats))
+	for i, player := range seats {
+		userID := player.UserID
+		if levelID, isLevel := playerstats.LevelID(kinds[i]); isLevel {
+			userID = levelID
+		}
+
+		credits[i] = SeatCredit{UserID: userID, Kind: kinds[i], Opponents: playerstats.OpponentsOf(kinds, i)}
+	}
+
+	return credits
+}
+
+func mayHaveRows(userID string, accounts map[string]playerstats.Opponents) bool {
+	_, registered := accounts[userID]
+	_, isLevel := playerstats.LevelOfName(userID)
+	return registered || isLevel
+}
+
+func addSeatStats(
+	ctx context.Context, tx *sql.Tx, credit SeatCredit, gameType, tournamentID string, game playerstats.Stats,
+) error {
+	key := StatsKey{UserID: credit.UserID, GameType: gameType, Opponents: credit.Opponents}
 	err := mergeStats(ctx, tx, selectPlayerStatsSQL, upsertPlayerStatsSQL, game, key.UserID, key.GameType, key.Opponents)
 	if err != nil {
 		return fmt.Errorf("add stats of %s: %w", key.UserID, err)
+	}
+
+	if credit.IsLevel() {
+		return nil
 	}
 
 	err = addRecentPlace(ctx, tx, key, game)
@@ -383,16 +423,14 @@ func completedGames(ctx context.Context, q rowQuerier) ([]CompletedGame, error) 
 			players[i] = Player{Name: standing.Name, UserID: standing.UserID}
 		}
 
-		kinds := seatKinds(players, bots)
-		userIDs := make(map[int]string, len(game.Standings))
-		opponents := make(map[int]playerstats.Opponents, len(game.Standings))
-		for i, standing := range game.Standings {
-			userIDs[standing.Seat], opponents[standing.Seat] = standing.UserID, playerstats.OpponentsOf(kinds, i)
+		credits := make(map[int]SeatCredit, len(game.Standings))
+		for i, credit := range seatCredits(players, bots) {
+			credits[game.Standings[i].Seat] = credit
 		}
 
 		games = append(games, CompletedGame{
-			GameID: row.id, GameType: game.GameType, EndedAt: endedAt, UserIDs: userIDs,
-			Opponents: opponents, TournamentID: tournaments[row.id],
+			GameID: row.id, GameType: game.GameType, EndedAt: endedAt,
+			Credits: credits, TournamentID: tournaments[row.id],
 		})
 	}
 
@@ -515,25 +553,25 @@ func writePlayerTotals(ctx context.Context, conn *sql.Conn, totals Totals) (int,
 
 	var statsRows, recentRows, tournamentRows, achievementRows [][]any
 	for key, stats := range totals.Stats {
-		if _, registered := accounts[key.UserID]; registered {
+		if mayHaveRows(key.UserID, accounts) {
 			statsRows = append(statsRows, []any{key.UserID, key.GameType, key.Opponents, jsonText{playerstats.Stored(stats)}})
 		}
 	}
 
 	for key, places := range totals.RecentPlaces {
-		if _, registered := accounts[key.UserID]; registered {
+		if mayHaveRows(key.UserID, accounts) {
 			recentRows = append(recentRows, []any{key.UserID, key.GameType, places})
 		}
 	}
 
 	for key, stats := range totals.TournamentStats {
-		if _, registered := accounts[key.UserID]; registered {
+		if mayHaveRows(key.UserID, accounts) {
 			tournamentRows = append(tournamentRows, []any{key.TournamentID, key.UserID, jsonText{playerstats.Stored(stats)}})
 		}
 	}
 
 	for userID, record := range totals.Achievements {
-		if _, registered := accounts[userID]; registered {
+		if mayHaveRows(userID, accounts) {
 			progress, days := record.Encode()
 			achievementRows = append(achievementRows, []any{userID, progress, days})
 		}

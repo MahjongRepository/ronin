@@ -207,3 +207,6 @@ the user's request.
   `0016_player_stats_by_opponents`, `0017_achievement_days`), stats or achievements are missing or
   wrong until it runs, so run it right after the deploy that ships the migration, and after restoring
   a snapshot from before it, which the lobby migrates again on start.
+* After the deploy that counts bot games for their level (`ai-easy`, `ai-medium`, `ai-hard`) run it right away too: until then
+  a level holds only the games played since the deploy, and the old bot accounts still show as rows of their own in All
+  players and keep their achievements.

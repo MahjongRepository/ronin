@@ -345,21 +345,26 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 		t.Fatalf("insert the bot account: %v", err)
 	}
 
-	for id, others := range map[string][]store.Player{
-		"people":    {{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "third", UserID: "third-guest"}},
-		"mixed":     {{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "bot", UserID: "bot-id"}},
-		"easy-bots": {{Name: "ai-easy-1"}, {Name: "ai-easy-2"}, {Name: "ai-easy-3"}},
-		"hard-bots": {{Name: "ai-hard-1"}, {Name: "ai-hard-2"}, {Name: "bot", UserID: "bot-id"}},
+	for i, game := range []struct {
+		id     string
+		others []store.Player
+	}{
+		{"people", []store.Player{{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "third", UserID: "third-guest"}}},
+		{"mixed", []store.Player{{Name: "guest", UserID: "guest-id"}, {Name: "other guest", UserID: "other-guest"}, {Name: "bot", UserID: "bot-id"}}},
+		{"easy-bots", []store.Player{{Name: "ai-easy-1"}, {Name: "ai-easy-2"}, {Name: "ai-easy-3"}}},
+		{"hard-bots", []store.Player{{Name: "ai-hard-1"}, {Name: "ai-hard-2"}, {Name: "bot", UserID: "bot-id"}}},
 	} {
-		replay := played.withGameID(t, id)
+		replay := played.withGameID(t, game.id)
 		f.saveReplay(t, replay)
-		seats := append([]store.Player{{Name: "human", UserID: humanID}}, others...)
-		f.recordLiveWith(t, store.GameTypeHanchan, replay, seats, firstStart)
+		seats := append([]store.Player{{Name: "human", UserID: humanID}}, game.others...)
+		f.recordLiveWith(t, store.GameTypeHanchan, replay, seats, firstStart.Add(time.Duration(i+1)*2*time.Hour))
 	}
 
 	live, liveTournament := f.playerStatsRows(t), f.tournamentStatsRows(t)
+	livePlaces, liveAchievements := f.recentPlacesRows(t), f.playerAchievementsRows(t)
 	wantRows := []string{
-		"bot-id hanchan vs mixed", "bot-id hanchan vs people", humanID + " hanchan vs easy", humanID + " hanchan vs hard",
+		"ai-easy hanchan vs mixed", "ai-hard hanchan vs mixed", "ai-hard hanchan vs people",
+		humanID + " hanchan vs easy", humanID + " hanchan vs hard",
 		humanID + " hanchan vs mixed", humanID + " hanchan vs people",
 	}
 	if diff := cmp.Diff(wantRows, slices.Sorted(maps.Keys(live))); diff != "" {
@@ -367,6 +372,12 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	}
 	if len(liveTournament) != 1 {
 		t.Fatalf("live tournament_player_stats = %v, want one row", liveTournament)
+	}
+	if diff := cmp.Diff([]string{humanID + " hanchan"}, slices.Sorted(maps.Keys(livePlaces))); diff != "" {
+		t.Fatalf("live player_recent_places rows mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff([]string{humanID}, slices.Sorted(maps.Keys(liveAchievements))); diff != "" {
+		t.Fatalf("live player_achievements rows mismatch (-want +got):\n%s", diff)
 	}
 
 	f.clearTotals(t)
@@ -381,6 +392,12 @@ func TestRun_WhenRebuildingALiveRecordedGame_ShouldWriteByteEqualRows(t *testing
 	}
 	if diff := cmp.Diff(liveTournament, f.tournamentStatsRows(t)); diff != "" {
 		t.Errorf("rebuilt tournament_player_stats differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+	if diff := cmp.Diff(livePlaces, f.recentPlacesRows(t)); diff != "" {
+		t.Errorf("rebuilt player_recent_places differ from the live ones (-live +rebuilt):\n%s", diff)
+	}
+	if diff := cmp.Diff(liveAchievements, f.playerAchievementsRows(t)); diff != "" {
+		t.Errorf("rebuilt player_achievements differ from the live ones (-live +rebuilt):\n%s", diff)
 	}
 }
 

@@ -391,7 +391,9 @@ func (h *harness) playerStats(t *testing.T) map[string]playerstats.Stats {
 	t.Helper()
 	byUser := map[string]playerstats.Stats{}
 	for userID, stored := range storedByUser[playerstats.Stored](t, h, "SELECT user_id, data FROM player_stats") {
-		byUser[userID] = playerstats.Stats(stored)
+		if _, isLevel := playerstats.LevelOfName(userID); !isLevel {
+			byUser[userID] = playerstats.Stats(stored)
+		}
 	}
 
 	return byUser

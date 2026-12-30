@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"slices"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
@@ -80,21 +81,27 @@ func (r Rebuilder) Fold(ctx context.Context, onto store.Totals, games []store.Co
 			continue
 		}
 
-		for seat, userID := range game.UserIDs {
+		for _, seat := range slices.Sorted(maps.Keys(game.Credits)) {
+			credit := game.Credits[seat]
+			userID := credit.UserID
 			if userID == "" {
 				continue
 			}
 
-			key := store.StatsKey{UserID: userID, GameType: game.GameType, Opponents: game.Opponents[seat]}
+			key := store.StatsKey{UserID: userID, GameType: game.GameType, Opponents: credit.Opponents}
 			totals.Stats[key] = totals.Stats[key].Merge(seatStats[seat])
-			recentKey := store.RecentPlacesKey{UserID: userID, GameType: game.GameType}
-			totals.RecentPlaces[recentKey] = totals.RecentPlaces[recentKey].Add(key.Opponents, seatStats[seat])
-			if game.TournamentID != "" {
-				tournamentKey := store.TournamentStatsKey{TournamentID: game.TournamentID, UserID: userID}
-				totals.TournamentStats[tournamentKey] = totals.TournamentStats[tournamentKey].Merge(seatStats[seat])
+			if !credit.IsLevel() {
+				recentKey := store.RecentPlacesKey{UserID: userID, GameType: game.GameType}
+				totals.RecentPlaces[recentKey] = totals.RecentPlaces[recentKey].Add(key.Opponents, seatStats[seat])
+				if game.TournamentID != "" {
+					tournamentKey := store.TournamentStatsKey{TournamentID: game.TournamentID, UserID: userID}
+					totals.TournamentStats[tournamentKey] = totals.TournamentStats[tournamentKey].Merge(seatStats[seat])
+				}
 			}
 
-			totals.Achievements[userID], _ = totals.Achievements[userID].Add(seatAchievements[seat], store.UTCDay(game.EndedAt))
+			if credit.EarnsAchievements() {
+				totals.Achievements[userID], _ = totals.Achievements[userID].Add(seatAchievements[seat], store.UTCDay(game.EndedAt))
+			}
 		}
 	}
 
@@ -135,7 +142,7 @@ func (r Rebuilder) foldGame(game store.CompletedGame) ([]playerstats.Stats, []ac
 		return nil, nil, fmt.Errorf("the replay holds game %s", folded.GameID)
 	}
 
-	for seat := range game.UserIDs {
+	for seat := range game.Credits {
 		if seat < 0 || seat >= len(folded.Seats) {
 			return nil, nil, fmt.Errorf("standings seat %d is not in the replay", seat)
 		}

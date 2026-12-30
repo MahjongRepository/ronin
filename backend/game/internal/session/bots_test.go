@@ -145,9 +145,9 @@ func TestServerBots_WhenAllAreOfOneLevel_ShouldCountTheGameAgainstThatLevel(t *t
 
 		var category string
 		err := h.openDB(t).QueryRowContext(t.Context(),
-			"SELECT group_concat(user_id || ' ' || opponents) FROM player_stats").Scan(&category)
-		if err != nil || category != "user-Alice easy" {
-			t.Errorf("player_stats categories = %q (%v), want user-Alice's game against easy bots alone", category, err)
+			"SELECT group_concat(user_id || ' ' || opponents ORDER BY user_id) FROM player_stats").Scan(&category)
+		if err != nil || category != "ai-easy mixed,user-Alice easy" {
+			t.Errorf("player_stats categories = %q (%v), want user-Alice's game against easy bots and theirs against mixed", category, err)
 		}
 	})
 }

@@ -502,8 +502,6 @@ func TestRecordCompleted_WhenSeatsHoldAHumanAGuestABotAndAnAI_ShouldAddOnlyTheAc
 	}
 
 	wantAchievements := map[string]string{
-		"bot-id": storedAchievements(
-			datedGame{result.Achievements[0], fixtureEndedAt}, datedGame{nextResult.Achievements[0], nextEndedAt}),
 		"human-id": storedAchievements(
 			datedGame{result.Achievements[1], fixtureEndedAt}, datedGame{nextResult.Achievements[1], nextEndedAt}),
 	}
@@ -516,7 +514,7 @@ func TestRecordCompleted_WhenGamesDifferInOpponentsAndTournament_ShouldCountEach
 	db, path := openDB(t, &bytes.Buffer{})
 	migrateLobbyAccounts(t, path, map[string]string{"alice": "human", "bob": "human", "hard bot": "bot", "unknown bot": "bot"})
 	saveBotLevel(t, path, "hard bot", "hard")
-	insertTournamentGames(t, path, map[string]string{"cup-with-bot": "cup", "cup-of-humans": "cup", "league-of-humans": "league"})
+	insertTournamentGames(t, path, map[string]string{"cup-with-bot": "cup", "cup-of-humans": "cup", "league-of-humans": "league", "hard": "bot-cup"})
 
 	alice, bob := store.Player{Name: "alice", UserID: "alice"}, store.Player{Name: "bob", UserID: "bob"}
 	guest, otherGuest := store.Player{Name: "Nanashi-1", UserID: "guest"}, store.Player{Name: "Nanashi-2", UserID: "other guest"}
@@ -557,6 +555,19 @@ func TestRecordCompleted_WhenGamesDifferInOpponentsAndTournament_ShouldCountEach
 		"alice hanchan vs mixed":  storedStats(t, playerstats.Stats{Rounds: 773, Places: [4]int{4}}),
 	}
 	got := playerStatsRows(t, path)
+	wantLevels := map[string]string{
+		"ai-easy hanchan vs mixed":  storedStats(t, playerstats.Stats{Tsumo: 288, Riichi: 32}),
+		"ai-hard hanchan vs mixed":  storedStats(t, playerstats.Stats{Tsumo: 128, Riichi: 128}),
+		"ai-hard hanchan vs people": storedStats(t, playerstats.Stats{}),
+	}
+	gotLevels := maps.Clone(got)
+	maps.DeleteFunc(gotLevels, func(key, _ string) bool {
+		return !strings.HasPrefix(key, "ai-easy ") && !strings.HasPrefix(key, "ai-hard ") && !strings.HasPrefix(key, "hard bot ")
+	})
+	if diff := cmp.Diff(wantLevels, gotLevels); diff != "" {
+		t.Errorf("player_stats of the easy and hard bots differ (-want +got):\n%s", diff)
+	}
+
 	maps.DeleteFunc(got, func(key, _ string) bool { return !strings.HasPrefix(key, "alice ") })
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Errorf("alice's player_stats differ (-want +got):\n%s", diff)
@@ -571,6 +582,7 @@ func TestRecordCompleted_WhenGamesDifferInOpponentsAndTournament_ShouldCountEach
 		"cup alice":       storedStats(t, playerstats.Stats{Rounds: 12, Places: [4]int{2}}),
 		"cup bob":         storedStats(t, playerstats.Stats{Tsumo: 4, Riichi: 8}),
 		"cup unknown bot": storedStats(t, playerstats.Stats{}),
+		"bot-cup alice":   storedStats(t, playerstats.Stats{Rounds: 128, Places: [4]int{1}}),
 		"league alice":    storedStats(t, playerstats.Stats{Rounds: 16, Places: [4]int{1}}),
 		"league bob":      storedStats(t, playerstats.Stats{Riichi: 16}),
 	}

@@ -240,7 +240,7 @@ none is kept here.
 `player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
 achievement reader. Run it to backfill and after any
 change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
-genuine data.
+genuine data. It counts an old game of a bot whose seat name holds no level for the level the bot's account has now.
 
 * A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
   appended after the whole array, and none is ever moved or removed.
@@ -301,9 +301,13 @@ formats the lobby reads.
 * The tables the game server creates (`backend/AGENTS.md`, Shared database) carry the lobby's DDL. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   Its `timer` is the one the game was played under; rows older than the key have none, so their timer is unknown.
   The lobby's views say which seats are accounts (`registered_accounts`; guests and server-run bots have none) and
-  which tournament a game belongs to (`tournament_of_game`). The finish that first completes a game's row adds the accounts'
+  which tournament a game belongs to (`tournament_of_game`). The finish that first completes a game's row adds its seats'
   counters and achievements in the same transaction, so a repeated finish counts nothing twice. A game that cannot be counted
   then, because the file lacks a view or its records cannot be read, is still recorded, for `stats-rebuild` to count.
+  One helper, `seatCredits`, decides for the finish and the rebuild whom a seat counts for: a bot of a known level, with or
+  without an account, for the level (`playerstats.LevelID`: `ai-easy`, `ai-medium`, `ai-hard`), any other seat for its own
+  user id, of which `mayHaveRows` keeps only registered accounts. A level has `player_stats` rows only, no recent places and
+  no tournament row, and a game with several of its bots counts once for each. Only humans earn achievements.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   A `player_stats` row is one slice of a player's games of a type, by the `opponents` they met (`playerstats.OpponentsOf`): all
