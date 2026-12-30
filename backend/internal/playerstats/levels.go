@@ -1,9 +1,17 @@
 package playerstats
 
-import "strings"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 func levelIDs() map[Opponents]string {
 	return map[Opponents]string{EasyBots: "ai-easy", MediumBots: "ai-medium", HardBots: "ai-hard"}
+}
+
+func LevelIDs() []string {
+	return slices.Sorted(maps.Values(levelIDs()))
 }
 
 func LevelID(kind Opponents) (id string, isLevel bool) {

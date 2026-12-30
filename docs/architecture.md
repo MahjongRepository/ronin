@@ -471,7 +471,7 @@ deadline the sockets still open are dropped and the store's context is cancelled
 
 | Store | Written by | Read by |
 |---|---|---|
-| `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, through the lobby's `registered_accounts` view, to tell which seats are accounts, human or bot, and a bot's level (`bot_level`, saved when it joins the standby); lobby stats API, whose card of a bot with a level is the level's |
+| `players` (SQLite) | Lobby: register, `lobby-admin register-bot` | Lobby auth; game server, through the lobby's `registered_accounts` view, to tell which seats are accounts, human or bot, and a bot's level (`bot_level`, saved when it joins the standby); lobby stats API, whose card of a bot with a level is the level's; lobby history page, whose exact search for a level's name also finds its bots' games by `bot_level` |
 | `player_emails`, `password_resets` (SQLite) | Lobby: registration, the settings' Account tab, password recovery | Lobby: the settings' Account tab, password recovery |
 | `tournaments`, `tournament_games` (SQLite) | Lobby: tournament creation, each started tournament game | Lobby tournament pages and API; game server, through the lobby's `tournament_of_game` view, to count a game's stats in its tournament |
 | `played_games` (SQLite) | Game server: start record at engine start, finish record from the end finalizer | Lobby history page, tournament game-end poller |

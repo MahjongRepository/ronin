@@ -185,14 +185,9 @@ func (g *Games) playerStats(w http.ResponseWriter, r *http.Request, p *account.P
 	g.answerCard(w, r, p, card, err)
 }
 
-func levelIDArgs() []any {
-	var args []any
-	for _, level := range [...]playerstats.Opponents{playerstats.EasyBots, playerstats.MediumBots, playerstats.HardBots} {
-		levelID, _ := playerstats.LevelID(level)
-		args = append(args, levelID)
-	}
-
-	return args
+func levelIDsJSON() string {
+	ids, _ := json.Marshal(playerstats.LevelIDs())
+	return string(ids)
 }
 
 type playersTableRow struct {
@@ -245,10 +240,10 @@ type playersTableAnswer struct {
 const selectPlayersTableSQL = "SELECT coalesce(p.username, s.user_id) AS username, coalesce(p.account_type, 'bot') = 'bot', " +
 	"s.game_type, s.data " +
 	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
-	"WHERE p.id IS NOT NULL OR s.user_id IN (?, ?, ?) ORDER BY username, s.game_type"
+	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) ORDER BY username, s.game_type"
 
 func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRow, err error) {
-	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, levelIDArgs()...)
+	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, levelIDsJSON())
 	if err != nil {
 		return nil, fmt.Errorf("read the players table: %w", err)
 	}
@@ -309,11 +304,11 @@ const selectYakumanSQL = "SELECT coalesce(p.username, s.user_id) AS username, co
 	"s.game_type, g.started_at, win.value " +
 	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
 	"JOIN json_each(s.data, '$[2]') win JOIN played_games g ON g.id = win.value ->> 'game_id' " +
-	"WHERE p.id IS NOT NULL OR s.user_id IN (?, ?, ?) " +
+	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) " +
 	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, username"
 
 func yakumanEntries(ctx context.Context, conn *sql.DB) (entries []yakumanEntry, err error) {
-	rows, err := conn.QueryContext(ctx, selectYakumanSQL, levelIDArgs()...)
+	rows, err := conn.QueryContext(ctx, selectYakumanSQL, levelIDsJSON())
 	if err != nil {
 		return nil, fmt.Errorf("read the yakuman wins: %w", err)
 	}

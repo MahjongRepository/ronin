@@ -213,8 +213,9 @@ package only when one is needed.
   refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
 * A bot declares its level in the handshake (`?level=easy|medium|hard`), and the lobby trusts it; an unknown
   or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
-  An admitted level is saved on the bot's account (`players.bot_level`), for the stats alone: it tells the game
-  server what kind of opponent the bot is, and picks the level whose stats the bot counts for and whose page its name opens.
+  An admitted level is saved on the bot's account (`players.bot_level`), for the stats and the history search: it tells the game
+  server what kind of opponent the bot is, and picks the level whose stats the bot counts for, whose page its name opens and
+  whose exact history search finds the bot's games under seat names that hold no level.
   Seating reads the pool, never the column.
 * A bot plays one mode per connection: `&mode=sanma` enters the sanma pool, no `mode` the four-player one, and any
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a

@@ -140,7 +140,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 const gamesOfLevelSQL = "played_games.id IN (SELECT game_id FROM played_game_players " +
 	"WHERE rtrim(name, '0123456789') = ? || '-' " +
-	"OR (rtrim(name, '0123456789') NOT IN (? || '-', ? || '-', ? || '-') " +
+	"OR (rtrim(name, '0123456789') NOT IN (SELECT value || '-' FROM json_each(?)) " +
 	"AND user_id IN (SELECT id FROM players WHERE bot_level = ?)))"
 
 func (f historyFilter) where() (string, []any) {
@@ -164,9 +164,7 @@ func (f historyFilter) where() (string, []any) {
 	case f.playerNameExact && isLevel:
 		levelID, _ := playerstats.LevelID(level)
 		conditions = append(conditions, gamesOfLevelSQL)
-		args = append(args, levelID)
-		args = append(args, levelIDArgs()...)
-		args = append(args, level)
+		args = append(args, levelID, levelIDsJSON(), level)
 	case f.playerName != "" && f.playerNameExact:
 		conditions = append(conditions,
 			"played_games.id IN (SELECT game_id FROM played_game_players "+
