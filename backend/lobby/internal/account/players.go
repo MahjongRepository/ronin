@@ -14,6 +14,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/MahjongRepository/ronin/backend/internal/database"
+	"github.com/MahjongRepository/ronin/backend/internal/ranks"
 )
 
 const (
@@ -32,7 +33,10 @@ type Player struct {
 
 const selectPlayerSQL = "SELECT id, username, password_hash, account_type, api_key_hash, is_admin FROM players "
 
-var errHumanAccount = errors.New("the username belongs to a human account")
+var (
+	errHumanAccount = errors.New("the username belongs to a human account")
+	errUnknownRank  = errors.New("a player has a rank the lobby does not know")
+)
 
 func findPlayer(ctx context.Context, conn *database.DB, where string, value string) (*Player, error) {
 	var p Player
@@ -125,6 +129,39 @@ func Characters(ctx context.Context, conn *database.DB, userIDs []string) (map[s
 	}
 
 	return characters, nil
+}
+
+func LowestRank(ctx context.Context, conn *database.DB, userIDs []string, seats int) (ranks.Rank, error) {
+	lowest := ranks.Dan7
+	for _, userID := range userIDs {
+		rank, err := savedRank(ctx, conn, userID, seats)
+		if err != nil {
+			return ranks.Kyu2, err
+		}
+
+		lowest = min(lowest, rank)
+	}
+
+	return lowest, nil
+}
+
+func savedRank(ctx context.Context, conn *database.DB, userID string, seats int) (ranks.Rank, error) {
+	var code string
+	err := conn.QueryRowContext(ctx, "SELECT rank FROM player_ranks WHERE user_id = ? AND seats = ?", userID, seats).Scan(&code)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ranks.Kyu2, nil
+	}
+
+	if err != nil {
+		return ranks.Kyu2, fmt.Errorf("read a player's rank: %w", err)
+	}
+
+	rank, isKnown := ranks.ByCode(code)
+	if !isKnown {
+		return ranks.Kyu2, fmt.Errorf("%w: %q", errUnknownRank, code)
+	}
+
+	return rank, nil
 }
 
 // IssueBotAPIKey gives the bot named name a fresh API key, registering it when missing, and returns the

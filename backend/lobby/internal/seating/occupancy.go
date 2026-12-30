@@ -39,6 +39,18 @@ func (s *Seating) handToGame(userIDs []string) {
 	}
 }
 
+func (s *Seating) takeOutOfRankedQueues(userIDs []string) {
+	s.mu.Lock()
+	defer s.unlock()
+
+	for _, userID := range userIDs {
+		if q, c := s.rankedPlaceLocked(userID); c != nil {
+			s.unqueueLocked(q, c)
+			refuse(c, alreadyInGame)
+		}
+	}
+}
+
 // admit runs one join of userID: the playing lookup outside the lock, then seat under it, which answers
 // the refusal or "" once it placed the user. A start that claimed the user meanwhile refuses the join.
 func (s *Seating) admit(ctx context.Context, userID string, seat func() string) string {

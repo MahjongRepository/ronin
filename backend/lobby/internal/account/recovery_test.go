@@ -53,7 +53,11 @@ func TestResetPassword_WhenTheLinkIsUsed_ShouldChangeThePasswordOnceAndEndEveryO
 	if feed == nil {
 		t.Fatalf("lobby feed handshake = %d, want an upgrade", status)
 	}
-	lobbytest.ReadJSON(t, feed)
+	for _, first := range []string{"rooms", "ranked_waiting"} {
+		if got := lobbytest.ReadJSON(t, feed)["type"]; got != first {
+			t.Fatalf("lobby feed opened with %v, want %s", got, first)
+		}
+	}
 	token, _ := old.PostJSON("/api/lobby/api-token", map[string]any{}).JSON(t)["token"].(string)
 
 	c := l.NewClient(t)

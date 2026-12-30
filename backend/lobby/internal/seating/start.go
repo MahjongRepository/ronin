@@ -12,6 +12,7 @@ import (
 	"uuid"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
+	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
@@ -44,6 +45,7 @@ type StartOptions struct {
 	BotWinds   []int
 	FixedSeats bool
 	TestPlay   bool
+	Ranked     bool
 	Table      *TableSettings
 	Record     func(ctx context.Context, created StartedGame) error
 
@@ -109,6 +111,7 @@ func (s *Seating) createGame(
 	game := gameserver.NewGame{
 		GameID: gameID, Mode: options.Mode, Bots: options.Bots,
 		BotWinds: options.BotWinds, FixedSeats: options.FixedSeats, TestPlay: options.TestPlay,
+		Ranked: options.Ranked,
 	}
 	if options.Table != nil {
 		options.Table.applyTo(&game)
@@ -140,6 +143,8 @@ func (s *Seating) createGame(
 			return StartedGame{}, &StartError{Reason: startFailureReason(err)}
 		}
 	}
+
+	s.takeOutOfRankedQueues(userIDs)
 
 	handoffs := make([]gameserver.Handoff, len(seated))
 	for i, p := range game.Players {
@@ -208,6 +213,19 @@ func refusalReason(status int) string {
 		return botsUnavailable
 	default:
 		return gameServerError
+	}
+}
+
+func (s *Seating) maintenanceRefusal(ctx context.Context) string {
+	maintenance, err := db.MaintenanceMode(ctx, s.db)
+	switch {
+	case err != nil:
+		s.log.Error("read maintenance mode", "error", err)
+		return internalError
+	case maintenance:
+		return maintenanceMode
+	default:
+		return ""
 	}
 }
 

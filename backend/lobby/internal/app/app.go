@@ -43,6 +43,7 @@ type Config struct {
 
 	TournamentGamePollInterval time.Duration
 	PlayingGamesPollInterval   time.Duration
+	RankedWait                 time.Duration
 
 	CookieSecure  bool
 	SessionCookie string
@@ -133,6 +134,7 @@ func New(ctx context.Context, cfg Config, logger *slog.Logger) (*App, error) {
 		GameServerWSURL:          cfg.GameServerWSURL,
 		GameClientURL:            cfg.GameClientURL,
 		PlayingGamesPollInterval: cfg.PlayingGamesPollInterval,
+		RankedWait:               cfg.RankedWait,
 	}, logger)
 	seats.Register(router)
 	tournaments, err := tournament.New(ctx, tournament.Deps{

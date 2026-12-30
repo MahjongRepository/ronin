@@ -69,6 +69,7 @@ func (s *Seating) watch(c *socket.Conn) {
 	watcher := &feedWatcher{}
 	s.feedWatchers[c] = watcher
 	s.sendRoomsLocked(c, watcher, s.listedRoomsLocked(), map[string][]byte{})
+	c.SendJSON(s.rankedWaitingLocked())
 	if s.games != nil {
 		c.Send(s.games.payload(c.Principal.UserID))
 	}
@@ -150,6 +151,12 @@ func (s *Seating) needsGames() bool {
 
 	for _, r := range s.rooms {
 		if !r.isEmpty() {
+			return true
+		}
+	}
+
+	for _, q := range s.rankedQueues {
+		if len(q.waiters) > 0 {
 			return true
 		}
 	}

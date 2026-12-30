@@ -11,7 +11,6 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
-	"github.com/MahjongRepository/ronin/backend/lobby/internal/db"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/gameserver"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/socket"
 )
@@ -407,14 +406,8 @@ func (s *Seating) setSeatBot(c *socket.Conn, roomID string, seat int, bot BotLev
 }
 
 func (s *Seating) startRoomGame(ctx context.Context, c *socket.Conn, roomID string, testPlay bool) bool {
-	maintenance, err := db.MaintenanceMode(ctx, s.db)
-	switch {
-	case err != nil:
-		s.log.Error("read maintenance mode", "error", err)
-		sendError(c, internalError)
-		return false
-	case maintenance:
-		sendError(c, maintenanceMode)
+	if refusal := s.maintenanceRefusal(ctx); refusal != "" {
+		sendError(c, refusal)
 		return false
 	}
 

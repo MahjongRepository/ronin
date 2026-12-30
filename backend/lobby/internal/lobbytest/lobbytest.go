@@ -59,6 +59,7 @@ type Options struct {
 	Start        time.Time
 	SMTP         mail.Config
 	GamesPoll    time.Duration
+	RankedWait   time.Duration
 }
 
 type Lobby struct {
@@ -113,6 +114,7 @@ func New(tb testing.TB, opts Options) *Lobby {
 		Now:               clock.Now,
 
 		PlayingGamesPollInterval:   opts.GamesPoll,
+		RankedWait:                 opts.RankedWait,
 		TournamentGamePollInterval: time.Hour,
 	}, logger)
 	if err != nil {

@@ -81,6 +81,7 @@ func (a *Accounts) Register(router *Router) {
 		"/{$}", "/games", "/stats", "/stats/players", "/stats/players/{username}",
 		"/stats/players/{username}/achievements", "/stats/yakuman",
 		"/rooms/{room_id}", "/settings", "/tournaments", "/tournaments/{tournament_id}", "/achievements",
+		"/ranked/{game_type}",
 	} {
 		router.ProtectedHTML("GET "+page, a.shell)
 	}

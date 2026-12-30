@@ -18,6 +18,8 @@ func (s *Seating) setServerBotsLocked(levels []BotLevel) {
 	for _, r := range s.rooms {
 		s.broadcastBotsLocked(r)
 	}
+
+	s.rankedBotsChangedLocked()
 }
 
 func (s *Seating) areServerBotsKnown() bool {

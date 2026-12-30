@@ -472,6 +472,10 @@ func (s *Seating) roomConflictLocked(userID, roomID string) string {
 		return alreadyInStandby
 	}
 
+	if _, waiting := s.rankedPlaceLocked(userID); waiting != nil {
+		return alreadyInQueue
+	}
+
 	return ""
 }
 

@@ -82,8 +82,8 @@ package only when one is needed.
   game-session recovery.
 * `socket`: the socket prologue, the queued writer, keepalive, and the inbound checks the room and
   tournament sockets share (frame problems, the per-connection rate limit's settings, chat text).
-* `seating`: occupancy, the bot pool, rooms, game start and ticket minting, standby, the lobby feed,
-  the follow room.
+* `seating`: occupancy, the bot pool, rooms, the ranked queues, game start and ticket minting, standby, the lobby
+  feed, the follow room.
 * `tournament`: tournament SQL, the lobby JSON, the external API, the hub, its sockets, the game-end
   poller, the `/games/{id}/continue` handler. Tournament calls seating, never the reverse.
 * `pairing`: draws a tournament round's tables (random, Swiss) from ids and earlier tables alone; it knows no
@@ -106,7 +106,8 @@ package only when one is needed.
 * An account holds at most one API key. It is shown once and never stored raw, and issuing another rotates it: a
   bot's by `lobby-admin register-bot`, a registered human's API token by `POST /api/lobby/api-token` (the settings'
   tab for it is hidden for now) or `lobby-admin create-tournament`. The token grants everything the account can do
-  except reading or changing its email. `lobby-admin grant-admin` sets the admin flag, the only admin concept.
+  except reading or changing its email and playing ranked. `lobby-admin grant-admin` sets the admin flag, the only
+  admin concept.
 * An email address is optional, kept in `player_emails` apart from `players`, and only for password recovery; the
   privacy page promises no other use. It is confirmed by a link that works for a day without a
   session, because a mail app often opens it in another browser, and only the latest link sent works.
@@ -127,7 +128,8 @@ package only when one is needed.
   confirmation emails nor recoveries of another spelling that a stranger asks for can block it.
 * A change of the email names the account the page shows, and is refused as `account_changed` when another one is signed in
   by then.
-* The email routes refuse an API key, the one exception to a token's reach: the address will recover the password.
+* Two things refuse an API key: the email routes, because the address will recover the password, and the ranked queue,
+  which is for people in a browser.
 * Two user settings are stored server-side: the character, on the player row, and the email, in `player_emails`. Every
   other setting lives in the browser.
 * Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
@@ -195,8 +197,8 @@ package only when one is needed.
 
 ## Seating
 
-* A user is in at most one place: a room seat, the bot standby pool (idle, or claimed for a start), or
-  a game they play. Each room or standby join is an admission attempt: the game server's playing
+* A user is in at most one place: a room seat, the bot standby pool (idle, or claimed for a start), a ranked
+  queue, or a game they play. Each room, standby or ranked join is an admission attempt: the game server's playing
   lookup runs outside the seating lock and fails open, and its answer is applied under the lock only
   if no game start claimed the user meanwhile. `seating.StartGame` invalidates every open attempt of
   its players whatever its outcome, before it returns, so before the caller frees seats or claims.
@@ -204,7 +206,7 @@ package only when one is needed.
   holds takes it over, but a page coming back by itself takes nothing from a newer page
   (`docs/architecture.md`, Occupancy and Recovering a lost handoff). So whatever gives a user a table or a game calls
   `socket.Server.TakePlace`.
-* A game starts only through `seating.StartGame` (rooms, tournaments) or its core `createGame` (bot games,
+* A game starts only through `seating.StartGame` (rooms, ranked queues, tournaments) or its core `createGame` (bot games,
   whose human gets the handoff in the HTTP answer). `docs/architecture.md` (Game start) has the sequence and why
   every attempt gets a fresh game id. The lobby keeps no ticket and only a 201 delivers one. A creation that got no answer is withdrawn, while
   any answer, a refused secret included, is definite. A tournament records its game (`StartOptions.Record`) between
@@ -290,7 +292,7 @@ refusals, the table settings and the follow room. The decisions inside `seating`
 * Each room socket has its own rate limit, so one client's chat cannot overflow a slow peer's queue.
   Chat echoes to its sender: the page shows only the echo.
 * Every step that changes the listed rooms or who sits in them calls `roomsChangedLocked`, which wakes
-  the lobby feed. `GET /games` is polled only while someone watches or sits in a room. Its
+  the lobby feed. `GET /games` is polled only while someone watches, sits in a room or waits for a ranked game. Its
   `playing_user_ids` never leaves the lobby: each watcher gets its own `playing`.
 
 ## Bot games
@@ -301,6 +303,23 @@ refusals, the table settings and the follow room. The decisions inside `seating`
 * The start has its own deadline, short enough that a withdrawal still fits the shutdown drain, and ignores the
   request's cancellation: a user who closes the page mid-start finds the game under the
   lobby's Return, as after a room's start.
+
+## Ranked queues
+
+* `/ws/ranked/{game_type}` (`seating/ranked.go`) is the only way into a ranked game: one queue per game type, in memory,
+  where being connected is waiting. No seat is held: any end of the socket leaves the queue, and the page comes back by
+  itself. Browser sessions only, guests included.
+* The deadline is the first waiter's and stays while anyone waits. A full table starts at once; "start with bots now" and
+  the deadline start only while the game server runs both easy and medium bots, else the queue goes on waiting for a full
+  table and starts when they come back. Standby bots never play ranked, because `ranks.MixFor` counts on the game server's.
+* A start takes its waiters out of the queue into `claimed` in one locked step, runs outside the lock in a goroutine of
+  its own that `app.Shutdown` waits for, and ends every claim before it tells the waiters of a failure, so a page may
+  come back at once. A failed start, maintenance included, ends the wait of everyone at that table.
+* `POST /games` refuses a player whose last ranked game is not stored yet, though the playing lookup no longer names them,
+  so a start in that moment fails as `player_in_game`.
+* The tournament page holds no place, so a round may start the game of someone who waits: `createGame` takes them out of
+  the queue as `already_in_game`, only once the game exists.
+* The queue's messages carry names only: ranks are shown at the table.
 
 ## Tournaments
 
@@ -354,9 +373,9 @@ refusals, the table settings and the follow room. The decisions inside `seating`
 
 * The flag is the `ronin_settings` row's, switched only from the shell (`lobby-admin maintenance`,
   `make maintenance-on|off|status`, on the server `make -C /opt/ronin maintenance-on`). While it is on,
-  every way to a new game refuses with `maintenance_mode`: room creation, a room's start, a bot game, the
-  tournament's starts (the API's and the page's) and Confirm's follow room (the continue route sends the player to the lobby
-  instead). Running games and open rooms are left alone.
+  every way to a new game refuses with `maintenance_mode`: room creation, a room's start, a bot game, a ranked join and
+  its start, the tournament's starts (the API's and the page's) and Confirm's follow room (the continue route sends the
+  player to the lobby instead). Running games and open rooms are left alone.
 * It is read from the database on each of those requests, never cached, because the CLI writes it
   from another process.
 

@@ -27,6 +27,7 @@ type createdGame struct {
 	} `json:"players"`
 	Bots                []string       `json:"bots"`
 	TestPlay            bool           `json:"test_play"`
+	Ranked              bool           `json:"ranked"`
 	Turbo               bool           `json:"turbo"`
 	TurnSeconds         *int           `json:"turn_seconds"`
 	BankSeconds         *int           `json:"bank_seconds"`

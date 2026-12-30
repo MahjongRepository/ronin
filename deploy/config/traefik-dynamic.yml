@@ -10,7 +10,7 @@ http:
       priority: 20
 
     lobby-ws:
-      rule: "Host(`%%DOMAIN%%`) && (PathRegexp(`^/ws/rooms/[^/]+$`) || Path(`/ws/bots/standby`) || Path(`/ws/lobby`) || PathRegexp(`^/ws/tournaments/[^/]+(/events)?$`))"
+      rule: "Host(`%%DOMAIN%%`) && (PathRegexp(`^/ws/rooms/[^/]+$`) || Path(`/ws/bots/standby`) || PathRegexp(`^/ws/ranked/(hanchan|tonpusen|sanma_hanchan|sanma_tonpusen)$`) || Path(`/ws/lobby`) || PathRegexp(`^/ws/tournaments/[^/]+(/events)?$`))"
       entryPoints: ["websecure"]
       service: lobby
       tls:

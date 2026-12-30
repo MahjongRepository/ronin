@@ -30,6 +30,7 @@ type Config struct {
 	GameServerWSURL          string
 	GameClientURL            string
 	PlayingGamesPollInterval time.Duration
+	RankedWait               time.Duration
 }
 
 // Seating is the lobby's seating state behind one mutex, never held across I/O. Safe for concurrent
@@ -53,11 +54,14 @@ type Seating struct {
 	rooms        map[string]*room
 	roomGames    map[string]*roomGame
 	feedWatchers map[*socket.Conn]*feedWatcher
+	rankedQueues map[string]*rankedQueue
 	games        *gamesSnapshot
 	gamesFailing bool
 
 	serverBots      []BotLevel
 	serverBotsKnown bool
+
+	rankedStarts sync.WaitGroup
 }
 
 func New(
@@ -65,6 +69,10 @@ func New(
 ) *Seating {
 	if cfg.PlayingGamesPollInterval <= 0 {
 		cfg.PlayingGamesPollInterval = defaultPlayingGamesPollInterval
+	}
+
+	if cfg.RankedWait <= 0 {
+		cfg.RankedWait = defaultRankedWait
 	}
 
 	return &Seating{
@@ -81,6 +89,7 @@ func New(
 		rooms:        map[string]*room{},
 		roomGames:    map[string]*roomGame{},
 		feedWatchers: map[*socket.Conn]*feedWatcher{},
+		rankedQueues: newRankedQueues(),
 		serverBots:   []BotLevel{},
 	}
 }
@@ -88,6 +97,7 @@ func New(
 func (s *Seating) Register(router *account.Router) {
 	router.Socket("GET /ws/bots/standby", s.standby)
 	router.Socket("GET /ws/rooms/{room_id}", s.roomSocket)
+	router.Socket("GET /ws/ranked/{game_type}", s.rankedSocket)
 	router.Socket("GET /ws/lobby", s.lobbyFeed)
 	router.ProtectedJSON("GET /api/lobby/rooms", s.listRooms)
 	router.ProtectedJSON("POST /api/lobby/rooms", s.createRoom)
@@ -95,9 +105,8 @@ func (s *Seating) Register(router *account.Router) {
 	router.ProtectedJSON("POST /api/lobby/bot-games", s.createBotGame)
 }
 
-// Loops are the background loops app.Run starts: the room reaper and the two halves of the lobby feed.
 func (s *Seating) Loops() []func(context.Context) {
-	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames}
+	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames, s.finishRankedStartsBeforeTheDatabaseCloses}
 }
 
 type errorMessage struct {
