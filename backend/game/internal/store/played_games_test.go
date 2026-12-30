@@ -556,16 +556,17 @@ func TestRecordCompleted_WhenGamesDifferInOpponentsAndTournament_ShouldCountEach
 	}
 	got := playerStatsRows(t, path)
 	wantLevels := map[string]string{
-		"ai-easy hanchan vs mixed":  storedStats(t, playerstats.Stats{Tsumo: 288, Riichi: 32}),
-		"ai-hard hanchan vs mixed":  storedStats(t, playerstats.Stats{Tsumo: 128, Riichi: 128}),
-		"ai-hard hanchan vs people": storedStats(t, playerstats.Stats{}),
+		"ai-easy hanchan vs mixed":   storedStats(t, playerstats.Stats{Tsumo: 288, Riichi: 32}),
+		"ai-medium hanchan vs mixed": storedStats(t, playerstats.Stats{Tsumo: 64, Riichi: 320}),
+		"ai-hard hanchan vs mixed":   storedStats(t, playerstats.Stats{Tsumo: 128, Riichi: 128}),
+		"ai-hard hanchan vs people":  storedStats(t, playerstats.Stats{}),
 	}
 	gotLevels := maps.Clone(got)
 	maps.DeleteFunc(gotLevels, func(key, _ string) bool {
-		return !strings.HasPrefix(key, "ai-easy ") && !strings.HasPrefix(key, "ai-hard ") && !strings.HasPrefix(key, "hard bot ")
+		return !strings.HasPrefix(key, "ai-") && !strings.HasPrefix(key, "hard bot ")
 	})
 	if diff := cmp.Diff(wantLevels, gotLevels); diff != "" {
-		t.Errorf("player_stats of the easy and hard bots differ (-want +got):\n%s", diff)
+		t.Errorf("player_stats of the levelled bots differ (-want +got):\n%s", diff)
 	}
 
 	maps.DeleteFunc(got, func(key, _ string) bool { return !strings.HasPrefix(key, "alice ") })

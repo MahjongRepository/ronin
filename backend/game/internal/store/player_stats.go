@@ -110,7 +110,7 @@ type Totals struct {
 	Achievements    map[string]achievements.Record
 }
 
-// SeatUnlocks is what each seat's registered player unlocked in a game, by seat index.
+// SeatUnlocks is what each seat's registered human unlocked in a game, by seat index.
 type SeatUnlocks [][]achievements.Unlock
 
 type FoldGames func(onto Totals, games []CompletedGame) (Totals, error)
