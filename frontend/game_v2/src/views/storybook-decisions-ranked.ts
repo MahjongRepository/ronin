@@ -10,12 +10,12 @@ export const RISING_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
         outcomesByPlace: [
-            { change: "up", rank: "2d", total: 750 },
-            { change: null, rank: "1d", total: 650 },
-            { change: null, rank: "1d", total: 550 },
-            { change: null, rank: "1d", total: 450 },
+            { change: "up", points: 250, rank: "2d" },
+            { change: null, points: 350, rank: "1d" },
+            { change: null, points: 250, rank: "1d" },
+            { change: null, points: 150, rank: "1d" },
         ],
-        total: 550,
+        points: 250,
     },
 };
 
@@ -23,12 +23,12 @@ export const GAINING_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
         outcomesByPlace: [
-            { change: null, rank: "1d", total: 650 },
-            { change: null, rank: "1d", total: 550 },
-            { change: null, rank: "1d", total: 450 },
-            { change: null, rank: "1d", total: 350 },
+            { change: null, points: 300, rank: "1d" },
+            { change: null, points: 200, rank: "1d" },
+            { change: null, points: 100, rank: "1d" },
+            { change: null, points: 0, rank: "1d" },
         ],
-        total: 450,
+        points: 100,
     },
 };
 
@@ -36,12 +36,12 @@ export const LAST_DROPS_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
         outcomesByPlace: [
-            { change: null, rank: "4d", total: 1200 },
-            { change: null, rank: "4d", total: 1100 },
-            { change: null, rank: "4d", total: 1000 },
-            { change: "down", rank: "3d", total: 1000 },
+            { change: null, points: 200, rank: "4d" },
+            { change: null, points: 100, rank: "4d" },
+            { change: null, points: 0, rank: "4d" },
+            { change: "down", points: 300, rank: "3d" },
         ],
-        total: 1000,
+        points: 0,
     },
 };
 
@@ -49,12 +49,25 @@ export const FIRST_DAN_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
         outcomesByPlace: [
-            { change: "up", rank: "1d", total: 550 },
-            { change: "up", rank: "1d", total: 450 },
-            { change: "up", rank: "1d", total: 400 },
-            { change: null, rank: "1k", total: 350 },
+            { change: "up", points: 200, rank: "1d" },
+            { change: "up", points: 200, rank: "1d" },
+            { change: "up", points: 200, rank: "1d" },
+            { change: null, points: 250, rank: "1k" },
         ],
-        total: 350,
+        points: 250,
+    },
+};
+
+export const FOURTH_DAN_STAKE: RankedOptions = {
+    seats: [],
+    viewerStake: {
+        outcomesByPlace: [
+            { change: "up", points: 400, rank: "4d" },
+            { change: "up", points: 400, rank: "4d" },
+            { change: null, points: 550, rank: "3d" },
+            { change: null, points: 450, rank: "3d" },
+        ],
+        points: 550,
     },
 };
 
@@ -62,12 +75,12 @@ export const LAST_IS_FREE_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
         outcomesByPlace: [
-            { change: null, rank: "1k", total: 300 },
-            { change: null, rank: "1k", total: 200 },
-            { change: null, rank: "1k", total: 150 },
-            { change: null, rank: "1k", total: 100 },
+            { change: null, points: 200, rank: "1k" },
+            { change: null, points: 100, rank: "1k" },
+            { change: null, points: 50, rank: "1k" },
+            { change: null, points: 0, rank: "1k" },
         ],
-        total: 100,
+        points: 0,
     },
 };
 
@@ -76,7 +89,7 @@ type Bots = readonly [BotLevel, BotLevel, BotLevel];
 
 export const BOTS_BELOW_1_DAN: Bots = ["easy", "easy", "easy"];
 export const BOTS_AT_1_DAN: Bots = ["medium", "easy", "easy"];
-export const BOTS_AT_4_DAN: Bots = ["medium", "medium", "medium"];
+export const BOTS_FROM_3_DAN: Bots = ["medium", "medium", "medium"];
 
 type Player = LiveClient["table"]["players"][number];
 
@@ -142,14 +155,13 @@ export function viewerLast(state: LiveClient): LiveClient {
     };
 }
 
-type WireProgress = readonly [rank: RankCode, total: number, barStart: number, barEnd: number];
+type WireProgress = readonly [rank: RankCode, points: number, needed: number];
 
-function wireProgress([rank, total, start, end]: WireProgress): WireRecord {
+function wireProgress([rank, points, needed]: WireProgress): WireRecord {
     return {
         [WIRE_KEY.RANK]: rank,
-        [WIRE_KEY.RANK_BAR_END]: end,
-        [WIRE_KEY.RANK_BAR_START]: start,
-        [WIRE_KEY.RANK_TOTAL]: total,
+        [WIRE_KEY.RANK_NEEDED]: needed,
+        [WIRE_KEY.RANK_POINTS]: points,
     };
 }
 
@@ -162,21 +174,21 @@ interface Settled {
 
 const SETTLED = {
     drop: {
-        after: ["3d", 1000, 700, 1300],
-        before: ["4d", 1000, 1000, 1600],
+        after: ["3d", 300, 600],
+        before: ["4d", 0, 800],
         change: "down",
     },
     gain: {
-        after: ["1d", 650, 100, 700],
-        before: ["1d", 450, 100, 700],
+        after: ["1d", 300, 400],
+        before: ["1d", 100, 400],
     },
     no_change: {
-        after: ["1k", 100, 100, 400],
-        before: ["1k", 100, 100, 400],
+        after: ["1k", 0, 300],
+        before: ["1k", 0, 300],
     },
     rise: {
-        after: ["1d", 550, 100, 700],
-        before: ["1k", 350, 100, 400],
+        after: ["4d", 400, 800],
+        before: ["3d", 550, 600],
         change: "up",
         unlocksAchievements: true,
     },

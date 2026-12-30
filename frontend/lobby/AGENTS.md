@@ -262,7 +262,8 @@ choice per game length, each a link to `/ranked/{game type}`, the only way into 
 their buttons disabled and a note to register in place of the rank; at the address itself it reads the same and never
 waits.
 
-* Points, ranks and bars come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
+* A rank's points, what the next rank needs (null at 7 dan) and each place's points come from `GET /api/lobby/ranked`;
+  no rule of the ranks is in TypeScript.
   The numbers load again when the player's game ends and, after a failed load, on Try again and on the feed's
   reconnect. Until they are here, a hidden sample holds their room.
 * The waiting page (`ranked/`) holds a place only while its socket is open, so a lost connection joins again by itself

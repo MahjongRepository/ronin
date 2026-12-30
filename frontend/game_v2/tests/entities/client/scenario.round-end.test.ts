@@ -206,7 +206,7 @@ describe("stepGameClient - generated round advance", () => {
         expect(playDisplay(unlocked.state, hidden).unlocked).toEqual([]);
     });
 
-    it("takes the settled rank after the game's end, a lost dan told although the total stood still", () => {
+    it("takes the settled rank after the game's end, a lost dan told although its points are higher", () => {
         const { scenario } = FINAL_ROUND;
         const gameEnd = stateAt(scenario, runClean(scenario), "game end");
         const settled = stepGameClient(gameEnd, {
@@ -215,15 +215,13 @@ describe("stepGameClient - generated round advance", () => {
             raw: {
                 [WIRE_KEY.RANK_AFTER]: {
                     [WIRE_KEY.RANK]: "3d",
-                    [WIRE_KEY.RANK_BAR_END]: 1300,
-                    [WIRE_KEY.RANK_BAR_START]: 700,
-                    [WIRE_KEY.RANK_TOTAL]: 1000,
+                    [WIRE_KEY.RANK_NEEDED]: 600,
+                    [WIRE_KEY.RANK_POINTS]: 300,
                 },
                 [WIRE_KEY.RANK_BEFORE]: {
                     [WIRE_KEY.RANK]: "4d",
-                    [WIRE_KEY.RANK_BAR_END]: 1600,
-                    [WIRE_KEY.RANK_BAR_START]: 1000,
-                    [WIRE_KEY.RANK_TOTAL]: 1000,
+                    [WIRE_KEY.RANK_NEEDED]: 800,
+                    [WIRE_KEY.RANK_POINTS]: 0,
                 },
                 [WIRE_KEY.RANK_CHANGE]: "down",
                 [WIRE_KEY.SESSION_TYPE]: "ranked_settled",
@@ -235,8 +233,8 @@ describe("stepGameClient - generated round advance", () => {
             ...gameEnd,
             now: 5100,
             rankedSettled: {
-                after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
-                before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+                after: { needed: 600, points: 300, rank: "3d" },
+                before: { needed: 800, points: 0, rank: "4d" },
                 change: "down",
                 type: "ranked_settled",
             },

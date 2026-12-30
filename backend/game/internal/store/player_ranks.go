@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	selectPlayerRankSQL = "SELECT rank, total, lasts_in_a_row, solo_games, solo_places, people_games, people_places " +
+	selectPlayerRankSQL = "SELECT rank, points, lasts_in_a_row, solo_games, solo_places, people_games, people_places " +
 		"FROM player_ranks WHERE user_id = ? AND seats = ?"
-	replacePlayerRankSQL = "INSERT OR REPLACE INTO player_ranks (user_id, seats, rank, total, lasts_in_a_row, " +
+	replacePlayerRankSQL = "INSERT OR REPLACE INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, " +
 		"solo_games, solo_places, people_games, people_places) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
 )
 
@@ -82,7 +82,7 @@ func registeredRanksBySeat(ctx context.Context, q rankReader, seats []Player) (m
 func readPlayerRank(ctx context.Context, q rankReader, userID string, seats int) (playerRank, error) {
 	var stored playerRank
 	var code string
-	err := q.QueryRowContext(ctx, selectPlayerRankSQL, userID, seats).Scan(&code, &stored.progress.Total,
+	err := q.QueryRowContext(ctx, selectPlayerRankSQL, userID, seats).Scan(&code, &stored.progress.Points,
 		&stored.progress.LastsInARow, &stored.soloGames, &stored.soloPlaces, &stored.peopleGames, &stored.peoplePlaces)
 	if errors.Is(err, sql.ErrNoRows) {
 		return playerRank{}, nil
@@ -150,7 +150,7 @@ func writePlayerRanks(ctx context.Context, tx *sql.Tx, seats []Player, after map
 	for seat, rank := range after {
 		userID := seats[seat].UserID
 		_, err := tx.ExecContext(ctx, replacePlayerRankSQL, userID, len(seats),
-			rank.progress.Rank.Code(), rank.progress.Total, rank.progress.LastsInARow,
+			rank.progress.Rank.Code(), rank.progress.Points, rank.progress.LastsInARow,
 			rank.soloGames, rank.soloPlaces, rank.peopleGames, rank.peoplePlaces)
 		if err != nil {
 			return fmt.Errorf("write the rank of %s: %w", userID, err)

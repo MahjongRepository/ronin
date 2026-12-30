@@ -119,10 +119,10 @@ type standingJSON struct {
 }
 
 type settledJSON struct {
-	Before      string `json:"before"`
-	TotalBefore int    `json:"total_before"`
-	After       string `json:"after"`
-	TotalAfter  int    `json:"total_after"`
+	Before       string `json:"before"`
+	PointsBefore int    `json:"points_before"`
+	After        string `json:"after"`
+	PointsAfter  int    `json:"points_after"`
 }
 
 type finish struct {
@@ -231,8 +231,8 @@ func placedStandings(start GameStart, result Result, settled map[int]Settled) ([
 		if rank, isSettled := settled[p.Seat]; isSettled {
 			after := rank.Outcome.After
 			standing.Rank = &settledJSON{
-				Before: rank.Before.Rank.Code(), TotalBefore: rank.Before.Total,
-				After: after.Rank.Code(), TotalAfter: after.Total,
+				Before: rank.Before.Rank.Code(), PointsBefore: rank.Before.Points,
+				After: after.Rank.Code(), PointsAfter: after.Points,
 			}
 		}
 

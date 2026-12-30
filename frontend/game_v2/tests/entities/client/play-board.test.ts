@@ -54,18 +54,18 @@ const ACCOUNT_LOSING_4_DAN: RankedOptions = {
     ],
     viewerStake: {
         outcomesByPlace: [
-            { change: null, rank: "4d", total: 1200 },
-            { change: null, rank: "4d", total: 1100 },
-            { change: null, rank: "4d", total: 1000 },
-            { change: "down", rank: "3d", total: 1000 },
+            { change: null, points: 200, rank: "4d" },
+            { change: null, points: 100, rank: "4d" },
+            { change: null, points: 0, rank: "4d" },
+            { change: "down", points: 300, rank: "3d" },
         ],
-        total: 1000,
+        points: 0,
     },
 };
 
 const DOWN_TO_3_DAN: RankedSettledMessage = {
-    after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
-    before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+    after: { needed: 600, points: 300, rank: "3d" },
+    before: { needed: 800, points: 0, rank: "4d" },
     change: "down",
     type: "ranked_settled",
 };
@@ -187,7 +187,7 @@ describe("PlayBoard", () => {
         expect(host.querySelector(playAgain)).not.toBeNull();
     });
 
-    it("tells of a rank that went down although the total did not move", () => {
+    it("tells of a rank that went down although its points are higher", () => {
         const host = document.createElement("div");
 
         drawPlay(host, { ...rankedGameEnd(), rankedSettled: DOWN_TO_3_DAN });

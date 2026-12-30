@@ -27,9 +27,9 @@ const GAME_LENGTHS: Readonly<Record<GameType, GameLength>> = {
     [GAME_TYPE.TONPUSEN]: "tonpusen",
 };
 
-export interface RankTotal {
+export interface RankPoints {
+    readonly points: number;
     readonly rank: RankCode;
-    readonly total: number;
 }
 
 export interface PlaceStake {
@@ -44,12 +44,12 @@ export interface RankedStakesDisplay {
     readonly dropWarning: string | null;
 }
 
-export interface ViewerStake extends RankTotal {
+export interface ViewerStake extends RankPoints {
     readonly outcomesByPlace: RankedOptions["viewerStake"]["outcomesByPlace"];
 }
 
-export function rankTotalText({ rank, total }: RankTotal): string {
-    return t("ranked.progress", { rank: rankName(rank), total: formatNumber(total) });
+export function rankPointsText({ points, rank }: RankPoints): string {
+    return t("ranked.progress", { points: formatNumber(points), rank: rankName(rank) });
 }
 
 export function rankedSeatName(ranked: RankedOptions, seat: number): string | null {
@@ -69,8 +69,8 @@ export function viewerRankStake(
     if (ranked === null || seated?.kind !== "person") {
         return null;
     }
-    const { outcomesByPlace, total } = ranked.viewerStake;
-    return { outcomesByPlace, rank: seated.rank, total };
+    const { outcomesByPlace, points } = ranked.viewerStake;
+    return { outcomesByPlace, points, rank: seated.rank };
 }
 
 function placeName(index: number, placeCount: number): string {
@@ -78,7 +78,7 @@ function placeName(index: number, placeCount: number): string {
     return t(key ?? "ranked.place.last");
 }
 
-function stakesUnlessLastDrops({ outcomesByPlace, total }: ViewerStake): PlaceStake[] {
+function stakesUnlessLastDrops({ outcomesByPlace, points }: ViewerStake): PlaceStake[] {
     const lastRising = outcomesByPlace.findLastIndex(({ change }) => change === "up");
     const best = outcomesByPlace[lastRising];
     const bestPlaces = PLACES_UP_TO[lastRising];
@@ -91,7 +91,7 @@ function stakesUnlessLastDrops({ outcomesByPlace, total }: ViewerStake): PlaceSt
             return [];
         }
         const result =
-            outcome.total === total ? t("ranked.no_change") : formatNumber(outcome.total);
+            outcome.points === points ? t("ranked.no_change") : formatNumber(outcome.points);
         return [{ isUp: false, place: placeName(index, outcomesByPlace.length), result }];
     });
     return [...rising, ...others];
@@ -109,7 +109,7 @@ export function rankedStakesDisplay(
     return {
         dropWarning:
             last?.change === "down" ? t("ranked.last_drops", { rank: rankName(last.rank) }) : null,
-        now: rankTotalText(stake),
+        now: rankPointsText(stake),
         placesUnlessLastDrops: stakesUnlessLastDrops(stake),
     };
 }

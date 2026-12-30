@@ -4,66 +4,42 @@ import { isCount, isRecord, readString } from "@/api";
 import { GAME_MODES, type GameMode } from "@/game-modes";
 import { readRank } from "@/ranks";
 
-export interface RankBar {
-    readonly end: number;
-    readonly start: number;
-}
-
 export interface RankProgress {
-    readonly bar: RankBar | null;
+    readonly neededUnlessHighest: number | null;
+    readonly points: number;
     readonly rank: RankCode;
-    readonly total: number;
 }
 
-export interface RankedGame {
-    readonly lastDropsTo: RankCode | null;
-    readonly schedule: readonly number[];
-}
+export type RankedSchedule = readonly number[];
 
 export interface RankedMode {
-    readonly games: ReadonlyMap<string, RankedGame>;
     readonly progressUnlessGuest: RankProgress | null;
+    readonly scheduleByGameType: ReadonlyMap<string, RankedSchedule>;
 }
 
 export type RankedModes = Readonly<Record<GameMode["gameType"], RankedMode>>;
 
 export type RankedWaiting = Readonly<Record<string, unknown>>;
 
-function parseBar(value: unknown): RankBar | null {
-    return isRecord(value) && isCount(value.start) && isCount(value.end)
-        ? { end: value.end, start: value.start }
-        : null;
-}
-
 function parseProgress(value: unknown): RankProgress | null {
     const rank = isRecord(value) ? readRank(value.rank) : null;
-    return isRecord(value) && rank !== null && isCount(value.total)
-        ? { bar: parseBar(value.bar), rank, total: value.total }
+    return isRecord(value) && rank !== null && isCount(value.points)
+        ? {
+              neededUnlessHighest: isCount(value.needed) ? value.needed : null,
+              points: value.points,
+              rank,
+          }
         : null;
 }
 
-function readLastDrop(outcomes: unknown): RankCode | null {
-    const last: unknown = Array.isArray(outcomes) ? outcomes.at(-1) : null;
-    return isRecord(last) && last.change === "down" ? readRank(last.rank) : null;
-}
-
-function parseGame(value: unknown): [string, RankedGame] | null {
+function parseSchedule(value: unknown): [string, RankedSchedule] | null {
     const gameType = isRecord(value) ? readString(value, "game_type") : null;
-    if (
-        !isRecord(value) ||
-        gameType === null ||
-        !Array.isArray(value.schedule) ||
-        !value.schedule.every((points) => typeof points === "number")
-    ) {
-        return null;
-    }
-    return [
-        gameType,
-        {
-            lastDropsTo: readLastDrop(value.outcomes),
-            schedule: value.schedule,
-        },
-    ];
+    return isRecord(value) &&
+        gameType !== null &&
+        Array.isArray(value.schedule) &&
+        value.schedule.every((points) => typeof points === "number")
+        ? [gameType, value.schedule]
+        : null;
 }
 
 function parseMode(data: unknown, mode: GameMode): RankedMode | null {
@@ -72,15 +48,15 @@ function parseMode(data: unknown, mode: GameMode): RankedMode | null {
     if (!isRecord(data) || !isRecord(found) || !Array.isArray(found.games)) {
         return null;
     }
-    const games = found.games.map(parseGame).filter((game) => game !== null);
+    const schedules = found.games.map(parseSchedule).filter((schedule) => schedule !== null);
     const progressUnlessGuest = parseProgress(found.progress);
     if (
-        games.length !== found.games.length ||
+        schedules.length !== found.games.length ||
         (progressUnlessGuest === null && data.is_guest !== true)
     ) {
         return null;
     }
-    return { games: new Map(games), progressUnlessGuest };
+    return { progressUnlessGuest, scheduleByGameType: new Map(schedules) };
 }
 
 export function parseRankedModes(data: unknown): RankedModes | null {

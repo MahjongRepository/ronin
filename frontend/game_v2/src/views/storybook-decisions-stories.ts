@@ -36,9 +36,10 @@ import { WIRE_KEY } from "@/shared/protocol";
 
 import {
     BOTS_AT_1_DAN,
-    BOTS_AT_4_DAN,
     BOTS_BELOW_1_DAN,
+    BOTS_FROM_3_DAN,
     FIRST_DAN_STAKE,
+    FOURTH_DAN_STAKE,
     GAINING_STAKE,
     LAST_DROPS_STAKE,
     LAST_IS_FREE_STAKE,
@@ -433,7 +434,8 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     player_left: checkpoint("seat_left_seat_1", "player left", "Player left"),
     ranked_end_down: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: down a dan"),
-        atTable: (state) => viewerLast(atRankedTable("4d", BOTS_AT_4_DAN, LAST_DROPS_STAKE)(state)),
+        atTable: (state) =>
+            viewerLast(atRankedTable("4d", BOTS_FROM_3_DAN, LAST_DROPS_STAKE)(state)),
         followUp: endsSettled("drop"),
     },
     ranked_end_no_change: {
@@ -453,8 +455,8 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
         followUp: endsUnsettled,
     },
     ranked_end_up: {
-        ...checkpoint("final_round_seat_1", "game end", "Ranked: up to 1 dan"),
-        atTable: atRankedTable("1k", BOTS_BELOW_1_DAN, FIRST_DAN_STAKE),
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: up to 4 dan"),
+        atTable: atRankedTable("3d", BOTS_FROM_3_DAN, FOURTH_DAN_STAKE),
         followUp: endsSettled("rise"),
     },
     ranked_start: {
@@ -463,7 +465,7 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     },
     ranked_start_last_drops: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start, last drops a dan"),
-        atTable: atRankedTable("4d", BOTS_AT_4_DAN, LAST_DROPS_STAKE),
+        atTable: atRankedTable("4d", BOTS_FROM_3_DAN, LAST_DROPS_STAKE),
     },
     reconnect_owed: checkpoint("double_ron_seat_1", "reconnected", "Reconnect owed"),
     red_five_pon_offer: checkpoint(

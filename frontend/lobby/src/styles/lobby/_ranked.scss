@@ -3,21 +3,13 @@
 .lobby-ranked {
     margin-top: 0.875rem;
 
-    @media (width <= breakpoints.$tablet) {
+    @media (width <= 384px) {
         .lobby-choice {
             column-gap: 0.5rem;
         }
 
         .lobby-choice-btn {
             padding-inline: 0.625rem;
-        }
-    }
-
-    @media (width <= 384px) {
-        .lobby-label-parts {
-            --part-gap: 0.75em;
-
-            font-size: 0.75rem;
         }
     }
 
@@ -105,10 +97,6 @@
     font-weight: 600;
     line-height: 1.25;
     color: var(--ronin-success);
-}
-
-.lobby-ranked .lobby-ranked-warning {
-    color: var(--ronin-warning);
 }
 
 .ranked-wait {

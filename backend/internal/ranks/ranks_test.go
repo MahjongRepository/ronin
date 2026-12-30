@@ -13,19 +13,19 @@ var (
 	sanmaHanchan = ranks.Game{Seats: 3}
 )
 
-func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromTheLineAndKeepTheTotal(t *testing.T) {
-	newDan1 := ranks.Progress{Rank: ranks.Dan1, Total: 400}
-	newDan4 := ranks.Progress{Rank: ranks.Dan4, Total: 1300}
+func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromZeroPointsToTheStartOfTheRankBelow(t *testing.T) {
+	newDan1 := ranks.Progress{Rank: ranks.Dan1, Points: 200}
+	newDan4 := ranks.Progress{Rank: ranks.Dan4, Points: 400}
 	for name, tc := range map[string]struct {
 		start       ranks.Progress
 		game        ranks.Game
 		lastsToDrop int
 		want        ranks.Progress
 	}{
-		"1 dan hanchan": {newDan1, hanchan, 4, ranks.Progress{Rank: ranks.Kyu1, Total: 100}},
-		"1 dan tonpuu":  {newDan1, tonpuu, 7, ranks.Progress{Rank: ranks.Kyu1, Total: 100}},
-		"4 dan hanchan": {newDan4, hanchan, 3, ranks.Progress{Rank: ranks.Dan3, Total: 1000}},
-		"4 dan tonpuu":  {newDan4, tonpuu, 4, ranks.Progress{Rank: ranks.Dan3, Total: 1000}},
+		"1 dan hanchan": {newDan1, hanchan, 3, ranks.Progress{Rank: ranks.Kyu1, Points: 0}},
+		"1 dan tonpuu":  {newDan1, tonpuu, 5, ranks.Progress{Rank: ranks.Kyu1, Points: 0}},
+		"4 dan hanchan": {newDan4, hanchan, 3, ranks.Progress{Rank: ranks.Dan3, Points: 300}},
+		"4 dan tonpuu":  {newDan4, tonpuu, 5, ranks.Progress{Rank: ranks.Dan3, Points: 300}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			progress := tc.start
@@ -47,21 +47,38 @@ func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromTheLineAndKeepTheTota
 }
 
 func TestSettle_WhenAnotherPlaceComesBetweenLasts_ShouldRestartTheCount(t *testing.T) {
-	progress := ranks.Progress{Rank: ranks.Dan4, Total: 1000, LastsInARow: 2}
+	progress := ranks.Progress{Rank: ranks.Dan4, Points: 0, LastsInARow: 2}
 	for _, place := range []int{3, 4, 4} {
 		progress = progress.Settle(place, hanchan).After
 	}
 
-	want := ranks.Progress{Rank: ranks.Dan4, Total: 1000, LastsInARow: 2}
+	want := ranks.Progress{Rank: ranks.Dan4, Points: 0, LastsInARow: 2}
 	if progress != want {
 		t.Errorf("progress = %+v, want %+v", progress, want)
 	}
 }
 
-func TestSettle_WhenTheTotalPassesTheNextStart_ShouldGoUpWithTheExtraPoints(t *testing.T) {
-	want := ranks.Outcome{After: ranks.Progress{Rank: ranks.Dan1, Total: 550}, Change: ranks.Up}
-	if got := (ranks.Progress{Rank: ranks.Kyu1, Total: 350}).Settle(1, hanchan); got != want {
-		t.Errorf("outcome = %+v, want %+v", got, want)
+func TestSettle_WhenThePointsReachWhatIsNeeded_ShouldEnterTheNextRankAtItsStartUnlessItIsTheHighest(t *testing.T) {
+	for name, tc := range map[string]struct {
+		before ranks.Progress
+		want   ranks.Outcome
+	}{
+		"to a kyu": {
+			ranks.Progress{Rank: ranks.Kyu2, Points: 50},
+			ranks.Outcome{After: ranks.Progress{Rank: ranks.Kyu1, Points: 0}, Change: ranks.Up},
+		},
+		"to a dan": {
+			ranks.Progress{Rank: ranks.Dan3, Points: 550},
+			ranks.Outcome{After: ranks.Progress{Rank: ranks.Dan4, Points: 400}, Change: ranks.Up},
+		},
+		"at 7 dan": {
+			ranks.Progress{Rank: ranks.Dan7, Points: 1150},
+			ranks.Outcome{After: ranks.Progress{Rank: ranks.Dan7, Points: 1350}},
+		},
+	} {
+		if got := tc.before.Settle(1, hanchan); got != tc.want {
+			t.Errorf("%s: outcome = %+v, want %+v", name, got, tc.want)
+		}
 	}
 }
 

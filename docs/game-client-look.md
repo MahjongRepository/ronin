@@ -572,8 +572,8 @@ usable beside it.
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
   A ranked game says so first in the heading, and each seat shows its person's rank or its bot's level in words in
   place of the AI mark; the name plates carry neither. Beside OK on a phone, above it elsewhere, stands what each place
-  does for the viewer's own total, a rank within reach first; a last place that costs the rank is a warning of its own
-  above them.
+  does for the viewer's own points, a rank within reach first; a last place that costs the rank is a warning of its own
+  above them, saying that several last places in a row are the reason.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
   nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed
@@ -629,8 +629,9 @@ usable beside it.
   as a failure.
 - **Rank after a ranked game.** Decision: it heads the achievements' column, so the scores and the buttons stand where
   they are whether or not the server has settled the rank: until then its room is kept, blank. It tells the rank and
-  total before and after, the bar between two ranks, and going up or down in words, since a rank can go
-  down with the total unmoved. Going up fills the old bar, names the new rank, then shows the new bar; 7 dan has no bar.
+  its points before and after, the bar of the points against what the next rank needs, and going up or down in words,
+  since each rank counts its own points: going up can show fewer of them and going down more. Going up fills the old
+  bar, names the new rank, then shows the new bar; 7 dan has no bar.
   Play again, to the lobby's page for the same game type, is there from the start and opens once the rank is settled or
   the socket has closed, since the lobby seats nobody before.
 - **New achievements.** Decision: the achievements the player unlocked in this game stand in a column to the right of

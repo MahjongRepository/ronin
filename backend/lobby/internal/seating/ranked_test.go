@@ -53,8 +53,8 @@ func expectRankedQueueOnceReleased(t *testing.T, client *lobbytest.Client, gameT
 
 func setRank(t *testing.T, lobby *lobbytest.Lobby, username string, seats int, rank string) {
 	t.Helper()
-	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, total, lasts_in_a_row, "+
-		"solo_games, solo_places, people_games, people_places) VALUES (?, ?, ?, 1000, 0, 0, 0, 0, 0)",
+	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
+		"solo_games, solo_places, people_games, people_places) VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0)",
 		lobby.UserID(t, username), seats, rank)
 }
 

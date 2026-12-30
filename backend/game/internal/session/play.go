@@ -525,7 +525,7 @@ func (g *game) optionsFor(p *participant) messaging.GameOptions {
 		Seats: make([]messaging.RankedSeat, len(g.start.Seats)),
 		RecipientStake: messaging.RankedStake{
 			OutcomesByPlace: progress.Outcomes(g.start.RankedGame()),
-			Total:           progress.Total,
+			Points:          progress.Points,
 		},
 	}
 	for seat := range ranked.Seats {

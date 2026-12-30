@@ -141,12 +141,10 @@ func RankedSettled(before ranks.Progress, outcome ranks.Outcome) wire.Map {
 func rankProgress(p ranks.Progress) wire.Map {
 	m := wire.Map{
 		{Key: wire.KeyRank, Value: wire.Str(p.Rank.Code())},
-		{Key: wire.KeyRankTotal, Value: wire.Int(p.Total)},
+		{Key: wire.KeyRankPoints, Value: wire.Int(p.Points)},
 	}
-	if next, hasNext := p.Rank.Next(); hasNext {
-		m = append(m,
-			wire.Field{Key: wire.KeyRankBarStart, Value: wire.Int(p.Rank.Line())},
-			wire.Field{Key: wire.KeyRankBarEnd, Value: wire.Int(next.Start())})
+	if needed, hasNext := p.Rank.Needed(); hasNext {
+		m = append(m, wire.Field{Key: wire.KeyRankNeeded, Value: wire.Int(needed)})
 	}
 
 	return m
@@ -197,7 +195,7 @@ type RankedOptions struct {
 
 type RankedStake struct {
 	OutcomesByPlace []ranks.Outcome
-	Total           int
+	Points          int
 }
 
 type RankedSeat struct {
@@ -222,7 +220,7 @@ func (o RankedOptions) payload() wire.Map {
 
 	return wire.Map{
 		{Key: wire.KeyRankedSeats, Value: seats},
-		{Key: wire.KeyRankTotal, Value: wire.Int(o.RecipientStake.Total)},
+		{Key: wire.KeyRankPoints, Value: wire.Int(o.RecipientStake.Points)},
 		{Key: wire.KeyRankOutcomes, Value: outcomes},
 	}
 }
@@ -230,7 +228,7 @@ func (o RankedOptions) payload() wire.Map {
 func rankOutcome(outcome ranks.Outcome) wire.Map {
 	m := wire.Map{
 		{Key: wire.KeyRank, Value: wire.Str(outcome.After.Rank.Code())},
-		{Key: wire.KeyRankTotal, Value: wire.Int(outcome.After.Total)},
+		{Key: wire.KeyRankPoints, Value: wire.Int(outcome.After.Points)},
 	}
 	if outcome.Change != ranks.Unchanged {
 		m = append(m, wire.Field{Key: wire.KeyRankChange, Value: wire.Str(outcome.Change)})

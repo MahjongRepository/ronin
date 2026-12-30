@@ -18,21 +18,21 @@ const lastsInARowToDrop = 3
 
 var rules = [...]struct {
 	code       string
+	needed     int
 	start      int
-	line       int
 	thirdPays  int
 	lastCosts  int
 	mediumBots int
 }{
-	Kyu2: {code: "2k", start: 0, line: 0, thirdPays: 50, lastCosts: 0, mediumBots: 0},
-	Kyu1: {code: "1k", start: 100, line: 100, thirdPays: 50, lastCosts: 0, mediumBots: 0},
-	Dan1: {code: "1d", start: 400, line: 100, thirdPays: 0, lastCosts: 100, mediumBots: 1},
-	Dan2: {code: "2d", start: 700, line: 400, thirdPays: 0, lastCosts: 100, mediumBots: 2},
-	Dan3: {code: "3d", start: 1000, line: 700, thirdPays: 0, lastCosts: 100, mediumBots: 3},
-	Dan4: {code: "4d", start: 1300, line: 1000, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan5: {code: "5d", start: 1600, line: 1300, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan6: {code: "6d", start: 1900, line: 1600, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan7: {code: "7d", start: 2200, line: 1900, thirdPays: 0, lastCosts: 200, mediumBots: 3},
+	Kyu2: {code: "2k", needed: 100, start: 0, thirdPays: 50, lastCosts: 0, mediumBots: 0},
+	Kyu1: {code: "1k", needed: 300, start: 0, thirdPays: 50, lastCosts: 0, mediumBots: 0},
+	Dan1: {code: "1d", needed: 400, start: 200, thirdPays: 0, lastCosts: 100, mediumBots: 1},
+	Dan2: {code: "2d", needed: 500, start: 250, thirdPays: 0, lastCosts: 100, mediumBots: 2},
+	Dan3: {code: "3d", needed: 600, start: 300, thirdPays: 0, lastCosts: 100, mediumBots: 3},
+	Dan4: {code: "4d", needed: 800, start: 400, thirdPays: 0, lastCosts: 200, mediumBots: 3},
+	Dan5: {code: "5d", needed: 1000, start: 500, thirdPays: 0, lastCosts: 200, mediumBots: 3},
+	Dan6: {code: "6d", needed: 1200, start: 600, thirdPays: 0, lastCosts: 200, mediumBots: 3},
+	Dan7: {code: "7d", start: 700, thirdPays: 0, lastCosts: 200, mediumBots: 3},
 }
 
 func ByCode(code string) (rank Rank, isKnown bool) {
@@ -49,20 +49,8 @@ func (r Rank) Code() string {
 	return rules[r].code
 }
 
-func (r Rank) Start() int {
-	return rules[r].start
-}
-
-func (r Rank) Line() int {
-	return rules[r].line
-}
-
-func (r Rank) Next() (next Rank, hasNext bool) {
-	if r == Dan7 {
-		return r, false
-	}
-
-	return r + 1, true
+func (r Rank) Needed() (needed int, hasNext bool) {
+	return rules[r].needed, r != Dan7
 }
 
 type Game struct {
@@ -90,7 +78,7 @@ func Schedule(rank Rank, game Game) []int {
 
 type Progress struct {
 	Rank        Rank
-	Total       int
+	Points      int
 	LastsInARow int
 }
 
@@ -108,25 +96,27 @@ type Outcome struct {
 }
 
 func (p Progress) Settle(place int, game Game) Outcome {
-	line := p.Rank.Line()
-	after := Progress{Rank: p.Rank, Total: max(p.Total+Schedule(p.Rank, game)[place-1], line)}
+	after := Progress{Rank: p.Rank, Points: max(p.Points+Schedule(p.Rank, game)[place-1], 0)}
 
 	if place == game.Seats {
 		after.LastsInARow = p.LastsInARow + 1
-		if p.Rank >= Dan1 && p.Total == line && after.LastsInARow >= lastsInARowToDrop {
-			return Outcome{After: Progress{Rank: p.Rank - 1, Total: p.Total}, Change: Down}
+		if p.Rank >= Dan1 && p.Points == 0 && after.LastsInARow >= lastsInARowToDrop {
+			return Outcome{After: entering(p.Rank - 1), Change: Down}
 		}
 
 		return Outcome{After: after}
 	}
 
-	next, hasNext := p.Rank.Next()
-	if hasNext && after.Total >= next.Start() {
-		after.Rank = next
-		return Outcome{After: after, Change: Up}
+	needed, hasNext := p.Rank.Needed()
+	if hasNext && after.Points >= needed {
+		return Outcome{After: entering(p.Rank + 1), Change: Up}
 	}
 
 	return Outcome{After: after}
+}
+
+func entering(rank Rank) Progress {
+	return Progress{Rank: rank, Points: rules[rank].start}
 }
 
 func (p Progress) Outcomes(game Game) []Outcome {

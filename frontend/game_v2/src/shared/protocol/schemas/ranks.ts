@@ -28,12 +28,12 @@ const rankOutcomeSchema = z.pipe(
     z.object({
         [WIRE_KEY.RANK]: rankCodeSchema,
         [WIRE_KEY.RANK_CHANGE]: rankChangeSchema,
-        [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
+        [WIRE_KEY.RANK_POINTS]: rankPointsSchema,
     }),
     z.transform((raw) => ({
         change: raw[WIRE_KEY.RANK_CHANGE],
+        points: raw[WIRE_KEY.RANK_POINTS],
         rank: raw[WIRE_KEY.RANK],
-        total: raw[WIRE_KEY.RANK_TOTAL],
     })),
 );
 
@@ -41,41 +41,28 @@ export const rankedOptionsSchema = z.pipe(
     z.object({
         [WIRE_KEY.RANKED_SEATS]: z.array(rankedSeatSchema),
         [WIRE_KEY.RANK_OUTCOMES]: z.array(rankOutcomeSchema),
-        [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
+        [WIRE_KEY.RANK_POINTS]: rankPointsSchema,
     }),
     z.transform((raw) => ({
         seats: raw[WIRE_KEY.RANKED_SEATS],
         viewerStake: {
             outcomesByPlace: raw[WIRE_KEY.RANK_OUTCOMES],
-            total: raw[WIRE_KEY.RANK_TOTAL],
+            points: raw[WIRE_KEY.RANK_POINTS],
         },
     })),
 );
 
 const rankProgressSchema = z.pipe(
-    z
-        .object({
-            [WIRE_KEY.RANK]: rankCodeSchema,
-            [WIRE_KEY.RANK_BAR_END]: z.optional(rankPointsSchema),
-            [WIRE_KEY.RANK_BAR_START]: z.optional(rankPointsSchema),
-            [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
-        })
-        .check(
-            z.refine(
-                (raw) =>
-                    (raw[WIRE_KEY.RANK_BAR_START] === undefined) ===
-                    (raw[WIRE_KEY.RANK_BAR_END] === undefined),
-                { message: "the rank's bar has one end without the other" },
-            ),
-        ),
-    z.transform((raw) => {
-        const { [WIRE_KEY.RANK_BAR_END]: end, [WIRE_KEY.RANK_BAR_START]: start } = raw;
-        return {
-            bar: start === undefined || end === undefined ? null : { end, start },
-            rank: raw[WIRE_KEY.RANK],
-            total: raw[WIRE_KEY.RANK_TOTAL],
-        };
+    z.object({
+        [WIRE_KEY.RANK]: rankCodeSchema,
+        [WIRE_KEY.RANK_NEEDED]: z.optional(rankPointsSchema),
+        [WIRE_KEY.RANK_POINTS]: rankPointsSchema,
     }),
+    z.transform((raw) => ({
+        needed: raw[WIRE_KEY.RANK_NEEDED] ?? null,
+        points: raw[WIRE_KEY.RANK_POINTS],
+        rank: raw[WIRE_KEY.RANK],
+    })),
 );
 
 export const rankedSettledSchema = z.pipe(

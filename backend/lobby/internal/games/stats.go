@@ -64,7 +64,7 @@ type statsCard struct {
 type rankedRecord struct {
 	Seats          int    `json:"seats"`
 	Rank           string `json:"rank"`
-	Total          int    `json:"total"`
+	Points         int    `json:"points"`
 	SoloGames      int    `json:"solo_games"`
 	SoloPlaceSum   int    `json:"solo_place_sum"`
 	PeopleGames    int    `json:"people_games"`
@@ -123,7 +123,7 @@ func cardWithCategories(ctx context.Context, conn *database.DB, card *statsCard)
 }
 
 func rankedRecords(ctx context.Context, conn *database.DB, userID string) (records []rankedRecord, err error) {
-	rows, err := conn.QueryContext(ctx, "SELECT seats, rank, total, solo_games, solo_places, people_games, people_places "+
+	rows, err := conn.QueryContext(ctx, "SELECT seats, rank, points, solo_games, solo_places, people_games, people_places "+
 		"FROM player_ranks WHERE user_id = ? ORDER BY seats DESC", userID)
 	if err != nil {
 		return nil, err
@@ -133,7 +133,7 @@ func rankedRecords(ctx context.Context, conn *database.DB, userID string) (recor
 	records = []rankedRecord{}
 	for rows.Next() {
 		var record rankedRecord
-		err = rows.Scan(&record.Seats, &record.Rank, &record.Total,
+		err = rows.Scan(&record.Seats, &record.Rank, &record.Points,
 			&record.SoloGames, &record.SoloPlaceSum, &record.PeopleGames, &record.PeoplePlaceSum)
 		if err != nil {
 			return nil, err

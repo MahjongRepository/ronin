@@ -76,7 +76,7 @@ function listedRoom(roomId: string): Record<string, unknown> {
 function rankedMode(seats: number): Record<string, unknown> {
     return {
         games: [],
-        progress: { bar: { end: 700, start: 100 }, rank: "1d", total: 450 },
+        progress: { needed: 400, points: 250, rank: "1d" },
         seats,
     };
 }

@@ -9,37 +9,27 @@ import (
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/lobbytest"
 )
 
-func TestRanked_WhenAsked_ShouldTellAnAccountItsProgressAndStakesAndAGuestOnlyThePoints(t *testing.T) {
+func TestRanked_WhenAsked_ShouldTellAnAccountItsProgressAndAGuestOnlyTheSchedule(t *testing.T) {
 	lobby := lobbytest.New(t, lobbytest.Options{})
 	account, guest := lobby.NewClient(t), lobby.NewClient(t)
 	account.Register("alice", "alice-password")
 	guest.LoginAsGuest()
-	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, total, lasts_in_a_row, "+
-		"solo_games, solo_places, people_games, people_places) VALUES (?, 4, '1d', 620, 0, 0, 0, 0, 0)", lobby.UserID(t, "alice"))
+	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
+		"solo_games, solo_places, people_games, people_places) VALUES (?, 4, '1d', 320, 0, 0, 0, 0, 0), (?, 3, '7d', 1350, 0, 0, 0, 0, 0)",
+		lobby.UserID(t, "alice"), lobby.UserID(t, "alice"))
 
 	for _, tc := range []struct {
 		who    string
 		client *lobbytest.Client
 		want   string
 	}{
-		{"an account at 1 dan in 4p", account, `{"is_guest": false, "modes": [
-			{"seats": 4, "progress": {"rank": "1d", "total": 620, "bar": {"start": 100, "end": 700}}, "games": [
-				{"game_type": "hanchan", "schedule": [200, 100, 0, -100],
-					"outcomes": [
-						{"rank": "2d", "total": 820, "change": "up"}, {"rank": "2d", "total": 720, "change": "up"},
-						{"rank": "1d", "total": 620}, {"rank": "1d", "total": 520}]},
-				{"game_type": "tonpusen", "schedule": [100, 50, 0, -50],
-					"outcomes": [
-						{"rank": "2d", "total": 720, "change": "up"}, {"rank": "1d", "total": 670},
-						{"rank": "1d", "total": 620}, {"rank": "1d", "total": 570}]}]},
-			{"seats": 3, "progress": {"rank": "2k", "total": 0, "bar": {"start": 0, "end": 100}}, "games": [
-				{"game_type": "sanma_hanchan", "schedule": [200, 100, 0],
-					"outcomes": [
-						{"rank": "1k", "total": 200, "change": "up"}, {"rank": "1k", "total": 100, "change": "up"},
-						{"rank": "2k", "total": 0}]},
-				{"game_type": "sanma_tonpusen", "schedule": [100, 50, 0],
-					"outcomes": [
-						{"rank": "1k", "total": 100, "change": "up"}, {"rank": "2k", "total": 50}, {"rank": "2k", "total": 0}]}]}]}`},
+		{"an account at 1 dan in 4p and 7 dan in 3p", account, `{"is_guest": false, "modes": [
+			{"seats": 4, "progress": {"rank": "1d", "points": 320, "needed": 400}, "games": [
+				{"game_type": "hanchan", "schedule": [200, 100, 0, -100]},
+				{"game_type": "tonpusen", "schedule": [100, 50, 0, -50]}]},
+			{"seats": 3, "progress": {"rank": "7d", "points": 1350, "needed": null}, "games": [
+				{"game_type": "sanma_hanchan", "schedule": [200, 100, -200]},
+				{"game_type": "sanma_tonpusen", "schedule": [100, 50, -100]}]}]}`},
 		{"a guest", guest, `{"is_guest": true, "modes": [
 			{"seats": 4, "games": [
 				{"game_type": "hanchan", "schedule": [200, 100, 50, 0]},

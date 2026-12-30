@@ -421,11 +421,11 @@ describe("mountPlayerStatsView", () => {
         const ranked = {
             people_games: 0,
             people_place_sum: 0,
+            points: 250,
             rank: "1d",
             seats: 3,
             solo_games: 4,
             solo_place_sum: 7,
-            total: 450,
         };
         const host = await mountedPlayerPage(
             "ton",
@@ -442,7 +442,7 @@ describe("mountPlayerStatsView", () => {
         const [fourPlayers, threePlayers] = host.querySelectorAll(".stats-ranked tr td");
         expect(fourPlayers?.textContent).toBe("—");
         expect(threePlayers?.textContent).toBe(
-            t("ranked.progress", { rank: rankName("1d"), total: 450 }),
+            t("ranked.progress", { points: 250, rank: rankName("1d") }),
         );
         expect(host.querySelector(".stats-ranked-place")?.textContent).toBe(
             t("stats.ranked.avg_place", { place: "1.75" }),

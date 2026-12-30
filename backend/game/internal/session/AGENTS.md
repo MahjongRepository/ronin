@@ -45,7 +45,7 @@ order.
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
   there and a key inside that map.
 * A ranked game's options differ per recipient (`optionsFor`): everyone gets the table's ranks and bot levels, and only
-  the recipient its own total and outcomes. They come from the ranks read at the
+  the recipient its own points and outcomes. They come from the ranks read at the
   start (`registeredProgressBySeatAtStart`), on a reconnect too. `g.options` is shared, so nothing of a recipient goes
   into it.
 

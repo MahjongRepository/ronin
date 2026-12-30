@@ -102,10 +102,10 @@ export interface RankedGames {
 
 export interface RankedRecord {
     readonly people: RankedGames;
+    readonly points: number;
     readonly rank: RankCode;
     readonly seats: number;
     readonly solo: RankedGames;
-    readonly total: number;
 }
 
 function parseRankedGames(games: unknown, placeSum: unknown): RankedGames | null {
@@ -113,7 +113,7 @@ function parseRankedGames(games: unknown, placeSum: unknown): RankedGames | null
 }
 
 function parseRankedRecord(value: unknown): RankedRecord | null {
-    if (!isRecord(value) || !isCount(value.seats) || !isCount(value.total)) {
+    if (!isRecord(value) || !isCount(value.seats) || !isCount(value.points)) {
         return null;
     }
     const rank = readRank(value.rank);
@@ -121,7 +121,7 @@ function parseRankedRecord(value: unknown): RankedRecord | null {
     const people = parseRankedGames(value.people_games, value.people_place_sum);
     return rank === null || solo === null || people === null
         ? null
-        : { people, rank, seats: value.seats, solo, total: value.total };
+        : { people, points: value.points, rank, seats: value.seats, solo };
 }
 
 function parseRanks(value: unknown): readonly RankedRecord[] | null {

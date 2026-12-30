@@ -708,8 +708,8 @@ function playerHeader({
     </div>`;
 }
 
-function rankedProgress({ rank, total }: RankedRecord): TemplateResult {
-    const progress = { rank: rankName(rank), total: formatNumber(total) };
+function rankedProgress({ points, rank }: RankedRecord): TemplateResult {
+    const progress = { points: formatNumber(points), rank: rankName(rank) };
     return html`<span class="stats-ranked-progress">${t("ranked.progress", progress)}</span>`;
 }
 

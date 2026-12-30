@@ -900,13 +900,12 @@
     "RANK_AFTER": 142,
     "RANK_CHANGE": 143,
     "RANK": 144,
-    "RANK_TOTAL": 145,
-    "RANK_BAR_START": 146,
-    "RANK_BAR_END": 147,
-    "RANKED": 148,
-    "RANKED_SEATS": 149,
-    "BOT_LEVEL": 150,
-    "RANK_OUTCOMES": 151
+    "RANK_POINTS": 145,
+    "RANK_NEEDED": 146,
+    "RANKED": 147,
+    "RANKED_SEATS": 148,
+    "BOT_LEVEL": 149,
+    "RANK_OUTCOMES": 150
   },
   "characters": {
     "1": {

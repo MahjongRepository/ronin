@@ -151,13 +151,12 @@ const (
 	KeyRankAfter           Key = 142
 	KeyRankChange          Key = 143
 	KeyRank                Key = 144
-	KeyRankTotal           Key = 145
-	KeyRankBarStart        Key = 146
-	KeyRankBarEnd          Key = 147
-	KeyRanked              Key = 148
-	KeyRankedSeats         Key = 149
-	KeyBotLevel            Key = 150
-	KeyRankOutcomes        Key = 151
+	KeyRankPoints          Key = 145
+	KeyRankNeeded          Key = 146
+	KeyRanked              Key = 147
+	KeyRankedSeats         Key = 148
+	KeyBotLevel            Key = 149
+	KeyRankOutcomes        Key = 150
 )
 
 const keyCount = int(KeyRankOutcomes) + 1
@@ -308,9 +307,8 @@ var keyNames = [keyCount]string{
 	KeyRankAfter:           "RANK_AFTER",
 	KeyRankChange:          "RANK_CHANGE",
 	KeyRank:                "RANK",
-	KeyRankTotal:           "RANK_TOTAL",
-	KeyRankBarStart:        "RANK_BAR_START",
-	KeyRankBarEnd:          "RANK_BAR_END",
+	KeyRankPoints:          "RANK_POINTS",
+	KeyRankNeeded:          "RANK_NEEDED",
 	KeyRanked:              "RANKED",
 	KeyRankedSeats:         "RANKED_SEATS",
 	KeyBotLevel:            "BOT_LEVEL",

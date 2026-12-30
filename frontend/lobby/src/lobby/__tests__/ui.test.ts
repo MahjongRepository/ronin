@@ -52,18 +52,8 @@ function listedRoom(roomId: string): LobbyRooms["rooms"][number] {
     };
 }
 
-function rankedMode(seats: number, gameType: string, last: object): object {
-    return {
-        games: [
-            {
-                game_type: gameType,
-                outcomes: [{ change: "up", rank: "5d", total: 1600 }, last],
-                schedule: [200, 100, -200],
-            },
-        ],
-        progress: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
-        seats,
-    };
+function rankedMode(seats: number, progress: object): object {
+    return { games: [], progress, seats };
 }
 
 const LISTED_ROOMS = [listedRoom("r1")];
@@ -236,28 +226,25 @@ describe("renderLobby", () => {
         expect(document.activeElement?.getAttribute("href")).toBe("/play/observe/b");
     });
 
-    it("warns that the next last place loses the rank exactly when the server's outcome says it goes down", () => {
+    it("shows the points against what the next rank needs, and alone at the highest rank", () => {
         const state = lobbyStateOf(ACCOUNT);
         state.ranked = parseRankedModes({
             is_guest: false,
             modes: [
-                rankedMode(4, "hanchan", { change: "down", rank: "3d", total: 1000 }),
-                rankedMode(3, "sanma_hanchan", { rank: "4d", total: 1000 }),
+                rankedMode(4, { needed: 800, points: 400, rank: "4d" }),
+                rankedMode(3, { needed: null, points: 1250, rank: "7d" }),
             ],
         });
         const host = document.createElement("main");
         renderLobby(host, state, NO_ACTIONS);
 
-        const warnings = [...host.querySelectorAll(".lobby-mode")].map((mode) =>
-            mode.querySelector(".lobby-ranked-warning")?.textContent?.trim(),
+        const shown = [...host.querySelectorAll(".lobby-ranked-rank")].map(
+            (rank) => rank.textContent,
         );
-        expect(warnings).toEqual([
-            t("ranked.points.last_drops", { rank: rankName("3d") }),
-            undefined,
+        expect(shown).toEqual([
+            t("ranked.progress_to_next", { needed: "800", points: "400", rank: rankName("4d") }),
+            t("ranked.progress", { points: "1,250", rank: rankName("7d") }),
         ]);
-        expect(host.querySelector(".lobby-ranked-rank")?.textContent).toBe(
-            t("ranked.progress_to_next", { needed: "1,600", rank: rankName("4d"), total: "1,000" }),
-        );
     });
 
     it("disables a guest's ranked choices before the ranks load, described by a note to register", () => {

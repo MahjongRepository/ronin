@@ -260,15 +260,13 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 			{Key: wire.KeySessionType, Value: wire.Str("ranked_settled")},
 			{Key: wire.KeyRankBefore, Value: wire.Map{
 				{Key: wire.KeyRank, Value: wire.Str("2k")},
-				{Key: wire.KeyRankTotal, Value: wire.Int(0)},
-				{Key: wire.KeyRankBarStart, Value: wire.Int(0)},
-				{Key: wire.KeyRankBarEnd, Value: wire.Int(100)},
+				{Key: wire.KeyRankPoints, Value: wire.Int(0)},
+				{Key: wire.KeyRankNeeded, Value: wire.Int(100)},
 			}},
 			{Key: wire.KeyRankAfter, Value: wire.Map{
 				{Key: wire.KeyRank, Value: wire.Str("1k")},
-				{Key: wire.KeyRankTotal, Value: wire.Int(200)},
-				{Key: wire.KeyRankBarStart, Value: wire.Int(100)},
-				{Key: wire.KeyRankBarEnd, Value: wire.Int(400)},
+				{Key: wire.KeyRankPoints, Value: wire.Int(0)},
+				{Key: wire.KeyRankNeeded, Value: wire.Int(300)},
 			}},
 			{Key: wire.KeyRankChange, Value: wire.Str("up")},
 		}}
@@ -276,8 +274,8 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 			t.Errorf("what alice was told differs (-want +got):\n%s", diff)
 		}
 
-		wantRanks := map[string][]int{"user-Alice": {200, 1, alicePlace}}
-		gotRanks := storedByUser[[]int](t, h, "SELECT user_id, json_array(total, people_games, people_places) FROM player_ranks")
+		wantRanks := map[string][]int{"user-Alice": {0, 1, alicePlace}}
+		gotRanks := storedByUser[[]int](t, h, "SELECT user_id, json_array(points, people_games, people_places) FROM player_ranks")
 		if diff := cmp.Diff(wantRanks, gotRanks); diff != "" {
 			t.Errorf("player_ranks differ (-want +got):\n%s", diff)
 		}

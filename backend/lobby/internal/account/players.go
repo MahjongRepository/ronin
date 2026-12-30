@@ -148,8 +148,8 @@ func LowestRank(ctx context.Context, conn *database.DB, userIDs []string, seats 
 func RankProgress(ctx context.Context, conn *database.DB, userID string, seats int) (ranks.Progress, error) {
 	var progress ranks.Progress
 	var code string
-	err := conn.QueryRowContext(ctx, "SELECT rank, total, lasts_in_a_row FROM player_ranks WHERE user_id = ? AND seats = ?", userID, seats).
-		Scan(&code, &progress.Total, &progress.LastsInARow)
+	err := conn.QueryRowContext(ctx, "SELECT rank, points, lasts_in_a_row FROM player_ranks WHERE user_id = ? AND seats = ?", userID, seats).
+		Scan(&code, &progress.Points, &progress.LastsInARow)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ranks.Progress{}, nil
 	}

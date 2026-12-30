@@ -4,7 +4,7 @@ import { type TableState } from "@/entities/table/model/types";
 import { type MessageKey, formatNumber, t } from "@/shared/i18n";
 import { type RankedSettledMessage } from "@/shared/protocol";
 
-import { type RankTotal, rankTotalText, viewerRankStake } from "./ranked";
+import { type RankPoints, rankPointsText, viewerRankStake } from "./ranked";
 
 type RankProgress = RankedSettledMessage["after"];
 
@@ -26,21 +26,21 @@ const NEW_STAKES_ON_REACHING: Readonly<Partial<Record<RankCode, MessageKey>>> = 
     "4d": "ranked.result.reached_4d",
 };
 
-function barShare({ bar, total }: RankProgress): number | null {
-    return bar === null ? null : Math.min((total - bar.start) / (bar.end - bar.start), 1);
+function barShare({ needed, points }: RankProgress): number | null {
+    return needed === null ? null : points / needed;
 }
 
-function rankTone(before: RankTotal, { change, total }: RankedOutcome): RankTone {
+function rankTone(before: RankPoints, { change, points }: RankedOutcome): RankTone {
     if (change !== null) {
         return change;
     }
-    if (total === before.total) {
+    if (points === before.points) {
         return "no_change";
     }
-    return total > before.total ? "gain" : "loss";
+    return points > before.points ? "gain" : "loss";
 }
 
-type RankedOutcome = RankTotal & Pick<RankedSettledMessage, "change">;
+type RankedOutcome = RankPoints & Pick<RankedSettledMessage, "change">;
 
 function rankTitle(tone: RankTone, rank: RankCode): string {
     switch (tone) {
@@ -59,15 +59,15 @@ function rankTitle(tone: RankTone, rank: RankCode): string {
     }
 }
 
-function outcomeDisplay(before: RankTotal, outcome: RankedOutcome): GameEndRankDisplay {
+function outcomeDisplay(before: RankPoints, outcome: RankedOutcome): GameEndRankDisplay {
     const tone = rankTone(before, outcome);
     const newStakes = tone === "up" ? NEW_STAKES_ON_REACHING[outcome.rank] : undefined;
-    const after = outcome.change === null ? formatNumber(outcome.total) : rankTotalText(outcome);
+    const after = outcome.change === null ? formatNumber(outcome.points) : rankPointsText(outcome);
     return {
         afterUnlessSame: tone === "no_change" ? null : after,
         barShareAfter: null,
         barShareBefore: null,
-        before: rankTotalText(before),
+        before: rankPointsText(before),
         isSettled: false,
         newStakes: newStakes === undefined ? null : t(newStakes),
         title: rankTitle(tone, outcome.rank),
@@ -83,7 +83,7 @@ export function gameEndRankDisplay(
     if (settled !== null) {
         const { after, before, change } = settled;
         return {
-            ...outcomeDisplay(before, { change, rank: after.rank, total: after.total }),
+            ...outcomeDisplay(before, { change, points: after.points, rank: after.rank }),
             barShareAfter: barShare(after),
             barShareBefore: barShare(before),
             isSettled: true,

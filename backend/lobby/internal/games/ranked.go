@@ -21,26 +21,14 @@ type rankedMode struct {
 }
 
 type rankedProgress struct {
-	Rank  string     `json:"rank"`
-	Total int        `json:"total"`
-	Bar   *rankedBar `json:"bar,omitempty"`
-}
-
-type rankedBar struct {
-	Start int `json:"start"`
-	End   int `json:"end"`
+	Rank   string `json:"rank"`
+	Points int    `json:"points"`
+	Needed *int   `json:"needed"`
 }
 
 type rankedGame struct {
-	GameType string          `json:"game_type"`
-	Schedule []int           `json:"schedule"`
-	Outcomes []rankedOutcome `json:"outcomes,omitempty"`
-}
-
-type rankedOutcome struct {
-	Rank   string       `json:"rank"`
-	Total  int          `json:"total"`
-	Change ranks.Change `json:"change,omitempty"`
+	GameType string `json:"game_type"`
+	Schedule []int  `json:"schedule"`
 }
 
 func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -59,12 +47,8 @@ func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Princi
 
 		for _, length := range gameserver.GameLengths {
 			game := ranks.Game{Seats: mode.SeatCount(), Tonpuu: length == gameserver.Tonpusen}
-			choice := rankedGame{GameType: mode.GameType(length), Schedule: ranks.Schedule(progress.Rank, game)}
-			if !p.IsGuest {
-				choice.Outcomes = describeOutcomes(progress.Outcomes(game))
-			}
-
-			described.Games = append(described.Games, choice)
+			described.Games = append(described.Games,
+				rankedGame{GameType: mode.GameType(length), Schedule: ranks.Schedule(progress.Rank, game)})
 		}
 
 		answer.Modes = append(answer.Modes, described)
@@ -74,18 +58,9 @@ func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Princi
 }
 
 func describeProgress(progress ranks.Progress) *rankedProgress {
-	described := &rankedProgress{Rank: progress.Rank.Code(), Total: progress.Total}
-	if next, hasNext := progress.Rank.Next(); hasNext {
-		described.Bar = &rankedBar{Start: progress.Rank.Line(), End: next.Start()}
-	}
-
-	return described
-}
-
-func describeOutcomes(outcomes []ranks.Outcome) []rankedOutcome {
-	described := make([]rankedOutcome, len(outcomes))
-	for i, outcome := range outcomes {
-		described[i] = rankedOutcome{Rank: outcome.After.Rank.Code(), Total: outcome.After.Total, Change: outcome.Change}
+	described := &rankedProgress{Rank: progress.Rank.Code(), Points: progress.Points}
+	if needed, hasNext := progress.Rank.Needed(); hasNext {
+		described.Needed = &needed
 	}
 
 	return described

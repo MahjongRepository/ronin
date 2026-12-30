@@ -5,8 +5,8 @@ import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, type GameMode } from 
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import {
     type RankProgress,
-    type RankedGame,
     type RankedMode,
+    type RankedSchedule,
     type RankedWaiting,
 } from "@/lobby/ranked";
 import { barTemplate } from "@/progress-bar";
@@ -18,63 +18,48 @@ export interface RankedView {
     readonly waiting: RankedWaiting;
 }
 
-const HIDDEN_SAMPLE_GAME: RankedGame = {
-    lastDropsTo: null,
-    schedule: [200, 100, 50, 0],
-};
+const HIDDEN_SAMPLE_SCHEDULE: RankedSchedule = [200, 100, 50, 0];
 
 const HIDDEN_SAMPLE_PROGRESS: RankProgress = {
-    bar: { end: 2200, start: 1600 },
+    neededUnlessHighest: 1200,
+    points: 1100,
     rank: "6d",
-    total: 1900,
 };
 
 const PLACE_POINTS = [
     "ranked.points.first",
     "ranked.points.second",
     "ranked.points.third",
+    "ranked.points.fourth",
 ] as const satisfies readonly MessageKey[];
 
 function signedPoints(points: number): string {
     return formatNumber(points, { signDisplay: "exceptZero" });
 }
 
-function placeTemplate(
-    points: number,
-    index: number,
-    { lastDropsTo, schedule }: RankedGame,
-): TemplateResult {
-    const isLast = index === schedule.length - 1;
-    if (isLast && lastDropsTo !== null) {
-        const drop = t("ranked.points.last_drops", { rank: rankName(lastDropsTo) });
-        return html`<span class="lobby-ranked-warning">${drop}</span>`;
-    }
-    const key = isLast ? undefined : PLACE_POINTS[index];
-    return html`${t(key ?? "ranked.points.last", { points: signedPoints(points) })}`;
-}
-
-function scheduleTemplate(game: RankedGame): (TemplateResult | typeof nothing)[] {
-    return game.schedule.map((points, index) =>
-        points === 0
+function scheduleTemplate(schedule: RankedSchedule): (TemplateResult | typeof nothing)[] {
+    return PLACE_POINTS.map((key, index) => {
+        const points = schedule[index] ?? 0;
+        return points === 0
             ? nothing
-            : html`<span class="lobby-label-part">${placeTemplate(points, index, game)}</span> `,
-    );
+            : html`<span class="lobby-label-part">${t(key, { points: signedPoints(points) })}</span> `;
+    });
 }
 
-function progressText({ bar, rank, total }: RankProgress): string {
-    const shown = { rank: rankName(rank), total: formatNumber(total) };
-    return bar === null
+function progressText({ neededUnlessHighest, points, rank }: RankProgress): string {
+    const shown = { points: formatNumber(points), rank: rankName(rank) };
+    return neededUnlessHighest === null
         ? t("ranked.progress", shown)
-        : t("ranked.progress_to_next", { ...shown, needed: formatNumber(bar.end) });
+        : t("ranked.progress_to_next", { ...shown, needed: formatNumber(neededUnlessHighest) });
 }
 
 function progressTemplate(progress: RankProgress): TemplateResult {
-    const { bar, total } = progress;
+    const { neededUnlessHighest, points } = progress;
     return html`<span class="lobby-ranked-progress">
         <span class="lobby-ranked-rank"
             >${progressText(progress)}</span
         >
-        ${bar === null ? nothing : barTemplate(total - bar.start, bar.end - bar.start)}
+        ${neededUnlessHighest === null ? nothing : barTemplate(points, neededUnlessHighest)}
     </span>`;
 }
 
@@ -111,7 +96,8 @@ function playTemplate(gameType: string, describedBy: string, closed: boolean): T
 function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): TemplateResult {
     const gameType = mode.gameTypes[length];
     const labelId = `lobby-ranked-${gameType}`;
-    const game = view.modeUnlessLoading?.games.get(gameType) ?? HIDDEN_SAMPLE_GAME;
+    const schedule =
+        view.modeUnlessLoading?.scheduleByGameType.get(gameType) ?? HIDDEN_SAMPLE_SCHEDULE;
     const choiceIds = `${rankedTitleId(mode)} ${labelId}`;
     const describedBy = view.isGuest ? `${choiceIds} ${guestNoteId(mode)}` : choiceIds;
     return html`<div class="lobby-choice">
@@ -122,7 +108,7 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
             >
             <span class="lobby-action-hint lobby-ranked-loaded"
                 ><span class="lobby-label-parts"
-                    >${scheduleTemplate(game)}</span
+                    >${scheduleTemplate(schedule)}</span
                 ></span
             >
         </span>
