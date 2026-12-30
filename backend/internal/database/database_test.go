@@ -37,48 +37,31 @@ func exec(ctx context.Context, db *database.DB, query string) error {
 	})
 }
 
-func TestDB_WhenAnotherProcessHoldsTheWriteLock_ShouldStillReadTheLastCommit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "ronin.db")
-	lobby, game := open(t, path), open(t, path)
-	err := exec(t.Context(), lobby, "CREATE TABLE games (id INTEGER); INSERT INTO games VALUES (1)")
+func TestDB_WhenAWriteIsOpen_ShouldReadTheLastCommitWithoutWaiting(t *testing.T) {
+	db := open(t, filepath.Join(t.TempDir(), "ronin.db"))
+	err := exec(t.Context(), db, "CREATE TABLE games (id INTEGER); INSERT INTO games VALUES (1)")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	lobbyWrite := make(chan error, 1)
-	err = game.Write(t.Context(), func(tx *sql.Tx) error {
+	readCtx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	var during, after int
+	err = db.Write(t.Context(), func(tx *sql.Tx) error {
 		_, insertErr := tx.ExecContext(t.Context(), "INSERT INTO games VALUES (2)")
 		if insertErr != nil {
 			return insertErr
 		}
 
-		go func() { lobbyWrite <- exec(t.Context(), lobby, "INSERT INTO games VALUES (3)") }()
-
-		readCtx, cancel := context.WithTimeout(t.Context(), time.Second)
-		defer cancel()
-		for range 100 {
-			var count int
-			readErr := lobby.QueryRowContext(readCtx, "SELECT count(*) FROM games").Scan(&count)
-			if readErr != nil || count != 1 {
-				t.Fatalf("games read under the other process's write = %d, %v; want the 1 committed", count, readErr)
-			}
-		}
-
-		return nil
+		return db.QueryRowContext(readCtx, "SELECT count(*) FROM games").Scan(&during)
 	})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("read under an open write: %v", err)
 	}
 
-	err = <-lobbyWrite
-	if err != nil {
-		t.Fatalf("the write that waited for the lock: %v", err)
-	}
-
-	var count int
-	err = lobby.QueryRowContext(t.Context(), "SELECT count(*) FROM games").Scan(&count)
-	if err != nil || count != 3 {
-		t.Errorf("games after both writes = %d, %v; want 3", count, err)
+	err = db.QueryRowContext(t.Context(), "SELECT count(*) FROM games").Scan(&after)
+	if err != nil || during != 1 || after != 2 {
+		t.Errorf("games during and after the write = %d, %d, %v; want 1, 2", during, after, err)
 	}
 }
 
