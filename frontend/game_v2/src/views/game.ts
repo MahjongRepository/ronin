@@ -133,7 +133,7 @@ export interface BrowserBars {
     /** Put the page in full screen; only from inside the player's own tap, which a browser requires. */
     readonly enterFullscreen: (onLandscapeRefused: () => void) => void;
     readonly shown: () => boolean;
-    readonly subscribe: (listener: (shown: boolean) => void) => () => void;
+    readonly subscribe: (listener: () => void) => () => void;
 }
 
 const LOADER_MIN_SHOWN_MS = 200;
@@ -306,9 +306,14 @@ class GameViewController {
 
     /** Draw the page again as the browser's bars show or collapse; returns its unsubscribe. */
     private followBrowserBars(): () => void {
-        return this.deps.browserBars.subscribe((shown) => {
+        const { browserBars } = this.deps;
+        return browserBars.subscribe(() => {
             this.guard(() => {
-                this.ui = stepPlayUi(this.state, this.ui, { kind: "browser_bars", shown });
+                this.ui = stepPlayUi(this.state, this.ui, {
+                    canEnterFullscreen: browserBars.canEnterFullscreen(),
+                    kind: "browser_bars",
+                    shown: browserBars.shown(),
+                });
                 this.draw();
             });
         });

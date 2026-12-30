@@ -87,7 +87,8 @@ class FakeTileSprite implements TileSprite {
 
 class FakeBrowserBars implements BrowserBars {
     private current = false;
-    private readonly listeners = new Set<(shown: boolean) => void>();
+    private readonly listeners = new Set<() => void>();
+    private fullscreen = false;
     readonly enterFullscreen = vi.fn<BrowserBars["enterFullscreen"]>();
 
     constructor(
@@ -95,21 +96,30 @@ class FakeBrowserBars implements BrowserBars {
         private readonly landscapeAvailable: boolean,
     ) {}
 
-    canEnterFullscreen = (): boolean => this.fullscreenAvailable;
+    canEnterFullscreen = (): boolean => this.fullscreenAvailable && !this.fullscreen;
 
     canEnterLandscape = (): boolean => this.landscapeAvailable;
 
     shown = (): boolean => this.current;
 
-    subscribe = (listener: (shown: boolean) => void): (() => void) => {
+    subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
     };
 
     moveTo(shown: boolean): void {
         this.current = shown;
+        this.notify();
+    }
+
+    turnFullscreen(on: boolean): void {
+        this.fullscreen = on;
+        this.notify();
+    }
+
+    private notify(): void {
         for (const listener of this.listeners) {
-            listener(shown);
+            listener();
         }
     }
 }

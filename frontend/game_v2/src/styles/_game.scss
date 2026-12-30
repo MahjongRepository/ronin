@@ -125,6 +125,7 @@ section {
 .secondary:is(
     .game-menu__toggle,
     .leave-button,
+    .fullscreen-button,
     .sticker-picker__toggle,
     .replay-controls__toggle
 ) {
@@ -168,7 +169,8 @@ section {
     }
 }
 
-.leave-button {
+.leave-button,
+.fullscreen-button {
     display: inline-flex;
     justify-content: center;
     align-items: center;
@@ -178,7 +180,8 @@ section {
     padding: 0;
 }
 
-.leave-button__icon {
+.leave-button__icon,
+.fullscreen-button__icon {
     width: 50%;
     height: 50%;
 }

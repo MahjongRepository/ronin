@@ -242,12 +242,16 @@ function lockableOrientation(): LockableOrientation | null {
     return typeof orientation?.lock === "function" ? (orientation as LockableOrientation) : null;
 }
 
+function hasTouchFullscreen(): boolean {
+    return document.fullscreenEnabled === true && window.matchMedia("(pointer: coarse)").matches;
+}
+
+function canEnterFullscreen(): boolean {
+    return hasTouchFullscreen() && document.fullscreenElement === null;
+}
+
 function canEnterLandscape(): boolean {
-    return (
-        document.fullscreenEnabled === true &&
-        lockableOrientation() !== null &&
-        window.matchMedia("(pointer: coarse)").matches
-    );
+    return hasTouchFullscreen() && lockableOrientation() !== null;
 }
 
 async function enterFullscreen(onLandscapeRefused: () => void): Promise<void> {
@@ -293,18 +297,17 @@ function keepPageRestedPastItsTop(): () => void {
 /** The browser's bars over the page, read again as the viewport resizes, which a collapse does; the page kept rested. */
 function browserBars(): BrowserBars {
     return {
-        canEnterFullscreen: () => document.fullscreenEnabled === true,
+        canEnterFullscreen,
         canEnterLandscape,
         enterFullscreen: (onLandscapeRefused) => void enterFullscreen(onLandscapeRefused),
         shown: browserBarsShown,
         subscribe(listener) {
-            function onResize(): void {
-                listener(browserBarsShown());
-            }
             const stopRestingPage = keepPageRestedPastItsTop();
-            window.addEventListener("resize", onResize);
+            window.addEventListener("resize", listener);
+            document.addEventListener("fullscreenchange", listener);
             return () => {
-                window.removeEventListener("resize", onResize);
+                window.removeEventListener("resize", listener);
+                document.removeEventListener("fullscreenchange", listener);
                 stopRestingPage();
             };
         },

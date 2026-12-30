@@ -41,6 +41,7 @@ import { type SetBoardAppearance, assertNever, focusKeys } from "@/shared/lib";
 import { focusOnFirstRender } from "@/shared/ui";
 
 import { ControlsHelp } from "./controls-help";
+import { FullscreenButton } from "./fullscreen-button";
 import { GameInfo } from "./game-info";
 import { GameMenu } from "./game-menu";
 import { LeaveButton, type LeaveControlProps } from "./leave-button";
@@ -552,6 +553,9 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onShowGameInfo === undefined
                 ? undefined
                 : { onPress: onShowGameInfo, opens: t("game.info.title") },
+        fullscreen: display.canEnterFullscreen
+            ? FullscreenButton({ onEnter: () => onCommand({ kind: "enter_fullscreen" }) })
+            : undefined,
         furiten: display.showsFuritenMark,
         hints: display.hints,
         inert,

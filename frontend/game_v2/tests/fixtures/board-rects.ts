@@ -97,3 +97,10 @@ export function cogSquare({ areas, lengths }: BoardGeometry): BoardRect | undefi
         top,
     };
 }
+
+export function fullscreenSquare({ lengths }: BoardGeometry): BoardRect | undefined {
+    const { "fullscreen-left": left, "fullscreen-top": top, "menu-size": side } = lengths;
+    return left === undefined || top === undefined || side === undefined
+        ? undefined
+        : { bottom: top + side, left, right: left + side, top };
+}

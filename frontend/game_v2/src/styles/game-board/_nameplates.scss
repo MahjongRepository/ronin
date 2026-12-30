@@ -171,6 +171,18 @@ $plate-seats: bottom, right, top, left;
     }
 }
 
+.board-fullscreen {
+    display: none;
+    position: absolute;
+    top: var(--geo-fullscreen-top);
+    left: var(--geo-fullscreen-left);
+    z-index: layer(controls);
+}
+
+.game-board[data-board-fullscreen] .board-fullscreen {
+    display: block;
+}
+
 .board-leave {
     position: absolute;
     top: var(--leave-top);

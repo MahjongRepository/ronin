@@ -100,6 +100,7 @@ interface GameBoardProps {
     readonly onViewSeat?: SeatView;
     /** The page's own controls (the settings: sound and the connection), in the board's top-right corner. */
     readonly menu?: TemplateResult;
+    readonly fullscreen?: TemplateResult;
     /** The page's way out, in its own place by the menu. */
     readonly leave?: TemplateResult;
     /**
@@ -692,6 +693,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
                         ${state && !compassDora ? DoraDisplay(state.center, false, doraPress) : ""}
                     </div>
                     ${props.menu ? html`<div class="board-menu">${props.menu}</div>` : ""}
+                    ${props.fullscreen ? html`<div class="board-fullscreen">${props.fullscreen}</div>` : ""}
                     ${props.leave ? html`<div class="board-leave">${props.leave}</div>` : ""}
                     ${props.stickerPicker ? html`<div class="board-sticker-picker">${props.stickerPicker}</div>` : ""}
                     ${state && props.stickerMutes ? StickerMenus(props.stickerMutes, state.nameplates) : ""}

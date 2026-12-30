@@ -250,6 +250,7 @@ export interface PlayDisplay {
     /** The keyboard and mouse settings, as the settings menu shows them. */
     readonly input: InputSetting;
     readonly offersGameInfo: boolean;
+    readonly canEnterFullscreen: boolean;
     readonly canEnterLandscape: boolean;
 }
 
@@ -788,6 +789,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         armedTile,
         awaitingTable: awaitsTable(state),
         callouts: liveCallouts(state),
+        canEnterFullscreen: ui.canEnterFullscreen,
         canEnterLandscape: ui.canEnterLandscape,
         countdown: decisionCountdown(state),
         coveredPanel,

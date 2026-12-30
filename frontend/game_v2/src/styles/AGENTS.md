@@ -91,7 +91,7 @@ below).
   board grows into the room a swipe frees. In a touch browser's tab the page rests part way down a taller scroll room
   (`--page-rest`, set by the stylesheet alone): off its top, where a browser brings the bars back, and with more room
   below than the bars are tall, since Safari snaps them back when a drag reaches the page's end with the bars half
-  collapsed. The board's notice comes from the live view's `browserBars` measure, never from a stylesheet. A swipe
+  collapsed. The board's notice and its full screen button come from the live view's `browserBars`, never from a stylesheet. A swipe
   down must not reload a game: `overscroll-behavior-y: none` stops it on Android Chrome; iOS reloads regardless, so
   there every downward drag is refused from its first move and a swipe down cannot bring the bars back.
 - **The gutter follows the family, decided once** (the threshold is `PHONE_HEIGHT`, `board-constants.ts`): classify

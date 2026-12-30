@@ -109,7 +109,11 @@ export type PlayUiInput =
     | { readonly kind: "client_stepped" }
     | ({ readonly kind: "discard_preview" } & PreviewInput)
     | { readonly kind: "tile_sprite"; readonly status: TileSpriteStatus }
-    | { readonly kind: "browser_bars"; readonly shown: boolean }
+    | {
+          readonly kind: "browser_bars";
+          readonly canEnterFullscreen: boolean;
+          readonly shown: boolean;
+      }
     | { readonly kind: "landscape_refused" }
     | ({ readonly kind: "wall_hash_copy" } & WallHashCopy)
     | { readonly kind: "round_trip"; readonly roundTripMs: number | null }

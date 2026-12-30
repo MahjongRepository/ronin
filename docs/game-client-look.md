@@ -677,6 +677,14 @@ offers a call, riichi, kita or a win, and the recorded voices as their callouts 
   always opens on its seating, a linked position included, and the wheel never leaves it: Start is that click, and goes
   on to the linked position. Live, the opening seating's OK is that gesture; the screen never speaks of sound.
 
+### Full screen button
+
+A phone's browser bars and Android's gesture handle take or cover part of the board, and only full screen removes the
+handle. A live game therefore offers it on the board, in the cog's look and size, on a touch device whose browser has
+full screen (never an iPhone) and only while the page is out of it. It stands under the cog, or under the leave button
+standing there, else at the left of the leave button; a window where both places would cover tiles goes without. The
+notice that asks for a swipe shows only where the browser has no full screen.
+
 ### Settings
 
 A small cog at the right bar's top (over or in the table's top-right corner where the bar is too narrow, Board shapes) opens the settings menu.

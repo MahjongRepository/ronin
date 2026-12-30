@@ -61,14 +61,24 @@ describe("mountGameView tile faces", () => {
         expect(barsNotice()).toBeUndefined();
     });
 
-    it("enters full screen from the bars' notice inside the tap, where the browser can", () => {
+    it("offers full screen on the board in place of the bars' notice, only while the page is out of it", () => {
         const { browserBars, connections, host } = mountWithFakes({ canEnterFullscreen: true });
         seeFirstDeal(connections[0]);
+        function enter(): HTMLButtonElement | null {
+            return host.querySelector(".game__play .fullscreen-button");
+        }
 
         browserBars.moveTo(true);
-        host.querySelector<HTMLButtonElement>(".game__play .board-notice__action")?.click();
+        const notice = host.querySelector(".game__play .board-notice--info");
+        enter()?.click();
+        browserBars.turnFullscreen(true);
+        const inFullscreen = enter();
+        browserBars.turnFullscreen(false);
 
+        expect(notice).toBeNull();
         expect(browserBars.enterFullscreen).toHaveBeenCalledOnce();
+        expect(inFullscreen).toBeNull();
+        expect(enter()).not.toBeNull();
     });
 
     it.each([

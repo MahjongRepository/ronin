@@ -13,7 +13,12 @@ import {
     stickersSquare,
     tenths,
 } from "#tests/fixtures/board-geometry";
-import { cogSquare, leaveSquare, riverReserves } from "#tests/fixtures/board-rects";
+import {
+    cogSquare,
+    fullscreenSquare,
+    leaveSquare,
+    riverReserves,
+} from "#tests/fixtures/board-rects";
 import {
     LARGE_CHROME_HEIGHT,
     LARGE_CHROME_WIDTH,
@@ -30,6 +35,7 @@ import {
     type BoardRect,
     type BoardSlots,
 } from "@/entities/table/lib/board-geometry-frame";
+import { placeFullscreen } from "@/entities/table/lib/board-geometry-fullscreen";
 import { STANDING_BODY } from "@/entities/tile";
 
 function slotsName(slots: BoardSlots): string {
@@ -273,9 +279,8 @@ const PHONE_BOXES: readonly BoardBox[] = [236, 275, 331, 375, 414, 500].flatMap(
     [667, 736, 808, 891, 932].map((width) => ({ height, width })),
 );
 
-function leaveButtonFaults(geometry: BoardGeometry, slots: BoardSlots): string[] {
+function buttonFaults(button: BoardRect, geometry: BoardGeometry, slots: BoardSlots): string[] {
     const { areas, box, family } = geometry;
-    const leave = leaveSquare(geometry);
     const tiles =
         family === "phone"
             ? (["strip-top", "strip-left", "strip-right"] as const).map(
@@ -291,11 +296,11 @@ function leaveButtonFaults(geometry: BoardGeometry, slots: BoardSlots): string[]
             : ["switches", areas["switches"]],
     ];
     return [
-        ...(inWindow(leave, geometry) || (centredOverFelt(leave, geometry) && leave.left >= 0)
+        ...(inWindow(button, geometry) || (centredOverFelt(button, geometry) && button.left >= 0)
             ? []
             : [`off the ${box.width}px window`]),
         ...[...tiles, ...controls].flatMap(([name, rect]) =>
-            rect !== undefined && overlaps(leave, rect) ? [`on ${name}`] : [],
+            rect !== undefined && overlaps(button, rect) ? [`on ${name}`] : [],
         ),
     ];
 }
@@ -366,7 +371,7 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
             ),
         );
         const faults = boards.flatMap(([slots, { height, width }, geometry]) =>
-            leaveButtonFaults(geometry, slots).map(
+            buttonFaults(leaveSquare(geometry), geometry, slots).map(
                 (fault) => `${fault} at ${width}x${height} (${slotsName(slots)})`,
             ),
         );
@@ -374,6 +379,27 @@ describe("boardGeometry over desktop windows 32px apart and 1px across the chrom
         expect(new Set(boards.map((board) => board[2].family))).toStrictEqual(
             new Set(["desktop", "phone"]),
         );
+        expect([...new Set(faults)]).toStrictEqual([]);
+    });
+
+    it("stands a seated board's full screen button on every phone, and on a larger window only off every tile's reserve and other control", () => {
+        const boards = [...PHONE_BOXES, ...AUDIT_LINES.flat()].map((window) => {
+            const geometry = placeFullscreen(audited(window, SEATED_SLOTS));
+            return { button: fullscreenSquare(geometry), geometry, window };
+        });
+        const missing = boards.filter(
+            ({ button, geometry }) => geometry.family === "phone" && button === undefined,
+        );
+        const faults = boards.flatMap(({ button, geometry, window }) =>
+            button === undefined
+                ? []
+                : [
+                      ...buttonFaults(button, geometry, SEATED_SLOTS),
+                      ...(overlaps(button, leaveSquare(geometry)) ? ["on leave"] : []),
+                  ].map((fault) => `${fault} at ${window.width}x${window.height}`),
+        );
+
+        expect(missing).toStrictEqual([]);
         expect([...new Set(faults)]).toStrictEqual([]);
     });
 

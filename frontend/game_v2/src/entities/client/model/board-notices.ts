@@ -163,32 +163,17 @@ function tileSpriteNotice(status: TileSpriteStatus): PlayNotice | null {
 }
 
 /**
- * The way to a larger table while a phone browser's bars take part of the screen: full screen where the browser has
- * it, which also hides the system's bars; elsewhere a swipe, since the page stands taller than the viewport so that
- * one collapses them and the board grows into the room they leave.
+ * The way to a larger table while a phone browser's bars take part of the screen and the board has no full screen button:
+ * a swipe, since the page stands taller than the viewport so that one collapses them and the board grows into the
+ * room they leave.
  */
 function browserBarsNotice(ui: PlayUi): PlayNotice | null {
-    if (!ui.browserBars) {
-        return null;
-    }
-    if (!ui.canEnterFullscreen) {
-        return withBrief(
-            { kind: "browser_bars", text: t("game.notice.browser_bars"), tone: "info" },
-            t("game.notice.browser_bars_brief"),
-        );
-    }
-    return withBrief(
-        {
-            action: {
-                command: { kind: "enter_fullscreen" },
-                label: t("game.notice.enter_fullscreen"),
-            },
-            kind: "browser_bars",
-            text: t("game.notice.browser_bars_fullscreen"),
-            tone: "info",
-        },
-        t("game.notice.browser_bars_fullscreen_brief"),
-    );
+    return ui.browserBars && !ui.canEnterFullscreen
+        ? withBrief(
+              { kind: "browser_bars", text: t("game.notice.browser_bars"), tone: "info" },
+              t("game.notice.browser_bars_brief"),
+          )
+        : null;
 }
 
 /** The notices over the table, ongoing conditions before acknowledgements (`NoticeKind`); none while a failure blocks it. */
