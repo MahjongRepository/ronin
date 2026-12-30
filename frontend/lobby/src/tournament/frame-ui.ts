@@ -1,14 +1,15 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
-import { chatLogTemplate } from "@/chat";
+import { type ChatEntry, chatComposerTemplate, chatLogTemplate } from "@/chat";
 import { type CurrentGame, currentGamesTemplate } from "@/current-games";
 import { FOUR_PLAYER } from "@/game-modes";
-import { type MessageKey, formatDate, t } from "@/i18n";
+import { type Locale, type MessageKey, formatDate, formatZonedDateTime, t } from "@/i18n";
 import { listLoadingTemplate } from "@/list-loading";
 import { tableSummaryTemplate } from "@/table-settings-ui";
 import { selectTabByKey } from "@/tablist";
 import { TOURNAMENT_TABS, type TournamentTab } from "@/tournament/tabs";
 import { type KnownTournament, knownTournament } from "@/tournaments/listed";
+import { isUpcoming } from "@/tournaments/start";
 
 type Part = TemplateResult | typeof nothing;
 
@@ -42,6 +43,27 @@ interface Frame {
     readonly header: FrameHeader;
     readonly otherPanel: Part;
     readonly panel: FramePanel;
+}
+
+interface ShownDescription {
+    readonly locale: Locale;
+    readonly text: string;
+}
+
+interface TournamentGames {
+    readonly games: readonly CurrentGame[] | null;
+    /** The page is connected or still opening, so a started game reaches it. */
+    readonly isWaiting: boolean;
+    readonly startGames: Part;
+}
+
+interface ChatContent {
+    readonly canWrite: boolean;
+    readonly chatMaxLength: number;
+    readonly enabled: boolean;
+    readonly entries: readonly ChatEntry[];
+    readonly readOnlyNote: string;
+    readonly send: (text: string) => boolean;
 }
 
 interface ChatFold {
@@ -133,14 +155,42 @@ function tabsTemplate({ select, shown, tabs }: TabBar): Part {
     `;
 }
 
-function tournamentGamesTemplate(
-    games: readonly CurrentGame[] | null,
-    startGames: Part,
+function announcementBoxTemplate(
+    startsAt: Date,
+    description: ShownDescription | null,
 ): TemplateResult {
+    return html`<section class="tournament-announcement">
+        <time datetime=${startsAt.toISOString()}>${t("tournament.starts_on", { date: formatZonedDateTime(startsAt) })}</time>
+        ${
+            description === null
+                ? nothing
+                : html`<p class="tournament-description" lang=${description.locale}>${description.text}</p>`
+        }
+    </section>`;
+}
+
+function startGamesTemplate(canStart: boolean, open: () => void): TemplateResult {
+    return html`<button type="button" class="tournament-start-games" ?disabled=${!canStart} @click=${open}>
+        ${t("tournament.owner.start_games")}
+    </button>`;
+}
+
+function tournamentGamesTemplate({
+    games,
+    isWaiting,
+    startGames,
+}: TournamentGames): TemplateResult {
     return currentGamesTemplate(games, "tournament-games-title", {
-        emptyHint: t("tournament.current.empty_hint"),
+        emptyHint: t(isWaiting ? "tournament.current.empty_hint" : "current_games.empty_hint"),
         headerAction: startGames,
     });
+}
+
+function chatContentTemplate(content: ChatContent): TemplateResult {
+    const { canWrite, chatMaxLength, enabled, entries, readOnlyNote, send } = content;
+    return html`${chatLogTemplate(entries)}
+        <div ?hidden=${!canWrite}>${chatComposerTemplate({ chatMaxLength, enabled, send })}</div>
+        ${canWrite ? nothing : html`<p class="tournament-chat-note">${readOnlyNote}</p>`}`;
 }
 
 function onlineTemplate(count: number | null, names: string): TemplateResult {
@@ -237,10 +287,16 @@ function loadingHeader(known: KnownTournament | null): FrameHeader {
     };
 }
 
-function loadingSideTemplate(): TemplateResult {
+function loadingSideTemplate(isOwner: boolean): TemplateResult {
     const chat = chatFoldTemplate({
-        content: html`${chatLogTemplate([])}
-            <p class="tournament-chat-note">\u00a0</p>`,
+        content: chatContentTemplate({
+            canWrite: isOwner,
+            chatMaxLength: 0,
+            enabled: false,
+            entries: [],
+            readOnlyNote: "\u00a0",
+            send: () => false,
+        }),
         isOpen: isChatFirstOpen(),
         summary: nothing,
         toggle: () => {},
@@ -248,17 +304,29 @@ function loadingSideTemplate(): TemplateResult {
     return sideTemplate({ chat, isPending: true, online: onlineTemplate(null, "") });
 }
 
-function loadingPanelsTemplate(isFinished: boolean): TemplateResult {
+function loadingPanel(known: KnownTournament | null): FramePanel {
+    const finishedAt = known?.finishedAt ?? null;
+    const startsAt = known?.startsAt ?? null;
+    const isOwner = known?.isOwn === true;
     const body = pastGamesLoadingTemplate();
     const pastGames = pastGamesTemplate({ body, count: nothing, notice: nothing });
-    if (isFinished) {
-        return pastGames;
-    }
-    return panelsTemplate({
-        currentGames: tournamentGamesTemplate(null, nothing),
-        pastGames,
-        side: loadingSideTemplate(),
+    const currentGames = tournamentGamesTemplate({
+        games: null,
+        isWaiting: true,
+        startGames: isOwner ? startGamesTemplate(false, () => {}) : nothing,
     });
+    return {
+        announcement:
+            startsAt !== null && isUpcoming(startsAt, finishedAt)
+                ? announcementBoxTemplate(startsAt, null)
+                : nothing,
+        content:
+            finishedAt === null
+                ? panelsTemplate({ currentGames, pastGames, side: loadingSideTemplate(isOwner) })
+                : pastGames,
+        isShown: true,
+        notice: nothing,
+    };
 }
 
 /**
@@ -267,20 +335,20 @@ function loadingPanelsTemplate(isFinished: boolean): TemplateResult {
  */
 function renderTournamentLoading(host: HTMLElement, tournamentId: string): void {
     const known = knownTournament(tournamentId);
+    document.title = t("page.title.with_page", {
+        page: known?.name ?? t("tournament.fallback_name"),
+    });
     const page = frameTemplate({
         header: loadingHeader(known),
         otherPanel: nothing,
-        panel: {
-            announcement: nothing,
-            content: loadingPanelsTemplate(known !== null && known.finishedAt !== null),
-            isShown: true,
-            notice: nothing,
-        },
+        panel: loadingPanel(known),
     });
     render(page, host);
 }
 
 export {
+    announcementBoxTemplate,
+    chatContentTemplate,
     chatFoldTemplate,
     connectingTemplate,
     finishedTemplate,
@@ -293,6 +361,7 @@ export {
     pastGamesTemplate,
     renderTournamentLoading,
     sideTemplate,
+    startGamesTemplate,
     summaryTemplate,
     tabsFor,
     tournamentGamesTemplate,

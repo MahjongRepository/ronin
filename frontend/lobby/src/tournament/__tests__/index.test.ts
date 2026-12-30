@@ -621,8 +621,10 @@ describe("the tournament page while it loads", () => {
         const drawn = parts.map((part) => loadingHost.querySelector(part));
         expect(drawn).not.toContain(null);
 
+        document.title = "another page";
         requests = [];
         mounted = mountTournamentView(loadingHost, "cup", { navigate: vi.fn() });
+        expect(document.title).toContain(t("tournament.fallback_name"));
         await joinOpenTournament();
 
         expect(parts.filter((part, at) => loadingHost.querySelector(part) !== drawn[at])).toEqual(

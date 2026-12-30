@@ -3,7 +3,7 @@ import { SettingsGroup, SwitchRow } from "@ronin/shared/settings-rows";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { live } from "lit-html/directives/live.js";
 
-import { type ChatEntry, chatComposerTemplate, chatLogTemplate, scrollChatToLatest } from "@/chat";
+import { type ChatEntry, scrollChatToLatest } from "@/chat";
 import { FOUR_PLAYER } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import { type GamesListState } from "@/history/state";
@@ -20,6 +20,7 @@ import { describeTournamentError } from "@/tournament/errors";
 import {
     type FrameHeader,
     type Part,
+    chatContentTemplate,
     chatFoldTemplate,
     connectingTemplate,
     finishedTemplate,
@@ -30,6 +31,7 @@ import {
     pastGamesLoadingTemplate,
     pastGamesTemplate,
     sideTemplate,
+    startGamesTemplate,
     summaryTemplate,
     tabsFor,
     tournamentGamesTemplate,
@@ -129,19 +131,6 @@ function noticeTemplate(state: TournamentState): TemplateResult | typeof nothing
     return nothing;
 }
 
-function startGamesTemplate({
-    actions,
-    config,
-    state,
-}: TournamentPage): TemplateResult | typeof nothing {
-    if (!config?.isOwner) {
-        return nothing;
-    }
-    return html`<button type="button" class="tournament-start-games" ?disabled=${!isLive(state)} @click=${actions.openRound}>
-        ${t("tournament.owner.start_games")}
-    </button>`;
-}
-
 function pastGamesBodyTemplate(
     list: GamesListState,
     actions: TournamentActions,
@@ -191,15 +180,14 @@ function chatTemplate(page: TournamentPage): TemplateResult {
     const canWrite = config?.isOwner === true || state.settings?.players_can_chat === true;
     const humanLines = state.chatMessages.filter((entry) => entry.kind === "player");
     return chatFoldTemplate({
-        content: html`${chatLogTemplate(state.chatMessages)}
-            <div ?hidden=${!canWrite}>
-                ${chatComposerTemplate({
-                    chatMaxLength: config?.chatMaxLength ?? 0,
-                    enabled: canWrite && isLive(state),
-                    send: actions.sendChat,
-                })}
-            </div>
-            ${canWrite ? nothing : html`<p class="tournament-chat-note">${t("tournament.error.chat_owner_only")}</p>`}`,
+        content: chatContentTemplate({
+            canWrite,
+            chatMaxLength: config?.chatMaxLength ?? 0,
+            enabled: canWrite && isLive(state),
+            entries: state.chatMessages,
+            readOnlyNote: t("tournament.error.chat_owner_only"),
+            send: actions.sendChat,
+        }),
         isOpen: state.chatOpen,
         summary: html`${
             state.chatOpen && config?.isOwner && state.settings?.players_can_chat === false
@@ -245,11 +233,16 @@ function panelsSection(page: TournamentPage): Part {
     if (!state.joined && isConnectionLost(state)) {
         return nothing;
     }
+    const startGames =
+        page.config?.isOwner === true
+            ? startGamesTemplate(isLive(state), page.actions.openRound)
+            : nothing;
     return panelsTemplate({
-        currentGames: tournamentGamesTemplate(
-            state.joined ? state.games : null,
-            startGamesTemplate(page),
-        ),
+        currentGames: tournamentGamesTemplate({
+            games: state.joined ? state.games : null,
+            isWaiting: !isConnectionLost(state),
+            startGames,
+        }),
         pastGames: pastGamesSection(page),
         side: sideSection(page),
     });

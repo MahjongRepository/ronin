@@ -1,6 +1,7 @@
-import { type TemplateResult, html, nothing } from "lit-html";
+import { type TemplateResult, nothing } from "lit-html";
 
-import { formatZonedDateTime, pageLocale, t } from "@/i18n";
+import { pageLocale } from "@/i18n";
+import { announcementBoxTemplate } from "@/tournament/frame-ui";
 import { type TournamentState, shownDescription } from "@/tournament/state";
 import { isUpcoming, toEpochDate } from "@/tournaments/start";
 
@@ -13,13 +14,5 @@ export function announcementTemplate({
     if (settings === null || startsAt === null || !isUpcoming(startsAt, finishedAt)) {
         return nothing;
     }
-    const description = shownDescription(settings.description, pageLocale());
-    return html`<section class="tournament-announcement">
-        <time datetime=${startsAt.toISOString()}>${t("tournament.starts_on", { date: formatZonedDateTime(startsAt) })}</time>
-        ${
-            description === null
-                ? nothing
-                : html`<p class="tournament-description" lang=${description.locale}>${description.text}</p>`
-        }
-    </section>`;
+    return announcementBoxTemplate(startsAt, shownDescription(settings.description, pageLocale()));
 }

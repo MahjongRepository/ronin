@@ -525,23 +525,37 @@ def log_in(page: Page, clock: Clock) -> None:
     submit = page.locator(f'form:has(#password) button[type="submit"]{LIVE}')
     submit.wait_for(state="visible")
     clock.mark("login live", page.url)
+
     page.wait_for_timeout(700)
     page.locator("#username").press_sequentially(TOURNAMENT_PLAYER, delay=60)
     page.locator("#password").press_sequentially(ACCOUNT_PASSWORD, delay=40)
+
     page.wait_for_timeout(500)
     clock.mark("login click")
     submit.click()
+
+
+def open_tournaments_list(page: Page, clock: Clock) -> None:
+    link = page.locator('.lobby-nav-link[href="/tournaments"]')
+    if not link.is_visible():
+        page.locator(".lobby-account-toggle").click()
+        link = page.locator('.lobby-menu-item[href="/tournaments"]')
+        page.wait_for_timeout(700)
+
+    clock.mark("tournaments click")
+    link.click()
 
 
 def open_tournament_from_lobby(page: Page, clock: Clock) -> None:
     clock.mark("open /login")
     page.goto(f"{BASE_URL}/login", wait_until="commit")
     log_in(page, clock)
+
     page.locator(CREATE_HANCHAN).wait_for(state="visible")
     clock.mark("lobby live")
     page.wait_for_timeout(1000)
-    clock.mark("tournaments click")
-    page.locator('.lobby-nav-link[href="/tournaments"]').click()
+    open_tournaments_list(page, clock)
+
     row = page.locator(".lobby-tournament-list a").first
     row.wait_for(state="visible")
     clock.mark("tournaments list")
@@ -556,45 +570,54 @@ def open_tournament_from_link(page: Page, clock: Clock, tournament_url: str) -> 
     log_in(page, clock)
 
 
+def play_tournament(page: Page, clock: Clock, host: Page, late_players: dict[str, Page]) -> None:
+    page.locator(TOURNAMENT_JOINED).wait_for(state="visible")
+    clock.mark("tournament joined", page.url)
+
+    for name, player in late_players.items():
+        page.wait_for_timeout(2000)
+        player.goto(host.url)
+        player.locator(TOURNAMENT_JOINED).wait_for(state="visible")
+        clock.mark(f"{name} joined")
+
+    page.wait_for_timeout(1500)
+    write_in_chat(host, "Everyone is here, the first round starts now. Good luck!")
+    clock.mark("host wrote")
+
+    page.wait_for_timeout(2500)
+    start_tournament_table(host)
+    clock.mark("host started the game")
+    wait_for_board(page, clock)
+
+
 @contextlib.contextmanager
 def tournament_flow(browser: Browser, *, from_link: bool) -> Iterator[Play]:
     """tournament_flow has a host and three players at work off camera, on an unthrottled network, around the player filmed."""
-    host = open_visitor(browser)
-    register_account(host, TOURNAMENT_HOST)
-    tournament_url = create_tournament(host)
-    filmed_account = open_visitor(browser)
-    register_account(filmed_account, TOURNAMENT_PLAYER)
-    filmed_account.context.close()
-    others = [open_visitor(browser) for _ in TOURNAMENT_OTHERS]
-    for page, name in zip(others, TOURNAMENT_OTHERS, strict=True):
-        register_account(page, name)
-    others[0].goto(tournament_url)
+    with contextlib.ExitStack() as contexts:
 
-    def play(page: Page, clock: Clock) -> None:
-        if from_link:
-            open_tournament_from_link(page, clock, tournament_url)
-        else:
-            open_tournament_from_lobby(page, clock)
-        page.locator(TOURNAMENT_JOINED).wait_for(state="visible")
-        clock.mark("tournament joined", page.url)
-        for other, name in zip(others[1:], TOURNAMENT_OTHERS[1:], strict=True):
-            page.wait_for_timeout(2000)
-            other.goto(tournament_url)
-            other.locator(TOURNAMENT_JOINED).wait_for(state="visible")
-            clock.mark(f"{name} joined")
-        page.wait_for_timeout(1500)
-        write_in_chat(host, "Everyone is here, the first round starts now. Good luck!")
-        clock.mark("host wrote")
-        page.wait_for_timeout(2500)
-        start_tournament_table(host)
-        clock.mark("host started the game")
-        wait_for_board(page, clock)
+        def enter(username: str) -> Page:
+            page = open_visitor(browser)
+            contexts.callback(page.context.close)
+            register_account(page, username)
+            return page
 
-    try:
+        enter(TOURNAMENT_PLAYER).context.close()
+        host = enter(TOURNAMENT_HOST)
+        tournament_url = create_tournament(host)
+
+        early, *late = TOURNAMENT_OTHERS
+        enter(early).goto(tournament_url)
+        late_players = {name: enter(name) for name in late}
+
+        def play(page: Page, clock: Clock) -> None:
+            if from_link:
+                open_tournament_from_link(page, clock, tournament_url)
+            else:
+                open_tournament_from_lobby(page, clock)
+
+            play_tournament(page, clock, host, late_players)
+
         yield play
-    finally:
-        for page in (host, *others):
-            page.context.close()
 
 
 @contextlib.contextmanager
