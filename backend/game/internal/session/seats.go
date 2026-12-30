@@ -211,7 +211,7 @@ func (g *game) disconnected(p *participant, conn Connection, reason DropReason) 
 func (g *game) releaseSeat(p *participant) error {
 	p.timer.suspend()
 	if g.leftByAll() {
-		return g.waitForLostPlayers()
+		return g.endOrWaitWithout(p)
 	}
 
 	left := play.Some(wire.SeatControlLeft)

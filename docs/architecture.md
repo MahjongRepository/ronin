@@ -485,8 +485,8 @@ saved, if it runs their bot levels, back in play before it answers anyone. Each 
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
 each missing seat, whose player may still come back. The lobby and the tournament API see one uninterrupted game.
 
-A network outage gets the same wait. When the last connected player of a game with no server-run bots goes and the network,
-not the player, ended a connection of it in the last minute, the table stands still for those it took, for 10
+A network outage gets the same wait. When the network, not the player, ends the connection of the last player of a game with no server-run bots, and of
+another one within the minute before, the table stands still for those it took, for 10
 minutes at most, and ends as abandoned if nobody is there by then. A live view open at that moment ends, and a new one starts over after the wait, as after a restart.
 
 ## Persistence

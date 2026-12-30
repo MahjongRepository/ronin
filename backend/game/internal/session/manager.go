@@ -391,8 +391,12 @@ func (m *Manager) Join(conn Connection, ticket string, claim play.Option[messagi
 			return
 		}
 
-		if g == nil || g == ended {
+		switch g {
+		case nil:
 			sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
+			return
+		case ended:
+			sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameAlreadyStarted, "Game is stopping, use RECONNECT")
 			return
 		}
 

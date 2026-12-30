@@ -235,8 +235,8 @@ order.
   its live rows could be dropped.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
-* A game without server-run bots whose last player goes waits too, if the network took any player in the last
-  `outageSpread` (`waitForLostPlayers`): a missed ping, a blocked send or a socket that ended with no close. A close by the
+* A game without server-run bots whose last player goes waits too, if the network took that player and another one within
+  `outageSpread` (`endOrWaitWithout`). One lost phone is no outage: waiting for it would keep everyone who left on purpose from a new game. Lost is a missed ping, a blocked send or a socket that ended with no close. A close by the
   client is a leave. The lost players' seats are saved as their own again, and `Manager.reload` rebuilds the game from its saved rows, as a restore
   would, in place of the running one, which vanishes: one way back for a table, not two. So a game that is not saved is abandoned instead, and one lost while
   the server stops (`m.closed`) is not put back but left for the next start.

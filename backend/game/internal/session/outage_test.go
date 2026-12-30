@@ -70,7 +70,7 @@ func bankOf(t *testing.T, opening wire.Map) wire.Value {
 	return bank
 }
 
-func TestOutage_ShouldWaitOnlyForThoseTheNetworkTookInTheLastMinuteAndNeverPastTheReturnWait(t *testing.T) {
+func TestOutage_ShouldWaitOnlyWhenTheNetworkTookTheLastPlayerAndAnotherWithinAMinuteAndNeverPastTheReturnWait(t *testing.T) {
 	const alicesGap = 30 * time.Second
 	for name, tc := range map[string]struct {
 		alice, bob session.DropReason
@@ -78,8 +78,9 @@ func TestOutage_ShouldWaitOnlyForThoseTheNetworkTookInTheLastMinuteAndNeverPastT
 		waits      bool
 	}{
 		"both lost":                    {alice: session.DropNetworkError, bob: session.DropPingTimeout, gap: alicesGap, waits: true},
-		"lost, then the last one left": {alice: session.DropPingTimeout, bob: session.DropClientClosed, gap: alicesGap, waits: true},
-		"lost long before":             {alice: session.DropPingTimeout, bob: session.DropClientClosed, gap: 2 * time.Minute},
+		"both lost, but far apart":     {alice: session.DropPingTimeout, bob: session.DropPingTimeout, gap: 2 * time.Minute},
+		"lost, then the last one left": {alice: session.DropPingTimeout, bob: session.DropClientClosed, gap: alicesGap},
+		"left, then the last one lost": {alice: session.DropClientClosed, bob: session.DropPingTimeout, gap: alicesGap},
 		"both left":                    {alice: session.DropClientClosed, bob: session.DropClientClosed, gap: alicesGap},
 	} {
 		t.Run(name, func(t *testing.T) {

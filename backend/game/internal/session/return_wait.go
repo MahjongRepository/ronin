@@ -41,10 +41,11 @@ func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) erro
 	return g.waitForReturn(returnBy)
 }
 
-func (g *game) waitForLostPlayers() error {
+func (g *game) endOrWaitWithout(last *participant) error {
 	lostSince := g.clock.Now().Add(-outageSpread)
 	isLost := func(p *participant) bool { return p.lost && !p.leftAt.Value.Before(lostSince) }
-	if !g.saving.on || !slices.ContainsFunc(g.participants, isLost) {
+	isOutage := last.lost && slices.ContainsFunc(g.participants, func(p *participant) bool { return p != last && isLost(p) })
+	if !g.saving.on || !isOutage {
 		g.endGame(endAbandoned, play.Option[store.Result]{})
 		return nil
 	}
