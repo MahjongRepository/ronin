@@ -88,7 +88,7 @@ class FakeTileSprite implements TileSprite {
 class FakeBrowserBars implements BrowserBars {
     private current = false;
     private readonly listeners = new Set<(shown: boolean) => void>();
-    readonly enterFullscreen = vi.fn();
+    readonly enterFullscreen = vi.fn<BrowserBars["enterFullscreen"]>();
 
     constructor(
         private readonly fullscreenAvailable: boolean,

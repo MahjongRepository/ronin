@@ -435,6 +435,9 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
         case "browser_bars": {
             return settledPlayUi(state, { ...ui, browserBars: input.shown });
         }
+        case "landscape_refused": {
+            return settledPlayUi(state, { ...ui, canEnterLandscape: false });
+        }
         case "wall_hash_copy": {
             const { hash, outcome } = input;
             return ui.gameInfoOpen ? { ...ui, wallHashCopy: { hash, outcome } } : ui;

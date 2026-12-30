@@ -85,6 +85,27 @@ describe("mountGameView tile faces", () => {
             expect(browserBars.enterFullscreen).toHaveBeenCalledTimes(entered);
         },
     );
+
+    it("takes the tap to play away once the browser refuses to turn the page, and while leaving is asked", () => {
+        const { browserBars, connections, host } = mountWithFakes({ canEnterLandscape: true });
+        seeFirstDeal(connections[0]);
+        function play(): HTMLButtonElement | null {
+            return host.querySelector(".game__rotate .rotate-panel__play");
+        }
+
+        host.querySelector<HTMLButtonElement>(".game__rotate .rotate-panel__leave")?.click();
+        const whileAsked = play();
+        host.querySelector<HTMLButtonElement>(".game__rotate .leave-confirm__stay")?.click();
+        const afterStay = play();
+        browserBars.enterFullscreen.mockImplementation((onLandscapeRefused) =>
+            onLandscapeRefused(),
+        );
+        afterStay?.click();
+
+        expect(whileAsked).toBeNull();
+        expect(afterStay).not.toBeNull();
+        expect(play()).toBeNull();
+    });
 });
 
 describe("mountGameView failure boundary", () => {

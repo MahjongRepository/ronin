@@ -93,11 +93,12 @@ export function RotatePanel(
             ${FailurePanel(failure, onCommand)}
         </div>`;
     }
+    const offersPlay = canEnterLandscape && !leave.confirming;
     return html`<div class="rotate-panel">
         ${rotateIcon()}
         <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
-        ${canEnterLandscape ? PlayInLandscape(onCommand) : ""}
-        <p class="rotate-panel__hint">${t(canEnterLandscape ? "game.rotate.play_hint" : "game.rotate.hint")}</p>
+        ${offersPlay ? PlayInLandscape(onCommand) : ""}
+        <p class="rotate-panel__hint">${t(offersPlay ? "game.rotate.play_hint" : "game.rotate.hint")}</p>
         <span class="connection-status status-${status.tone}" role="status">${status.label}</span>
         ${countdown === null ? "" : countdownTemplate(countdown)}
         <span class="rotate-panel__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>

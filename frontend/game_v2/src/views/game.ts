@@ -131,7 +131,7 @@ export interface BrowserBars {
     readonly canEnterFullscreen: () => boolean;
     readonly canEnterLandscape: () => boolean;
     /** Put the page in full screen; only from inside the player's own tap, which a browser requires. */
-    readonly enterFullscreen: () => void;
+    readonly enterFullscreen: (onLandscapeRefused: () => void) => void;
     readonly shown: () => boolean;
     readonly subscribe: (listener: (shown: boolean) => void) => () => void;
 }
@@ -333,6 +333,13 @@ class GameViewController {
         render(nothing, this.host);
     }
 
+    private readonly landscapeRefused = (): void => {
+        this.guard(() => {
+            this.ui = stepPlayUi(this.state, this.ui, { kind: "landscape_refused" });
+            this.draw();
+        });
+    };
+
     private readonly command = (command: PlayCommand): void => {
         if (command.kind === "intent") {
             this.dispatch({ at: this.deps.clock.now(), intent: command.intent, kind: "intent" });
@@ -343,7 +350,7 @@ class GameViewController {
             return;
         }
         if (command.kind === "enter_fullscreen") {
-            this.deps.browserBars.enterFullscreen();
+            this.deps.browserBars.enterFullscreen(this.landscapeRefused);
             return;
         }
         if (command.kind === "play_volume_sample") {

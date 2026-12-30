@@ -57,7 +57,7 @@ import {
     injectTileSprite,
     loadTileSprites,
 } from "@/entities/tile";
-import { fetchGameHandoff } from "@/shared/api";
+import { fetchGameHandoff, isAbortError } from "@/shared/api";
 import { browserClock } from "@/shared/clock";
 import {
     achievementsPageUrl,
@@ -250,7 +250,7 @@ function canEnterLandscape(): boolean {
     );
 }
 
-async function enterFullscreen(): Promise<void> {
+async function enterFullscreen(onLandscapeRefused: () => void): Promise<void> {
     try {
         await document.documentElement.requestFullscreen({ navigationUI: "hide" });
     } catch (error) {
@@ -261,6 +261,9 @@ async function enterFullscreen(): Promise<void> {
         await lockableOrientation()?.lock("landscape");
     } catch (error) {
         console.warn("The page could not turn to landscape:", error);
+        if (!isAbortError(error)) {
+            onLandscapeRefused();
+        }
     }
 }
 
@@ -292,7 +295,7 @@ function browserBars(): BrowserBars {
     return {
         canEnterFullscreen: () => document.fullscreenEnabled === true,
         canEnterLandscape,
-        enterFullscreen: () => void enterFullscreen(),
+        enterFullscreen: (onLandscapeRefused) => void enterFullscreen(onLandscapeRefused),
         shown: browserBarsShown,
         subscribe(listener) {
             function onResize(): void {
