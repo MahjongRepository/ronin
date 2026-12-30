@@ -160,12 +160,12 @@ You drew North and want to declare riichi. Two different discards keep you in te
 
 ## Question 3 of 3
 
-This is South 4. You are in second place and not the dealer. The leader discards your winning tile, and your hand is worth 3,900 points. Does ron put you in first place?
+This is South 4. You are in second place and not the dealer. Player 2 discards your winning tile, and your hand is worth 3,900 points. Does ron put you in first place?
 
 `scores 28,000 | 20,000 | 34,000 | east 18,000`
 
-- [x] Yes: Right. The leader pays you 3,900. You finish with 31,900, and the leader with 30,100.
-- [ ] No: You are 6,000 behind, but the leader pays for this ron. You gain 3,900, and the leader loses 3,900.
+- [x] Yes: Right. Player 2 pays you 3,900. You finish with 31,900, and they finish with 30,100.
+- [ ] No: You are 6,000 behind, but player 2, who is in first place now, pays for this ron. You gain 3,900, and they lose 3,900.
 
 # Recap
 

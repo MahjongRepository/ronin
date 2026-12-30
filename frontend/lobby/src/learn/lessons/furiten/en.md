@@ -132,16 +132,16 @@ You declared riichi. Then another player discarded 4m, but you passed on the win
 
 You drew 9s, and now you want to declare riichi. Which discard leaves you in tenpai and not furiten?
 
-`discards 9m1z5z1s2z` Your discards
+`discards 9m5z1s3s2z` Your discards
 
 `tap 234m123678p378s1z + 9s`
 
 - [ ] 234m: This is a finished group. Keep it.
 - [ ] 123p: This is a finished group. Keep it.
 - [ ] 678p: This is a finished group. Keep it.
-- [ ] 3s: You would need a second East for the pair, but East is among your discards. You would be furiten.
+- [x] 3s: Right. The four groups are ready, and a second East makes the pair. You have not discarded East.
 - [ ] 789s: This is a finished group. Keep it.
-- [x] 1z: Right. The four groups are ready, and a second 3s makes the pair. You have not discarded 3s.
+- [ ] 1z: You would need a second 3s for the pair, but 3s is among your discards. You would be furiten.
 
 # Recap
 

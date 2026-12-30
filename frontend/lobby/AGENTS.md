@@ -69,6 +69,9 @@ navigation.
   list and is derived on read, so a new lesson takes it back from those who had finished the course until they finish it too. The course and lesson names stay in the catalogs,
   since an upcoming lesson has no file yet. A lesson teaches riichi, not the client: no notes on taps, the timer, hints or
   where the table shows something.
+  A question about a call asks what the rules allow or names its goal (tenpai with a yaku, a yaku in sight), so one answer is
+  right by fact: passing is a player's choice and never wrong by itself.
+  The discard a lesson asks for is also the one a strong player would make from that hand.
 * **Lesson files**: `learn/lesson-markdown.ts` and `learn/tile-notation.ts` read them and refuse, with its line number,
   what they cannot read. Every notation is in use in `learn/lessons/`, so start from the closest lesson: `how-to-win`
   for rows to explore or tap and plain hands, `calls` for called groups and calls as answers, `furiten` and `defense`
