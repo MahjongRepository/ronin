@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isRecord } from "@/api";
 import { type Session, rememberSession } from "@/app/session";
 import { mountLearnView } from "@/learn";
+import { COURSES } from "@/learn/courses";
 import { parseLesson } from "@/learn/lesson-markdown";
 import { type LessonStep, isTask } from "@/learn/lesson-state";
 import source from "@/learn/lessons/how-to-win/en.md?raw";
@@ -280,5 +281,21 @@ describe("mountLearnView", () => {
         expect(showsRecap(page)).toBe(true);
         expect(requests).toEqual([{ body: { completed: [] }, path: PROGRESS_API }]);
         expect(localStorage.getItem(LEARN_KEY) ?? "[]").toBe("[]");
+    });
+
+    it("announces the course's achievement only once every lesson is finished", async () => {
+        stubApi();
+        window.history.replaceState(null, "", `/?step=${HOW_TO_WIN.steps.length + 1}`);
+        const achievementsLink = '[role="status"] a[href="/achievements"]';
+        const lessons = COURSES.find(({ id }) => id === "basics")?.lessons ?? [];
+
+        localStorage.setItem(LEARN_KEY, JSON.stringify(["how-to-win"]));
+        const afterOne = await openPage(REGISTERED, "how-to-win");
+        localStorage.setItem(LEARN_KEY, JSON.stringify(lessons.map(({ id }) => id)));
+        const afterAll = await openPage(REGISTERED, "how-to-win");
+
+        expect(tone(afterOne)).toBe("right");
+        expect(afterOne.querySelector(achievementsLink)).toBeNull();
+        expect(afterAll.querySelector(achievementsLink)).not.toBeNull();
     });
 });

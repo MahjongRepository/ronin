@@ -11,6 +11,7 @@ import {
     type LessonOutcome,
     type PlayedLesson,
     coursePath,
+    courseTally,
     endsCourse,
     lessonOutcome,
     lessonPath,
@@ -26,7 +27,13 @@ export interface LessonPlace {
 
 type RecapNote = "browser_only" | "new_achievement" | "not_saved" | "saving";
 
-function shownNote({ learn, showsAchievements }: LessonPlace): RecapNote | null {
+function finishedCourse({ course, learn }: LessonPlace): boolean {
+    const { done, open } = courseTally(course, learn.completed);
+    return done === open;
+}
+
+function shownNote(place: LessonPlace): RecapNote | null {
+    const { learn, showsAchievements } = place;
     const { hasNewAchievements, save, session } = learn;
     if (save === "failed") {
         return "not_saved";
@@ -37,7 +44,9 @@ function shownNote({ learn, showsAchievements }: LessonPlace): RecapNote | null 
     if (session?.user?.isGuest !== false) {
         return "browser_only";
     }
-    return hasNewAchievements && showsAchievements ? "new_achievement" : null;
+    return hasNewAchievements && showsAchievements && finishedCourse(place)
+        ? "new_achievement"
+        : null;
 }
 
 function possibleNotes({ session }: LearnState): readonly RecapNote[] {
