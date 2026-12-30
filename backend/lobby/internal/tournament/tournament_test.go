@@ -631,11 +631,15 @@ func TestTournamentPage_WhenOpenedDuringItsTablesStart_ShouldGetTheGameOnItsRetr
 	}
 
 	gameServer.failSeats(true)
-	for _, ws := range []*websocket.Conn{reloaded, open("reloaded&returning"), open("by-hand")} {
+	expectRetry := func(ws *websocket.Conn) {
+		t.Helper()
 		if code := readCloseCode(t, ws); code != websocket.StatusTryAgainLater {
 			t.Fatalf("page closed with %d, want %d to be retried", code, websocket.StatusTryAgainLater)
 		}
 	}
+	expectRetry(reloaded)
+	expectRetry(open("reloaded&returning"))
+	expectRetry(open("by-hand"))
 	gameServer.failSeats(false)
 	readMessageOfType(t, open("by-hand&returning"), "game_starting")
 }
