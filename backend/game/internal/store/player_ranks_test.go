@@ -111,6 +111,7 @@ func TestRecordCompleted_WhenAnAccountPlaysEveryKindOfRankedGame_ShouldShareAPro
 		{rankedStart("hanchan", store.GameTypeHanchan, alice, bot, bot, bot), resultOfPlaces(2, 1, 3, 4)},
 		{rankedStart("tonpuu", store.GameTypeTonpusen, alice, bot, bot, bot), resultOfPlaces(1, 2, 3, 4)},
 		{rankedStart("sanma", store.GameTypeSanmaHanchan, alice, bot, bot), resultOfPlaces(3, 1, 2)},
+		{rankedStart("sanma tonpuu", store.GameTypeSanmaTonpusen, alice, bot, bot), resultOfPlaces(1, 2, 3)},
 	} {
 		err := recordCompleted(t.Context(), db, game.start, fixtureEndedAt, game.result)
 		if err != nil {
@@ -120,7 +121,7 @@ func TestRecordCompleted_WhenAnAccountPlaysEveryKindOfRankedGame_ShouldShareAPro
 
 	want := map[string]string{
 		"alice 4": "1k 200, lasts 0, solo 2/3, people 0/0",
-		"alice 3": "2k 0, lasts 1, solo 1/3, people 0/0",
+		"alice 3": "1k 100, lasts 0, solo 2/4, people 0/0",
 	}
 	if diff := cmp.Diff(want, playerRankRows(t, path)); diff != "" {
 		t.Errorf("player_ranks differ (-want +got):\n%s", diff)

@@ -281,7 +281,7 @@ func recordSanmaGame(t *testing.T, db *store.DB) {
 func recordRankedGame(t *testing.T, db *store.DB) {
 	t.Helper()
 	start := fixtureStart("game-ranked", fixtureStartedAt)
-	start.Seats = []store.Player{fixtureSeats[0], {Name: "ai-easy-1"}, fixtureSeats[2], {Name: "ai-medium-1"}}
+	start.Seats = []store.Player{fixtureSeats[0], {Name: "ai-easy-1"}, fixtureSeats[2], {Name: "ai-easy-2"}}
 	start.Timer = store.Timer{TurnSeconds: 5, MaxBankSeconds: 20}
 	start.Ranked, start.BotBinaryHash = true, "0123456789ab"
 	result := fixtureResult

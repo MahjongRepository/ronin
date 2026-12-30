@@ -587,6 +587,7 @@ func (m *Manager) release(g *game, conns []Connection) {
 		if l := m.tickets[p.spec.Ticket]; l != nil && l.game == g {
 			delete(m.tickets, p.spec.Ticket)
 		}
+
 		if g.ranked {
 			m.settlingUserIDs[p.spec.UserID] = true
 		}

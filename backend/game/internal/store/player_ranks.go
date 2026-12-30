@@ -87,6 +87,7 @@ func readPlayerRank(ctx context.Context, q rankReader, userID string, seats int)
 	if errors.Is(err, sql.ErrNoRows) {
 		return playerRank{}, nil
 	}
+
 	if err != nil {
 		return playerRank{}, err
 	}

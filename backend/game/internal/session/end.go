@@ -164,6 +164,7 @@ func (g *game) finish() {
 		if recorded.Unlocked != nil {
 			g.sendUnlocked(ended.conn, recorded.Unlocked[ended.seat.Index()])
 		}
+
 		if settled, isSettled := recorded.SettledBySeat[ended.seat.Index()]; isSettled {
 			g.sendSettled(ended.conn, settled)
 		}

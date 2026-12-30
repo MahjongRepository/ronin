@@ -210,12 +210,15 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 		next := func() error {
 			return h.m.CreatePendingGame("game-0002", specs("Alice"), easyBots(3), session.SeatingShuffled, play.RulesetRonin4P, ranked)
 		}
+
 		if err = next(); !errors.Is(err, session.ErrPlayerPlaying) {
 			t.Errorf("CreatePendingGame before the result is stored = %v, want ErrPlayerPlaying", err)
 		}
+
 		if playing, isPlaying := h.m.PlayingGame("user-Alice"); isPlaying || len(h.m.PlayingGames().UserIDs) != 0 {
 			t.Errorf("PlayingGame of the ended game = %+v, want none", playing)
 		}
+
 		if got := ofSession(alice.messages(), "ranked_settled"); len(got) != 0 {
 			t.Errorf("alice was told %v before the result is stored", got)
 		}
@@ -245,6 +248,7 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 			if standing.UserID == "user-Alice" {
 				alicePlace = standing.Place
 			}
+
 			if standing.StandIn != "" {
 				standIns[standing.UserID] = standing.StandIn
 			}
@@ -390,17 +394,34 @@ func TestGameEnd_WhenTheFinishCannotBeRecorded_ShouldEndAsAFailureAndClose1011(t
 	synctest.Test(t, func(t *testing.T) {
 		h := oneWallHarness(t)
 		h.allowErrs = true
+		h.createHumanPlayers(t, "user-Alice")
 		_, err := h.openDB(t).ExecContext(t.Context(),
 			"CREATE TRIGGER block_finish BEFORE UPDATE ON played_games BEGIN SELECT RAISE(ABORT, 'finish blocked'); END")
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		alice := playOneWallGame(t, h)
+		ranked := session.GameSettings{Ranked: true}
+		err = h.m.CreatePendingGame(testGameID, specs("Alice"), easyBots(3), session.SeatingShuffled, play.RulesetRonin4P, ranked)
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice := h.join("Alice")
+		sleep(3 * time.Hour)
 
 		assertClosedWithInternalError(t, alice)
 		if got := sessionErrorCode(t, alice); got != wire.Str(messaging.SessionInternalError) {
 			t.Errorf("alice session error = %v, want internal_error", got)
+		}
+
+		if got := ofSession(alice.messages(), "ranked_settled"); len(got) != 0 {
+			t.Errorf("alice was told %v of a result that was never stored", got)
+		}
+
+		err = h.m.CreatePendingGame("game-0002", specs("Alice"), easyBots(3), session.SeatingShuffled, play.RulesetRonin4P, ranked)
+		if err != nil {
+			t.Errorf("CreatePendingGame after the finish finally failed = %v", err)
 		}
 	})
 }

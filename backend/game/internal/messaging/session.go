@@ -134,6 +134,7 @@ func RankedSettled(before ranks.Progress, outcome ranks.Outcome, game ranks.Game
 	if outcome.Change != ranks.Unchanged {
 		m = append(m, wire.Field{Key: wire.KeyRankChange, Value: wire.Str(outcome.Change)})
 	}
+
 	if step, hasNext := outcome.After.NextStep(game); hasNext {
 		m = append(m, wire.Field{Key: wire.KeyRankNextStep, Value: rankNextStep(step)})
 	}
