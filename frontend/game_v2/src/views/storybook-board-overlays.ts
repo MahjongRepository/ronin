@@ -156,11 +156,14 @@ export function buildOverlay(
     return panel === null
         ? undefined
         : TablePanelDisplay(panel, {
-              endAchievements: {
-                  allHref: STORYBOOK_INDEX,
-                  unlocked: storyAchievements(story.unlocked),
-              },
               endActions: gameEndActions(),
+              endGains: {
+                  rank: null,
+                  unlocks: {
+                      allHref: STORYBOOK_INDEX,
+                      unlocked: storyAchievements(story.unlocked),
+                  },
+              },
           });
 }
 

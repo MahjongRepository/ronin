@@ -84,6 +84,7 @@ function freshPageState(transcriptName: TranscriptName, label: string): LiveClie
 
 function storyScreen(key: DecisionStoryKey): StoryScreen {
     const {
+        atTable,
         confirmingLeave,
         followUp,
         freshPage,
@@ -108,9 +109,10 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
               },
           }
         : checkpoint;
-    const state = (followUp?.(reached) ?? []).reduce(
+    const seated = atTable?.(reached) ?? reached;
+    const state = (followUp?.(seated) ?? []).reduce(
         (current, event) => stepGameClient(current, event).state,
-        reached,
+        seated,
     );
     const waitId = decisionOf(state)?.waitId ?? null;
     const picked = {

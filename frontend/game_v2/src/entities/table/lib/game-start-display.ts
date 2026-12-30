@@ -6,6 +6,8 @@ import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import { GAME_TYPE, type GameType, WIND, seatDistance } from "@/shared/protocol";
 
+import { type RankedStakesDisplay, rankedSeatName, rankedStakesDisplay } from "./ranked";
+
 const GAME_TYPE_NAMES: Readonly<Record<GameType, MessageKey>> = {
     [GAME_TYPE.HANCHAN]: "game.type.hanchan",
     [GAME_TYPE.TONPUSEN]: "game.type.tonpuu",
@@ -20,6 +22,7 @@ export interface GameStartSeat {
     readonly isDealer: boolean;
     readonly isViewer: boolean;
     readonly isAiPlayer: boolean;
+    readonly rankOrBotLevel: string | null;
     /** Whether a replay's board is seen from the seat; never on a live seating. */
     readonly isViewpoint: boolean;
     /** The seat's score where the view knows it (a dealt round's, a replay's first deal's); else null. */
@@ -31,6 +34,7 @@ export interface GameStartDisplayState {
     readonly gameType: string | null;
     readonly round: string;
     readonly seats: readonly GameStartSeat[];
+    readonly rankedStakes: RankedStakesDisplay | null;
 }
 
 /** Whose seating a view reads: the round's dealer (East), the viewer's seat, and whether the scores show. */
@@ -49,6 +53,7 @@ function seatsInWindOrder(
     function windOf(seat: number): number {
         return seatDistance(dealer, seat, table.mode);
     }
+    const ranked = table.options?.ranked ?? null;
     return table.players
         .toSorted((first, second) => windOf(first.seat) - windOf(second.seat))
         .map((player) => ({
@@ -57,6 +62,7 @@ function seatsInWindOrder(
             isViewer: player.seat === viewerSeat,
             isViewpoint: player.seat === viewpointSeat,
             name: player.name,
+            rankOrBotLevel: ranked === null ? null : rankedSeatName(ranked, player.seat),
             score: scored ? formatPoints(player.score) : null,
             seat: player.seat,
             wind: windLetter(windOf(player.seat)),
@@ -70,7 +76,10 @@ export function gameLengthName({ gameType }: TableState): string | null {
 }
 
 export function gameTypeName(table: TableState): string | null {
-    return gameName(table.mode, table.gameType);
+    const name = gameName(table.mode, table.gameType);
+    return name === null || (table.options?.ranked ?? null) === null
+        ? name
+        : `${t("ranked.title")} · ${name}`;
 }
 
 function gameName({ nameKey }: GameMode, gameType: GameType | null): string | null {
@@ -94,6 +103,7 @@ export function tableSeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameTypeName(table),
+        rankedStakes: rankedStakesDisplay(table, viewerSeat),
         round: formatRoundName(table.roundWind, table.roundInWind, table.honbaSticks),
         seats: seatsInWindOrder(table, {
             dealer: table.dealerSeat,
@@ -114,6 +124,7 @@ export function replaySeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameTypeName(table),
+        rankedStakes: null,
         round: roundName(WIND.EAST, 1),
         seats: seatsInWindOrder(table, {
             dealer: table.firstDealerSeat,
@@ -131,6 +142,7 @@ export function observeSeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameName(mode, gameType),
+        rankedStakes: null,
         round: roundName(WIND.EAST, 1),
         seats: players.map((name, wind) => ({
             isAiPlayer: false,
@@ -138,6 +150,7 @@ export function observeSeatingDisplay(
             isViewer: false,
             isViewpoint: false,
             name,
+            rankOrBotLevel: null,
             score: null,
             seat: wind,
             wind: windLetter(wind),

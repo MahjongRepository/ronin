@@ -24,13 +24,17 @@ export type PanelAction =
           readonly onClick: () => void;
           readonly primary?: boolean;
           readonly focusKey?: string;
-      };
+      }
+    | { readonly kind: "not_open_yet"; readonly label: string };
 
 export function PanelKeyCap(label: string): TemplateResult {
     return html`<span class="panel-key" aria-hidden="true">${label}</span>`;
 }
 
 function PanelActionView(action: PanelAction): TemplateResult {
+    if (action.kind === "not_open_yet") {
+        return html`<button type="button" class="seating__action secondary" disabled>${action.label}</button>`;
+    }
     const classes = `seating__action${action.primary === true ? "" : " secondary"}`;
     if (action.kind === "link") {
         return html`<a class=${classes} role="button" href=${action.href} data-focus-key=${action.focusKey ?? nothing} ${action.takesFocus === true ? focusOncePanelShows() : nothing}>${action.label}${action.keyCap === undefined ? nothing : PanelKeyCap(action.keyCap)}</a>`;

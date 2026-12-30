@@ -59,14 +59,14 @@ export interface GameEndUnlocks {
     readonly allHref: string;
 }
 
-export function GameEndAchievements({
-    allHref,
-    unlocked,
-}: GameEndUnlocks): TemplateResult | typeof nothing {
+export function GameEndAchievements(
+    { allHref, unlocked }: GameEndUnlocks,
+    mostRows: number,
+): TemplateResult | typeof nothing {
     if (unlocked.length === 0) {
         return nothing;
     }
-    const { named, rest } = namedAchievements(unlocked);
+    const { named, rest } = namedAchievements(unlocked, mostRows);
     const heading =
         unlocked.length === 1
             ? t("game.summary.achievement")

@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 
 import { type PlayPanel, type WallHashDisplay } from "@/entities/client/model/play-display";
 import { type PlayCommand, type WallHashCopyOutcome } from "@/entities/client/model/play-ui";
-import { GameRules, PANEL_CONTROL_FOCUS_KEY } from "@/entities/table";
+import { GameRules, PANEL_CONTROL_FOCUS_KEY, RankedStakes } from "@/entities/table";
 import { wallCheckUrl } from "@/shared/config";
 import { type MessageKey, t, tParts } from "@/shared/i18n";
 import { focusOnFirstRender, keepTabInside } from "@/shared/ui";
@@ -41,7 +41,7 @@ function WallHashSection(
 }
 
 export function GameInfo(
-    { rules, wallHash }: GameInfoDisplay,
+    { rankedStakes, rules, wallHash }: GameInfoDisplay,
     onCommand: (command: PlayCommand) => void,
 ): TemplateResult {
     function onKeydown(event: KeyboardEvent): void {
@@ -73,6 +73,14 @@ export function GameInfo(
             <h3 class="game-info__heading">${t("game.info.rules")}</h3>
             ${GameRules(rules)}
         </section>
+        ${
+            rankedStakes === null
+                ? nothing
+                : html`<section class="game-info__section">
+                      <h3 class="game-info__heading">${t("ranked.title")}</h3>
+                      ${RankedStakes(rankedStakes)}
+                  </section>`
+        }
         ${wallHash === null ? nothing : WallHashSection(wallHash, onCommand)}
     </div>`;
 }

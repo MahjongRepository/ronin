@@ -8,6 +8,7 @@ import { t } from "@/shared/i18n";
 
 import { type PanelAction, PanelActions } from "./panel-actions";
 import { PlayerName } from "./player-name";
+import { RankedStakes } from "./ranked-stakes";
 
 /** What a view adds under and to the seating: its own controls, and a replay's pick of the seat to view from. */
 export interface GameStartControls {
@@ -51,8 +52,9 @@ function seatRow(
         <span class="seating__wind" title=${seat.windName} aria-label=${seat.windName}>${seat.wind}</span>
         ${seatName(seat, onPickSeat)}
         <span class="seating__marks">
+            ${seat.rankOrBotLevel === null ? nothing : html`<span class="seating__mark seating__mark--rank">${seat.rankOrBotLevel}</span>`}
             ${seat.isDealer ? html`<span class="seating__mark seating__mark--dealer">${t("game.dealer")}</span>` : nothing}
-            ${seat.isAiPlayer ? html`<span class="seating__mark">${t("game.seat.ai_tag")}</span>` : nothing}
+            ${seat.isAiPlayer && seat.rankOrBotLevel === null ? html`<span class="seating__mark">${t("game.seat.ai_tag")}</span>` : nothing}
             ${seat.isViewer ? html`<span class="seating__mark seating__mark--viewer">${t("game.seat.you")}</span>` : nothing}
         </span>
         ${seat.score === null ? nothing : html`<span class="seating__score">${seat.score}</span>`}
@@ -74,10 +76,18 @@ export function GameStartDisplay(
         display.gameType === null
             ? display.round
             : t("game.seating.heading", { round: display.round, type: display.gameType });
-    const scored = display.seats.some((seat) => seat.score !== null);
-    return html`<section class=${scored ? "seating seating--scored" : "seating"} aria-label=${t("game.seating.label")}>
+    const { rankedStakes } = display;
+    const classes = [
+        "seating",
+        display.seats.some((seat) => seat.score !== null) ? "seating--scored" : "",
+        rankedStakes === null ? "" : "seating--ranked",
+    ]
+        .filter(Boolean)
+        .join(" ");
+    return html`<section class=${classes} aria-label=${t("game.seating.label")}>
         <h2 class="seating__title">${heading}</h2>
         <ol class="seating__seats">${display.seats.map((seat) => seatRow(seat, onPickSeat))}</ol>
+        ${rankedStakes === null ? nothing : RankedStakes(rankedStakes)}
         ${PanelActions(actions)}${controls ?? nothing}
     </section>`;
 }

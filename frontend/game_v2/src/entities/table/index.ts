@@ -68,6 +68,13 @@ export { stickerPlateFocusKey } from "./ui/sticker-mutes";
 export { SmileyIcon } from "./ui/smiley-icon";
 export { PanelKeyCap } from "./ui/panel-actions";
 export type { GameEndAchievement } from "./lib/game-end-achievements";
+export { type GameEndRankDisplay, gameEndRankDisplay } from "./lib/game-end-rank";
+export {
+    type RankedStakesDisplay,
+    rankedGameTypeToPlayAgain,
+    rankedStakesDisplay,
+} from "./lib/ranked";
+export { RankedStakes } from "./ui/ranked-stakes";
 export { TablePanelDisplay } from "./ui/table-panel";
 export type { TablePanelControls } from "./ui/table-panel";
 export {

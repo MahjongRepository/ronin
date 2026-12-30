@@ -24,6 +24,10 @@ export function gameContinueUrl(gameId: string): string {
     return lobbyPageUrl(`/games/${encodeURIComponent(gameId)}/continue`);
 }
 
+export function rankedWaitUrl(storedGameType: string): string {
+    return lobbyPageUrl(`/ranked/${encodeURIComponent(storedGameType)}`);
+}
+
 /** The signed-in player's own achievements in the lobby. */
 export function achievementsPageUrl(): string {
     return lobbyPageUrl("/achievements");

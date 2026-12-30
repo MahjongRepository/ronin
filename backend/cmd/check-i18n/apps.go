@@ -73,6 +73,8 @@ var apps = []app{
 			"game.seating.heading",
 			"game.status.round_trip",
 			"list.separator",
+			"ranked.progress",
+			"ranked.result.progress",
 			"replay.observe.live",
 			"replay.outcome.draw_seats",
 			"replay.outcome.win_separator",

@@ -14,6 +14,7 @@ import {
     stepPlayUi,
 } from "@/entities/client";
 import { t } from "@/shared/i18n";
+import { type RankedOptions, type RankedSettledMessage } from "@/shared/protocol";
 
 const PAGE_CLOCK = steadyClockOn(new ManualClock());
 
@@ -40,6 +41,49 @@ function asTestPlay(state: LiveClient): LiveClient {
     return {
         ...state,
         table: { ...state.table, options: { hints: true, ranked: null, testPlay: true } },
+    };
+}
+
+const ACCOUNT_LOSING_4_DAN: RankedOptions = {
+    seats: [
+        { kind: "bot", level: "medium" },
+        { kind: "person", rank: "4d" },
+        { kind: "bot", level: "easy" },
+        { kind: "bot", level: "easy" },
+    ],
+    viewerStake: {
+        kind: "account",
+        outcomesByPlace: [
+            { change: null, rank: "4d", total: 1200 },
+            { change: null, rank: "4d", total: 1100 },
+            { change: null, rank: "4d", total: 1000 },
+            { change: "down", rank: "3d", total: 1000 },
+        ],
+        total: 1000,
+    },
+};
+
+const DOWN_TO_3_DAN: RankedSettledMessage = {
+    after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
+    before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
+    change: "down",
+    nextStep: { firstPays: 200, pointsMissing: 300, rank: "4d", worstPlace: null },
+    type: "ranked_settled",
+};
+
+function rankedGameEnd(): LiveClient {
+    const gameEnd = checkpointState("final_round_seat_1", "game end");
+    const { state } = stepGameClient(gameEnd, {
+        at: gameEnd.now,
+        intent: { type: "confirm_result" },
+        kind: "intent",
+    });
+    return {
+        ...state,
+        table: {
+            ...state.table,
+            options: { hints: true, ranked: ACCOUNT_LOSING_4_DAN, testPlay: false },
+        },
     };
 }
 
@@ -127,6 +171,30 @@ describe("PlayBoard", () => {
         drawPlay(host, playing, stepPlayUi(playing, NO_PLAY_UI, { kind: "ask_leave" }));
         expect(host.querySelector(".leave-confirm__detail")?.textContent).toBe(
             t("game.leave.test_play_detail"),
+        );
+    });
+
+    it("opens Play again once the rank is settled, or on a close that came without it", () => {
+        const host = document.createElement("div");
+        const ended = rankedGameEnd();
+        const playAgain = 'a[href$="/ranked/hanchan"]';
+
+        drawPlay(host, ended);
+        expect(host.querySelector(playAgain)).toBeNull();
+        expect(host.querySelector(".seating__actions button:disabled")).not.toBeNull();
+        drawPlay(host, { ...ended, rankedSettled: DOWN_TO_3_DAN });
+        expect(host.querySelector(playAgain)).not.toBeNull();
+        drawPlay(host, { ...ended, socketClosedAfterGameEnd: true });
+        expect(host.querySelector(playAgain)).not.toBeNull();
+    });
+
+    it("tells of a rank that went down although the total did not move", () => {
+        const host = document.createElement("div");
+
+        drawPlay(host, { ...rankedGameEnd(), rankedSettled: DOWN_TO_3_DAN });
+
+        expect(host.querySelector(".rank-result__title")?.textContent).toBe(
+            t("ranked.result.down", { rank: t("rank.3d") }),
         );
     });
 

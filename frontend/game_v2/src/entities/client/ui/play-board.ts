@@ -13,6 +13,7 @@ import { type DecisionAction } from "@/entities/client/model/decision-controls";
 import { SEND_CODE, keyCapLabel } from "@/entities/client/model/letter-keys";
 import {
     type OpeningControls,
+    type PlayAgainDisplay,
     type PlayDisplay,
     type PlayPanel,
     type SwitchControl,
@@ -36,6 +37,7 @@ import {
 } from "@/entities/table";
 import { Tile, spokenTileName } from "@/entities/tile";
 import { type Clock } from "@/shared/clock";
+import { rankedWaitUrl } from "@/shared/config";
 import { type Locale, type WindScript, formatList, t } from "@/shared/i18n";
 import { type SetBoardAppearance, assertNever, focusKeys } from "@/shared/lib";
 import { focusOnFirstRender } from "@/shared/ui";
@@ -398,6 +400,13 @@ function OpeningControlsView(
   </div>`;
 }
 
+function playAgainAction({ gameType, isOpen }: PlayAgainDisplay): PanelAction {
+    const label = t("ranked.play_again");
+    return isOpen
+        ? { href: rankedWaitUrl(gameType), kind: "link", label }
+        : { kind: "not_open_yet", label };
+}
+
 function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[] {
     const replay: PanelAction = {
         href: links.replay,
@@ -406,6 +415,7 @@ function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[
     };
     return [
         ...(display.testPlay ? [] : [replay]),
+        ...(display.playAgain === null ? [] : [playAgainAction(display.playAgain)]),
         {
             focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
             href: links.confirm,
@@ -479,8 +489,11 @@ function OverlayPanel(
         case "game_end": {
             return TablePanelDisplay(panel, {
                 animationsOn: display.animationsOn,
-                endAchievements: { allHref: links.achievements, unlocked: display.unlocked },
                 endActions: gameEndActions(display, links),
+                endGains: {
+                    rank: display.gameEndRank,
+                    unlocks: { allHref: links.achievements, unlocked: display.unlocked },
+                },
                 onPage: (page) => onCommand({ kind: "show_result_page", page }),
                 resultControls: ResultControlsView(
                     display.result,

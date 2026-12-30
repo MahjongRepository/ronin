@@ -7,6 +7,7 @@ export {
     getLobbyUrl,
     handAnalysisPageUrl,
     isDebugRequested,
+    rankedWaitUrl,
     replayPageUrl,
     wallCheckUrl,
 } from "./env";

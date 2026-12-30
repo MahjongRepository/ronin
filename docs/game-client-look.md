@@ -570,6 +570,10 @@ usable beside it.
 - **Opening seating.** The game's length (a sanma game's name, with Tonpuu beside it when it is one) and round, every seat's wind, player and score, the dealer, AI players and the
   viewer. Live, it stands over the dealt table until play starts, its one OK the seat's start confirm. A page that joins
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
+  A ranked game says so first in the heading, and each seat shows its person's rank or its bot's level in words in
+  place of the AI mark; the name plates carry neither. Beside OK on a phone, above it elsewhere, stands what each place
+  does for the viewer's own total, a rank within reach first; a last place that costs the rank is a warning of its own
+  above them. A guest reads there that only an account collects rank points.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
   nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed
@@ -623,9 +627,15 @@ usable beside it.
   ended. Everything works the moment it opens; the
   place badges are accented in turn, then the player's new achievements land. A game that ended by tobi is never shown
   as a failure.
+- **Rank after a ranked game.** Decision: it heads the achievements' column, so the scores and the buttons stand where
+  they are whether or not the server has settled the rank: until then its room is kept, blank. It tells the rank and
+  total before and after, the bar between two ranks, the next step, and going up or down in words, since a rank can go
+  down with the total unmoved. Going up fills the old bar, names the new rank, then shows the new bar; 7 dan has no bar.
+  Play again, to the lobby's page for the same game type, is there from the start and opens once the rank is settled or
+  the socket has closed, since the lobby seats nobody before.
 - **New achievements.** Decision: the achievements the player unlocked in this game stand in a column to the right of
   the seats, one alone too, and under them only on a desktop board too narrow for both; by name, the total in their
-  heading: gold first, at most four rows, the last one counting the rest. Each row's coin stamps as a result's value
+  heading: gold first, at most four rows (fewer under a rank), the last one counting the rest. Each row's coin stamps as a result's value
   does while its name slides in, one row a beat, all landed within two seconds of the panel opening; a gold one gets
   nothing extra. The coin shows the tier by its colour and by the small holes around its square, none on bronze, two on
   silver and four on gold, so it reads without the colour too; the word is left to a screen reader. The heading's row ends
@@ -713,7 +723,8 @@ motion; its word is the cog's title. While the server stops answering, the notic
 - The Game info row opens a dialog with the game's rules and, where the server sent one, the hash of the round's wall, a
   button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (Standard, or
   Custom at a table that changed any), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole
-  time bank give, whether hints are on and, across the full width below them, what a custom ruleset changes. It blocks the board as Help does while the game goes on behind it, so it takes the focus
+  time bank give, whether hints are on and, across the full width below them, what a custom ruleset changes.
+  A ranked game's stakes follow them, as on its opening screen. It blocks the board as Help does while the game goes on behind it, so it takes the focus
   itself, its cross one Tab away with no ring until then; a click or tap on the board beside it closes it too, and does
   nothing else. If the next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared

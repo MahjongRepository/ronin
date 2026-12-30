@@ -12,8 +12,10 @@ import {
     type BoardStickers,
     type BoardWaits,
     type GameEndAchievement,
+    type GameEndRankDisplay,
     type GameRulesDisplay,
     type PanelFade,
+    type RankedStakesDisplay,
     type ResultPresentation,
     type SeatPosition,
     type StickerFace,
@@ -25,10 +27,13 @@ import {
     boardStickers,
     characterStickerFaces,
     copiesLeft,
+    gameEndRankDisplay,
     gameRulesDisplay,
     handAfterDiscard,
     isViewerFuriten,
     panelFade,
+    rankedGameTypeToPlayAgain,
+    rankedStakesDisplay,
     seatPosition,
     seenTiles,
     settledWaits,
@@ -129,6 +134,7 @@ export type PlayPanel =
     | {
           readonly kind: "game_info";
           readonly rules: GameRulesDisplay;
+          readonly rankedStakes: RankedStakesDisplay | null;
           readonly wallHash: WallHashDisplay | null;
       }
     | { readonly kind: "notice_sheet"; readonly sheet: NoticeSheetDisplay }
@@ -142,6 +148,11 @@ export interface OpeningControls {
     readonly action: PlayAction | null;
     readonly waiting: boolean;
     readonly secondsLeft: number | null;
+}
+
+export interface PlayAgainDisplay {
+    readonly gameType: string;
+    readonly isOpen: boolean;
 }
 
 /**
@@ -220,6 +231,8 @@ export interface PlayDisplay {
     readonly result: ResultControls | null;
     /** What the finished game unlocked for the player; empty while they keep achievements hidden. */
     readonly unlocked: readonly GameEndAchievement[];
+    readonly gameEndRank: GameEndRankDisplay | null;
+    readonly playAgain: PlayAgainDisplay | null;
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
     /** The notices over the table, in `NoticeKind`'s order; none while a failure blocks the board. */
@@ -533,7 +546,12 @@ function openedPanel(
     }
     const rules = liveRulesDisplay(state);
     if (ui.gameInfoOpen && rules !== null) {
-        return { kind: "game_info", rules, wallHash: wallHashDisplay(state, ui) };
+        return {
+            kind: "game_info",
+            rankedStakes: rankedStakesDisplay(state.table, state.viewerSeat),
+            rules,
+            wallHash: wallHashDisplay(state, ui),
+        };
     }
     const sheet = noticeSheet(state, ui, notices);
     return sheet === null ? null : { kind: "notice_sheet", sheet };
@@ -804,6 +822,17 @@ function openWaitIdOf(state: LiveClient): number | null {
     return decision === null || decision.status.kind === "submitted" ? null : decision.waitId;
 }
 
+function playAgainDisplay({
+    rankedSettled,
+    socketClosedAfterGameEnd,
+    table,
+}: LiveClient): PlayAgainDisplay | null {
+    const gameType = rankedGameTypeToPlayAgain(table);
+    return gameType === null
+        ? null
+        : { gameType, isOpen: rankedSettled !== null || socketClosedAfterGameEnd };
+}
+
 export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     const { table, viewerSeat } = state;
     const viewer = table.players.find((player) => player.seat === viewerSeat);
@@ -838,6 +867,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         decisionStanding: decisionStanding(state),
         failure,
         fullscreenOffer: ui.fullscreenOffer,
+        gameEndRank: gameEndRankDisplay(table, viewerSeat, state.rankedSettled),
         gameRuns: gameRuns(state),
         hints: table.options?.hints === true,
         input: ui.input,
@@ -853,6 +883,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         overlay,
         owedCountdown: pendingCountdown(state),
         panelFade: panelFade((coveredPanel ?? overlay?.panel)?.kind, state.boardMotion.mode),
+        playAgain: playAgainDisplay(state),
         result: resultControls(state, resultPage),
         settingsOpen: ui.settingsOpen && overlay?.blocksBoard !== true,
         settingsTab: ui.settingsTab,

@@ -34,6 +34,19 @@ import SEAT_LEFT_SEAT_1 from "@/fixtures/seat-scenarios/seat_left_seat_1.json";
 import SEAT_LEFT_SEAT_3 from "@/fixtures/seat-scenarios/seat_left_seat_3.json";
 import { WIRE_KEY } from "@/shared/protocol";
 
+import {
+    FIRST_DAN_STAKE,
+    GAINING_STAKE,
+    GUEST_STAKE,
+    LAST_DROPS_STAKE,
+    LAST_IS_FREE_STAKE,
+    RISING_STAKE,
+    atRankedTable,
+    endsSettled,
+    endsUnsettled,
+    viewerLast,
+} from "./storybook-decisions-ranked";
+
 /** The transcripts the stories run, imported one by one so the storybook's chunk carries no other. */
 const TRANSCRIPTS = {
     added_kan_seat_1: ADDED_KAN_SEAT_1,
@@ -70,6 +83,7 @@ interface DecisionStory {
     readonly transcript: TranscriptName;
     readonly label: string;
     readonly pickRiichi: boolean;
+    readonly atTable?: (state: LiveClient) => LiveClient;
     readonly resultPage: number;
     /** What happens next, stepped on the checkpoint's state: a drop, a refusal, a kick. */
     readonly followUp?: (state: LiveClient) => readonly LiveEvent[];
@@ -106,6 +120,9 @@ export const STORY_KEYS = [
     "game_start",
     "game_start_waiting",
     "game_resume",
+    "ranked_start",
+    "ranked_start_last_drops",
+    "ranked_start_guest",
     "chi_offer",
     "red_five_pon_offer",
     "call_prompt",
@@ -133,6 +150,12 @@ export const STORY_KEYS = [
     "reconnect_owed",
     "last_result",
     "game_end",
+    "ranked_end_up",
+    "ranked_end_down",
+    "ranked_end_no_change",
+    "ranked_end_points",
+    "ranked_end_unsettled",
+    "ranked_end_guest",
     "out_of_step_result",
     "out_of_step_game_end",
     "player_left",
@@ -408,6 +431,48 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     own_turn: checkpoint("own_turn_seat_1", "first draw", "Own turn"),
     player_back: checkpoint("seat_left_seat_1", "player back", "Player back"),
     player_left: checkpoint("seat_left_seat_1", "player left", "Player left"),
+    ranked_end_down: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: down a dan"),
+        atTable: (state) => viewerLast(atRankedTable("4d", LAST_DROPS_STAKE)(state)),
+        followUp: endsSettled("drop"),
+    },
+    ranked_end_guest: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: a guest's end"),
+        atTable: atRankedTable("2k", GUEST_STAKE),
+        followUp: endsUnsettled,
+    },
+    ranked_end_no_change: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: no change"),
+        atTable: (state) => viewerLast(atRankedTable("1k", LAST_IS_FREE_STAKE)(state)),
+        followUp: endsSettled("no_change"),
+    },
+    ranked_end_points: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: points gained"),
+        atTable: atRankedTable("1d", GAINING_STAKE),
+        followUp: endsSettled("gain"),
+    },
+    ranked_end_unsettled: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: rank not settled yet"),
+        atTable: atRankedTable("1k", FIRST_DAN_STAKE),
+        followUp: endsUnsettled,
+    },
+    ranked_end_up: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: up to 1 dan"),
+        atTable: atRankedTable("1k", FIRST_DAN_STAKE),
+        followUp: endsSettled("rise"),
+    },
+    ranked_start: {
+        ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start"),
+        atTable: atRankedTable("1d", RISING_STAKE),
+    },
+    ranked_start_guest: {
+        ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start as a guest"),
+        atTable: atRankedTable("2k", GUEST_STAKE),
+    },
+    ranked_start_last_drops: {
+        ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start, last drops a dan"),
+        atTable: atRankedTable("4d", LAST_DROPS_STAKE),
+    },
     reconnect_owed: checkpoint("double_ron_seat_1", "reconnected", "Reconnect owed"),
     red_five_pon_offer: checkpoint(
         "red_five_pon_seat_1",
