@@ -4,7 +4,7 @@ import { type TemplateResult, html, render } from "lit-html";
 
 import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { t } from "@/i18n";
-import { type RankNextStep, type RankedGame, type RankedMode } from "@/lobby/ranked";
+import { type RankedGame, type RankedMode } from "@/lobby/ranked";
 import { rankedTemplate } from "@/lobby/ranked-ui";
 import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
 import { type RankedState, createRankedState } from "@/ranked/state";
@@ -13,36 +13,22 @@ import { turboBadge } from "@/turbo-badge";
 
 const STORYBOOK_TITLE = "Lobby storybook";
 
-function rankedGameSample(
-    schedule: readonly number[],
-    step: RankNextStep,
-    drop?: RankCode,
-): RankedGame {
-    return { lastDropsTo: drop ?? null, nextStep: step, schedule };
+function rankedGameSample(schedule: readonly number[], drop?: RankCode): RankedGame {
+    return { lastDropsTo: drop ?? null, schedule };
 }
-
-const TO_TWO_DAN = { pointsMissing: 250, rank: "2d", worstPlace: null } as const;
-
-const TO_FIVE_DAN = { pointsMissing: 600, rank: "5d", worstPlace: null } as const;
 
 const ONE_DAN: RankedMode = {
     games: new Map([
-        ["hanchan", rankedGameSample([200, 100, 0, -100], { ...TO_TWO_DAN, firstPays: 200 })],
-        ["tonpusen", rankedGameSample([100, 50, 0, -50], { ...TO_TWO_DAN, firstPays: 100 })],
+        ["hanchan", rankedGameSample([200, 100, 0, -100])],
+        ["tonpusen", rankedGameSample([100, 50, 0, -50])],
     ]),
     progressUnlessGuest: { bar: { end: 700, start: 100 }, rank: "1d", total: 450 },
 };
 
 const FOUR_DAN_ON_THE_LINE: RankedMode = {
     games: new Map([
-        [
-            "sanma_hanchan",
-            rankedGameSample([200, 100, -200], { ...TO_FIVE_DAN, firstPays: 200 }, "3d"),
-        ],
-        [
-            "sanma_tonpusen",
-            rankedGameSample([100, 50, -100], { ...TO_FIVE_DAN, firstPays: 100 }, "3d"),
-        ],
+        ["sanma_hanchan", rankedGameSample([200, 100, -200], "3d")],
+        ["sanma_tonpusen", rankedGameSample([100, 50, -100], "3d")],
     ]),
     progressUnlessGuest: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
 };

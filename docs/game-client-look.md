@@ -629,7 +629,7 @@ usable beside it.
   as a failure.
 - **Rank after a ranked game.** Decision: it heads the achievements' column, so the scores and the buttons stand where
   they are whether or not the server has settled the rank: until then its room is kept, blank. It tells the rank and
-  total before and after, the bar between two ranks, the next step, and going up or down in words, since a rank can go
+  total before and after, the bar between two ranks, and going up or down in words, since a rank can go
   down with the total unmoved. Going up fills the old bar, names the new rank, then shows the new bar; 7 dan has no bar.
   Play again, to the lobby's page for the same game type, is there from the start and opens once the rank is settled or
   the socket has closed, since the lobby seats nobody before.

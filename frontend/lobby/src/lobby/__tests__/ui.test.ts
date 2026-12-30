@@ -251,7 +251,13 @@ describe("renderLobby", () => {
         const warnings = [...host.querySelectorAll(".lobby-mode")].map((mode) =>
             mode.querySelector(".lobby-ranked-warning")?.textContent?.trim(),
         );
-        expect(warnings).toEqual([t("ranked.last_drops", { rank: rankName("3d") }), undefined]);
+        expect(warnings).toEqual([
+            t("ranked.points.last_drops", { rank: rankName("3d") }),
+            undefined,
+        ]);
+        expect(host.querySelector(".lobby-ranked-rank")?.textContent).toBe(
+            t("ranked.progress_to_next", { needed: "1,600", rank: rankName("4d"), total: "1,000" }),
+        );
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

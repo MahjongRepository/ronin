@@ -164,7 +164,6 @@ interface Settled {
     readonly before: WireProgress;
     readonly after: WireProgress;
     readonly change?: "up" | "down";
-    readonly next: readonly [rank: RankCode, pointsMissing: number, worstPlace?: number];
     readonly unlocksAchievements?: boolean;
 }
 
@@ -173,39 +172,28 @@ const SETTLED = {
         after: ["3d", 1000, 700, 1300],
         before: ["4d", 1000, 1000, 1600],
         change: "down",
-        next: ["4d", 300],
     },
     gain: {
         after: ["1d", 650, 100, 700],
         before: ["1d", 450, 100, 700],
-        next: ["2d", 50, 2],
     },
     no_change: {
         after: ["1k", 100, 100, 400],
         before: ["1k", 100, 100, 400],
-        next: ["1d", 300],
     },
     rise: {
         after: ["1d", 550, 100, 700],
         before: ["1k", 350, 100, 400],
         change: "up",
-        next: ["2d", 150, 1],
         unlocksAchievements: true,
     },
 } as const satisfies Readonly<Record<string, Settled>>;
 
-function settledMessage({ after, before, change, next }: Settled): WireRecord {
-    const [rank, pointsMissing, worstPlace] = next;
+function settledMessage({ after, before, change }: Settled): WireRecord {
     return {
         [WIRE_KEY.RANK_AFTER]: wireProgress(after),
         [WIRE_KEY.RANK_BEFORE]: wireProgress(before),
         [WIRE_KEY.RANK_CHANGE]: change,
-        [WIRE_KEY.RANK_NEXT_STEP]: {
-            [WIRE_KEY.RANK]: rank,
-            [WIRE_KEY.RANK_FIRST_PAYS]: 200,
-            [WIRE_KEY.RANK_POINTS_MISSING]: pointsMissing,
-            [WIRE_KEY.RANK_WORST_PLACE]: worstPlace,
-        },
         [WIRE_KEY.SESSION_TYPE]: "ranked_settled",
     };
 }

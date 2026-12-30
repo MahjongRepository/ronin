@@ -271,12 +271,6 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 				{Key: wire.KeyRankBarEnd, Value: wire.Int(400)},
 			}},
 			{Key: wire.KeyRankChange, Value: wire.Str("up")},
-			{Key: wire.KeyRankNextStep, Value: wire.Map{
-				{Key: wire.KeyRank, Value: wire.Str("1d")},
-				{Key: wire.KeyRankPointsMissing, Value: wire.Int(200)},
-				{Key: wire.KeyRankFirstPays, Value: wire.Int(200)},
-				{Key: wire.KeyRankWorstPlace, Value: wire.Int(1)},
-			}},
 		}}
 		if diff := cmp.Diff(wantTold, ofSession(alice.messages(), "ranked_settled")); diff != "" {
 			t.Errorf("what alice was told differs (-want +got):\n%s", diff)

@@ -68,7 +68,6 @@ const DOWN_TO_3_DAN: RankedSettledMessage = {
     after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
     before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
     change: "down",
-    nextStep: { firstPays: 200, pointsMissing: 300, rank: "4d", worstPlace: null },
     type: "ranked_settled",
 };
 

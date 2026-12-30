@@ -226,11 +226,6 @@ describe("stepGameClient - generated round advance", () => {
                     [WIRE_KEY.RANK_TOTAL]: 1000,
                 },
                 [WIRE_KEY.RANK_CHANGE]: "down",
-                [WIRE_KEY.RANK_NEXT_STEP]: {
-                    [WIRE_KEY.RANK]: "4d",
-                    [WIRE_KEY.RANK_FIRST_PAYS]: 200,
-                    [WIRE_KEY.RANK_POINTS_MISSING]: 300,
-                },
                 [WIRE_KEY.SESSION_TYPE]: "ranked_settled",
             },
         });
@@ -243,7 +238,6 @@ describe("stepGameClient - generated round advance", () => {
                 after: { bar: { end: 1300, start: 700 }, rank: "3d", total: 1000 },
                 before: { bar: { end: 1600, start: 1000 }, rank: "4d", total: 1000 },
                 change: "down",
-                nextStep: { firstPays: 200, pointsMissing: 300, rank: "4d", worstPlace: null },
                 type: "ranked_settled",
             },
         });

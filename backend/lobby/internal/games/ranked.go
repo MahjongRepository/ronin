@@ -35,20 +35,12 @@ type rankedGame struct {
 	GameType string          `json:"game_type"`
 	Schedule []int           `json:"schedule"`
 	Outcomes []rankedOutcome `json:"outcomes,omitempty"`
-	NextStep *rankedNextStep `json:"next_step,omitempty"`
 }
 
 type rankedOutcome struct {
 	Rank   string       `json:"rank"`
 	Total  int          `json:"total"`
 	Change ranks.Change `json:"change,omitempty"`
-}
-
-type rankedNextStep struct {
-	Rank          string `json:"rank"`
-	PointsMissing int    `json:"points_missing"`
-	FirstPays     int    `json:"first_pays"`
-	WorstPlace    int    `json:"worst_place,omitempty"`
 }
 
 func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Principal) {
@@ -70,7 +62,6 @@ func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Princi
 			choice := rankedGame{GameType: mode.GameType(length), Schedule: ranks.Schedule(progress.Rank, game)}
 			if !p.IsGuest {
 				choice.Outcomes = describeOutcomes(progress.Outcomes(game))
-				choice.NextStep = describeNextStep(progress.NextStep(game))
 			}
 
 			described.Games = append(described.Games, choice)
@@ -98,14 +89,4 @@ func describeOutcomes(outcomes []ranks.Outcome) []rankedOutcome {
 	}
 
 	return described
-}
-
-func describeNextStep(step ranks.NextStep, hasNext bool) *rankedNextStep {
-	if !hasNext {
-		return nil
-	}
-
-	return &rankedNextStep{
-		Rank: step.Rank.Code(), PointsMissing: step.Missing, FirstPays: step.FirstPays, WorstPlace: step.WorstPlaceOrZero,
-	}
 }

@@ -38,6 +38,7 @@ var apps = []app{
 			"page.title.default",
 			"page.title.with_page",
 			"ranked.progress",
+			"ranked.progress_to_next",
 			"room.seat.bot_mark",
 		},
 	},

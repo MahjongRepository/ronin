@@ -125,7 +125,7 @@ func AchievementsUnlocked(unlocks []achievements.Unlock) wire.Map {
 	}
 }
 
-func RankedSettled(before ranks.Progress, outcome ranks.Outcome, game ranks.Game) wire.Map {
+func RankedSettled(before ranks.Progress, outcome ranks.Outcome) wire.Map {
 	m := wire.Map{
 		{Key: wire.KeySessionType, Value: wire.Str(rankedSettledType)},
 		{Key: wire.KeyRankBefore, Value: rankProgress(before)},
@@ -133,10 +133,6 @@ func RankedSettled(before ranks.Progress, outcome ranks.Outcome, game ranks.Game
 	}
 	if outcome.Change != ranks.Unchanged {
 		m = append(m, wire.Field{Key: wire.KeyRankChange, Value: wire.Str(outcome.Change)})
-	}
-
-	if step, hasNext := outcome.After.NextStep(game); hasNext {
-		m = append(m, wire.Field{Key: wire.KeyRankNextStep, Value: rankNextStep(step)})
 	}
 
 	return m
@@ -151,19 +147,6 @@ func rankProgress(p ranks.Progress) wire.Map {
 		m = append(m,
 			wire.Field{Key: wire.KeyRankBarStart, Value: wire.Int(p.Rank.Line())},
 			wire.Field{Key: wire.KeyRankBarEnd, Value: wire.Int(next.Start())})
-	}
-
-	return m
-}
-
-func rankNextStep(step ranks.NextStep) wire.Map {
-	m := wire.Map{
-		{Key: wire.KeyRank, Value: wire.Str(step.Rank.Code())},
-		{Key: wire.KeyRankPointsMissing, Value: wire.Int(step.Missing)},
-		{Key: wire.KeyRankFirstPays, Value: wire.Int(step.FirstPays)},
-	}
-	if step.WorstPlaceOrZero > 0 {
-		m = append(m, wire.Field{Key: wire.KeyRankWorstPlace, Value: wire.Int(step.WorstPlaceOrZero)})
 	}
 
 	return m

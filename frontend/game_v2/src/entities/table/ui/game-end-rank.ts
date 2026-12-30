@@ -36,7 +36,7 @@ function RankBar({
 }
 
 export function GameEndRank(display: GameEndRankDisplay): TemplateResult {
-    const { afterUnlessSame, before, isSettled, newStakes, nextStep, title, tone } = display;
+    const { afterUnlessSame, before, isSettled, newStakes, title, tone } = display;
     const classes = `rank-result rank-result--${tone}${isSettled ? "" : " rank-result--awaited"}`;
     const progress =
         afterUnlessSame === null
@@ -49,7 +49,6 @@ export function GameEndRank(display: GameEndRankDisplay): TemplateResult {
         <h3 class="rank-result__title">${title}</h3>
         <p class="rank-result__progress">${progress}</p>
         <div class="rank-result__bar" aria-hidden="true">${RankBar(display)}</div>
-        <p class="rank-result__next">${nextStep ?? nothing}</p>
         ${newStakes === null ? nothing : html`<p class="rank-result__new-stakes">${newStakes}</p>`}
     </section>`;
 }

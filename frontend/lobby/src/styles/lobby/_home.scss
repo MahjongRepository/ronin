@@ -428,23 +428,25 @@
 }
 
 .lobby-label-parts {
+    --part-gap: 1em;
+
     display: flex;
     flex-wrap: wrap;
     font-variant-numeric: tabular-nums;
-    margin-left: -1em;
-    clip-path: inset(0 0 0 1em);
+    margin-left: calc(-1 * var(--part-gap));
+    clip-path: inset(0 0 0 var(--part-gap));
 }
 
 .lobby-label-part {
     position: relative;
-    padding-left: 1em;
+    padding-left: var(--part-gap);
 
     &::before {
         content: "·";
         content: "·" / "";
         position: absolute;
         left: 0;
-        width: 1em;
+        width: var(--part-gap);
         text-align: center;
     }
 }

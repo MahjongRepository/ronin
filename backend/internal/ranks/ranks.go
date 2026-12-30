@@ -138,29 +138,6 @@ func (p Progress) Outcomes(game Game) []Outcome {
 	return outcomes
 }
 
-type NextStep struct {
-	Rank             Rank
-	Missing          int
-	WorstPlaceOrZero int
-	FirstPays        int
-}
-
-func (p Progress) NextStep(game Game) (step NextStep, hasNext bool) {
-	next, hasNext := p.Rank.Next()
-	if !hasNext {
-		return NextStep{}, false
-	}
-
-	step = NextStep{Rank: next, Missing: next.Start() - p.Total, FirstPays: Schedule(p.Rank, game)[0]}
-	for i, outcome := range p.Outcomes(game) {
-		if outcome.Change == Up {
-			step.WorstPlaceOrZero = i + 1
-		}
-	}
-
-	return step, true
-}
-
 type Mix struct {
 	Medium int
 	Easy   int

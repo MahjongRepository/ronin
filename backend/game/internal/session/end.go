@@ -188,7 +188,7 @@ func (g *game) sendUnlocked(conn Connection, unlocks []achievements.Unlock) {
 
 func (g *game) sendSettled(conn Connection, settled store.Settled) {
 	err := protect(func() error {
-		return send(conn, messaging.RankedSettled(settled.Before, settled.Outcome, g.start.RankedGame()))
+		return send(conn, messaging.RankedSettled(settled.Before, settled.Outcome))
 	})
 	if err != nil {
 		g.log.Error("send the settled rank of a completed game", "error", err)

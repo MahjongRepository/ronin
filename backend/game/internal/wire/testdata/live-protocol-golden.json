@@ -903,15 +903,11 @@
     "RANK_TOTAL": 145,
     "RANK_BAR_START": 146,
     "RANK_BAR_END": 147,
-    "RANK_NEXT_STEP": 148,
-    "RANK_POINTS_MISSING": 149,
-    "RANK_WORST_PLACE": 150,
-    "RANK_FIRST_PAYS": 151,
-    "RANKED": 152,
-    "RANKED_SEATS": 153,
-    "BOT_LEVEL": 154,
-    "RANK_OUTCOMES": 155,
-    "RANKED_AS_GUEST": 156
+    "RANKED": 148,
+    "RANKED_SEATS": 149,
+    "BOT_LEVEL": 150,
+    "RANK_OUTCOMES": 151,
+    "RANKED_AS_GUEST": 152
   },
   "characters": {
     "1": {

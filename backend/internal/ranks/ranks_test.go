@@ -76,31 +76,6 @@ func TestSchedule_WhenThreePlay_ShouldTreatThirdAsLast(t *testing.T) {
 	}
 }
 
-func TestNextStep_WhenAPromotionReachesSevenDan_ShouldHaveNone(t *testing.T) {
-	outcome := ranks.Progress{Rank: ranks.Dan6, Total: 2100}.Settle(1, hanchan)
-	if outcome.After.Rank != ranks.Dan7 || outcome.Change != ranks.Up {
-		t.Fatalf("outcome = %+v, want 7 dan", outcome)
-	}
-
-	if step, hasNext := outcome.After.NextStep(hanchan); hasNext {
-		t.Errorf("next step = %+v, want none", step)
-	}
-}
-
-func TestNextStep_WhenNoPointsAreCollected_ShouldNameTheWorstPlaceThatReachesTheNextRank(t *testing.T) {
-	for name, tc := range map[string]struct {
-		game ranks.Game
-		want ranks.NextStep
-	}{
-		"hanchan": {hanchan, ranks.NextStep{Rank: ranks.Kyu1, Missing: 100, WorstPlaceOrZero: 2, FirstPays: 200}},
-		"tonpuu":  {tonpuu, ranks.NextStep{Rank: ranks.Kyu1, Missing: 100, WorstPlaceOrZero: 1, FirstPays: 100}},
-	} {
-		if got, hasNext := (ranks.Progress{}).NextStep(tc.game); !hasNext || got != tc.want {
-			t.Errorf("%s: next step = %+v, %t, want %+v", name, got, hasNext, tc.want)
-		}
-	}
-}
-
 func TestMixFor_WhenTheRankAsksForMoreMediumBotsThanEmptySeats_ShouldFillOnlyTheEmptySeats(t *testing.T) {
 	want := ranks.Mix{Medium: 2}
 	if got := ranks.MixFor(ranks.Dan3, 2); got != want {

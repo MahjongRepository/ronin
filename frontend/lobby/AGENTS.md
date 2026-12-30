@@ -260,7 +260,7 @@ user sees lobby, loader, board.
 Under each mode's choices the home page has a Ranked group of its own (`lobby/ranked-ui.ts`): the player's rank and one
 choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game.
 
-* Points, ranks, bars and next steps come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
+* Points, ranks and bars come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
   The numbers load again when the player's game ends and, after a failed load, on Try again and on the feed's
   reconnect. Until they are here, a hidden sample holds their room.
 * The waiting page (`ranked/`) holds a place only while its socket is open, so a lost connection joins again by itself

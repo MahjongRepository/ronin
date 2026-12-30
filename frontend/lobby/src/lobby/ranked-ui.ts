@@ -4,7 +4,6 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, type GameMode } from "@/game-modes";
 import { type MessageKey, formatNumber, t, tParts } from "@/i18n";
 import {
-    type RankNextStep,
     type RankProgress,
     type RankedGame,
     type RankedMode,
@@ -21,14 +20,13 @@ export interface RankedView {
 
 const HIDDEN_SAMPLE_GAME: RankedGame = {
     lastDropsTo: null,
-    nextStep: { firstPays: 200, pointsMissing: 300, rank: "1d", worstPlace: null },
     schedule: [200, 100, 50, 0],
 };
 
 const HIDDEN_SAMPLE_PROGRESS: RankProgress = {
-    bar: { end: 700, start: 100 },
-    rank: "1d",
-    total: 400,
+    bar: { end: 2200, start: 1600 },
+    rank: "6d",
+    total: 1900,
 };
 
 const PLACE_POINTS = [
@@ -37,45 +35,44 @@ const PLACE_POINTS = [
     "ranked.points.third",
 ] as const satisfies readonly MessageKey[];
 
-const STEP_BY_WORST_PLACE = [
-    "ranked.next.first",
-    "ranked.next.top_two",
-    "ranked.next.top_three",
-] as const satisfies readonly MessageKey[];
-
 function signedPoints(points: number): string {
     return formatNumber(points, { signDisplay: "exceptZero" });
 }
 
-function scheduleParts(schedule: readonly number[]): string[] {
-    return schedule
-        .map((points, index) => ({ index, points }))
-        .filter(({ points }) => points !== 0)
-        .map(({ index, points }) =>
-            t(
-                index === schedule.length - 1
-                    ? "ranked.points.last"
-                    : (PLACE_POINTS[index] ?? "ranked.points.last"),
-                { points: signedPoints(points) },
-            ),
-        );
+function placeTemplate(
+    points: number,
+    index: number,
+    { lastDropsTo, schedule }: RankedGame,
+): TemplateResult {
+    const isLast = index === schedule.length - 1;
+    if (isLast && lastDropsTo !== null) {
+        const drop = t("ranked.points.last_drops", { rank: rankName(lastDropsTo) });
+        return html`<span class="lobby-ranked-warning">${drop}</span>`;
+    }
+    const key = isLast ? undefined : PLACE_POINTS[index];
+    return html`${t(key ?? "ranked.points.last", { points: signedPoints(points) })}`;
 }
 
-function nextStepText({ firstPays, pointsMissing, rank, worstPlace }: RankNextStep): string {
-    const key = worstPlace === null ? undefined : STEP_BY_WORST_PLACE[worstPlace - 1];
-    return key === undefined
-        ? t("ranked.next.far", {
-              missing: formatNumber(pointsMissing),
-              points: signedPoints(firstPays),
-              rank: rankName(rank),
-          })
-        : t(key, { rank: rankName(rank) });
+function scheduleTemplate(game: RankedGame): (TemplateResult | typeof nothing)[] {
+    return game.schedule.map((points, index) =>
+        points === 0
+            ? nothing
+            : html`<span class="lobby-label-part">${placeTemplate(points, index, game)}</span> `,
+    );
 }
 
-function progressTemplate({ bar, rank, total }: RankProgress): TemplateResult {
+function progressText({ bar, rank, total }: RankProgress): string {
+    const shown = { rank: rankName(rank), total: formatNumber(total) };
+    return bar === null
+        ? t("ranked.progress", shown)
+        : t("ranked.progress_to_next", { ...shown, needed: formatNumber(bar.end) });
+}
+
+function progressTemplate(progress: RankProgress): TemplateResult {
+    const { bar, total } = progress;
     return html`<span class="lobby-ranked-progress">
         <span class="lobby-ranked-rank"
-            >${t("ranked.progress", { rank: rankName(rank), total: formatNumber(total) })}</span
+            >${progressText(progress)}</span
         >
         ${bar === null ? nothing : barTemplate(total - bar.start, bar.end - bar.start)}
     </span>`;
@@ -107,17 +104,6 @@ function playTemplate(gameType: string, describedBy: string, closed: boolean): T
           >`;
 }
 
-function outlookTemplate({ lastDropsTo, nextStep }: RankedGame): TemplateResult | typeof nothing {
-    if (lastDropsTo !== null) {
-        return html`<span class="lobby-action-hint lobby-ranked-loaded lobby-ranked-warning"
-            >${t("ranked.last_drops", { rank: rankName(lastDropsTo) })}</span
-        >`;
-    }
-    return nextStep === null
-        ? nothing
-        : html`<span class="lobby-action-hint lobby-ranked-loaded">${nextStepText(nextStep)}</span>`;
-}
-
 function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): TemplateResult {
     const gameType = mode.gameTypes[length];
     const labelId = `lobby-ranked-${gameType}`;
@@ -130,10 +116,9 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
             >
             <span class="lobby-action-hint lobby-ranked-loaded"
                 ><span class="lobby-label-parts"
-                    >${scheduleParts(game.schedule).map((part) => html`<span class="lobby-label-part">${part}</span> `)}</span
+                    >${scheduleTemplate(game)}</span
                 ></span
             >
-            ${view.isGuest ? nothing : outlookTemplate(game)}
         </span>
         ${playTemplate(gameType, `${rankedTitleId(mode)} ${labelId}`, view.closed)}
     </div>`;

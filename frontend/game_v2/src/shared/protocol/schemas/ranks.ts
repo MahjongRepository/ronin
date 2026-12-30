@@ -93,34 +93,17 @@ const rankProgressSchema = z.pipe(
     }),
 );
 
-const rankNextStepSchema = z.pipe(
-    z.object({
-        [WIRE_KEY.RANK]: rankCodeSchema,
-        [WIRE_KEY.RANK_FIRST_PAYS]: rankPointsSchema,
-        [WIRE_KEY.RANK_POINTS_MISSING]: rankPointsSchema,
-        [WIRE_KEY.RANK_WORST_PLACE]: z.optional(z.int().check(z.gte(1))),
-    }),
-    z.transform((raw) => ({
-        firstPays: raw[WIRE_KEY.RANK_FIRST_PAYS],
-        pointsMissing: raw[WIRE_KEY.RANK_POINTS_MISSING],
-        rank: raw[WIRE_KEY.RANK],
-        worstPlace: raw[WIRE_KEY.RANK_WORST_PLACE] ?? null,
-    })),
-);
-
 export const rankedSettledSchema = z.pipe(
     z.object({
         [WIRE_KEY.RANK_AFTER]: rankProgressSchema,
         [WIRE_KEY.RANK_BEFORE]: rankProgressSchema,
         [WIRE_KEY.RANK_CHANGE]: rankChangeSchema,
-        [WIRE_KEY.RANK_NEXT_STEP]: z.optional(rankNextStepSchema),
         [WIRE_KEY.SESSION_TYPE]: z.literal(SESSION_MESSAGE_TYPE.RANKED_SETTLED),
     }),
     z.transform((raw) => ({
         after: raw[WIRE_KEY.RANK_AFTER],
         before: raw[WIRE_KEY.RANK_BEFORE],
         change: raw[WIRE_KEY.RANK_CHANGE],
-        nextStep: raw[WIRE_KEY.RANK_NEXT_STEP] ?? null,
         type: "ranked_settled" as const,
     })),
 );

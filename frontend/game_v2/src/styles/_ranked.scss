@@ -207,12 +207,6 @@ $beside-min-width: 45rem;
     }
 }
 
-.rank-result__next {
-    min-height: 1.3em;
-    font-size: s(0.8);
-    color: var(--ronin-text-secondary);
-}
-
 .rank-result__new-stakes {
     font-size: s(0.8);
     color: var(--ronin-text);
@@ -231,7 +225,6 @@ $beside-min-width: 45rem;
     &:is(.rank-result--up, .rank-result--down) {
         .rank-result__title,
         .rank-result__after,
-        .rank-result__next,
         .rank-result__new-stakes {
             animation: rank-appears 240ms ease-out $old-bar-filled-at backwards;
         }
@@ -252,7 +245,6 @@ $beside-min-width: 45rem;
 
 .rank-result .rank-result__title,
 .rank-result .rank-result__after,
-.rank-result .rank-result__next,
 .rank-result .rank-result__new-stakes,
 .rank-result .rank-result__track,
 .rank-result .rank-result__track::before {

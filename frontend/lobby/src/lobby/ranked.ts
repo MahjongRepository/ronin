@@ -15,16 +15,8 @@ export interface RankProgress {
     readonly total: number;
 }
 
-export interface RankNextStep {
-    readonly firstPays: number;
-    readonly pointsMissing: number;
-    readonly rank: RankCode;
-    readonly worstPlace: number | null;
-}
-
 export interface RankedGame {
     readonly lastDropsTo: RankCode | null;
-    readonly nextStep: RankNextStep | null;
     readonly schedule: readonly number[];
 }
 
@@ -50,24 +42,6 @@ function parseProgress(value: unknown): RankProgress | null {
         : null;
 }
 
-function parseNextStep(value: unknown): RankNextStep | null {
-    const rank = isRecord(value) ? readRank(value.rank) : null;
-    if (
-        !isRecord(value) ||
-        rank === null ||
-        !isCount(value.points_missing) ||
-        !isCount(value.first_pays)
-    ) {
-        return null;
-    }
-    return {
-        firstPays: value.first_pays,
-        pointsMissing: value.points_missing,
-        rank,
-        worstPlace: isCount(value.worst_place) ? value.worst_place : null,
-    };
-}
-
 function readLastDrop(outcomes: unknown): RankCode | null {
     const last: unknown = Array.isArray(outcomes) ? outcomes.at(-1) : null;
     return isRecord(last) && last.change === "down" ? readRank(last.rank) : null;
@@ -87,7 +61,6 @@ function parseGame(value: unknown): [string, RankedGame] | null {
         gameType,
         {
             lastDropsTo: readLastDrop(value.outcomes),
-            nextStep: parseNextStep(value.next_step),
             schedule: value.schedule,
         },
     ];
