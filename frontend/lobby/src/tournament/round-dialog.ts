@@ -90,10 +90,10 @@ export function createRoundDialog({ state, tournamentId }: RoundDialogDeps): Rou
     async function start(): Promise<void> {
         const plan = planRound(state.round, state.players);
         const isReady = plan.problem === null && plan.tableCount > 0;
-        if (!isReady || state.round.starting || !isLive(state)) {
+        if (!isReady || state.round.starting !== null || !isLive(state)) {
             return;
         }
-        change({ failure: null, starting: true });
+        change({ failure: null, starting: plan });
         const { bots, seating } = state.round;
         const failure = readFailure(
             await apiPost(`${tournamentApiPath(tournamentId)}/games`, {
@@ -102,7 +102,7 @@ export function createRoundDialog({ state, tournamentId }: RoundDialogDeps): Rou
                 seating,
             }),
         );
-        change({ failure, starting: false });
+        change({ failure, starting: null });
         if (failure?.kind === "unstarted" && seating === "manual") {
             change({ positions: keepTables(state.round.positions, failure.tables) });
         }

@@ -163,7 +163,7 @@ function pickRowTemplate({ actions, state }: RoundView, row: LadderRow): Templat
     }
     return html`<li>
         <label class="round-player ${isAway ? "round-player--away" : ""}">
-            <input type="checkbox" name="player" value=${row.name} .checked=${live(!isAway && isPicked(state.round, row))} ?disabled=${isAway || state.round.starting} @change=${toggle} />
+            <input type="checkbox" name="player" value=${row.name} .checked=${live(!isAway && isPicked(state.round, row))} ?disabled=${isAway || state.round.starting !== null} @change=${toggle} />
             <span class="round-player-name">${row.name}</span>
             ${absenceTemplate(absence)}
             ${scoreTemplate(row)}
@@ -210,7 +210,7 @@ function positionsTemplate({ actions, state }: RoundView, plan: RoundPlan): Temp
         <textarea name="positions" rows="3" autocomplete="off" spellcheck="false"
                   aria-label=${t("tournament.round.manual")} aria-describedby=${HINT_ID}
                   placeholder="1-4-8-12"
-                  .value=${live(state.round.positions)} ?disabled=${state.round.starting}
+                  .value=${live(state.round.positions)} ?disabled=${state.round.starting !== null}
                   @input=${edit}></textarea>
         ${
             plan.players.length === 0
@@ -234,19 +234,20 @@ function statusTemplate(draft: RoundDraft, plan: RoundPlan): TemplateResult {
     if (draft.failure !== null) {
         return html`<p class="round-failure" role="alert">${describeFailure(draft.failure, draft.bots)}</p>`;
     }
-    const isPlanned = !draft.starting && draft.ladder !== null && !isBlank;
+    const isPlanned = draft.ladder !== null && !isBlank;
     return html`<p class="round-status" role="status">${isPlanned ? describePlan(plan, draft.bots) : nothing}</p>`;
 }
 
 function dialogTemplate(view: RoundView): TemplateResult {
     const { actions, state } = view;
     const { round } = state;
-    const plan = planRound(round, state.players);
+    const plan = round.starting ?? planRound(round, state.players);
+    const isStarting = round.starting !== null;
     const canStart =
         round.ladder !== null &&
         plan.problem === null &&
         plan.tableCount > 0 &&
-        !round.starting &&
+        !isStarting &&
         isLive(state);
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -264,7 +265,7 @@ function dialogTemplate(view: RoundView): TemplateResult {
     }));
     return html`<form class="lobby-dialog__panel tournament-round" @submit=${submit}>
         <h2 id=${TITLE_ID}>${t("tournament.owner.start_games")}</h2>
-        ${segmentsTemplate(seatings, t("tournament.round.seating"))}
+        ${segmentsTemplate(seatings, t("tournament.round.seating"), isStarting)}
         <div class="round-body">
             <p class="round-hint" id=${HINT_ID}>${describeSeatingHint(round)}</p>
             ${round.seating === "manual" ? positionsTemplate(view, plan) : nothing}
@@ -272,7 +273,7 @@ function dialogTemplate(view: RoundView): TemplateResult {
         </div>
         <div class="round-bots">
             <span aria-hidden="true">${t("tournament.round.bots")}</span>
-            ${segmentsTemplate(botChoices, t("tournament.round.bots"), round.starting)}
+            ${segmentsTemplate(botChoices, t("tournament.round.bots"), isStarting)}
         </div>
         ${statusTemplate(round, plan)}
         <div class="lobby-question__answers">

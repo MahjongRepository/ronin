@@ -746,7 +746,10 @@ describe("starting the games", () => {
 
     it("puts bots on the typed seats of offline players and on the missing ones, and keeps a failed line as typed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
-        await openDialog(["Amy", "Bob", "Dan"], ["ai-easy-1", "Amy", "Bob", "Cid", "Dan"]);
+        const socket = await openDialog(
+            ["Amy", "Bob", "Dan"],
+            ["ai-easy-1", "Amy", "Bob", "Cid", "Dan"],
+        );
         chooseSegment("tournament.round.manual");
         chooseSegment("lobby.action.easy_bots");
         typePositions("3");
@@ -765,7 +768,10 @@ describe("starting the games", () => {
                 "Dan",
             ]),
         );
+        const preview = dialogPart(".round-tables")?.textContent;
         await submit();
+        socket?.receive({ game_id: "g1", players: ["Amy"], type: "game_started" });
+        expect(dialogPart(".round-tables")?.textContent).toBe(preview);
         expect(requestsTo(START_PATH)[0]?.body).toEqual({
             bots: "easy",
             players: ["Amy", "", "", "", "", "Bob", "", "Dan"],

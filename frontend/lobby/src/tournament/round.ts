@@ -43,7 +43,7 @@ export interface RoundDraft {
     readonly picks: ReadonlyMap<string, boolean>;
     readonly positions: string;
     readonly seating: Seating;
-    readonly starting: boolean;
+    readonly starting: RoundPlan | null;
 }
 
 export type RoundProblem =
@@ -71,7 +71,7 @@ export const NO_ROUND: RoundDraft = {
     picks: new Map(),
     positions: "",
     seating: "random",
-    starting: false,
+    starting: null,
 };
 
 export function withNewcomers(
