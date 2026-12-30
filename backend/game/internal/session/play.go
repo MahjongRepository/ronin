@@ -339,6 +339,10 @@ func (g *game) broadcastEvents(events []play.Emitted, openings []messaging.Openi
 		return nil
 	}
 
+	return g.completeGame(events, table)
+}
+
+func (g *game) completeGame(events []play.Emitted, table func() messaging.Table) error {
 	result, ok := gameResult(events, table)
 	if !ok {
 		return errGameOverNoEnd

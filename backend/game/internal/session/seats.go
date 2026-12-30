@@ -65,6 +65,10 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 		return nil
 	}
 
+	if g.returning.waits() {
+		return g.seatDuringReturnWait(b, conn)
+	}
+
 	p := b.participant
 	if b.replaced != nil {
 		g.saveProgress(nil)
@@ -156,6 +160,10 @@ func (g *game) sendSeatState(p *participant, conn Connection) error {
 	}
 
 	reconnected := messaging.GameReconnected(snapshot, p.decisionID, g.pausePart(p), g.timerSettings(p))
+	if g.returning.waits() {
+		reconnected = messaging.StampReturnWait(reconnected, g.returning.secondsLeft(g.clock.Now()))
+	}
+
 	err = send(conn, messaging.StampGameOptions(reconnected, g.options))
 	if err != nil {
 		return err
@@ -194,7 +202,7 @@ func (g *game) disconnected(p *participant, conn Connection, reason DropReason) 
 	switch {
 	case g.holdsGameEnd() && g.connectedCount() == 0:
 		return g.showHeld()
-	case g.holdsGameEnd(), g.lifecycle != lifecyclePlaying:
+	case g.holdsGameEnd(), g.returning.waits(), g.lifecycle != lifecyclePlaying:
 		return nil
 	}
 
@@ -203,7 +211,7 @@ func (g *game) disconnected(p *participant, conn Connection, reason DropReason) 
 
 func (g *game) releaseSeat(p *participant) error {
 	p.timer.suspend()
-	if (g.testPlay || len(g.botLevels) == 0) && g.connectedCount() == 0 {
+	if g.leftByAll() {
 		g.endGame(endAbandoned, play.Option[store.Result]{})
 		return nil
 	}
@@ -217,6 +225,10 @@ func (g *game) releaseSeat(p *participant) error {
 
 	g.playAIPlayers()
 	return g.confirmPause(p.seat)
+}
+
+func (g *game) leftByAll() bool {
+	return (g.testPlay || len(g.botLevels) == 0) && g.connectedCount() == 0
 }
 
 func (g *game) handOver(p *participant, standIn play.Option[wire.SeatControlReason]) error {

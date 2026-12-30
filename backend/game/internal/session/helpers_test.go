@@ -128,6 +128,7 @@ type harness struct {
 	dbPath    string
 	replayDir string
 	logs      *lockedBuffer
+	options   []option
 	allowErrs bool
 	nextConn  int
 }
@@ -163,7 +164,11 @@ const (
 
 func newHarness(t *testing.T, options ...option) *harness {
 	t.Helper()
-	dir := t.TempDir()
+	return newHarnessIn(t, t.TempDir(), options)
+}
+
+func newHarnessIn(t *testing.T, dir string, options []option) *harness {
+	t.Helper()
 	logs := &lockedBuffer{}
 	logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	db, err := store.Open(t.Context(), filepath.Join(dir, "game.db"), logger)
@@ -191,7 +196,7 @@ func newHarness(t *testing.T, options ...option) *harness {
 	}
 
 	h := &harness{
-		t: t, m: m, dbPath: filepath.Join(dir, "game.db"), replayDir: filepath.Join(dir, "replays"), logs: logs,
+		t: t, m: m, dbPath: filepath.Join(dir, "game.db"), replayDir: filepath.Join(dir, "replays"), logs: logs, options: options,
 	}
 	t.Cleanup(func() {
 		shutdownErr := m.Shutdown(context.Background())
@@ -209,6 +214,24 @@ func newHarness(t *testing.T, options ...option) *harness {
 	})
 
 	return h
+}
+
+func (h *harness) crash() *harness {
+	h.t.Helper()
+	dir := h.t.TempDir()
+	_, err := h.openDB(h.t).ExecContext(h.t.Context(), "VACUUM INTO ?", filepath.Join(dir, "game.db"))
+	if err != nil {
+		h.t.Fatalf("copy the database error = %v", err)
+	}
+
+	restarted := newHarnessIn(h.t, dir, h.options)
+	restored, err := restarted.m.Restore(h.t.Context())
+	if err != nil || !slices.Equal(restored, []string{testGameID}) {
+		h.t.Fatalf("Restore = %v, %v, want %s", restored, err, testGameID)
+	}
+
+	synctest.Wait()
+	return restarted
 }
 
 func (h *harness) assertSeatLogged(t *testing.T, message string) {

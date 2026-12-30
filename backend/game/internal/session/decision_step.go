@@ -31,7 +31,7 @@ func (g *game) decisionStep(conn Connection, waitID int) error {
 }
 
 func (g *game) awaitsSecondStep(p *participant, waitID int) bool {
-	if g.lifecycle != lifecyclePlaying || g.hold.held() || !g.wait.awaits(p.seat) || waitID != p.decisionID {
+	if g.lifecycle != lifecyclePlaying || g.returning.waits() || g.hold.held() || !g.wait.awaits(p.seat) || waitID != p.decisionID {
 		return false
 	}
 

@@ -171,6 +171,7 @@ type Config struct {
 	MoveDelay    func(pace MovePace, baseTurn time.Duration) time.Duration
 	BotSticker   func() play.Option[time.Duration]
 	ObserveDelay time.Duration
+	ReturnWait   time.Duration
 }
 
 var (
@@ -198,10 +199,16 @@ func (c Config) validated() (Config, error) {
 		return c, fmt.Errorf("%w: InitialBank, RoundAdvance, PendingGame and Capacity must be positive", ErrConfig)
 	case c.ObserveDelay < 0:
 		return c, fmt.Errorf("%w: ObserveDelay must not be negative", ErrConfig)
+	case c.ReturnWait < 0:
+		return c, fmt.Errorf("%w: ReturnWait must not be negative", ErrConfig)
 	}
 
 	if c.ObserveDelay == 0 {
 		c.ObserveDelay = DefaultObserveDelay
+	}
+
+	if c.ReturnWait == 0 {
+		c.ReturnWait = DefaultReturnWait
 	}
 
 	if c.Clock == nil {

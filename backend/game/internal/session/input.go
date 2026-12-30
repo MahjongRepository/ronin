@@ -11,7 +11,7 @@ import (
 
 func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) error {
 	p := g.participantOf(conn)
-	if p == nil {
+	if p == nil || g.returning.waits() {
 		return nil
 	}
 

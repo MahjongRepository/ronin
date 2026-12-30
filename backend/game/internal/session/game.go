@@ -119,6 +119,7 @@ type game struct {
 	asked         [tile.MaxSeats]agentRequest
 	botStickers   [tile.MaxSeats]botStickers
 	hold          discardHold
+	returning     returnWait
 	firstTurnDue  bool
 	saving        saving
 	end           ending

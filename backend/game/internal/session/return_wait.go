@@ -1,0 +1,141 @@
+package session
+
+import (
+	"slices"
+	"time"
+
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
+	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
+	"github.com/MahjongRepository/ronin/backend/game/internal/store"
+	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+)
+
+const DefaultReturnWait = 10 * time.Minute
+
+type returnWait struct {
+	awaited []*participant
+	until   time.Time
+	due     delayed
+}
+
+func (w *returnWait) waits() bool {
+	return w.due.armed
+}
+
+func (w *returnWait) allBack() bool {
+	return !slices.ContainsFunc(w.awaited, func(p *participant) bool { return p.conn == nil })
+}
+
+func (w *returnWait) secondsLeft(now time.Time) int {
+	return int(max(0, w.until.Sub(now)) / time.Second)
+}
+
+func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) error {
+	if g.wait.kind == waitGameOver {
+		g.log.Info("restored game is already over")
+		return g.completeGame(lastEvents, g.lazyTable())
+	}
+
+	g.returning.until = returnBy
+	for _, p := range g.participants {
+		if !p.standIn.OK {
+			g.returning.awaited = append(g.returning.awaited, p)
+		}
+	}
+
+	if g.returning.allBack() {
+		return g.releaseTable()
+	}
+
+	g.log.Info("restored game waits for its players", "awaited", len(g.returning.awaited))
+	g.returning.due.arm(g.clock, returnBy.Sub(g.clock.Now()), func(token uint64) {
+		g.post(func() {
+			g.guard("return wait failed", func() error { return g.returnWaitDue(token) })
+		})
+	})
+
+	return nil
+}
+
+func (g *game) returnWaitDue(token uint64) error {
+	if !g.returning.due.claim(token) {
+		return nil
+	}
+
+	return g.releaseTable()
+}
+
+func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
+	g.saveProgress(nil)
+	if b.replaced != nil {
+		g.closeReplaced(b, conn)
+	} else {
+		g.m.stats.reconnects.Add(1)
+		g.logReturn(b, conn, logPlayerReconnected)
+	}
+
+	if g.returning.allBack() {
+		return g.releaseTable()
+	}
+
+	return g.sendSeatState(b.participant, conn)
+}
+
+func (g *game) releaseTable() error {
+	g.returning.due.cancel()
+	g.log.Info("restored game goes on", "connected", g.connectedCount())
+	if g.leftByAll() {
+		g.endGame(endAbandoned, play.Option[store.Result]{})
+		return nil
+	}
+
+	err := g.handOverChangedSeats()
+	if err != nil {
+		return err
+	}
+
+	g.showObserversAll()
+
+	if len(g.wait.seats) > 0 {
+		g.openWait(nil, g.wait)
+		g.startWaitTimers()
+	}
+
+	for p := range g.connected() {
+		err = g.sendSeatState(p, p.conn)
+		if err != nil {
+			return err
+		}
+	}
+
+	switch g.wait.kind {
+	case waitDealt:
+		return g.begin(play.Option[tile.Seat]{})
+	case waitRoundOver:
+		return g.dealNextRound(play.Option[tile.Seat]{})
+	case waitTurn, waitCall, waitGameOver:
+	}
+
+	g.playAIPlayers()
+	return nil
+}
+
+func (g *game) handOverChangedSeats() error {
+	for _, p := range g.participants {
+		var standIn play.Option[wire.SeatControlReason]
+		switch isAway := p.conn == nil; {
+		case isAway == p.standIn.OK:
+			continue
+		case isAway:
+			standIn = play.Some(wire.SeatControlLeft)
+		}
+
+		g.saveSeatControl(p.seat, standIn)
+		err := g.handOver(p, standIn)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}

@@ -6,7 +6,6 @@ import (
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
-	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 )
 
 type GameState struct {
@@ -14,11 +13,6 @@ type GameState struct {
 	Replay  []byte
 	Awaited []tile.Seat
 	Banks   []time.Duration
-}
-
-func (m *Manager) Rebuild(saved store.SavedGame) error {
-	_, err := m.rebuild(saved)
-	return err
 }
 
 func (m *Manager) StateOf(gameID string) GameState {

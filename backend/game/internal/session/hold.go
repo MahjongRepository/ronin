@@ -191,7 +191,7 @@ func (g *game) showHeld() error {
 }
 
 func (g *game) shownView(seat tile.Seat) play.SeatView {
-	if !g.hold.held() {
+	if !g.hold.held() && !g.returning.waits() {
 		return g.engine.View(seat)
 	}
 

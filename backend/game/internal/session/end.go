@@ -83,6 +83,7 @@ func (g *game) endGame(reason endReason, result play.Option[store.Result]) {
 	}
 
 	g.pending.cancel()
+	g.returning.due.cancel()
 	g.hold.drop()
 	g.dropRequests()
 	g.dropBotStickers()
@@ -118,6 +119,7 @@ func (g *game) vanish() {
 	}
 
 	g.pending.cancel()
+	g.returning.due.cancel()
 	g.hold.drop()
 	g.dropRequests()
 	g.dropBotStickers()
