@@ -394,8 +394,8 @@ control; a replay's views the table from that seat.
   greyed, like a tile held back by a rule, and the words No yaku stand once beside them, in both places above. A wait that has
   one keeps its colours, so a hand with a yaku on one side only shows which. Decisions: a silent closed hand is
   marked too, because the panel is where the player still chooses riichi over it; it stands beside Furiten, which can
-  pass while the missing yaku stays; it never shows in riichi, for a riichi discard being picked, or by the plate while
-  a win is offered. Yaku of the moment (houtei, chankan, haitei, rinshan, renhou) and those of a self-draw do not
+  pass while the missing yaku stays; it never shows in riichi or while its discard is picked, nor by the plate while a
+  win is offered. Yaku of the moment (houtei, chankan, haitei, rinshan, renhou) and those of a self-draw do not
   count, so it never says that tsumo is unavailable. A replay and the watch page do not show it.
 
 ### Decisions

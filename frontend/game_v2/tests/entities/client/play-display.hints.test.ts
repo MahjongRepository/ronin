@@ -247,6 +247,7 @@ describe("playDisplay - waits with no yaku", () => {
         expect(yakuless(pointedCounts(drawn, "1m")?.tiles)).toEqual(["6s", "9s"]);
         expect(pointedCounts(drawn, "1m", picking)?.tiles).toHaveLength(2);
         expect(yakuless(pointedCounts(drawn, "1m", picking)?.tiles)).toEqual([]);
+        expect(plateYakuless(playDisplay(drawn, picking))).toEqual([]);
         expect(plateYakuless(sentDiscardOf(drawn, "1m", true))).toEqual([]);
     });
 

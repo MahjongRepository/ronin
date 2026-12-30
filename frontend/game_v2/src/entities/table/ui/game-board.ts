@@ -591,7 +591,7 @@ function WaitsRow({ isFuriten, position, tiles }: BoardWaits, rackNorths: number
     return html`<div class="board-waits board-waits--${position}${rackNorths > 0 ? ` board-waits--norths-${rackNorths}` : ""}">
         <div class="board-waits__tiles">${tiles.map(
             ({ face, lacksYaku, left }) =>
-                html`<div class="board-waits__tile${lacksYaku === true ? " board-wait-tile--no-yaku" : ""}" data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
+                html`<div class="board-waits__tile${lacksYaku === true ? " board-wait-tile--no-yaku" : ""}" role=${lacksYaku === true ? "group" : nothing} aria-label=${lacksYaku === true ? t("game.board.no_yaku") : nothing} data-tile-kind=${face}>${FlatTile(face)}<span class="board-waits__left" data-count-hold="waits-${position}-${face}">${left}</span></div>`,
         )}</div>
         <div class="board-waits__labels">${tiles.some(({ lacksYaku }) => lacksYaku === true) ? NoYakuLabel() : nothing}${isFuriten ? FuritenLabel() : nothing}</div>
     </div>`;

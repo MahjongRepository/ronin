@@ -1,4 +1,4 @@
-import { type ParsedServerMessage, tileType } from "@/shared/protocol";
+import { MELD_TYPE, type ParsedServerMessage, tileType } from "@/shared/protocol";
 
 type NoYakuDiscards = Extract<ParsedServerMessage, { type: "turn" }>["noYakuDiscards"];
 
@@ -15,6 +15,11 @@ export const NO_YAKU_JUDGED_NOWHERE: NoYaku = { afterDiscard: [], settled: [] };
 
 export function noYakuLeftBy({ afterDiscard }: NoYaku, tileId: number): readonly number[] {
     return afterDiscard.find(({ discard }) => discard === tileType(tileId))?.waits ?? [];
+}
+
+/** The hand as a discard of `tileId` leaves it: a North set aside or a tile added to a pon leaves it the same waits. */
+function handWithout(noYaku: NoYaku, tileId: number): NoYaku {
+    return { afterDiscard: [], settled: noYakuLeftBy(noYaku, tileId) };
 }
 
 /** Drawing the tile of a kind and discarding that kind leave one hand, so a draw's own entry judges the hand before it. */
@@ -42,10 +47,15 @@ export function noYakuAfter(
             if (message.seat !== viewerSeat) {
                 return noYaku;
             }
-            return {
-                afterDiscard: [],
-                settled: message.isRiichi ? [] : noYakuLeftBy(noYaku, message.tileId),
-            };
+            return message.isRiichi ? NO_YAKU_JUDGED_NOWHERE : handWithout(noYaku, message.tileId);
+        }
+        case "nuki": {
+            return message.seat === viewerSeat ? handWithout(noYaku, message.tileId) : noYaku;
+        }
+        case "meld": {
+            return message.callerSeat === viewerSeat && message.meldType === MELD_TYPE.ADDED_KAN
+                ? handWithout(noYaku, message.addedTileId)
+                : noYaku;
         }
         default: {
             return noYaku;

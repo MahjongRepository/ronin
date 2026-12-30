@@ -596,10 +596,17 @@ function waitsAfterDiscard(
     };
 }
 
-/** None while the viewer is offered a win, whose yaku may be one of the moment or the self-draw's own. */
-function shownNoYaku(state: LiveClient, preview: PlayUi["discardPreview"]): readonly number[] {
+/**
+ * None for a riichi, picked or sent, nor while the viewer is offered a win, whose yaku may be one of the moment or the
+ * self-draw's own.
+ */
+function shownNoYaku(state: LiveClient, ui: PlayUi): readonly number[] {
+    const preview = ui.discardPreview;
     if (preview !== null) {
         return preview.isRiichi ? [] : noYakuLeftBy(state.noYaku, preview.tileId);
+    }
+    if (pickingRiichi(state, ui)) {
+        return [];
     }
     const isOfferedWin = decisionOf(state)?.offers.some(
         ({ kind }) => kind === "ron" || kind === "tsumo",
@@ -652,15 +659,16 @@ function viewerWaits(
 function shownBoard(
     state: LiveClient,
     plays: ReadonlyMap<number, TilePlay>,
-    { discardPreview, handOrder }: Pick<PlayUi, "discardPreview" | "handOrder">,
+    ui: PlayUi,
 ): Pick<PlayDisplay, "board" | "showsFuritenMark" | "waits"> {
+    const { discardPreview, handOrder } = ui;
     const table =
         discardPreview === null ? state.table : projectedTable(state.table, discardPreview);
     const order = currentHandOrder(state, handOrder);
     const isFuriten = isViewerShownFuriten(state, table);
     const waits = viewerWaits(state, table, {
         isFuriten,
-        noYaku: shownNoYaku(state, discardPreview),
+        noYaku: shownNoYaku(state, ui),
     });
     return {
         board: viewerBoard(state, table, { order, plays }),
