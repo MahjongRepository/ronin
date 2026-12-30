@@ -36,6 +36,7 @@ import {
     DEFAULT_INPUT_SETTING,
     DEFAULT_SOUND_SETTING,
     DEFAULT_STICKER_SETTING,
+    type FullscreenOffer,
     type GameSound,
     INPUT_SETTING_KEY,
     SOUND_SETTING_KEY,
@@ -246,12 +247,11 @@ function hasTouchFullscreen(): boolean {
     return document.fullscreenEnabled === true && window.matchMedia("(pointer: coarse)").matches;
 }
 
-function isFullscreen(): boolean {
-    return (document.fullscreenElement ?? null) !== null;
-}
-
-function canEnterFullscreen(): boolean {
-    return hasTouchFullscreen() && !isFullscreen();
+function fullscreenOffer(): FullscreenOffer | null {
+    if (!hasTouchFullscreen()) {
+        return null;
+    }
+    return document.fullscreenElement === null ? "enter" : "leave";
 }
 
 function canEnterLandscape(): boolean {
@@ -272,6 +272,14 @@ async function enterFullscreen(onLandscapeRefused: () => void): Promise<void> {
         if (!isAbortError(error)) {
             onLandscapeRefused();
         }
+    }
+}
+
+async function leaveFullscreen(): Promise<void> {
+    try {
+        await document.exitFullscreen();
+    } catch (error) {
+        console.warn("The page could not leave full screen:", error);
     }
 }
 
@@ -301,10 +309,11 @@ function keepPageRestedPastItsTop(): () => void {
 /** The browser's bars over the page, read again as the viewport resizes, which a collapse does, and as the page enters or leaves full screen; the page kept rested. */
 function browserBars(): BrowserBars {
     return {
-        canEnterFullscreen,
         canEnterLandscape,
         enterFullscreen: (onLandscapeRefused) => void enterFullscreen(onLandscapeRefused),
-        shown: () => !isFullscreen() && browserBarsShown(),
+        fullscreenOffer,
+        leaveFullscreen: () => void leaveFullscreen(),
+        shown: browserBarsShown,
         subscribe(listener) {
             const stopRestingPage = keepPageRestedPastItsTop();
             window.addEventListener("resize", listener);

@@ -76,6 +76,7 @@ import { decisionOf, startConfirmOf } from "./pending";
 import { type PlayShortcuts, playShortcuts, stickerPickerOpen } from "./play-shortcuts";
 import { PLAY_SWITCHES } from "./play-switches";
 import {
+    type FullscreenOffer,
     type PlayAction,
     type PlayCommand,
     type PlayUi,
@@ -250,7 +251,8 @@ export interface PlayDisplay {
     /** The keyboard and mouse settings, as the settings menu shows them. */
     readonly input: InputSetting;
     readonly offersGameInfo: boolean;
-    readonly canEnterFullscreen: boolean;
+    readonly fullscreenOffer: FullscreenOffer | null;
+    readonly gameRuns: boolean;
     readonly offersLandscape: boolean;
 }
 
@@ -789,12 +791,13 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         armedTile,
         awaitingTable: awaitsTable(state),
         callouts: liveCallouts(state),
-        canEnterFullscreen: ui.canEnterFullscreen,
         countdown: decisionCountdown(state),
         coveredPanel,
         decisionCapacity,
         decisionStanding: decisionStanding(state),
         failure,
+        fullscreenOffer: ui.fullscreenOffer,
+        gameRuns: !hasEnded(state.session),
         hints: table.options?.hints === true,
         input: ui.input,
         keepAutoWin: state.keepAutoWin,

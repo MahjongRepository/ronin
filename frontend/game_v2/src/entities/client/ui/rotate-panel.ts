@@ -3,12 +3,13 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { type DecisionCountdown } from "@/entities/client/model/countdown";
 import {
     countdownAnnouncement,
-    expiredSentence,
+    expiryNote,
     moveName,
 } from "@/entities/client/model/countdown-text";
 import { type PlayDisplay } from "@/entities/client/model/play-display";
 import { type PlayCommand } from "@/entities/client/model/play-ui";
-import { t } from "@/shared/i18n";
+import { formatNumber, t } from "@/shared/i18n";
+import { assertNever } from "@/shared/lib";
 
 import { withSecondsFigure } from "./seconds-figure";
 import { FailurePanel, LeaveConfirm } from "./session-panels";
@@ -16,41 +17,42 @@ import { FailurePanel, LeaveConfirm } from "./session-panels";
 /** What the rotate panel shows, all of it the live board's display: the status, what is owed, the way back, an end. */
 export type RotatePanelView = Pick<
     PlayDisplay,
-    "failure" | "leave" | "offersLandscape" | "owedCountdown" | "status" | "testPlay"
+    "failure" | "gameRuns" | "leave" | "offersLandscape" | "owedCountdown" | "status" | "testPlay"
 >;
 
-/** What runs on while the rotate panel shows: play and its timer, or a round confirm's timer. */
-function runningNote(move: DecisionCountdown["move"]): string {
-    const key =
-        move === "result" || move === "start"
-            ? "game.rotate.timer_runs"
-            : "game.rotate.play_continues";
-    return t(key, { move: moveName(move) });
+function runningClock(countdown: Extract<DecisionCountdown, { kind: "running" }>): TemplateResult {
+    const { clock, move, secondsLeft } = countdown;
+    const left = t("game.rotate.seconds", { seconds: formatNumber(secondsLeft) });
+    return html`<p class="rotate-panel__move">${moveName(move)}</p>
+        <p class="rotate-panel__countdown" aria-live="off">
+            ${withSecondsFigure(left, secondsLeft, "rotate-panel__seconds")}
+        </p>
+        <p class="rotate-panel__caption">
+            ${t(clock?.inBank === true ? "game.rotate.time_bank" : "game.rotate.time_left")}
+        </p>`;
 }
 
-function secondsLeft(countdown: Extract<DecisionCountdown, { kind: "running" }>): TemplateResult {
-    const key =
-        countdown.clock?.inBank === true
-            ? "game.rotate.bank_seconds_left"
-            : "game.rotate.seconds_left";
-    const text = t(key, { count: countdown.secondsLeft });
-    return withSecondsFigure(text, countdown.secondsLeft, "rotate-panel__seconds");
-}
-
-function countdownTemplate(countdown: DecisionCountdown): TemplateResult {
-    if (countdown.kind === "expired") {
-        return html`<div class="rotate-panel__decision rotate-panel__decision--expired">
-            <p>${expiredSentence(countdown.move)}</p>
-        </div>`;
+function owedMove(countdown: DecisionCountdown): TemplateResult {
+    switch (countdown.kind) {
+        case "running": {
+            return html`<div class="rotate-panel__decision">${runningClock(countdown)}</div>`;
+        }
+        case "untimed": {
+            return html`<div class="rotate-panel__decision">
+                <p class="rotate-panel__move">${moveName(countdown.move)}</p>
+                <p class="rotate-panel__caption">${t("game.rotate.no_time_limit")}</p>
+            </div>`;
+        }
+        case "expired": {
+            return html`<div class="rotate-panel__decision rotate-panel__decision--expired">
+                <p class="rotate-panel__time-up">${t("game.countdown.time_is_up")}</p>
+                <p class="rotate-panel__consequence">${expiryNote(countdown.move)}</p>
+            </div>`;
+        }
+        default: {
+            return assertNever(countdown);
+        }
     }
-    const left =
-        countdown.kind === "running"
-            ? html`<p class="rotate-panel__countdown" aria-live="off">${secondsLeft(countdown)}</p>`
-            : "";
-    return html`<div class="rotate-panel__decision">
-        <p>${runningNote(countdown.move)}</p>
-        ${left}
-    </div>`;
 }
 
 function rotateIcon(): TemplateResult {
@@ -79,6 +81,7 @@ function PlayInLandscape(onCommand: (command: PlayCommand) => void): TemplateRes
 export function RotatePanel(
     {
         failure,
+        gameRuns,
         leave,
         offersLandscape,
         owedCountdown: countdown,
@@ -94,33 +97,44 @@ export function RotatePanel(
         </div>`;
     }
     const offersPlay = offersLandscape && !leave.confirming;
+    const idleNote = gameRuns ? t("game.rotate.game_runs") : "";
     return html`<div class="rotate-panel">
-        ${rotateIcon()}
-        <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
-        ${offersPlay ? PlayInLandscape(onCommand) : ""}
-        <p class="rotate-panel__hint">${t(offersPlay ? "game.rotate.play_hint" : "game.rotate.hint")}</p>
-        <span class="connection-status status-${status.tone}" role="status">${status.label}</span>
-        ${countdown === null ? "" : countdownTemplate(countdown)}
-        <span class="rotate-panel__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>
-        ${leave.confirming ? LeaveConfirm(testPlay, onCommand) : ""}
-        <button
-            class="secondary rotate-panel__leave"
-            ?hidden=${leave.confirming}
-            aria-haspopup=${leave.command.kind === "ask_leave" ? "dialog" : nothing}
-            @click=${() => onCommand(leave.command)}
-        >
-            ${t("common.back_to_lobby")}
-        </button>
+        <div class="rotate-panel__body">
+            ${rotateIcon()}
+            <h2 class="rotate-panel__title">${t(offersLandscape ? "game.rotate.play_title" : "game.rotate.title")}</h2>
+            <p class="rotate-panel__hint">${t(offersPlay ? "game.rotate.play_hint" : "game.rotate.hint")}</p>
+            <span class="connection-status status-${status.tone}" role="status">${status.label}</span>
+            <div class="rotate-panel__play-state">
+                ${countdown === null ? idleNote : owedMove(countdown)}
+            </div>
+            <span class="rotate-panel__announce" aria-live="polite">${countdownAnnouncement(countdown)}</span>
+        </div>
+        <div class="rotate-panel__foot">
+            ${offersPlay ? PlayInLandscape(onCommand) : ""}
+            ${leave.confirming ? LeaveConfirm(testPlay, onCommand) : ""}
+            <button
+                class="secondary rotate-panel__leave"
+                ?hidden=${leave.confirming}
+                aria-haspopup=${leave.command.kind === "ask_leave" ? "dialog" : nothing}
+                @click=${() => onCommand(leave.command)}
+            >
+                ${t("common.back_to_lobby")}
+            </button>
+        </div>
     </div>`;
 }
 
 export function PageRotatePanel(leave: Readonly<{ href: string; label: string }>): TemplateResult {
     return html`<div class="page-rotate">
         <div class="rotate-panel">
-            ${rotateIcon()}
-            <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
-            <p class="rotate-panel__hint">${t("game.rotate.page_hint")}</p>
-            <a class="rotate-panel__leave" href=${leave.href} role="button">${leave.label}</a>
+            <div class="rotate-panel__body">
+                ${rotateIcon()}
+                <h2 class="rotate-panel__title">${t("game.rotate.title")}</h2>
+                <p class="rotate-panel__hint">${t("game.rotate.hint")}</p>
+            </div>
+            <div class="rotate-panel__foot">
+                <a class="rotate-panel__leave" href=${leave.href} role="button">${leave.label}</a>
+            </div>
         </div>
     </div>`;
 }

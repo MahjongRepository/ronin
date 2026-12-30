@@ -97,7 +97,10 @@ export type PlayCommand =
     | { readonly kind: "set_input"; readonly input: InputSetting }
     | { readonly kind: "reload" }
     | { readonly kind: "enter_fullscreen" }
+    | { readonly kind: "leave_fullscreen" }
     | { readonly kind: "play_volume_sample" };
+
+export type FullscreenOffer = "enter" | "leave";
 
 /**
  * What moves the view's `ui` in one step: a page control, the client stepping on its own, the tile sprite's load
@@ -111,7 +114,7 @@ export type PlayUiInput =
     | { readonly kind: "tile_sprite"; readonly status: TileSpriteStatus }
     | {
           readonly kind: "browser_bars";
-          readonly canEnterFullscreen: boolean;
+          readonly fullscreenOffer: FullscreenOffer | null;
           readonly shown: boolean;
       }
     | { readonly kind: "landscape_refused" }
@@ -137,8 +140,8 @@ export interface PlayAction {
  * open until the player closes them; that the player asked to leave mid-game and has yet to confirm it; that the
  * settings menu is open; whether the game plays its sounds, a setting the page keeps in this browser; where the
  * tile sprite's load stands, which the page's IO owns; and whether the browser's bars take part of the screen a swipe
- * would give the table (a phone browser's box shorter than its display), which the page measures, and whether the page
- * can go into full screen now, which it cannot while in it; and the current socket's round trip, which its pings measure.
+ * would give the table (a phone browser's box shorter than its display), which the page measures, and whether
+ * full screen is there to enter or to leave; and the current socket's round trip, which its pings measure.
  */
 export interface PlayUi {
     readonly meldPick: MeldPick | null;
@@ -173,8 +176,8 @@ export interface PlayUi {
     readonly achievementsShown: boolean;
     readonly tileSprite: TileSpriteStatus;
     readonly browserBars: boolean;
-    readonly canEnterFullscreen: boolean;
     readonly canEnterLandscape: boolean;
+    readonly fullscreenOffer: FullscreenOffer | null;
     /** The current socket's round trip in milliseconds; null until its first pong. */
     readonly roundTripMs: number | null;
     /** The round trip is long enough for the board to say so (`isLinkSlow`); false on a new socket. */
@@ -192,11 +195,11 @@ export const NO_PLAY_UI: PlayUi = {
     animationsOn: true,
     armedTile: null,
     browserBars: false,
-    canEnterFullscreen: false,
     canEnterLandscape: false,
     confirmingLeave: false,
     controlsHelp: false,
     discardPreview: null,
+    fullscreenOffer: null,
     gameInfoOpen: false,
     handOrder: null,
     hoveredTileId: null,

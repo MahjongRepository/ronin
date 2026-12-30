@@ -302,8 +302,8 @@ export const PAGES: readonly PageCase[] = [
         content: ".rotate-panel__decision--expired",
         countdown: false,
         texts: {
-            ".rotate-panel__decision--expired":
-                "The last discard awaits your decision, but time is up: the server makes the move.",
+            ".rotate-panel__consequence": "the server makes the move",
+            ".rotate-panel__time-up": "Time is up",
         },
     }),
     rotateCase("reconnecting", {
@@ -315,8 +315,7 @@ export const PAGES: readonly PageCase[] = [
         content: ".rotate-panel__seconds",
         countdown: true,
         texts: {
-            ".rotate-panel__decision p":
-                "The round's result awaits your OK. Its timer keeps running while this message is shown.",
+            ".rotate-panel__move": "The round's result awaits your OK",
             ".rotate-panel__seconds": "8",
         },
     }),
@@ -325,8 +324,8 @@ export const PAGES: readonly PageCase[] = [
         content: ".rotate-panel__decision",
         countdown: false,
         texts: {
-            ".rotate-panel__decision p":
-                "It is your turn. Play continues, and your timer keeps running while this message is shown.",
+            ".rotate-panel__caption": "No time limit",
+            ".rotate-panel__move": "It is your turn",
         },
     }),
 ];

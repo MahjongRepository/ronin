@@ -168,7 +168,7 @@ function tileSpriteNotice(status: TileSpriteStatus): PlayNotice | null {
  * room they leave.
  */
 function browserBarsNotice(ui: PlayUi): PlayNotice | null {
-    return ui.browserBars && !ui.canEnterFullscreen
+    return ui.browserBars && ui.fullscreenOffer === null
         ? withBrief(
               { kind: "browser_bars", text: t("game.notice.browser_bars"), tone: "info" },
               t("game.notice.browser_bars_brief"),

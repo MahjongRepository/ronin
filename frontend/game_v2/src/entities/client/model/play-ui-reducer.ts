@@ -344,6 +344,7 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
         }
         case "intent":
         case "enter_fullscreen":
+        case "leave_fullscreen":
         case "play_volume_sample":
         case "copy_wall_hash":
         case "reload": {
@@ -433,8 +434,8 @@ export function stepPlayUi(state: LiveClient, ui: PlayUi, input: PlayUiInput): P
             return settledPlayUi(state, { ...ui, tileSprite: input.status });
         }
         case "browser_bars": {
-            const { canEnterFullscreen, shown } = input;
-            return settledPlayUi(state, { ...ui, browserBars: shown, canEnterFullscreen });
+            const { fullscreenOffer, shown } = input;
+            return settledPlayUi(state, { ...ui, browserBars: shown, fullscreenOffer });
         }
         case "landscape_refused": {
             return settledPlayUi(state, { ...ui, canEnterLandscape: false });

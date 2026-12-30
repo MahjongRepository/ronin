@@ -2,14 +2,16 @@
 @use "@/styles/type";
 
 .rotate-panel {
+    --rotate-column: min(100%, 18rem);
+
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
+    gap: 1.5rem;
     min-height: 100%;
     padding: max(1.5rem, var(--ronin-safe-top)) max(1.5rem, var(--ronin-safe-right))
-        max(1.5rem, var(--ronin-safe-bottom)) max(1.5rem, var(--ronin-safe-left));
+        calc(var(--ronin-safe-bottom) + 18px) max(1.5rem, var(--ronin-safe-left));
     background: var(--ronin-surface);
     text-align: center;
 
@@ -22,9 +24,27 @@
     }
 }
 
+.rotate-panel__body,
+.rotate-panel__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.rotate-panel__body {
+    flex: 1;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.rotate-panel__foot {
+    gap: 1rem;
+}
+
 .rotate-panel__icon {
-    width: 5rem;
-    height: 5rem;
+    width: min(5rem, 12vh);
+    height: min(5rem, 12vh);
     fill: none;
     stroke: var(--ronin-text);
     stroke-width: 3;
@@ -42,21 +62,41 @@
     color: var(--ronin-text-secondary);
 }
 
-.rotate-panel__play {
-    width: min(100%, 18rem);
+.rotate-panel__play,
+.rotate-panel__leave {
+    width: var(--rotate-column);
+    min-height: 52px;
     margin: 0;
-    font-size: 1.2rem;
+    padding-block: 0.25rem;
+    font-size: 17px;
+}
+
+a.rotate-panel__leave {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.rotate-panel__play-state {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: var(--rotate-column);
+    min-height: 8rem;
+    color: var(--ronin-text-secondary);
 }
 
 .rotate-panel__decision {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 0.5rem;
-    max-width: 22rem;
-    padding: 0.75rem 1rem;
+    justify-content: center;
+    gap: 3px;
+    padding: 9px 1rem;
     border: 1px solid var(--ronin-border-mark);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-action-quiet);
+    color: var(--ronin-text);
 
     &--expired {
         border-color: color-mix(in srgb, var(--ronin-danger) 40%, transparent);
@@ -64,8 +104,37 @@
     }
 }
 
+.rotate-panel__move {
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    line-height: 1.25;
+}
+
 .rotate-panel__countdown {
+    height: 2.75rem;
+    line-height: 2.75rem;
+    white-space: nowrap;
     color: var(--ronin-text-secondary);
+}
+
+.rotate-panel__caption {
+    font-size: 0.875rem;
+    line-height: 1.3;
+    color: var(--ronin-text-secondary);
+}
+
+.rotate-panel__time-up {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.rotate-panel__consequence {
+    line-height: 1.25;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
 }
 
 .rotate-panel__announce {
@@ -77,22 +146,51 @@
     white-space: nowrap;
 }
 
-.rotate-panel__leave {
-    width: auto;
-    margin: 0;
-}
-
 .rotate-panel__seconds {
     @include type.figures;
 
     font-size: 2.5rem;
     font-weight: 700;
     color: var(--ronin-text);
+    line-height: 1;
 }
 
 .game__rotate,
 .page-rotate {
     display: none;
+}
+
+@media (height < 36rem) {
+    .rotate-panel {
+        gap: 1rem;
+        padding-top: max(0.75rem, var(--ronin-safe-top));
+    }
+
+    .rotate-panel__body {
+        gap: 0.4rem;
+    }
+
+    .rotate-panel__icon {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    .rotate-panel__title {
+        font-size: 1.15rem;
+    }
+
+    .rotate-panel__play-state {
+        min-height: 6.5rem;
+    }
+
+    .rotate-panel__decision {
+        gap: 0;
+        padding-block: 0.25rem;
+    }
+
+    .rotate-panel__move {
+        min-height: 1.25rem;
+    }
 }
 
 @media (orientation: portrait) and (width < 768px) {

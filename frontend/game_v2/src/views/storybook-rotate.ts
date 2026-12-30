@@ -69,6 +69,7 @@ function storyProps(
 ): RotatePanelView {
     return {
         failure: failureDisplay(session),
+        gameRuns: true,
         leave,
         offersLandscape: false,
         owedCountdown: countdown,

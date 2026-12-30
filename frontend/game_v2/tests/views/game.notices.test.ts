@@ -61,24 +61,25 @@ describe("mountGameView tile faces", () => {
         expect(barsNotice()).toBeUndefined();
     });
 
-    it("offers full screen on the board in place of the bars' notice, only while the page is out of it", () => {
-        const { browserBars, connections, host } = mountWithFakes({ canEnterFullscreen: true });
+    it("offers the way into full screen and back out on the board, in place of the bars' notice", () => {
+        const { browserBars, connections, host } = mountWithFakes({ hasFullscreen: true });
         seeFirstDeal(connections[0]);
-        function enter(): HTMLButtonElement | null {
-            return host.querySelector(".game__play .fullscreen-button");
+        function pressFullscreen(): void {
+            host.querySelector<HTMLButtonElement>(".game__play .fullscreen-button")?.click();
         }
 
         browserBars.moveTo(true);
-        const notice = host.querySelector(".game__play .board-notice--info");
-        enter()?.click();
+        const noticeOutside = host.querySelector(".game__play .board-notice--info");
+        pressFullscreen();
         browserBars.turnFullscreen(true);
-        const inFullscreen = enter();
+        const noticeInside = host.querySelector(".game__play .board-notice--info");
+        pressFullscreen();
         browserBars.turnFullscreen(false);
+        pressFullscreen();
 
-        expect(notice).toBeNull();
-        expect(browserBars.enterFullscreen).toHaveBeenCalledOnce();
-        expect(inFullscreen).toBeNull();
-        expect(enter()).not.toBeNull();
+        expect([noticeOutside, noticeInside]).toStrictEqual([null, null]);
+        expect(browserBars.enterFullscreen).toHaveBeenCalledTimes(2);
+        expect(browserBars.leaveFullscreen).toHaveBeenCalledOnce();
     });
 
     it("offers no tap to play on an upright phone whose browser cannot turn the page", () => {

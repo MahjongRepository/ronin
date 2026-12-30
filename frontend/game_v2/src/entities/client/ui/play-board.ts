@@ -553,9 +553,10 @@ export function PlayBoard(props: PlayBoardProps): TemplateResult {
             onShowGameInfo === undefined
                 ? undefined
                 : { onPress: onShowGameInfo, opens: t("game.info.title") },
-        fullscreen: display.canEnterFullscreen
-            ? FullscreenButton({ onEnter: () => onCommand({ kind: "enter_fullscreen" }) })
-            : undefined,
+        fullscreen:
+            display.fullscreenOffer === null
+                ? undefined
+                : FullscreenButton(display.fullscreenOffer, onCommand),
         furiten: display.showsFuritenMark,
         hints: display.hints,
         inert,

@@ -56,6 +56,7 @@ export {
     roundConfirmCountdown,
 } from "./model/countdown";
 export type {
+    FullscreenOffer,
     NoticeKind,
     PlayAction,
     PlayCommand,

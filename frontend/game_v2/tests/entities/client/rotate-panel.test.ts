@@ -39,6 +39,7 @@ describe("RotatePanel", () => {
             (countdown) =>
                 renderPanel({
                     failure: null,
+                    gameRuns: true,
                     leave: LEAVE,
                     offersLandscape: false,
                     owedCountdown: countdown,

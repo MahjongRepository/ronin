@@ -41,8 +41,9 @@ Anything else describes the current form.
 - **Landscape only** (decision), every game page: the live game, the replay, the board's settings, a broken page.
   A portrait viewport under 768px wide sees the rotate
   panel in the page's place, which says that play goes on (a replay's offers the game history). Where a phone's browser
-  can turn the page itself (Android), a live game's panel leads with a tap that opens it in full screen, in landscape,
-  which also takes the system's bars and its gesture handle off the hand. A wider viewport, such as
+  can turn the page itself (Android), a live game's panel offers a tap that opens it in full screen, in landscape,
+  which also takes the system's bars and its gesture handle off the hand. The panel's buttons stand at the screen's
+  foot, in the thumb's reach, and never move as the turn's countdown comes and goes. A wider viewport, such as
   a tall desktop window, keeps the page. A phone's board ignores the bottom safe inset (the owner's decision), so the
   hand sits on the screen's edge. The page mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.
 
@@ -681,7 +682,8 @@ offers a call, riichi, kita or a win, and the recorded voices as their callouts 
 
 A phone's browser bars and Android's gesture handle take or cover part of the board, and only full screen removes the
 handle. A live game therefore offers it on the board, in the cog's look and size, on a touch device whose browser has
-full screen (never an iPhone) and only while the page is out of it. It stands under the cog, or under the leave button
+full screen (never an iPhone). In full screen the same button, its corners turned inward, leaves it, so the player
+always sees the way back. It stands under the cog, or under the leave button
 standing there, else at the left of the leave button; a window where both places would cover tiles goes without. The
 notice that asks for a swipe shows only where the browser has no full screen.
 

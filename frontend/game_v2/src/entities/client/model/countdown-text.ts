@@ -27,8 +27,12 @@ export function moveName(move: DecisionCountdown["move"]): string {
     return t(MOVE_NAMES[move]);
 }
 
+export function expiryNote(move: DecisionCountdown["move"]): string {
+    return t(EXPIRY_NOTES[move]);
+}
+
 export function expiredSentence(move: DecisionCountdown["move"]): string {
-    return t("game.countdown.expired", { expiry: t(EXPIRY_NOTES[move]), move: moveName(move) });
+    return t("game.countdown.expired", { expiry: expiryNote(move), move: moveName(move) });
 }
 
 /**

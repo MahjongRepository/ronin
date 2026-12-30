@@ -9,6 +9,7 @@ import {
     DEFAULT_AUTO_WIN_SETTING,
     DEFAULT_INPUT_SETTING,
     DEFAULT_STICKER_SETTING,
+    type FullscreenOffer,
     type SoundCue,
     type SoundSetting,
 } from "@/entities/client";
@@ -90,13 +91,19 @@ class FakeBrowserBars implements BrowserBars {
     private readonly listeners = new Set<() => void>();
     private fullscreen = false;
     readonly enterFullscreen = vi.fn<BrowserBars["enterFullscreen"]>();
+    readonly leaveFullscreen = vi.fn<BrowserBars["leaveFullscreen"]>();
 
     constructor(
         private readonly fullscreenAvailable: boolean,
         private readonly landscapeAvailable: boolean,
     ) {}
 
-    canEnterFullscreen = (): boolean => this.fullscreenAvailable && !this.fullscreen;
+    fullscreenOffer = (): FullscreenOffer | null => {
+        if (!this.fullscreenAvailable) {
+            return null;
+        }
+        return this.fullscreen ? "leave" : "enter";
+    };
 
     canEnterLandscape = (): boolean => this.landscapeAvailable;
 
@@ -125,7 +132,7 @@ class FakeBrowserBars implements BrowserBars {
 }
 
 export interface FakeOverrides {
-    readonly canEnterFullscreen?: boolean;
+    readonly hasFullscreen?: boolean;
     readonly canEnterLandscape?: boolean;
     readonly connect?: GameViewDeps["connect"];
     readonly copyText?: GameViewDeps["copyText"];
@@ -180,7 +187,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     const clock = new ManualClock();
     const tileSprite = new FakeTileSprite();
     const browserBars = new FakeBrowserBars(
-        overrides.canEnterFullscreen ?? false,
+        overrides.hasFullscreen ?? false,
         overrides.canEnterLandscape ?? false,
     );
     const draws = { throwing: 0 };

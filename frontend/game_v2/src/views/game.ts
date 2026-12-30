@@ -8,6 +8,7 @@ import {
     type AutoWinSetting,
     CLIENT_STEPPED,
     type ClientEffect,
+    type FullscreenOffer,
     type GameSound,
     type InputSetting,
     type LiveClient,
@@ -124,15 +125,16 @@ export interface GameViewDeps {
 
 /**
  * The browser's bars over the page: shown while the viewport stands shorter than the large viewport a swipe gives
- * (a phone browser's address bar and toolbar), never in full screen; `subscribe` tells of each change as the viewport
+ * (a phone browser's address bar and toolbar); `subscribe` tells of each change as the viewport
  * resizes or the page enters or leaves full screen, and returns the unsubscribe.
  */
 export interface BrowserBars {
-    /** Whether to offer full screen now: a touch device whose browser has it, never an iPhone's, while the page is out of it. */
-    readonly canEnterFullscreen: () => boolean;
     readonly canEnterLandscape: () => boolean;
     /** Put the page in full screen; only from inside the player's own tap, which a browser requires. */
     readonly enterFullscreen: (onLandscapeRefused: () => void) => void;
+    /** Whether full screen is there to enter or to leave now; null off a touch device or where the browser has none, as an iPhone's. */
+    readonly fullscreenOffer: () => FullscreenOffer | null;
+    readonly leaveFullscreen: () => void;
     readonly shown: () => boolean;
     readonly subscribe: (listener: () => void) => () => void;
 }
@@ -260,8 +262,8 @@ class GameViewController {
             achievementsShown: deps.achievementSetting.load().shown,
             animationsOn: deps.motionSetting.load().animations,
             browserBars: deps.browserBars.shown(),
-            canEnterFullscreen: deps.browserBars.canEnterFullscreen(),
             canEnterLandscape: deps.browserBars.canEnterLandscape(),
+            fullscreenOffer: deps.browserBars.fullscreenOffer(),
             input: deps.inputSetting.load(),
             soundOn: deps.sound.setting.load().sound_on,
             stickersOn: deps.stickerSetting.load().stickers,
@@ -311,7 +313,7 @@ class GameViewController {
         return browserBars.subscribe(() => {
             this.guard(() => {
                 this.ui = stepPlayUi(this.state, this.ui, {
-                    canEnterFullscreen: browserBars.canEnterFullscreen(),
+                    fullscreenOffer: browserBars.fullscreenOffer(),
                     kind: "browser_bars",
                     shown: browserBars.shown(),
                 });
@@ -357,6 +359,10 @@ class GameViewController {
         }
         if (command.kind === "enter_fullscreen") {
             this.deps.browserBars.enterFullscreen(this.landscapeRefused);
+            return;
+        }
+        if (command.kind === "leave_fullscreen") {
+            this.deps.browserBars.leaveFullscreen();
             return;
         }
         if (command.kind === "play_volume_sample") {
@@ -419,6 +425,7 @@ class GameViewController {
                     | "intent"
                     | "reload"
                     | "enter_fullscreen"
+                    | "leave_fullscreen"
                     | "play_volume_sample"
                     | "copy_wall_hash";
             }
