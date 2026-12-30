@@ -262,20 +262,24 @@ func (m *Manager) CreatePendingGame(
 
 	g := newGame(m, gameID, players, botLevels, seating, ruleset, settings)
 	g.ticketExpiry = m.cfg.Clock.Now().Add(ticketLifetime)
-	l := &listing{
+	g.startPendingTimeout()
+	m.registerLocked(&listing{
 		game:            g,
 		players:         players,
 		claims:          newSeatClaims(players),
 		ticketsExpireAt: g.ticketExpiry,
-	}
-	m.games[gameID] = l
-	for _, spec := range players {
-		m.tickets[spec.Ticket] = l
-	}
+	})
 
 	m.wg.Go(g.run)
 	g.log.Info("pending game created", "expected_count", len(players), "bots", len(botLevels), "test_play", settings.TestPlay)
 	return nil
+}
+
+func (m *Manager) registerLocked(l *listing) {
+	m.games[l.game.id] = l
+	for _, spec := range l.players {
+		m.tickets[spec.Ticket] = l
+	}
 }
 
 func (m *Manager) anyTicketBoundLocked(players []PlayerSpec) bool {

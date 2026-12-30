@@ -164,13 +164,15 @@ func newGame(
 		})
 	}
 
+	return g
+}
+
+func (g *game) startPendingTimeout() {
 	g.pending.arm(g.clock, g.timing.PendingGame, func(token uint64) {
 		g.post(func() {
 			g.guard("pending game timeout failed", func() error { return g.pendingTimedOut(token) })
 		})
 	})
-
-	return g
 }
 
 func (g *game) active() bool {

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine"
@@ -115,6 +116,33 @@ func (g *game) startGame() error {
 	g.lifecycle = lifecyclePlaying
 
 	seed := g.m.cfg.Seeds()
+	g.seatAll(seed)
+
+	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
+	if err != nil {
+		return fmt.Errorf("start the engine game: %w", err)
+	}
+
+	g.start = g.startRow(g.clock.Now())
+	err = g.recordStart()
+	if err != nil {
+		return fmt.Errorf("claim the game id: %w", err)
+	}
+
+	g.startRecorded = !g.testPlay
+	g.saveStart(seed)
+
+	listed := g.startedGame(seed)
+	g.observed = newObserverTimeline(listed)
+	g.m.markPlaying(g, listed)
+
+	g.engine = started
+	g.replay = messaging.NewReplayLog(seed, g.roster)
+	g.log.Info("pending game completed")
+	return g.openFirstWait(events)
+}
+
+func (g *game) seatAll(seed engine.Seed) {
 	names := make([]string, 0, len(g.participants))
 	for _, p := range g.participants {
 		names = append(names, p.spec.Name)
@@ -132,35 +160,17 @@ func (g *game) startGame() error {
 		g.roster.Characters[seat.Index()] = g.pickBotCharacter()
 		g.botFeeds[seat.Index()] = bots.NewFeed(g.id, seat, g.botLevels[i], g.ruleset)
 	}
+}
 
-	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
-	if err != nil {
-		return fmt.Errorf("start the engine game: %w", err)
-	}
-
-	err = g.recordStart()
-	if err != nil {
-		return fmt.Errorf("claim the game id: %w", err)
-	}
-
-	g.startRecorded = !g.testPlay
-	g.saveStart(seed)
-
-	listed := StartedGame{
+func (g *game) startedGame(seed engine.Seed) StartedGame {
+	return StartedGame{
 		GameID:        g.id,
 		StartedAt:     g.start.StartedAt,
 		GameType:      g.start.GameType,
 		Turbo:         g.timer.Turbo,
-		NamesFromEast: namesFromEast(roster.Names, seed, g.ruleset),
+		NamesFromEast: namesFromEast(g.roster.Names, seed, g.ruleset),
 		ObserveDelay:  g.observeDelay,
 	}
-	g.observed = newObserverTimeline(listed)
-	g.m.markPlaying(g, listed)
-
-	g.engine = started
-	g.replay = messaging.NewReplayLog(seed, g.roster)
-	g.log.Info("pending game completed")
-	return g.openFirstWait(events)
 }
 
 func (g *game) pickBotCharacter() play.Option[character.ID] {
@@ -173,7 +183,7 @@ func (g *game) pickBotCharacter() play.Option[character.ID] {
 	return play.Some(characters[pick(len(characters))].ID)
 }
 
-func (g *game) recordStart() error {
+func (g *game) startRow(startedAt time.Time) store.GameStart {
 	seats := make([]store.Player, g.ruleset.Table().SeatCount())
 	for i := range seats {
 		seats[i].Name = g.roster.Names[i]
@@ -183,13 +193,16 @@ func (g *game) recordStart() error {
 		seats[p.seat.Index()].UserID = p.spec.UserID
 	}
 
-	g.start = store.GameStart{
+	return store.GameStart{
 		GameID:    g.id,
-		StartedAt: g.clock.Now(),
+		StartedAt: startedAt,
 		GameType:  gameTypeOf(g.ruleset),
 		Timer:     g.timer,
 		Seats:     seats,
 	}
+}
+
+func (g *game) recordStart() error {
 	if g.testPlay {
 		return nil
 	}

@@ -10,8 +10,10 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
 
+const testBuild = "test-build"
+
 func withSaving(c *session.Config) {
-	c.Build = "test-build"
+	c.Build = testBuild
 }
 
 func (h *harness) countLiveRows(t *testing.T) (games, steps int) {
