@@ -50,10 +50,10 @@ COPY mise.toml /tmp/mise.toml
 RUN grep -qx "go = \"${GO_VERSION}\"" /tmp/mise.toml || { echo "GO_VERSION ${GO_VERSION} is not the Go pinned in mise.toml" >&2; exit 1; }
 
 COPY backend/go.mod backend/go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
+RUN go mod download
 
 COPY backend/ ./
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+RUN --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/ ./game/cmd/gameserver ./game/cmd/stats-rebuild ./game/cmd/rename-bots \
         ./lobby/cmd/lobby ./lobby/cmd/lobby-admin
 

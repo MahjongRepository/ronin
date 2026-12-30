@@ -26,6 +26,7 @@ jobs:
   release:
     name: Tag and Publish Release
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
 
     permissions:
       contents: write
