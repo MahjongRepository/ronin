@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
@@ -190,7 +191,7 @@ func (db *DB) RecordFailed(ctx context.Context, start GameStart, endedAt time.Ti
 	return db.recordFinish(ctx, start, finish{endedAt: endedAt, reason: endError}, nil, seatOrderStandings(start))
 }
 
-func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (closed int, err error) {
+func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time, except []string) (closed int, err error) {
 	err = db.conn.Write(ctx, func(tx *sql.Tx) error {
 		rows, readErr := storedRows(ctx, tx, selectUnfinishedSQL)
 		if readErr != nil {
@@ -198,13 +199,17 @@ func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time) (closed in
 		}
 
 		for _, row := range rows {
-			closeErr := db.closeUnfinished(ctx, tx, row, endedAt)
+			if slices.Contains(except, row.id) {
+				continue
+			}
+
+			closeErr := errors.Join(db.closeUnfinished(ctx, tx, row, endedAt), dropLiveGame(ctx, tx, row.id))
 			if closeErr != nil {
 				return fmt.Errorf("game %s: %w", row.id, closeErr)
 			}
+			closed++
 		}
 
-		closed = len(rows)
 		return nil
 	})
 	if err != nil {
@@ -290,6 +295,13 @@ func writeRow(
 	}
 
 	written, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+
+	if end != nil {
+		err = dropLiveGame(ctx, tx, start.GameID)
+	}
 	return written > 0, err
 }
 

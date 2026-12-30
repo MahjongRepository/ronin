@@ -41,6 +41,20 @@ CREATE TABLE IF NOT EXISTS player_achievements (
     progress BLOB NOT NULL,
     days BLOB NOT NULL
 ) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS live_games (
+    game_id TEXT PRIMARY KEY,
+    build TEXT NOT NULL,
+    start BLOB NOT NULL,
+    state BLOB NOT NULL
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS live_game_steps (
+    game_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    step BLOB NOT NULL,
+    PRIMARY KEY (game_id, seq)
+) WITHOUT ROWID;
 `
 
 type DB struct {

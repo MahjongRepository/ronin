@@ -152,7 +152,7 @@ func startBots(ctx context.Context, path string, logger *slog.Logger) *bots.Host
 func startServer(
 	storeCtx context.Context, cfg config, db *store.DB, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, error) {
-	closed, err := db.CloseUnfinished(storeCtx, time.Now())
+	closed, err := db.CloseUnfinished(storeCtx, time.Now(), nil)
 	if err != nil {
 		return nil, err
 	}

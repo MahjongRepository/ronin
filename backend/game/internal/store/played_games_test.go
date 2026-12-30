@@ -152,7 +152,10 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyTheGameServersTablesWithOwner
 		names = append(names, name)
 	}
 
-	want := []string{"idx_played_games_started_at", "played_games", "player_achievements", "player_recent_places", "player_stats"}
+	want := []string{
+		"idx_played_games_started_at", "live_game_steps", "live_games",
+		"played_games", "player_achievements", "player_recent_places", "player_stats",
+	}
 	if !slices.Equal(names, want) {
 		t.Errorf("schema objects = %v, want %v", names, want)
 	}
@@ -745,7 +748,7 @@ func TestCloseUnfinished_ShouldFinishOnlyTheUnfinishedRowsAsRecordFailedWould(t 
 
 	completedBefore := rowOf(t, path, "game-completed")
 
-	closed, err := db.CloseUnfinished(t.Context(), fixtureEndedAt)
+	closed, err := db.CloseUnfinished(t.Context(), fixtureEndedAt, nil)
 	if err != nil || closed != 2 {
 		t.Errorf("CloseUnfinished = %d, %v, want 2, nil", closed, err)
 	}
