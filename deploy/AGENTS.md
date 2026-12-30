@@ -139,10 +139,11 @@ the user's request.
   * `table_update_template`: Telegraf creates a table from the first row it writes, so a later row
     with a new column (`loop_lag_max_ms` is `null` until the first lag sample, a missing file has no
     size) would fail the write.
-  * `batch_transactions` with `metric_batch_size` far above a run's rows (about 60): without them the
-    output commits row by row, or in batches of 1000 rows, so a reader could see part of a Traefik
-    scrape, and a failed write could leave one for good; the lobby reads a series missing from a
-    scrape as an exporter restart and would count its whole total again on the next one.
+  * `batch_transactions` (Telegraf's default since 1.41, set so that no later default undoes it) with
+    `metric_batch_size` far above a run's rows (about 60): without them the output commits row by row,
+    or in batches of 1000 rows, so a reader could see part of a Traefik scrape, and a failed write
+    could leave one for good; the lobby reads a series missing from a scrape as an exporter restart
+    and would count its whole total again on the next one.
   * `time_*` only for `cpu`: the `usage_*` row is a half-row over a 500 ms window; the reader
     computes usage from the cumulative times.
   * Every input lists its fields one by one (`fieldinclude`, never `fieldpass`), so the schema does

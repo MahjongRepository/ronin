@@ -1,4 +1,4 @@
-BAD_NET_TRAEFIK_IMAGE="traefik:v3.7"
+BAD_NET_TRAEFIK_IMAGE="traefik:v3.8.3"
 BAD_NET_TOXIPROXY_IMAGE="ghcr.io/shopify/toxiproxy:2.13.0"
 BAD_NET_LABEL="ronin.run-games=$GAME_PROJECT"
 BAD_NET_TRAEFIK="$GAME_PROJECT-bad-net-traefik"
@@ -32,7 +32,7 @@ BAD_NET_EXPECTED_EVENTS="player reconnected|AI player action|connection taken ov
 BAD_NET_EXPECTED_SESSION_ERRORS="reconnect_no_session"
 
 BAD_NET_TRAEFIK_ISSUE_PATTERN='"level":"(warn|error|fatal|panic)"|"DownstreamStatus":[1-9]'
-BAD_NET_TRAEFIK_EXPECTED_PATTERN='"DownstreamStatus":(101|200|499),|"DownstreamStatus":404,.*"RequestPath":"/health\?bad-net-readiness"|"level":"warn".*"(Traefik can reject some encoded characters in the request path|A new release of Traefik has been found)'
+BAD_NET_TRAEFIK_EXPECTED_PATTERN='"DownstreamStatus":(101|200|499),|"DownstreamStatus":404,.*"RequestPath":"/health\?bad-net-readiness"|"level":"warn".*"(Traefik can reject some encoded characters in the request path|A new release of Traefik has been found|(TLS options|Servers transport) .*: the connections can use a key exchange that is not post-quantum)'
 BAD_NET_TOXICS_ISSUE_PATTERN='FAILED'
 BAD_NET_TOXIPROXY_ISSUE_PATTERN='"level":"(error|fatal|panic)"|panic:'
 BAD_NET_TOXIPROXY_EXPECTED_PATTERN='"level":"error".*"message":"Could not write last packets after interrupt to Output"'
