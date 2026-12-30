@@ -262,7 +262,8 @@ func (a *Accounts) answerAchievements(w http.ResponseWriter, r *http.Request, us
 
 func (a *Accounts) playerAchievements(w http.ResponseWriter, r *http.Request, p *Principal) {
 	var userID, username string
-	err := a.db.QueryRowContext(r.Context(), "SELECT id, username FROM players WHERE username = ? COLLATE NOCASE",
+	err := a.db.QueryRowContext(r.Context(),
+		"SELECT id, username FROM players WHERE username = ? COLLATE NOCASE AND account_type <> 'bot'",
 		r.PathValue("username")).Scan(&userID, &username)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):

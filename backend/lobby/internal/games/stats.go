@@ -60,8 +60,10 @@ type statsCard struct {
 
 func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (*statsCard, error) {
 	card := &statsCard{}
-	err := conn.QueryRowContext(ctx, "SELECT id, username, account_type = 'bot' FROM players WHERE "+where, value).
-		Scan(&card.userID, &card.Username, &card.IsBot)
+	var botLevel playerstats.Opponents
+	err := conn.QueryRowContext(ctx,
+		"SELECT id, username, account_type = 'bot', coalesce(bot_level, '') FROM players WHERE "+where, value).
+		Scan(&card.userID, &card.Username, &card.IsBot, &botLevel)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -70,6 +72,28 @@ func statsCardWhere(ctx context.Context, conn *sql.DB, where, value string) (*st
 		return nil, fmt.Errorf("read a stats card's player: %w", err)
 	}
 
+	if levelID, isLevel := playerstats.LevelID(botLevel); isLevel {
+		return levelStatsCard(ctx, conn, levelID)
+	}
+
+	return cardWithCategories(ctx, conn, card)
+}
+
+func statsCardOfName(ctx context.Context, conn *sql.DB, username string) (*statsCard, error) {
+	if level, isLevel := playerstats.LevelOfName(username); isLevel {
+		levelID, _ := playerstats.LevelID(level)
+		return levelStatsCard(ctx, conn, levelID)
+	}
+
+	return statsCardWhere(ctx, conn, "username = ? COLLATE NOCASE", username)
+}
+
+func levelStatsCard(ctx context.Context, conn *sql.DB, levelID string) (*statsCard, error) {
+	return cardWithCategories(ctx, conn, &statsCard{userID: levelID, Username: levelID, IsBot: true})
+}
+
+func cardWithCategories(ctx context.Context, conn *sql.DB, card *statsCard) (*statsCard, error) {
+	var err error
 	card.Categories, err = statsCategories(ctx, conn, card.userID)
 	if err != nil {
 		return nil, fmt.Errorf("read the stats of %s: %w", card.Username, err)
@@ -131,9 +155,8 @@ func statsCategories(ctx context.Context, conn *sql.DB, userID string) (categori
 	return categories, nil
 }
 
-func (g *Games) answerCardWhere(w http.ResponseWriter, r *http.Request, p *account.Principal, where, value string) {
-	card, err := statsCardWhere(r.Context(), g.db, where, value)
-	if card != nil && err == nil {
+func (g *Games) answerCard(w http.ResponseWriter, r *http.Request, p *account.Principal, card *statsCard, err error) {
+	if err == nil && card != nil && !card.IsBot {
 		card.Medals, err = g.accounts.Medals(r.Context(), card.userID, card.userID == p.UserID)
 	}
 
@@ -153,11 +176,23 @@ func (g *Games) ownStats(w http.ResponseWriter, r *http.Request, p *account.Prin
 		return
 	}
 
-	g.answerCardWhere(w, r, p, "id = ?", p.UserID)
+	card, err := statsCardWhere(r.Context(), g.db, "id = ?", p.UserID)
+	g.answerCard(w, r, p, card, err)
 }
 
 func (g *Games) playerStats(w http.ResponseWriter, r *http.Request, p *account.Principal) {
-	g.answerCardWhere(w, r, p, "username = ? COLLATE NOCASE", r.PathValue("username"))
+	card, err := statsCardOfName(r.Context(), g.db, r.PathValue("username"))
+	g.answerCard(w, r, p, card, err)
+}
+
+func levelIDArgs() []any {
+	var args []any
+	for _, level := range [...]playerstats.Opponents{playerstats.EasyBots, playerstats.MediumBots, playerstats.HardBots} {
+		levelID, _ := playerstats.LevelID(level)
+		args = append(args, levelID)
+	}
+
+	return args
 }
 
 type playersTableRow struct {
@@ -207,9 +242,13 @@ type playersTableAnswer struct {
 	Players []playersTableRow `json:"players"`
 }
 
+const selectPlayersTableSQL = "SELECT coalesce(p.username, s.user_id) AS username, coalesce(p.account_type, 'bot') = 'bot', " +
+	"s.game_type, s.data " +
+	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
+	"WHERE p.id IS NOT NULL OR s.user_id IN (?, ?, ?) ORDER BY username, s.game_type"
+
 func playersTableRows(ctx context.Context, conn *sql.DB) (table []playersTableRow, err error) {
-	rows, err := conn.QueryContext(ctx, "SELECT p.username, p.account_type = 'bot', s.game_type, s.data "+
-		"FROM player_stats s JOIN players p ON p.id = s.user_id ORDER BY p.username, s.game_type")
+	rows, err := conn.QueryContext(ctx, selectPlayersTableSQL, levelIDArgs()...)
 	if err != nil {
 		return nil, fmt.Errorf("read the players table: %w", err)
 	}
@@ -266,13 +305,15 @@ type yakumanAnswer struct {
 	Wins []yakumanEntry `json:"wins"`
 }
 
-const selectYakumanSQL = "SELECT p.username, p.account_type = 'bot', s.game_type, g.started_at, win.value " +
-	"FROM player_stats s JOIN players p ON p.id = s.user_id " +
+const selectYakumanSQL = "SELECT coalesce(p.username, s.user_id) AS username, coalesce(p.account_type, 'bot') = 'bot', " +
+	"s.game_type, g.started_at, win.value " +
+	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
 	"JOIN json_each(s.data, '$[2]') win JOIN played_games g ON g.id = win.value ->> 'game_id' " +
-	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, p.username"
+	"WHERE p.id IS NOT NULL OR s.user_id IN (?, ?, ?) " +
+	"ORDER BY g.started_at DESC, g.id, win.value ->> 'round' DESC, username"
 
 func yakumanEntries(ctx context.Context, conn *sql.DB) (entries []yakumanEntry, err error) {
-	rows, err := conn.QueryContext(ctx, selectYakumanSQL)
+	rows, err := conn.QueryContext(ctx, selectYakumanSQL, levelIDArgs()...)
 	if err != nil {
 		return nil, fmt.Errorf("read the yakuman wins: %w", err)
 	}

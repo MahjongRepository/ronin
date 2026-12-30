@@ -29,6 +29,9 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
   `IF NOT EXISTS`. `played_game_players`, the history's index of who played each game, is kept by triggers on
   `played_games`, so lobby code never writes it. A reader of `player_stats` merges a player's rows of a type,
   one per kind of opponents (`backend/game/AGENTS.md`, Persistence and credentials).
+* `player_stats` also holds the ids of the bot levels (`playerstats.LevelID`: `ai-easy`, `ai-medium`, `ai-hard`),
+  which have no `players` row, so a reader never inner joins the two. Bots have no achievements: their page answers 404
+  and their card's medals are zero.
 * `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC), the unlocked ids
   their page has shown and the lessons they finished. The lessons are here and not in `player_achievements` because
   `stats-rebuild` erases that table. Unlocks are never stored: they are derived on read from both tables. Only the UTC
@@ -210,8 +213,9 @@ package only when one is needed.
   refuses any other account itself: `error {message: bot_account_required}` and a 4000 close.
 * A bot declares its level in the handshake (`?level=easy|medium|hard`), and the lobby trusts it; an unknown
   or missing level gets `error {message: bot_level_invalid}` and a 4000 close.
-  An admitted level is saved on the bot's account (`players.bot_level`), only so the game server can tell what kind of
-  opponent the bot is in the stats; seating reads the pool, never the column.
+  An admitted level is saved on the bot's account (`players.bot_level`), for the stats alone: it tells the game
+  server what kind of opponent the bot is, and picks the level whose stats the bot counts for and whose page its name opens.
+  Seating reads the pool, never the column.
 * A bot plays one mode per connection: `&mode=sanma` enters the sanma pool, no `mode` the four-player one, and any
   other value gets `error {message: bot_mode_invalid}` and a 4000 close. `standby_joined` names the mode back, so a
   sanma bot leaves a lobby that ignored it. A room counts and claims idle bots of its own mode only.
