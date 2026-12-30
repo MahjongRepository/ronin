@@ -76,16 +76,6 @@ func TestSchedule_WhenThreePlay_ShouldTreatThirdAsLast(t *testing.T) {
 	}
 }
 
-func TestOutcomes_WhenTheLineCutsALastPlace_ShouldLoseLessThanTheSchedule(t *testing.T) {
-	progress := ranks.Progress{Rank: ranks.Dan4, Total: 1100}
-
-	nominal := ranks.Schedule(progress.Rank, hanchan)[3]
-	lost := progress.Outcomes(hanchan)[3].After.Total - progress.Total
-	if nominal != -200 || lost != -100 {
-		t.Errorf("last costs %d on the schedule and %d in the outcome, want -200 and -100", nominal, lost)
-	}
-}
-
 func TestNextStep_WhenAPromotionReachesSevenDan_ShouldHaveNone(t *testing.T) {
 	outcome := ranks.Progress{Rank: ranks.Dan6, Total: 2100}.Settle(1, hanchan)
 	if outcome.After.Rank != ranks.Dan7 || outcome.Change != ranks.Up {

@@ -320,7 +320,10 @@ never remembered for a follow room.
 ## Ranked games
 
 A ranked game counts for the rank of each registered person at the table, kept apart for four and three players. The rules
-are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed.
+are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed. The one
+repetition is in the game client's texts for reaching 1 and 4 dan (`NEW_STAKES_ON_REACHING` in `game-end-rank.ts`,
+`ranked.result.reached_1d` and `reached_4d`), which name the cost of last and where medium bots start, so they change
+together with `ranks.go`.
 
 * The home page links to `/ranked/{game_type}`, one address per stored game type. That page's socket,
   `/ws/ranked/{game_type}`, is the only way into a ranked game, for browser sessions only, guests included. Being

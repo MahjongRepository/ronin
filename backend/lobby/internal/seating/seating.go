@@ -106,7 +106,7 @@ func (s *Seating) Register(router *account.Router) {
 }
 
 func (s *Seating) Loops() []func(context.Context) {
-	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames, s.finishRankedStartsBeforeTheDatabaseCloses}
+	return []func(context.Context){s.reapRooms, s.pushRoomsOnChange, s.pollPlayingGames}
 }
 
 type errorMessage struct {

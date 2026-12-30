@@ -53,7 +53,7 @@ type rankedNextStep struct {
 
 func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Principal) {
 	answer := rankedAnswer{IsGuest: p.IsGuest}
-	for _, mode := range []gameserver.Mode{gameserver.FourPlayer, gameserver.Sanma} {
+	for _, mode := range gameserver.Modes {
 		progress, err := account.RankProgress(r.Context(), g.db, p.UserID, mode.SeatCount())
 		if err != nil {
 			g.site.Fail(w, r, err)
@@ -65,7 +65,7 @@ func (g *Games) ranked(w http.ResponseWriter, r *http.Request, p *account.Princi
 			described.Progress = describeProgress(progress)
 		}
 
-		for _, length := range []gameserver.GameLength{gameserver.Hanchan, gameserver.Tonpusen} {
+		for _, length := range gameserver.GameLengths {
 			game := ranks.Game{Seats: mode.SeatCount(), Tonpuu: length == gameserver.Tonpusen}
 			choice := rankedGame{GameType: mode.GameType(length), Schedule: ranks.Schedule(progress.Rank, game)}
 			if !p.IsGuest {

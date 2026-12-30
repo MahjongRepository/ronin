@@ -100,7 +100,7 @@ each fails alone, so the other tables still start:
 | `maintenance_mode` | The server is in maintenance mode and starts no new game; retry once it is over. Checked per table, so tables before a switch turned on mid-request still start. |
 | `players_not_online` | `players` lists the names not online on the tournament page, including a player a previous table of the same request just started. |
 | `players_in_game` | `players` lists the names already in a pending or playing game. |
-| `player_in_game` | The game server refused the table because a player is in a game (a race the check above missed); no names. |
+| `player_in_game` | The game server refused the table because a player is in a game (a race the check above missed), or a player's last ranked game is still being stored; retry in a moment. No names. |
 | `bots_unavailable` | Drawn tables only: the game server no longer runs bots of the asked level. |
 | `game_server_full` | The game server holds its capacity of games (100 pending plus playing); retry later. |
 | `start_timed_out` | Drawn tables only: the draw's 10 seconds ran out before this table's turn; retry it. |

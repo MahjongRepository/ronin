@@ -47,6 +47,17 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+func TestHostStart_WhenTheBinaryIsABareName_ShouldFindItThroughPATH(t *testing.T) {
+	t.Setenv("PATH", linkFakeWorker(t))
+
+	host, err := Start(t.Context(), fakeWorkerName, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("Start of a bare name = %v, want the binary on PATH started", err)
+	}
+
+	host.Close()
+}
+
 func TestHostDecide_WhenTheWorkerForgetsOrCrashes_ShouldSendTheWholeHandAndOtherwiseOnlyNewEvents(t *testing.T) {
 	fake := startFake(t)
 	fake.mustDecide(t, asking(0, 0, 3))
@@ -161,23 +172,28 @@ func startFake(t *testing.T) fakeHost {
 	return startFakeLogging(t, slog.LevelInfo)
 }
 
-func startFakeLogging(t *testing.T, level slog.Level) fakeHost {
+func linkFakeWorker(t *testing.T) (dir string) {
 	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, fakeWorkerName)
-	err = os.Symlink(self, path)
+	dir = t.TempDir()
+	err = os.Symlink(self, filepath.Join(dir, fakeWorkerName))
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	return dir
+}
+
+func startFakeLogging(t *testing.T, level slog.Level) fakeHost {
+	t.Helper()
+	dir := linkFakeWorker(t)
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewTextHandler(io.MultiWriter(t.Output(), logs), &slog.HandlerOptions{Level: level}))
-	host, err := Start(t.Context(), path, logger)
+	host, err := Start(t.Context(), filepath.Join(dir, fakeWorkerName), logger)
 	if err != nil {
 		t.Fatal(err)
 	}

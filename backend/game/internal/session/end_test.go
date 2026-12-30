@@ -22,7 +22,6 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 	"github.com/MahjongRepository/ronin/backend/internal/achievements"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
-	"github.com/MahjongRepository/ronin/backend/internal/ranks"
 	"github.com/MahjongRepository/ronin/backend/internal/replayfile"
 )
 
@@ -257,14 +256,33 @@ func TestGameEnd_WhenTheFirstWriteOfARankedResultFails_ShouldSettleItOnceAndRefu
 			t.Errorf("stand-ins differ (-want +got):\n%s", diff)
 		}
 
-		hanchan := ranks.Game{Seats: 4}
-		outcome := ranks.Progress{}.Settle(alicePlace, hanchan)
-		wantTold := []wire.Map{messaging.RankedSettled(ranks.Progress{}, outcome, hanchan)}
+		wantTold := []wire.Map{{
+			{Key: wire.KeySessionType, Value: wire.Str("ranked_settled")},
+			{Key: wire.KeyRankBefore, Value: wire.Map{
+				{Key: wire.KeyRank, Value: wire.Str("2k")},
+				{Key: wire.KeyRankTotal, Value: wire.Int(0)},
+				{Key: wire.KeyRankBarStart, Value: wire.Int(0)},
+				{Key: wire.KeyRankBarEnd, Value: wire.Int(100)},
+			}},
+			{Key: wire.KeyRankAfter, Value: wire.Map{
+				{Key: wire.KeyRank, Value: wire.Str("1k")},
+				{Key: wire.KeyRankTotal, Value: wire.Int(200)},
+				{Key: wire.KeyRankBarStart, Value: wire.Int(100)},
+				{Key: wire.KeyRankBarEnd, Value: wire.Int(400)},
+			}},
+			{Key: wire.KeyRankChange, Value: wire.Str("up")},
+			{Key: wire.KeyRankNextStep, Value: wire.Map{
+				{Key: wire.KeyRank, Value: wire.Str("1d")},
+				{Key: wire.KeyRankPointsMissing, Value: wire.Int(200)},
+				{Key: wire.KeyRankFirstPays, Value: wire.Int(200)},
+				{Key: wire.KeyRankWorstPlace, Value: wire.Int(1)},
+			}},
+		}}
 		if diff := cmp.Diff(wantTold, ofSession(alice.messages(), "ranked_settled")); diff != "" {
 			t.Errorf("what alice was told differs (-want +got):\n%s", diff)
 		}
 
-		wantRanks := map[string][]int{"user-Alice": {outcome.After.Total, 1, alicePlace}}
+		wantRanks := map[string][]int{"user-Alice": {200, 1, alicePlace}}
 		gotRanks := storedByUser[[]int](t, h, "SELECT user_id, json_array(total, people_games, people_places) FROM player_ranks")
 		if diff := cmp.Diff(wantRanks, gotRanks); diff != "" {
 			t.Errorf("player_ranks differ (-want +got):\n%s", diff)

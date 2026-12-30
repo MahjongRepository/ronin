@@ -33,8 +33,8 @@ type rankedQueue struct {
 
 func newRankedQueues() map[string]*rankedQueue {
 	queues := map[string]*rankedQueue{}
-	for _, mode := range []gameserver.Mode{gameserver.FourPlayer, gameserver.Sanma} {
-		for _, length := range []gameserver.GameLength{gameserver.Hanchan, gameserver.Tonpusen} {
+	for _, mode := range gameserver.Modes {
+		for _, length := range gameserver.GameLengths {
 			queues[mode.GameType(length)] = &rankedQueue{mode: mode, length: length}
 		}
 	}
@@ -261,6 +261,7 @@ func (s *Seating) startRankedWithBots(c *socket.Conn, q *rankedQueue) {
 	defer s.unlock()
 
 	if slices.Contains(q.waiters, c) && s.hasRankedBotsLocked() {
+		s.logAfterUnlock(s.log.Info, "player starts a ranked game with bots", "game_type", q.gameType(), "username", c.Principal.Username)
 		s.startRankedLocked(q)
 	}
 }
@@ -342,7 +343,6 @@ func (s *Seating) createRankedGame(ctx context.Context, q *rankedQueue, players 
 	return ""
 }
 
-func (s *Seating) finishRankedStartsBeforeTheDatabaseCloses(ctx context.Context) {
-	<-ctx.Done()
+func (s *Seating) WaitForRankedStarts() {
 	s.rankedStarts.Wait()
 }

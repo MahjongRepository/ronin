@@ -193,20 +193,24 @@ func (a *App) Shutdown(ctx context.Context) error {
 		a.stopLoops()
 	}
 
-	loopsStopped := make(chan struct{})
+	startsErr := waitUntilDone(ctx, "finish the ranked starts", a.seating.WaitForRankedStarts)
+	loopsErr := waitUntilDone(ctx, "stop the background loops", a.running.Wait)
+	return errors.Join(socketsErr, startsErr, loopsErr, a.db.Close())
+}
+
+func waitUntilDone(ctx context.Context, step string, wait func()) error {
+	finished := make(chan struct{})
 	go func() {
-		a.running.Wait()
-		close(loopsStopped)
+		wait()
+		close(finished)
 	}()
 
-	var loopsErr error
 	select {
-	case <-loopsStopped:
+	case <-finished:
+		return nil
 	case <-ctx.Done():
-		loopsErr = fmt.Errorf("stop the background loops: %w", ctx.Err())
+		return fmt.Errorf("%s: %w", step, ctx.Err())
 	}
-
-	return errors.Join(socketsErr, loopsErr, a.db.Close())
 }
 
 type healthBody struct {

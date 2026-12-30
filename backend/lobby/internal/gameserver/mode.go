@@ -9,6 +9,8 @@ const (
 	Sanma      Mode = "sanma"
 )
 
+var Modes = [...]Mode{FourPlayer, Sanma}
+
 type BotLevel string
 
 type GameLength string
@@ -17,6 +19,8 @@ const (
 	Hanchan  GameLength = "hanchan"
 	Tonpusen GameLength = "tonpusen"
 )
+
+var GameLengths = [...]GameLength{Hanchan, Tonpusen}
 
 func (l GameLength) IsKnown() bool {
 	return l == Hanchan || l == Tonpusen

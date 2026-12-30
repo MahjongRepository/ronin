@@ -88,7 +88,7 @@ If a deploy changes service names or port bindings, run `docker compose down` on
 
 ## Server-run bots
 
-The game server runs the easy and medium bots itself, from a private binary that is not in this repo, the image or the deploy. You copy it to `/opt/ronin/bots/ronin-bots` by hand; `spot-deploy` creates the directory and never touches what is in it. Without the file the game server runs normally, offers neither level and logs one `server-run bots are off` warning each time it starts.
+The game server runs the easy and medium bots itself, from a private binary that is not in this repo, the image or the deploy. You copy it to `/opt/ronin/bots/ronin-bots` by hand; `spot-deploy` creates the directory and never touches what is in it. Without the file the game server runs normally, offers neither level and logs one `server-run bots are off` warning each time it starts. Without both levels a ranked game starts only when its table is full of people.
 
 `/opt/ronin-bots` is a different directory: it belongs to the standby bots.
 
