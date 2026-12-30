@@ -36,6 +36,7 @@ import {
     wireScoreSchema,
     wireSettingAmountSchema,
 } from "./common";
+import { coversRankedSeats } from "./ranks";
 
 /**
  * One offered action, by the codes the server offers on a turn: a riichi with the tile ids it may discard, a kan or an
@@ -186,6 +187,17 @@ export const gameStartedSchema = z.pipe(
                 {
                     message:
                         "the game start does not seat every seat of its mode once, in seat order",
+                },
+            ),
+            z.refine(
+                (raw) =>
+                    coversRankedSeats(
+                        raw[WIRE_KEY.GAME_OPTIONS]?.ranked ?? null,
+                        raw[WIRE_KEY.GAME_MODE].seatCount,
+                    ),
+                {
+                    message:
+                        "the game start's ranks or outcomes do not match the seats of its mode",
                 },
             ),
         ),

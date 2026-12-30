@@ -215,6 +215,7 @@ func TestGameStart_WhenTheGameIsRanked_ShouldTellEveryoneTheRanksAndEachAccountO
 
 			return m
 		}
+
 		wantOwn := map[string]wire.Map{
 			"Alice": {
 				{Key: wire.KeyRankTotal, Value: wire.Int(550)},

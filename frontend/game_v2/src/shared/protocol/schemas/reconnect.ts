@@ -31,6 +31,7 @@ import {
     wireScoreMapSchema,
     wireSettingAmountSchema,
 } from "./common";
+import { coversRankedSeats } from "./ranks";
 import { type RoundEndEvent, parseRoundResult } from "./round-results";
 
 const DEALT_HAND_SIZE = 13;
@@ -209,6 +210,14 @@ export const gameReconnectedSchema = z.pipe(
                 message:
                     "the snapshot lacks a seat's player or state, or a finished round of its history",
             }),
+            z.refine(
+                (raw) =>
+                    coversRankedSeats(
+                        raw[WIRE_KEY.GAME_OPTIONS].ranked,
+                        raw[WIRE_KEY.GAME_MODE].seatCount,
+                    ),
+                { message: "the snapshot's ranks or outcomes do not match the seats of its mode" },
+            ),
             z.refine(
                 (raw) =>
                     (raw[WIRE_KEY.ROUND_ADVANCE_SECONDS] === undefined) ===

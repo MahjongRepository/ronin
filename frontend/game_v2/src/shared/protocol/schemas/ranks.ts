@@ -67,12 +67,21 @@ export const rankedOptionsSchema = z.union([
 ]);
 
 const rankProgressSchema = z.pipe(
-    z.object({
-        [WIRE_KEY.RANK]: rankCodeSchema,
-        [WIRE_KEY.RANK_BAR_END]: z.optional(rankPointsSchema),
-        [WIRE_KEY.RANK_BAR_START]: z.optional(rankPointsSchema),
-        [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
-    }),
+    z
+        .object({
+            [WIRE_KEY.RANK]: rankCodeSchema,
+            [WIRE_KEY.RANK_BAR_END]: z.optional(rankPointsSchema),
+            [WIRE_KEY.RANK_BAR_START]: z.optional(rankPointsSchema),
+            [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
+        })
+        .check(
+            z.refine(
+                (raw) =>
+                    (raw[WIRE_KEY.RANK_BAR_START] === undefined) ===
+                    (raw[WIRE_KEY.RANK_BAR_END] === undefined),
+                { message: "the rank's bar has one end without the other" },
+            ),
+        ),
     z.transform((raw) => {
         const { [WIRE_KEY.RANK_BAR_END]: end, [WIRE_KEY.RANK_BAR_START]: start } = raw;
         return {
@@ -114,6 +123,17 @@ export const rankedSettledSchema = z.pipe(
         type: "ranked_settled" as const,
     })),
 );
+
+export function coversRankedSeats(ranked: RankedOptions | null, seatCount: number): boolean {
+    if (ranked === null) {
+        return true;
+    }
+    const { seats, viewerStake } = ranked;
+    return (
+        seats.length === seatCount &&
+        (viewerStake.kind === "guest" || viewerStake.outcomesByPlace.length === seatCount)
+    );
+}
 
 export type RankCode = z.output<typeof rankCodeSchema>;
 export type RankedOptions = z.output<typeof rankedOptionsSchema>;

@@ -50,7 +50,85 @@ const LIVE_ROUND_STARTED = {
     [WIRE_KEY.WIND]: 0,
 };
 
+const RANKED_SEATS = [
+    { [WIRE_KEY.RANK]: "1d" },
+    { [WIRE_KEY.BOT_LEVEL]: "medium" },
+    { [WIRE_KEY.BOT_LEVEL]: "easy" },
+    { [WIRE_KEY.RANK]: "2k" },
+];
+
+const ACCOUNT_OUTCOMES = [
+    { [WIRE_KEY.RANK]: "2d", [WIRE_KEY.RANK_CHANGE]: "up", [WIRE_KEY.RANK_TOTAL]: 750 },
+    { [WIRE_KEY.RANK]: "1d", [WIRE_KEY.RANK_TOTAL]: 650 },
+    { [WIRE_KEY.RANK]: "1d", [WIRE_KEY.RANK_TOTAL]: 550 },
+    { [WIRE_KEY.RANK]: "1d", [WIRE_KEY.RANK_TOTAL]: 450 },
+];
+
+function startRankedForAccount(outcomes: readonly unknown[]): Record<string, unknown> {
+    return {
+        ...LIVE_GAME_STARTED,
+        [WIRE_KEY.GAME_OPTIONS]: {
+            [WIRE_KEY.HINTS]: true,
+            [WIRE_KEY.RANKED]: {
+                [WIRE_KEY.RANKED_SEATS]: RANKED_SEATS,
+                [WIRE_KEY.RANK_OUTCOMES]: outcomes,
+                [WIRE_KEY.RANK_TOTAL]: 550,
+            },
+        },
+    };
+}
+
 describe("parseServerMessage", () => {
+    describe("ranked games", () => {
+        const seats = [
+            { kind: "person", rank: "1d" },
+            { kind: "bot", level: "medium" },
+            { kind: "bot", level: "easy" },
+            { kind: "person", rank: "2k" },
+        ];
+
+        it("reads an account's stakes from the start and a guest's mark from the snapshot", () => {
+            const [, started] = parseServerMessage(startRankedForAccount(ACCOUNT_OUTCOMES));
+            const [, reconnected] = parseServerMessage({
+                ...WIRE_GAME_RECONNECTED,
+                [WIRE_KEY.GAME_OPTIONS]: {
+                    [WIRE_KEY.HINTS]: true,
+                    [WIRE_KEY.RANKED]: {
+                        [WIRE_KEY.RANKED_AS_GUEST]: true,
+                        [WIRE_KEY.RANKED_SEATS]: RANKED_SEATS,
+                    },
+                },
+            });
+
+            expect(started).toMatchObject({
+                options: {
+                    ranked: {
+                        seats,
+                        viewerStake: {
+                            kind: "account",
+                            outcomesByPlace: [
+                                { change: "up", rank: "2d", total: 750 },
+                                { change: null, rank: "1d", total: 650 },
+                                { change: null, rank: "1d", total: 550 },
+                                { change: null, rank: "1d", total: 450 },
+                            ],
+                            total: 550,
+                        },
+                    },
+                },
+            });
+            expect(reconnected).toMatchObject({
+                options: { ranked: { seats, viewerStake: { kind: "guest" } } },
+            });
+        });
+
+        it("refuses a start whose outcomes miss a place", () => {
+            const [err] = parseServerMessage(startRankedForAccount(ACCOUNT_OUTCOMES.slice(0, 3)));
+
+            expect(err?.message).toContain("ranks or outcomes");
+        });
+    });
+
     describe("error handling", () => {
         it.each([
             [
