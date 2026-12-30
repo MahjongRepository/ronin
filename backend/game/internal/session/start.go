@@ -116,6 +116,9 @@ func (g *game) startGame() error {
 	g.lifecycle = lifecyclePlaying
 
 	seed := g.m.cfg.Seeds()
+	for range g.botLevels {
+		g.botCharacters = append(g.botCharacters, g.pickBotCharacter())
+	}
 	g.seatAll(seed)
 
 	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
@@ -157,7 +160,7 @@ func (g *game) seatAll(seed engine.Seed) {
 
 	g.roster = roster
 	for i, seat := range botSeats {
-		g.roster.Characters[seat.Index()] = g.pickBotCharacter()
+		g.roster.Characters[seat.Index()] = g.botCharacters[i]
 		g.botFeeds[seat.Index()] = bots.NewFeed(g.id, seat, g.botLevels[i], g.ruleset)
 	}
 }

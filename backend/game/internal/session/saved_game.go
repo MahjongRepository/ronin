@@ -9,18 +9,20 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
 type savedStart struct {
-	Seed            engine.Seed  `json:"seed"`
-	Ruleset         play.Ruleset `json:"ruleset"`
-	Players         []PlayerSpec `json:"players"`
-	BotLevels       []bots.Level `json:"bot_levels"`
-	Seating         Seating      `json:"seating"`
-	Settings        GameSettings `json:"settings"`
-	StartedAt       time.Time    `json:"started_at"`
-	TicketsExpireAt time.Time    `json:"tickets_expire_at"`
-	AbsentSeats     []int        `json:"absent_seats"`
+	Seed            engine.Seed                 `json:"seed"`
+	Ruleset         play.Ruleset                `json:"ruleset"`
+	Players         []PlayerSpec                `json:"players"`
+	BotLevels       []bots.Level                `json:"bot_levels"`
+	BotCharacters   []play.Option[character.ID] `json:"bot_characters"`
+	Seating         Seating                     `json:"seating"`
+	Settings        GameSettings                `json:"settings"`
+	StartedAt       time.Time                   `json:"started_at"`
+	TicketsExpireAt time.Time                   `json:"tickets_expire_at"`
+	AbsentSeats     []int                       `json:"absent_seats"`
 }
 
 type savedState struct {

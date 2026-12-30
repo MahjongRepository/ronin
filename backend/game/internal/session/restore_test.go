@@ -291,6 +291,17 @@ func TestRestore_WhenServerBotsPlay_ShouldAskThemWithTheWholeHandAndOnlyWhereThe
 			t.Error("the restored game's bots are asked with another hand than those of the uninterrupted game")
 		}
 
+		picksOthers, _ := before.restart(func(c *session.Config) { c.Pick = func(n int) int { return n - 1 } })
+		started := ofEvent(alice.messages(), wire.EventGameStarted)[0]
+		seated, _ := started.Get(wire.KeyPlayers)
+		reseated, _ := ofSession(picksOthers.reconnect("ticket-Alice").messages(), "game_reconnected")[0].Get(wire.KeyPlayers)
+		for i, player := range reseated.(wire.Array) {
+			was, _ := seated.(wire.Array)[i].(wire.Map).Get(wire.KeyCharacter)
+			if got, _ := player.(wire.Map).Get(wire.KeyCharacter); got != was {
+				t.Errorf("character in seat %d after the restart = %v, want the %v it started with", i, got, was)
+			}
+		}
+
 		playOut(t, back)
 		if reason, _ := h.playedGame(t); reason.String != "completed" {
 			t.Errorf("end_reason = %q, want completed", reason.String)

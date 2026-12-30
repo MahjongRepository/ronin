@@ -35,6 +35,7 @@ func (g *game) writeStart(seed engine.Seed) error {
 		Seed:            seed,
 		Ruleset:         g.ruleset,
 		BotLevels:       g.botLevels,
+		BotCharacters:   g.botCharacters,
 		Seating:         g.seating,
 		Settings:        g.settings,
 		StartedAt:       g.start.StartedAt,

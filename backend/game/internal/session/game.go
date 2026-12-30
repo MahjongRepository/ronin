@@ -15,6 +15,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/store"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
+	"github.com/MahjongRepository/ronin/backend/internal/character"
 )
 
 const (
@@ -105,6 +106,7 @@ type game struct {
 	testPlay      bool
 	bots          Bots
 	botLevels     []bots.Level
+	botCharacters []play.Option[character.ID]
 	botFeeds      [tile.MaxSeats]*bots.Feed
 	engine        engine.Game
 	published     engine.Game

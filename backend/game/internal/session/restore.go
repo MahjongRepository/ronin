@@ -90,6 +90,8 @@ func (m *Manager) rebuiltGame(
 		return nil, nil, fmt.Errorf("decode the saved state: %w", err)
 	case len(state.Participants) != len(start.Players):
 		return nil, nil, errSavedParticipants
+	case len(start.BotCharacters) != len(start.BotLevels):
+		return nil, nil, errSavedParticipants
 	case !m.runsBots(start.BotLevels):
 		return nil, nil, ErrBotLevel
 	}
@@ -97,6 +99,7 @@ func (m *Manager) rebuiltGame(
 	g = newGame(m, saved.GameID, start.Players, start.BotLevels, start.Seating, start.Ruleset, start.Settings)
 	g.lifecycle = lifecyclePlaying
 	g.ticketExpiry = start.TicketsExpireAt
+	g.botCharacters = start.BotCharacters
 	g.seatAll(start.Seed)
 	g.start, g.startRecorded = g.startRow(start.StartedAt), true
 	g.observed = newObserverTimeline(g.startedGame(start.Seed))

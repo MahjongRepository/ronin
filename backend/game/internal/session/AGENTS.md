@@ -165,7 +165,7 @@ order.
   participant's does, since the bot names the copies its decision listed in hand order.
 * `cmd/gameserver` always picks at random, from the process, never the game seed; the fixtures and
   the benchmarks pick nothing.
-* `Config.Pick` also picks each bot's character, once at the game's start: the roster carries it to the game start, the
+* `Config.Pick` also picks each bot's character, once at the game's start, saved with the game: the roster carries it to the game start, the
   snapshots and the replay, and the bot's stickers are of it. With nothing picked a bot has none, which clients play
   as the default character.
 
