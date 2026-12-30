@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	defaultRankedWait = 60 * time.Second
+	defaultRankedWait = 5 * time.Minute
 
 	alreadyInQueue         = "already_in_queue"
 	browserSessionRequired = "browser_session_required"
