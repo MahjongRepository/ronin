@@ -92,8 +92,9 @@ navigation.
   * `learn/board/` holds a picture of the game board per language. After a change to the board's look, shoot it again
     from `frontend/game_v2` with the local stack running: `LOBBY_PORT=<port> npm run lesson-board -- <Inter.ttf>`; the
     places in `_learn.scss` follow its crop.
-* **Retained pages** (`retained/`): the scripts of the server-rendered pages. The lobby
-  storybook is a development-only route; production ships none of it.
+* **Retained pages** (`retained/`): the scripts of the server-rendered pages. The tabs of the rules replace the page's
+  content in place (`server-pages.ts`), because a document per tab draws the header anew and the page flickers; a link to
+  a tab from any other page is still a document navigation. The lobby storybook is a development-only route; production ships none of it.
 
 Text follows `docs/i18n.md` (In code) through `@/i18n`. The lobby's own consequence: the language
 switch redraws the chrome and the page in place through each view's `rerender`, once the language's texts are loaded, and chat lines keep the

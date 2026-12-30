@@ -23,7 +23,7 @@ import { redrawConnectionNotice } from "@/connection-notice";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
 import { startLobbySounds } from "@/lobby-sounds";
 import { readErrorPage, renderErrorView } from "@/retained/error-view";
-import { startLegalSwap } from "@/retained/legal-swap";
+import { startServerPages } from "@/retained/server-pages";
 import { createSettingsDialog } from "@/settings/dialog";
 
 function findChromeMounts(host: HTMLElement): ChromeMounts | null {
@@ -168,9 +168,9 @@ function startErrorView(host: HTMLElement): () => void {
     return draw;
 }
 
-function startRetainedContent(main: HTMLElement): () => void {
+function startRetainedContent(main: HTMLElement, onTabShown: () => void): () => void {
     const errorHost = main.querySelector<HTMLElement>("[data-error-view]");
-    return errorHost === null ? startLegalSwap(main) : startErrorView(errorHost);
+    return errorHost === null ? startServerPages(main, onTabShown) : startErrorView(errorHost);
 }
 
 export function startRetainedPage(): void {
@@ -184,7 +184,7 @@ export function startRetainedPage(): void {
     const chrome = startChrome(
         mounts,
         meta,
-        { onLanguageSwitched: startRetainedContent(main) },
+        { onLanguageSwitched: startRetainedContent(main, () => chrome.render()) },
         null,
     );
     chrome.render();

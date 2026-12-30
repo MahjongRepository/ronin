@@ -1,7 +1,7 @@
 {{define "content"}}
 <div class="lobby-rules">
     <h1>ルール</h1>
-    <nav class="lobby-tabs" aria-label="ルール">
+    <nav class="lobby-tabs" data-manual-tabs aria-label="ルール">
         <a href="/man"{{if eq .Document "man/rules"}} aria-current="page"{{end}}>ルール</a>
         <a href="/man/tournaments"{{if eq .Document "man/tournaments"}} aria-current="page"{{end}}>大会</a>
         <a href="/man/wall"{{if eq .Document "man/wall"}} aria-current="page"{{end}}>牌山</a>

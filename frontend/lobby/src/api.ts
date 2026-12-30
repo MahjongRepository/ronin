@@ -126,7 +126,11 @@ async function postOnce(path: string, body: unknown, signal?: AbortSignal): Prom
 }
 
 export async function fetchPageHtml(path: string): Promise<string | null> {
-    const response = await fetchResponse(path, { headers: { Accept: "text/html" }, method: "GET" });
+    const response = await fetchResponse(path, {
+        headers: { Accept: "text/html" },
+        method: "GET",
+        signal: AbortSignal.timeout(DEFAULT_ANSWER_TIMEOUT_MS),
+    });
     if (response === null) {
         return null;
     }
