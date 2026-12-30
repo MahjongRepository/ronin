@@ -1,6 +1,6 @@
 import { type TemplateResult } from "lit-html";
 
-import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest } from "@/api";
 import { fetchSession, lastKnownUser } from "@/app/session";
 import { type MessageKey } from "@/i18n";
 import { EMAIL_INPUT_ID, PASSWORD_INPUT_ID, emailTemplate } from "@/settings/email-ui";
@@ -62,7 +62,7 @@ async function fetchEmail(): Promise<EmailAnswer> {
     }
     const status = result.ok ? parseEmailStatus(result.data) : null;
     if (status === null) {
-        console.error("email not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("email not loaded", result);
     }
     return status ?? "failed";
 }

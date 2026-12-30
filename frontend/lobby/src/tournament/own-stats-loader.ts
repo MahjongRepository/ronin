@@ -1,4 +1,4 @@
-import { apiGet } from "@/api";
+import { apiGet, logFailedRequest } from "@/api";
 import { type LatestLoader, createLatestLoader } from "@/tournament/latest-loader";
 import { readOwnStats } from "@/tournament/own-stats";
 import { type TournamentState } from "@/tournament/state";
@@ -13,10 +13,7 @@ export function createOwnStatsLoader(
         (result) => {
             const answer = readOwnStats(result);
             if (answer === null) {
-                console.error(
-                    "tournament stats not loaded",
-                    result.ok ? "invalid answer" : result.error,
-                );
+                logFailedRequest("tournament stats not loaded", result);
             }
             state.ownStats = {
                 answer: answer ?? state.ownStats.answer,

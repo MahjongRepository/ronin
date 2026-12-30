@@ -42,7 +42,7 @@ import {
     showsHand,
     stepReplayPage,
 } from "@/entities/replay";
-import { DORA_FOCUS_KEY, followCallGathers } from "@/entities/table";
+import { DORA_FOCUS_KEY, type ReplayLineError, followCallGathers } from "@/entities/table";
 import {
     type LoadReplay,
     type ReplayFetch,
@@ -152,7 +152,27 @@ const FOCUS_KEYS: Readonly<Record<Exclude<ReplayFocusTarget, "root">, string>> =
     wall_close: WALL_CLOSE_FOCUS_KEY,
 };
 
-function logReadFailure(screen: ReplayScreen): void {
+function damageOf(screen: ReplayScreen): ReplayLineError | null {
+    if (screen.kind === "loaded") {
+        return screen.replay.damage;
+    }
+    if (screen.kind !== "failed") {
+        return null;
+    }
+    const { failure } = screen;
+    if (failure.kind === "incomplete_record") {
+        return { detail: "incomplete", lineNumber: failure.record };
+    }
+    return failure.kind === "no_deal" ? failure.damage : null;
+}
+
+function logReadFailure(screen: ReplayScreen, before: ReplayScreen): void {
+    const damage = damageOf(screen);
+    if (damage !== null && damage.lineNumber !== damageOf(before)?.lineNumber) {
+        const place = `Record ${damage.lineNumber}: ${damage.detail}`;
+        console.error("The replay is damaged:", place);
+        reportBrowserError("replay_damaged", place);
+    }
     if (screen.kind === "failed" && screen.failure.kind === "invalid_record") {
         console.error("The replay could not be read:", screen.failure.cause);
         reportBrowserError("replay_unreadable", screen.failure.cause);
@@ -741,7 +761,7 @@ class ReplayViewController {
             kind: "observe_answered",
             opening: this.observeOpening(),
         });
-        logReadFailure(step.screen);
+        logReadFailure(step.screen, this.screen);
         return step;
     }
 
@@ -795,7 +815,7 @@ class ReplayViewController {
             kind: "fetched",
             opening,
         });
-        logReadFailure(step.screen);
+        logReadFailure(step.screen, this.screen);
         return step;
     }
 

@@ -1,6 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet } from "@/api";
+import { type ApiResult, apiGet, logFailedRequest } from "@/api";
 import { createLogCopy } from "@/history/log-copy";
 import {
     type HistoryFilters,
@@ -33,7 +33,7 @@ function historyApiPath(filters: HistoryFilters, before: string | null): string 
 function loadedPage(result: ApiResult, filters: HistoryFilters): HistoryPage | null {
     const page = result.ok ? parseGamesPage(result.data) : null;
     if (page === null) {
-        console.error("history not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("history not loaded", result);
         return null;
     }
     return { ...page, filters };

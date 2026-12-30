@@ -581,7 +581,8 @@ honours this contract can replace it.
 * **Browser errors:** `POST /api/lobby/browser-errors`, body `{app: "lobby"|"game", code, page, error, stack}`, from both
   apps (`frontend/shared/src/browser-errors.ts`), signed in or not. It takes only the site's own `Origin` (403) and no
   CSRF token, is rate-limited by the lobby per client and in all (429), and answers 204 after writing one `browser error`
-  line to the lobby's log.
+  line to the lobby's log
+  with the server's release (`deploy/README.md`, Browser errors, says how to read it).
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last

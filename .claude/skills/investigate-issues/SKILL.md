@@ -20,7 +20,8 @@ forms the bot-games gate treats as issues.
 
 If the directories are missing or empty, say so instead of treating that as "no errors". Production
 logs go to the `ronin` journald namespace on the server (`journalctl --namespace=ronin -t ronin-game-1`), not to
-files: `make -C deploy spot-check-logs-errors SINCE="1 day ago"`.
+files: `make -C deploy spot-check-logs-errors SINCE="1 day ago"`. Its `browser error` lines are failures in players'
+browsers: `make trace-browser-errors` then prints them with source lines.
 
 ## Step 2: Find errors in bot logs
 

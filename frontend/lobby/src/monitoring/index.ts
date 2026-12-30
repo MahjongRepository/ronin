@@ -1,6 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet } from "@/api";
+import { type ApiResult, apiGet, logFailedRequest } from "@/api";
 import { type MonitoringState, createMonitoringState, parseMonitoring } from "@/monitoring/state";
 import { renderMonitoring } from "@/monitoring/ui";
 
@@ -20,7 +20,7 @@ function applyMonitoringResult(state: MonitoringState, result: ApiResult): void 
     } else if (!result.ok && result.error === NOT_FOUND) {
         state.failure = "not_found";
     } else {
-        console.error("monitoring not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("monitoring not loaded", result);
         state.failure = "failed";
     }
 }

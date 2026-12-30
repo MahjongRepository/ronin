@@ -1,4 +1,4 @@
-import { apiGet } from "@/api";
+import { apiGet, logFailedRequest } from "@/api";
 import { type LatestLoader, createLatestLoader } from "@/tournament/latest-loader";
 import { type PlayerResult, parseResults } from "@/tournament/results";
 import { type TournamentState } from "@/tournament/state";
@@ -9,7 +9,7 @@ export async function fetchResults(tournamentId: string): Promise<readonly Playe
     );
     const players = result.ok ? parseResults(result.data) : null;
     if (players === null) {
-        console.error("tournament results not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament results not loaded", result);
     }
     return players;
 }

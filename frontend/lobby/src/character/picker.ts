@@ -7,7 +7,7 @@ import {
 } from "@ronin/shared/characters";
 import { type TemplateResult, html } from "lit-html";
 
-import { apiPost, isRecord } from "@/api";
+import { apiPost, isRecord, logFailedRequest } from "@/api";
 import { t } from "@/i18n";
 
 export interface CharacterPickerProps {
@@ -34,7 +34,7 @@ export async function saveCharacter(character: CharacterId): Promise<CharacterId
     const result = await apiPost("/api/lobby/character", { character });
     const saved = result.ok ? parseSavedCharacter(result.data) : null;
     if (saved === null) {
-        console.error("character not saved", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("character not saved", result);
     }
     return saved;
 }

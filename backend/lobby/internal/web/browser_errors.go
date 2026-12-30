@@ -45,7 +45,7 @@ func (s *Site) browserError(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userAgent := r.UserAgent()
-	s.logger.Error("browser error", "app", report.App, "code", report.Code, "page", report.Page,
+	s.logger.Error("browser error", "release", s.cfg.Version, "app", report.App, "code", report.Code, "page", report.Page,
 		"error", report.Error, "stack", report.Stack, "user_agent", userAgent[:min(len(userAgent), maxLoggedUserAgent)])
 	w.WriteHeader(http.StatusNoContent)
 }

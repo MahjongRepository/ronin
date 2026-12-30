@@ -74,6 +74,8 @@ The `Makefile` lists the targets; the non-obvious ones:
   managed by `backend/lobby/cmd/tournament-client` through the tournament API (two shuffled tables, both followed
   to their end); every API response and event goes to `var/logs/tournament/manager.log`. It wipes only
   `var/logs/tournament` and kills whatever holds this checkout's lobby and game ports.
+* `make trace-browser-errors [LOG=<file>] [RELEASE=<version>]`: the browser errors in a saved log, their stacks in
+  source lines (`deploy/README.md`, Browser errors). Local only: it reads what `spot-check-logs-errors` saved.
 * `make measure-wall [MEASURE_ARGS=...]`: the statistics of the engine's seeds, dealers and walls
   (`docs/rng.md`). A statistical warning is printed, never a gate.
 * `make generate-fixtures`: regenerate the v2 game client's replay fixtures and seat transcripts from

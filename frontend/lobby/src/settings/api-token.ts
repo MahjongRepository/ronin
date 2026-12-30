@@ -1,6 +1,6 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest } from "@/api";
 import { t, tParts } from "@/i18n";
 
 interface ApiTokenStatus {
@@ -54,7 +54,7 @@ async function loadApiTokenStatus(state: ApiTokenState, context: ApiTokenContext
     }
     const status = result.ok ? parseApiTokenStatus(result.data) : null;
     if (status === null) {
-        console.error("API token status not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("API token status not loaded", result);
         return;
     }
     state.status = status;
@@ -79,7 +79,7 @@ function showIssuedToken(state: ApiTokenState, result: ApiResult): void {
     state.issuing = false;
     const token = result.ok ? parseIssuedToken(result.data) : null;
     if (token === null || state.status === null) {
-        console.error("API token not issued", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("API token not issued", result);
         state.failed = true;
         return;
     }

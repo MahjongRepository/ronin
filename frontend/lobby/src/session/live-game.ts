@@ -1,4 +1,4 @@
-import { apiGet, isRecord } from "@/api";
+import { apiGet, isRecord, logFailedRequest } from "@/api";
 
 import { type GameStart, enterGame, readGameStart } from "./handoff";
 
@@ -47,7 +47,7 @@ async function lookUpLiveGame(): Promise<LiveGameLookup> {
     }
     const game = isRecord(result.data) ? readGameStart(result.data) : null;
     if (game === null) {
-        console.error("game session not read", "invalid answer");
+        logFailedRequest("game session not read", result);
         return { kind: "failed" };
     }
     return { game, kind: "playing" };

@@ -11,6 +11,13 @@
             }
         },
         {
+            "files": ["scripts/**"],
+            "rules": {
+                "import/no-nodejs-modules": "off",
+                "no-await-in-loop": "off"
+            }
+        },
+        {
             "files": ["src/**/__tests__/**"],
             "rules": {
                 "max-statements": "off",

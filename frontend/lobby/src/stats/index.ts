@@ -1,7 +1,7 @@
 import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet } from "@/api";
+import { type ApiResult, apiGet, logFailedRequest } from "@/api";
 import { type Session, fetchSession } from "@/app/session";
 import { playerStatsRenderer } from "@/stats/player";
 import {
@@ -23,8 +23,11 @@ const achievementSetting = achievementSettingStore();
 function ownCard(viewer: string, result: ApiResult): PlayerStatsCard | null {
     const card = result.ok ? parsePlayerStatsCard(result.data) : null;
     if (card?.username !== viewer) {
-        const reason = card === null ? "invalid answer" : "not the session's account";
-        console.error("own stats not loaded", result.ok ? reason : result.error);
+        if (card === null) {
+            logFailedRequest("own stats not loaded", result);
+        } else {
+            console.error("own stats not loaded", "not the session's account");
+        }
         return null;
     }
     return card;

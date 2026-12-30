@@ -1,7 +1,7 @@
 import { reportBrowserError } from "@ronin/shared/browser-errors";
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { apiGet, readString } from "@/api";
+import { apiGet, logFailedRequest, readString } from "@/api";
 import { askQuestion } from "@/app/question";
 import { type ChatLine } from "@/chat";
 import { BOT_LEVELS, type BotLevel } from "@/game-modes";
@@ -520,7 +520,7 @@ async function fetchRoomConfig(roomId: string): Promise<RoomConfigAnswer> {
     const result = await apiGet(`/api/lobby/rooms/${encodeURIComponent(roomId)}`);
     const answer = readRoomConfigAnswer(result);
     if (answer.kind === "failed") {
-        console.error("room config not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("room config not loaded", result);
     }
     return answer;
 }

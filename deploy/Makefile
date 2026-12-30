@@ -69,6 +69,7 @@ endif
 	@CGO_ENABLED=0 GOOS=linux GOARCH=amd64 mise exec -- go -C ../backend build -o $(CURDIR)/build/check-logs ./cmd/check-logs
 	@$(SPOT) -t $(TARGET) -n check-logs-errors -e SINCE:"$(SINCE)" | $(SPOT_OUTPUT_LINES) | tee $(LOGS_FILE)
 	@echo "Saved to $(LOGS_FILE)"
+	@if grep -q '"msg":"browser error"' $(LOGS_FILE); then echo "For the source lines of the browser errors, run at the repository's root: make trace-browser-errors"; fi
 
 RANGE ?= 24h
 SPOT_OUTPUT_LINES = sed -n '/^\[[^]]*\] *> \/bin\/sh/d; /^\[[^]]*\] *> chmod +x /d; s/^\[[^]]*\] *> //p'

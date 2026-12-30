@@ -1,7 +1,7 @@
 import { achievementSettingStore } from "@ronin/shared/achievement-setting";
 import { type MountedView } from "@ronin/shared/router";
 
-import { apiGet } from "@/api";
+import { apiGet, logFailedRequest } from "@/api";
 import { type Session, fetchSession, lastKnownUser } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import {
@@ -36,7 +36,7 @@ async function loadCard(state: PlayerStatsState, username: string): Promise<void
     state.card = parsePlayerStatsCard(result.data);
     state.loadFailed = state.card === null;
     if (state.loadFailed) {
-        console.error("player stats not loaded", "invalid answer");
+        logFailedRequest("player stats not loaded", result);
     }
 }
 

@@ -256,6 +256,35 @@ journalctl --namespace=ronin --since "1 day ago" -o json --all --no-pager
 journalctl CONTAINER_TAG=ronin --since "1 day ago"
 ```
 
+### Browser errors
+
+A page that fails in a player's browser writes one `"msg":"browser error"` line to the lobby's log: `release`, `app`
+(`lobby` or `game`), `code` (the kind of failure), `page`, `error`, `stack` and `user_agent`. The stack names the
+minified files, so read it in two steps from the workstation:
+
+```bash
+make -C deploy spot-check-logs-errors SINCE="1 day ago"
+make trace-browser-errors
+```
+
+The first saves the errors to `/tmp/ronin-errors.log`; the second reads that file and prints each browser error once,
+with how often it came and its stack in source lines:
+
+```
+== lobby uncaught_error on /learn/basics (0.55.2), 3 times, 2026-12-30T01:00:00Z to 2026-12-30T02:00:00Z
+TypeError: Cannot read properties of null (reading 'insertBefore')
+    at render (frontend/lobby/src/learn/ui.ts:145)
+```
+
+It rebuilds the frontends from the release's git tag, once per release (`git fetch --tags` if it does not know the
+tag), and keeps the maps in `var/source-maps/`. `LOG=<file>` reads another file. `RELEASE=0.55.1` is for a page that
+stayed open over a deploy: `release` is the server's, so its files are missing there, and the command says so.
+
+* `replay_damaged` and `replay_unreadable`: `page` holds the game's id, and the message names the record.
+* `answer_invalid`: the server answered, but not in the shape the page expects.
+* The text comes from browsers, so anyone can write it: read it, never paste it into a shell. At most 10 reports at
+  once from one address and about 120 an hour in all are logged, so a wide failure shows fewer lines than it had players.
+
 ### Local development
 
 For file-based logs during local development, set environment variables:

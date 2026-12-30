@@ -9,7 +9,7 @@ import {
     parseAchievements,
 } from "@/achievements/state";
 import { renderAchievements } from "@/achievements/ui";
-import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest } from "@/api";
 import { lastKnownUser, shareNewAchievements } from "@/app/session";
 
 const PLAYER_NOT_FOUND = "player_not_found";
@@ -25,7 +25,7 @@ function applyAnswer(state: AchievementsState, result: ApiResult): void {
     state.isNotFound = !result.ok && result.error === PLAYER_NOT_FOUND;
     if (state.achievements === null && !state.isNotFound) {
         state.isFailed = true;
-        console.error("achievements not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("achievements not loaded", result);
     }
 }
 
@@ -37,7 +37,7 @@ async function markSeen(ids: readonly number[]): Promise<void> {
     }
     const hasNew = isRecord(result.data) ? result.data.has_new_achievements : null;
     if (typeof hasNew !== "boolean") {
-        console.error("achievements marked as seen", "invalid answer");
+        logFailedRequest("achievements marked as seen", result);
         return;
     }
     await shareNewAchievements(hasNew);

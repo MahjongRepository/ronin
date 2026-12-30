@@ -1,4 +1,4 @@
-import { type ApiResult } from "@/api";
+import { type ApiResult, logFailedRequest } from "@/api";
 import { type MessageKey } from "@/i18n";
 
 export const ACCOUNT_CHANGED = "account_changed";
@@ -15,10 +15,9 @@ const EMAIL_ERROR_TEXT: ReadonlyMap<string, MessageKey> = new Map([
 ]);
 
 export function describeEmailFailure(result: ApiResult): MessageKey {
-    const error = result.ok ? "invalid answer" : result.error;
-    const known = EMAIL_ERROR_TEXT.get(error);
+    const known = result.ok ? undefined : EMAIL_ERROR_TEXT.get(result.error);
     if (known === undefined) {
-        console.error("email request failed", error);
+        logFailedRequest("email request failed", result);
     }
     return known ?? "settings.email.error.failed";
 }

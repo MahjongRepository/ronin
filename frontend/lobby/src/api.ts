@@ -1,3 +1,5 @@
+import { reportBrowserError } from "@ronin/shared/browser-errors";
+
 import { readCsrfToken, storeCsrfToken } from "@/app/page-meta";
 import { noticeSlowAnswer } from "@/connection-notice";
 
@@ -133,6 +135,15 @@ export async function fetchPageHtml(path: string): Promise<string | null> {
         return null;
     }
     return readText(response, path);
+}
+
+export function logFailedRequest(what: string, result: ApiResult): void {
+    if (!result.ok) {
+        console.error(what, result.error);
+        return;
+    }
+    console.error(what, "invalid answer");
+    reportBrowserError("answer_invalid", new Error(what));
 }
 
 export function apiGet(path: string): Promise<ApiResult> {

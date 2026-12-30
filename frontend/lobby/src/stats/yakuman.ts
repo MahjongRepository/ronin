@@ -1,6 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
-import { apiGet } from "@/api";
+import { apiGet, logFailedRequest } from "@/api";
 import { type GameMode } from "@/game-modes";
 import { yakumanListAddress } from "@/stats/state";
 import { type ListFilterActions } from "@/stats/ui";
@@ -16,7 +16,7 @@ async function loadWins(state: YakumanListState): Promise<void> {
     state.wins = result.ok ? parseYakumanWins(result.data) : null;
     state.loadFailed = state.wins === null;
     if (state.loadFailed) {
-        console.error("yakuman wins not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("yakuman wins not loaded", result);
     }
 }
 

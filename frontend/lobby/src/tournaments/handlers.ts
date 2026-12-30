@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "@/api";
+import { apiGet, apiPost, logFailedRequest } from "@/api";
 import {
     type TournamentsState,
     parseCreatedTournamentId,
@@ -22,7 +22,7 @@ export async function loadTournaments(
     }
     const lists = result.ok ? parseTournamentLists(result.data) : null;
     if (lists === null) {
-        console.error("tournaments not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournaments not loaded", result);
         state.loadFailed = true;
     } else {
         state.lists = lists;
@@ -34,7 +34,7 @@ async function postNewTournament(name: string): Promise<string | null> {
     const result = await apiPost("/api/lobby/tournaments", { name });
     const tournamentId = result.ok ? parseCreatedTournamentId(result.data) : null;
     if (tournamentId === null) {
-        console.error("tournament not created", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament not created", result);
     }
     return tournamentId;
 }

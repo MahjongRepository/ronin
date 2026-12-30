@@ -1,4 +1,4 @@
-import { type ApiResult, apiGet } from "@/api";
+import { type ApiResult, apiGet, logFailedRequest } from "@/api";
 import { type GamesPage, type HistoryGame, appendGamesPage, parseGamesPage } from "@/history/state";
 import { type TournamentState } from "@/tournament/state";
 
@@ -23,7 +23,7 @@ function withoutTournamentLink(game: HistoryGame): HistoryGame {
 function readPastGames(result: ApiResult): GamesPage | null {
     const page = result.ok ? parseGamesPage(result.data) : null;
     if (page === null) {
-        console.error("tournament games not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament games not loaded", result);
         return null;
     }
     return { ...page, games: page.games.map(withoutTournamentLink) };

@@ -142,6 +142,7 @@ describe("mountReplayView - loading", () => {
     });
 
     it("says a replay holding no deal holds no round, and which line broke it off", async () => {
+        const logged = vi.spyOn(console, "error").mockImplementation(() => {});
         const empty = mountReplay();
         await empty.answer({
             content: encodeReplayLines(
@@ -165,6 +166,10 @@ describe("mountReplayView - loading", () => {
         );
         expect(textOf(damaged.host, ".replay-state__detail")).toBe(
             "The recording stops before the first deal. Record 2 could not be read.",
+        );
+        expect(logged).toHaveBeenCalledExactlyOnceWith(
+            "The replay is damaged:",
+            expect.stringMatching(/^Record 2: /),
         );
     });
 

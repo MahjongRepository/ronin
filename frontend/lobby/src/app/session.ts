@@ -1,6 +1,6 @@
 import { type CharacterId, isCharacterId } from "@ronin/shared/characters";
 
-import { apiGet, isRecord } from "@/api";
+import { apiGet, isRecord, logFailedRequest } from "@/api";
 
 export interface SessionUser {
     readonly character: CharacterId | null;
@@ -72,7 +72,7 @@ async function requestSession(): Promise<Session | null> {
     const result = await apiGet("/api/lobby/session");
     const session = result.ok ? parseSession(result.data) : null;
     if (session === null) {
-        console.error("lobby session not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("lobby session not loaded", result);
         return null;
     }
     shareSession(session);

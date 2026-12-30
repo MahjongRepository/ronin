@@ -1,6 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
-import { apiGet } from "@/api";
+import { apiGet, logFailedRequest } from "@/api";
 import { type Session, fetchSession } from "@/app/session";
 import { type GameMode } from "@/game-modes";
 import { rememberPlayersList } from "@/stats/list-address";
@@ -20,7 +20,7 @@ async function loadPlayers(state: PlayersListState): Promise<void> {
     const result = await apiGet("/api/lobby/stats/players");
     state.players = result.ok ? parsePlayers(result.data) : null;
     if (state.players === null) {
-        console.error("players stats not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("players stats not loaded", result);
     }
     state.loadFailed = state.players === null;
 }

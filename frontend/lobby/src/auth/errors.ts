@@ -1,6 +1,6 @@
 import { type Params } from "@ronin/shared/i18n";
 
-import { API_ERROR, type ApiResult, isRecord } from "@/api";
+import { API_ERROR, type ApiResult, isRecord, logFailedRequest } from "@/api";
 import { AUTH_FIELD, type AuthField, type AuthFormError } from "@/auth/state";
 import { type MessageKey, reportI18nError } from "@/i18n";
 
@@ -57,7 +57,7 @@ export const RESET_LINK_EXPIRED: AuthFormError = {
 
 export function describeAuthFailure(result: ApiResult): AuthFormError {
     if (result.ok) {
-        console.error("sign-in answer invalid");
+        logFailedRequest("sign-in failed", result);
         return FAILED;
     }
     switch (result.error) {

@@ -53,7 +53,7 @@ describe("browser error reports", () => {
             }),
         );
         expect(reports).toHaveLength(1);
-        expect(reports[0]?.stack).toContain(own);
+        expect(reports[0]?.stack).toContain("at draw (a.js:1:2)");
         expect(JSON.stringify(reports)).not.toContain("secret");
     });
 });

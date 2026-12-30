@@ -24,7 +24,8 @@ the lobby's, run from `frontend/lobby`.
   fails a download that stops moving, so the caller's retry gets its turn; a slow one that moves is never cut off.
 * A failure the app catches but cannot recover from calls `reportBrowserError` (`browser-errors.ts`) beside its
   `console.error`, which reaches only the player's console; uncaught ones are reported by themselves. A report carries
-  the error alone, never a message's content, a username or an address's query.
+  the error alone, never a message's content, a username or an address's query. A lobby page logs a failed request
+  through `logFailedRequest` (`frontend/lobby/src/api.ts`), which reports an answer it could not read.
 * The `ronin.v2.*` localStorage keys and the game handoff key (`session-storage.ts`; *Game client
   contract* in `docs/architecture.md`) are contracts between the apps and with data already in
   players' browsers: change one only together with every reader.

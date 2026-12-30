@@ -1,6 +1,6 @@
 import { type LocalStore, localStore } from "@ronin/shared/local-store";
 
-import { apiPost, isRecord } from "@/api";
+import { apiPost, isRecord, logFailedRequest } from "@/api";
 import { type Session, type SessionUser, lastKnownUser, shareNewAchievements } from "@/app/session";
 
 function readLessonIds(stored: unknown): readonly string[] {
@@ -44,7 +44,7 @@ async function postProgress(
     const result = await apiPost("/api/lobby/learn/progress", { completed });
     const answer = result.ok ? parseProgress(result.data) : null;
     if (answer === null) {
-        console.error("learn progress not saved", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("learn progress not saved", result);
     } else {
         lastAnswer = { completed: answer.completed, username };
     }

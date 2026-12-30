@@ -1,6 +1,6 @@
 import { clearAllGameSessions } from "@ronin/shared/session-storage";
 
-import { type ApiResult, apiGet, apiPost } from "@/api";
+import { type ApiResult, apiGet, apiPost, logFailedRequest } from "@/api";
 import { fetchSession } from "@/app/session";
 import { RESET_LINK_EXPIRED, describeAuthFailure } from "@/auth/errors";
 import {
@@ -31,7 +31,7 @@ export async function loadLimits(state: AuthState, context: AuthViewContext): Pr
     }
     const limits = result.ok ? parseAccountLimits(result.data) : null;
     if (limits === null) {
-        console.error("account limits not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("account limits not loaded", result);
         return;
     }
     state.limits = limits;

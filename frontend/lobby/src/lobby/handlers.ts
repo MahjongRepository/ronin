@@ -1,6 +1,6 @@
 import { type CharacterId } from "@ronin/shared/characters";
 
-import { type ApiResult, apiGet, apiPost, isRecord } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest } from "@/api";
 import { type SessionUser, fetchSession } from "@/app/session";
 import { saveCharacter } from "@/character/picker";
 import { type BotLevel, type GameMode } from "@/game-modes";
@@ -48,7 +48,7 @@ function readRoomsAnswer(result: ApiResult): RoomsAnswer | null {
     const rooms = result.ok ? parseLobbyRooms(result.data) : null;
     const lobbyWsUrl = result.ok ? parseLobbyWsUrl(result.data) : null;
     if (rooms === null || lobbyWsUrl === null) {
-        console.error("lobby rooms not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("lobby rooms not loaded", result);
         return null;
     }
     return { lobbyWsUrl, maintenance: parseMaintenanceMode(result.data), rooms };
@@ -91,7 +91,7 @@ async function postNewRoom(mode: GameMode): Promise<NewRoomAnswer> {
     }
     const roomId = result.ok ? parseCreatedRoomId(result.data) : null;
     if (roomId === null) {
-        console.error("room not created", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("room not created", result);
         return null;
     }
     return { config: parseRoomConfig(result.data), roomId };
@@ -166,13 +166,13 @@ function botGameFailure(code: string): MessageKey {
     }
 }
 
-function refuseBotGame(state: LobbyState, context: LobbyViewContext, code: string): void {
+function refuseBotGame(state: LobbyState, context: LobbyViewContext, result: ApiResult): void {
     state.botGame = null;
-    if (code === MAINTENANCE_MODE) {
+    if (!result.ok && result.error === MAINTENANCE_MODE) {
         state.maintenance = true;
     } else {
-        console.error("bot game not started", code);
-        state.failure = botGameFailure(code);
+        logFailedRequest("bot game not started", result);
+        state.failure = botGameFailure(result.ok ? "" : result.error);
     }
     context.render();
 }
@@ -222,12 +222,12 @@ export async function startBotGame(
         return;
     }
     if (!result.ok) {
-        refuseBotGame(state, context, result.error);
+        refuseBotGame(state, context, result);
         return;
     }
     const start = isRecord(result.data) ? readGameStart(result.data) : null;
     if (start === null) {
-        refuseBotGame(state, context, "invalid answer");
+        refuseBotGame(state, context, result);
         return;
     }
     openBotGame(botGame, start, isCurrent, context.render);

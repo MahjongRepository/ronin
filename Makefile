@@ -3,7 +3,7 @@ unexport GOROOT GOBIN
 
 FRONTEND_APPS := lobby game_v2
 
-.PHONY: test run-local-server lint check-i18n setup-worktree link-thoughts test-worktrees install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats maintenance-on maintenance-off maintenance-status run-game-docker stop-game-docker
+.PHONY: test run-local-server lint check-i18n setup-worktree link-thoughts test-worktrees install-frontend typecheck-frontend format-frontend lint-frontend test-frontend format-go lint-go test-go vuln-go run-all-checks run-games run-tournament generate-fixtures fixtures-check profile profile-compare update-pgo profile-games measure-wall rebuild-stats maintenance-on maintenance-off maintenance-status run-game-docker stop-game-docker trace-browser-errors
 
 test: test-go
 
@@ -85,6 +85,9 @@ measure-wall:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \
 		go build -C backend -o "$$bin_dir/measurewall" ./game/cmd/measurewall && \
 		cd backend && "$$bin_dir/measurewall" $(MEASURE_ARGS)
+
+trace-browser-errors:
+	@node frontend/lobby/scripts/trace-browser-errors.ts "$(or $(LOG),/tmp/ronin-errors.log)" $(RELEASE)
 
 rebuild-stats:
 	@bin_dir=$$(mktemp -d) && trap 'rm -rf "$$bin_dir"' EXIT && \

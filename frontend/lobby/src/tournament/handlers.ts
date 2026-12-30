@@ -1,6 +1,6 @@
 import { type NavigateOptions } from "@ronin/shared/router";
 
-import { type ApiResult, apiGet, apiPost, isRecord, readString } from "@/api";
+import { type ApiResult, apiGet, apiPost, isRecord, logFailedRequest, readString } from "@/api";
 import { type ChatEntry } from "@/chat";
 import { readCurrentGame, readCurrentGames, readEpochTime, readNames } from "@/current-games";
 import { dismissLobbyDialogs } from "@/lobby-dialog";
@@ -283,7 +283,7 @@ async function fetchTournamentConfig(tournamentId: string): Promise<TournamentCo
     const result = await apiGet(tournamentApiPath(tournamentId));
     const answer = readTournamentConfigAnswer(result);
     if (answer.kind === "failed") {
-        console.error("tournament config not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament config not loaded", result);
     }
     return answer;
 }
@@ -334,7 +334,7 @@ function showSaved(state: TournamentState, form: SettingsForm, result: ApiResult
     }
     endOwnerAction(state);
     if (settings === null) {
-        console.error("tournament settings not saved", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament settings not saved", result);
         state.ownerFailure = { message: SAVE_FAILED[form], section: form };
         return;
     }
@@ -355,7 +355,7 @@ function showFinishAnswer(state: TournamentState, context: OwnerContext, result:
     endOwnerAction(state);
     const finishedAt = result.ok ? parseFinishedAt(result.data) : null;
     if (finishedAt === null) {
-        console.error("tournament not finished", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("tournament not finished", result);
         state.ownerFailure = { message: "tournament.owner.finish_failed", section: "ending" };
         context.render();
         return;
