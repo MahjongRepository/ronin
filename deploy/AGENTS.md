@@ -29,31 +29,28 @@ the user's request.
 * **Deploy prunes unused images.** Once the new services are healthy, deploy removes every image no
   container, running or stopped, uses, so no local copy of the previous release survives: a rollback
   pulls its version tag from ghcr and tags it `:latest`, which both services run, before
-  `docker compose up -d`. An image of 0.53.0 or older also needs that release's `config/traefik-dynamic.yml`: Traefik
-  set the hashed assets' cache header then, and under today's config that lobby's assets go out without one. Rolling back past the Go lobby's first release also needs the backup the
-  deploy took first restored (`restore.sh`): its migration `0006_players_flattened` rebuilds
-  `players` without the `data` column, which the older image cannot read. So does rolling back past
-  `0014_player_stats_slices`, which recreates `player_stats` empty with a wider key: the older game server
-  cannot write it, and the finish of every completed game fails. The same holds for
-  `0016_player_stats_by_opponents`, which changes that key again, and for `0017_achievement_days`, which replaces the
-  achievements' `data` column.
+  `docker compose up -d`. An older image can need more than its tag:
+  * 0.53.0 or older: that release's `config/traefik-dynamic.yml` too, which sets the hashed assets'
+    cache header; under today's config those images serve them without one.
+  * Past a migration that rebuilds a table the older image reads or writes
+    (`0006_players_flattened`, `0014_player_stats_slices`, `0016_player_stats_by_opponents`,
+    `0017_achievement_days`): the backup taken before that migration, restored first (`restore.sh`).
 * **Deploy refuses live games.** Recreating the game container drops every game on it, so
-  `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`, the
-  deploy's first command). It interrupts no game running when it starts; only one created during the
+  `spot-deploy` refuses to run while the game server holds a started or pending game (`spot.yml`,
+  `refuse while games are live`); `spot-update`, `spot-restart` and the box's `make` targets have no
+  such gate. The deploy interrupts no game running when it starts; only one created during the
   deploy can fall to the recreate, so report a game as interrupted only with evidence from that deploy.
 * **A release's deploy ends with maintenance mode off.** The release skill turns it on before the
   release; once `spot-deploy` succeeds and the new version answers, turn it off without asking (the
   skill's Step 9). After a failed deploy it stays on.
-* **Bounded shutdown.** Each server bounds its own graceful stop inside compose's `stop_grace_period`
-  of 15 s, before docker's SIGKILL: the lobby drains its HTTP server, closes its sockets with 1012 and
-  closes the database last within 14 s (`backend/lobby/cmd/lobby`); `docs/architecture.md` gives the
-  game server's bound and order.
+* **Bounded shutdown.** Each server's own graceful stop (`shutdownTimeout`, 14 s, in
+  `backend/lobby/cmd/lobby` and `backend/game/cmd/gameserver`) must end inside compose's
+  `stop_grace_period` of 15 s, before docker's SIGKILL: change them together.
 * **The WebSocket settings carry behaviour** and live in each server's code, not in compose or a
   launcher: the lobby's in `backend/lobby/internal/socket`, the game server's in its own.
-  * The lobby's ping every 20 s with a 20 s timeout is its only liveness check: without it dead sockets stay
-    open.
-  * The lobby's read limit of 8192 bytes caps a frame before buffering. The cap is twice the room
-    message limit; keep it in step with that limit. An oversized frame closes the socket with 1009.
+  * The lobby's ping is its only liveness check: without it dead sockets stay open.
+  * The lobby's read limit caps a frame before buffering and is twice the room message limit; keep it
+    in step with that limit.
   * No per-message deflate: frames average about 13 bytes, so deflate costs CPU per frame and saves
     nothing, and with it off browsers get what the bot client (which never offers it) gets, so bot
     runs measure production's send path.
@@ -64,14 +61,13 @@ the user's request.
   proxy, not at the game server's auth timeout. A new socket path, or another game id form, needs
   its router changed with it.
 * **HTTP compression is Traefik's.** The `compress-text` middleware (`config/traefik-dynamic.yml`)
-  compresses an allowlist of static text types and sits only on the routers
-  serving them, never the WebSocket ones; the apps add no GZip middleware. HTML and JSON stay out of
-  the allowlist (BREACH): pages carry a CSRF token beside reflected input, bot API answers carry keys.
-  A response the app already encodes (the gzip replay files) passes through as is. So do the hashed
-  JS, CSS and SVG files of both apps: Traefik's Brotli level is fixed and low, so each build writes a
-  maximum-level `<file>.br` beside them (`frontend/shared/build-plugins/brotli-copies.mts`) and the lobby sends
-  that copy to a browser that takes Brotli (`backend/lobby/internal/web/assets.go`). Any other client, and a file
-  without a copy, gets the plain file, which Traefik compresses.
+  compresses an allowlist of static text types and never sits on a WebSocket router; the apps add no
+  compression middleware. HTML and JSON stay out of the allowlist (BREACH): pages carry a CSRF token
+  beside reflected input, bot API answers carry keys. A response the app already encodes passes
+  through as is: the gzip replay files, and the maximum-level `<file>.br` copies of both apps' hashed
+  text files, JSON included, which each build writes
+  (`frontend/shared/build-plugins/brotli-copies.mts`) because Traefik's Brotli level is fixed and low,
+  and which the lobby sends to a browser that takes Brotli (`backend/lobby/internal/web/assets.go`).
 * Immutable asset caching applies only to the Vite-generated `assets/` directories of the lobby
   and game client, whose filenames contain content hashes. Entry HTML, manifests and public files
   outside those directories must not receive that policy. The lobby sets it, on a file it found
@@ -112,7 +108,7 @@ the user's request.
   their paths and URLs from the environment, so the same files run locally against
   `make run-local-server`.
 * **The schema is a contract.** `config/metrics-schema.sql` is the captured `.schema` of a run that
-  exercised every source, and the lobby reader and its tests rely on it. A change to the config, the
+  exercised every source, and the lobby reader and the `read-metrics` skill rely on it. A change to the config, the
   inputs' field lists or the Telegraf version means repeating the local proof (the collector run against
   `make run-local-server`, a local Traefik with the compose metrics flags and containers started
   with `--cgroup-parent=ronin-<service>.slice`) and refreshing that file. Telegraf's `.schema` text
@@ -137,9 +133,10 @@ the user's request.
     scrape as an exporter restart and would count its whole total again on the next one.
   * `time_*` only for `cpu`: the `usage_*` row is a half-row over a 500 ms window; the reader
     computes usage from the cumulative times.
-  * Every input lists exactly the fields the reader uses (`fieldinclude`, never `fieldpass`), so the
-    schema does not follow the kernel or a plugin's additions; a filter that removes every field
-    drops the metric, which is how `kernel` keeps only its `pressure` rows.
+  * Every input lists its fields one by one (`fieldinclude`, never `fieldpass`), so the schema does
+    not follow the kernel or a plugin's additions; a filter that removes every field drops the
+    metric, which is how `kernel` keeps only its `pressure` rows. `game_status` also holds counters the
+    page does not chart, for ad-hoc SQL (the `read-metrics` skill): unread by the lobby is not unused.
   * Integer timestamps (`_time_integer_format=unix`): SQLite's date functions return NULL for
     Telegraf's text timestamp form.
   * The `boot` tag on every row (the wrapper exports `BOOT`, the first 8 characters of the kernel
@@ -171,8 +168,6 @@ the user's request.
 * The log check (`backend/cmd/check-logs`) reads both journals, the `ronin` namespace and the host
   journal's `CONTAINER_TAG=ronin` lines from before the switch, until those age out. JSON output from
   `journalctl` needs `--all`, or a line over 4 KiB reads as null.
-* The lobby drops the access log lines of its own successful `/health` checks (the compose healthcheck,
-  every 30 s); a failed check or one from another host is still logged.
 * **The log check runs on the host, not in a container**, so it works while the lobby is down.
   `spot-check-logs-errors` cross-compiles it for linux/amd64 into the gitignored `deploy/build/` and
   uploads that binary before running it, so an uncommitted edit to its source reaches production on
@@ -188,8 +183,9 @@ the user's request.
   deploy takes reaches Dropbox with the next hourly run.
 * **Retention and the repository check are their own daily unit** (`ronin-backup-maintenance`), so a failed
   prune or check never stops a backup or its Dropbox copy.
-* **Deploy backs up first.** The lobby migrates the database on start, so `deploy` (after its
-  live-game gate) and `update` run `backup.sh` before touching the services and stop if it fails;
+* **Deploy backs up first.** The lobby migrates the database on start, so the `deploy` (after its
+  live-game gate) and `update` tasks run `backup.sh` before touching the services and stop if it fails
+  (the box's own `make update` takes no backup);
   retention keeps every snapshot of the last 7 days, so a second deploy on the same day does not
   prune the first one's. `data/backup-staging` belongs to `backup.sh`, which deletes the directory on
   exit, and `restore.sh` reads that path from a snapshot; anything else that stages files uses its own
@@ -203,12 +199,11 @@ the user's request.
 ## Stats rebuild
 
 * The user runs `docker compose -f /opt/ronin/docker-compose.yml exec game /app/stats-rebuild` after a
-  deploy that changes the stat counters, their slices or what an achievement slot counts (`backend/game/AGENTS.md`,
-  Stats rebuild). It rewrites `player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements`, and is safe while games run. Without flags, any missing or unreadable replay makes it list their ids and write nothing;
+  deploy that changes the stat counters, their slices, what an achievement slot counts or the
+  achievement catalogue (`backend/game/AGENTS.md`, Stats rebuild). It is safe while games run. Without
+  flags, any missing or unreadable replay makes it list their ids and write nothing;
   `-skip-unreadable` skips exactly those games.
-  Past `0014_player_stats_slices` every stats page is empty until it runs, so run it right after that deploy.
-  Past `0016_player_stats_by_opponents` the totals stay, but every old game with a bot shows as mixed and the recent
-  games chart is empty until it runs, so run it right after that deploy. The migration itself levels the bot accounts that
-  had played by then, the retired ones included, so nothing has to reconnect first.
-  Past `0017_achievement_days` every achievement earned in games is missing until it runs, so run it right after that deploy.
-  After any later change to the achievement catalogue it brings back the days of the old unlocks.
+* When a migration empties or re-keys a stats table (`0014_player_stats_slices`,
+  `0016_player_stats_by_opponents`, `0017_achievement_days`), stats or achievements are missing or
+  wrong until it runs, so run it right after the deploy that ships the migration, and after restoring
+  a snapshot from before it, which the lobby migrates again on start.

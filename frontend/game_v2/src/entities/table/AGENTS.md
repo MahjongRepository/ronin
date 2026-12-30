@@ -35,21 +35,22 @@ The game table model and board UI. `entities/client` steps it; views read the ta
   deposit and a game end's standings the leftover sticks paid; take both as they are. A score map missing a seat is
   a desync.
 - A result's dealer, dora indicators and nagashi seats come from the round end, never the table, so a result shown
-  out of step (`inStep`) is still right. The client computes only three things of a result: a ron's robbed kan or
-  nuki, read from the loser's melds and Norths (a table out of step that missed either shows that ron as dealt in); a shown hand's
-  furiten, `isFuriten` over the seat's discards and passed tiles (the live viewer's by `isViewerFuriten`), which a
-  table out of step leaves unnamed; and the waits a draw or a win shows, from the round end's own hands.
-- The live viewer's furiten is the server's flag, except while its own discard is the latest: then `isViewerFuriten`
-  judges it, since the flag comes after that discard and never while a prompt on a round's last discard is open.
-  A reconnect's snapshot carries the viewer's flag but none of the passes, so the live viewer's own shown hand and pointed discard take `isViewerFuriten`: `isFuriten`, or the server's flag while
-  the seat is in riichi. The server sends the flag only while the round goes on, so after the seat's own discard ends
-  the round it can predate that discard; only a riichi hand's waits and furiten hold to the round's end, and the
-  declarer whose fourth riichi ended the round takes no flag in its result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with the engine: a
-  tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an accepted riichi),
-  never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the hand
-  they passed, so the seat's own kan or nuki first turns a wait among them into `hasMissedWin` and empties them (a closed kan or a nuki in riichi on a hand
-  the table does not know keeps them: the waits cannot have changed, and a revealed hand judges them), and a pointed
-  discard never judges them by the hand it leaves. Passing a tile computes no waits: a replay's load pays for every tile.
+  out of step (`inStep`) is still right. Beyond sums of the server's own figures (what the collected sticks are worth,
+  the stick count before the payments), the client works out only three things of a result: a ron's robbed kan or nuki,
+  read from the loser's melds and Norths (a table out of step that missed either shows that ron as dealt in); a shown
+  hand's furiten, `isFuriten` over the seat's discards and passed tiles (the live viewer's by `isViewerFuriten`), which
+  a table out of step leaves unnamed; and the waits a draw or a win shows, from the round end's own hands.
+- The live viewer's furiten is the server's flag, except while its own discard is the latest, since the flag comes after
+  that discard and never while a prompt on a round's last discard is open. Then, and for the viewer's own shown hand and
+  pointed discard, `isViewerFuriten` judges it, because a reconnect's snapshot carries the flag but none of the passes;
+  its docstring says when the flag may still count. The declarer whose fourth riichi ended the round takes no flag in its
+  result. Another seat's shown hand keeps the passes the table saw. `isFuriten`, a replay's whole rule, must agree with
+  the engine: a tile joins the other seats' `passedKinds` only once the game moves past it (a draw, a call or an
+  accepted riichi), never at its own discard or added kan, so a seat about to win is not furiten. They are judged by the
+  hand they passed, so the seat's own kan or nuki first turns a wait among them into `hasMissedWin` and empties them (a
+  closed kan or a nuki in riichi on a hand the table does not know keeps them: the waits cannot have changed, and a
+  revealed hand judges them), and a pointed discard never judges them by the hand it leaves. Passing a tile computes no
+  waits: a replay's load pays for every tile.
 - The latest discard is the server's on reconnect (the snapshot's `latestDiscardSeat`,
   `WIRE_KEY.LATEST_DISCARD_SEAT`); the client never infers it. Any draw ends it.
 - The board marks no tile playable and no offer source: that is the client mapper's.
@@ -66,14 +67,10 @@ Its look is `docs/game-client-look.md` (Tile motion).
 - Motion is presentation only. The player's Animations switch alone turns it off (`data-motion` on the board, the
   `reduced-motion` mixin); the system's reduced motion only sets the switch until the player flips it
   (`motionSettingStore`), so nothing on the board reads the media query. It never delays the table, decisions or server
-  input: a hold delays only the picture of a draw, the viewer's, an opponent's or the round's opening one, and the
-  wall count beside it and the waits' copies left, which drop as the held tile shows (`CountHold`), never at the discard before it. A deal
-  drawn with its opening draw has no earlier count on the board, so the wall's is counted back by that one tile
-  (`wallCountShowing`). A new decision's controls, its timer included, hide until the tile it is about shows, the
-  viewer's held draw or the last tile still in flight (`ControlsHold`), once per wait id; the decision itself is open
-  and its time runs. Holding
-  server input back after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it
-  delays the event itself, so the picture never lags the state.
+  input: a hold delays only the picture of a draw with the counts beside it (`CountHold`) and a new decision's controls
+  (`ControlsHold`), its timer included, while the decision itself is open and its time runs. Holding server input back
+  after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it delays the event itself,
+  so the picture never lags the state.
 - The mapper preserves physical tile ids across hands, rivers and both tiles of a kan's stack; concealed hands
   keep anonymous slots, never invented ids, and an id reused in a new round never animates from its place in the
   previous round. Motion keys a face-down hand tile by its slot even when a replay or a watched game knows its id, so
@@ -103,12 +100,11 @@ Its look is `docs/game-client-look.md` (Tile motion).
 ## Round result
 
 A round result shows as its `ResultPresentation` says, the one rule for live play, a replay and an observed game
-(`docs/game-client-look.md`, Results); its stage timing is `resultStages` (`lib/result-stages.ts`). Only its first
-showing stages, and "first showing" is a DOM fact, not state: the overlay's hold animation still running
-(`firstShowingAt`, `ui/result-stage.ts`), since a reopened result keeps the state that staged it. A page or
-viewpoint turned, motion switched off or the stages ending settles the root and the counts for good, so every seat
-card keeps one element per figure (an empty change hides itself). A page's stages are its display's
-(`resultPageStages`), whose `end` also times how long a watched game keeps the page.
+(`docs/game-client-look.md`, Results). "First showing", the only one that stages, is a DOM fact, not state: the overlay's
+hold animation still running (`firstShowingAt`, `ui/result-stage.ts`), since a reopened result keeps the state that
+staged it. Staging settles on the elements it began on, so every seat card keeps one element per figure (an empty change
+hides itself). The stages' `end` (`resultPageStages`) also times how long a watched game keeps the page, so a change to
+the stages changes that hold too.
 
 While a result shows, the centre keeps the scores and stick count from before its payments, in live play, a replay and
 an observed game alike (`tableUnpaidUnderResult`): they change only on the next deal or as the final standings show.

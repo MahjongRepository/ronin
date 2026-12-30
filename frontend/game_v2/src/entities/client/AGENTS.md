@@ -23,14 +23,14 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 - Opening riichi's or a call's choice sends `start_decision_step`, which changes no state. The server alone decides
   whether the step counts, and only its reply (`decision_step`) moves the deadlines.
 - A refusal reopens a submitted decision only when it names the decision's wait id (`refusalOf`).
-- A round confirm closes only on the next deal or the game's end. Its deadline is the timeout the round end names, never a count of
-  result pages. A double ron confirms only from its last page.
+- A round result's confirm closes only on the next deal or the game's end, the start confirm on the first draw. Its
+  deadline is the timeout the round end or the first deal names, never a count of result pages. A double ron confirms
+  only from its last page.
 - The start confirm is the same `RoundConfirm`, told apart by the table showing no round result (`startConfirmOf`).
   Only the opening screen's OK sends it; the result's confirm never does.
 - **Automatic answers** (riichi's discard, Auto discard, Auto win) to a wait the client first sees are held, never
-  sent on the opening message, so the board shows the tile before the answer acts on it: a plain draw stands a second
-  in the hand, Auto win's ron waits for the discard it takes to land plus a pause, its tsumo for the draw to show plus
-  a pause (`heldAnswer`, `model/intents.ts`). A held answer dies with its wait (answered, lost, disconnect, desync),
+  sent on the opening message, so the board shows the tile before the answer acts on it (`heldAnswer`,
+  `model/intents.ts`). A held answer dies with its wait (answered, lost, disconnect, desync),
   with its switch turned off, or on the player's own press. Riichi discards ignore the switches. A kan, nuki or
   win offer stays the player's (Auto win may still claim the win), and a riichi turn with no offers shows no timer. The locked
   hand keeps its normal appearance: only kuikae and picking the declaration discard grey out restricted tiles.
@@ -44,10 +44,9 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 
 ## Arrival pacing
 
-- `model/arrival-pace.ts` is pure, like the dispatcher: immutable state, an arrival and a wake each return what to
-  release now in order and the next wake, and no clock or timer. The live driver owns it and feeds it socket events
-  with their receipt time; it keeps receipt time for its own rules, and the driver stamps what it releases with the
-  release time, so `now` never runs back. Its rules are `views/AGENTS.md`'s (The live game).
+- `model/arrival-pace.ts` is pure, like the dispatcher: no clock or timer. The live driver owns it and feeds it socket
+  events with their receipt time, which its rules go by, and stamps what it releases with the release time, so `now`
+  never runs back. Its rules are `views/AGENTS.md`'s (The live game).
 
 ## Desync
 
@@ -61,19 +60,13 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   spends no requests.
 - A snapshot or re-sent opening naming the wait of a submitted decision leaves it submitted: a wait is never answered
   twice.
-- **Silence and round trip** are `GameSocket`'s (`shared/websocket`). The silence limit is `serverSilenceLimitMs`,
-  which copies none of the backend's pacing; the round trip is page IO in `PlayUi`, never client state. The limit grows
-  with the turn timer, so a dead connection is told apart by its unanswered pings instead, whatever the timer and whether
-  or not the seat is held: a ping unanswered with nothing heard is a stall after `STALL_NOTICE_MS`, which only shows the
-  notice (page IO in `PlayUi`, like the round trip), and a lost connection after `GIVE_UP_MS`, which the socket reports as
-  a close and the session reconnects from at once. Any frame starts the count over, but not the ping's own age, since the
-  page's moves may be stuck while the server is still heard: past `GIVE_UP_MS` the ping is a stall whatever arrives, and
-  past `PING_GIVE_UP_MS` a lost connection. A stall ends only on a ping answered within `STALL_NOTICE_MS`, so the notice
-  stands steady on a slow or one-way link, and a slow link that still answers is kept (its last round trip lengthens the
-  give-up). A ping the server refused for its rate limit starts none and ends none. One timer looks at all of it
-  every second at the latest, so a late look means that the page did not run: nothing is judged for `WAKE_GRACE_MS`, a
-  bounded number of times, while the frames that waited are read. A socket given up is not closed until the seat is held on another or the
-  session ends: its close could reach the server before the reconnect, as the player leaving.
+- **Silence and round trip** are `GameSocket`'s (`shared/websocket`); its docstring says how pings, stalls, late looks
+  and wakes are judged. The silence limit is `serverSilenceLimitMs`, which copies none of the backend's pacing; the
+  round trip and the stall are page IO in `PlayUi`, never client state. The limit grows with the turn timer, so a dead
+  connection is told apart by its unanswered pings instead, whatever the timer and whether or not the seat is held.
+  Only a timely pong ends a stall, and no other frame resets the ping's own age, since the page's moves may be stuck
+  while the server is still heard. A socket given up is not closed until the seat is held on another or the session
+  ends: its close could reach the server before the reconnect, as the player leaving.
 - **Freezes** are reported to the server's log (`views/AGENTS.md`), never kept in client state.
 
 ## The opening screen
@@ -82,10 +75,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   dispatcher's, and a page shows it at most once, unless a start confirm comes owed after it closed. The first deal
   opens it, never the game start just before it, so its seating never grows its scores and OK once shown. No client
   deadline closes the start screen: the server times the start confirm out. A deal or snapshot under it changes only what its seating shows (`tableSeatingPanel`).
-- The OK is the `confirm_opening` intent: the start confirm while the seat owes it, after which the OK stays in place,
-  disabled, waiting for the others with the confirm's countdown running to 0; else (the resume screen, a seat the
-  server does not await, a socket that dropped the confirm) a close that sends nothing, kept so the OK is still the
-  gesture that unlocks the page's audio.
+- The OK (`confirm_opening`) sends the start confirm while the seat owes it, then stays in place, disabled, until play
+  starts; else it only closes the screen, kept so the OK is still the gesture that unlocks the page's audio.
 - It never speaks of sound. The page's audio unlocks inside its first user gesture (`index.ts`, `unlockOnGesture`
   around the Web Audio output's `unlock`), the OK's or any other, and no sound plays before the page's first
   activation.
@@ -103,11 +94,12 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   double ron's page and confirm it. A result needs its explicit control, which takes
   the focus once its held panel shows (a hidden control takes none, `focusOncePanelShows`), or Space or Enter from the
   board, both dropped until the result itself, not a sheet over it, could be read (`PanelNotice`); a pointer's shortcut never confirms it. The final
-  standings' OK goes by the same keys and the same wait. The settings menu is the exception and holds nothing back
-  (`docs/game-client-look.md`, Settings). `playInput` owns the board's DOM listeners and cancels a press across an input scope change or
-  disposal. The input settings (`InputSetting`) live in
-  browser storage through the live driver's dependencies, apart from the replay's controls; turned off, a right-click does nothing, yet never opens the browser's menu where it would
-  have acted.
+  standings' OK goes by the same keys and the same wait. The settings menu, the
+  sticker picker and a plate's sticker control are the exception and hold nothing back
+  (`docs/game-client-look.md`, Settings). `playInput` owns the board's DOM listeners and cancels a press across an input
+  scope change or disposal. The input settings (`InputSetting`) live in browser storage through the live driver's
+  dependencies, apart from the replay's controls; turned off, a right-click does nothing, yet never opens the browser's
+  menu where it would have acted.
 - The keys (`model/letter-keys.ts`) go by physical place (`KeyboardEvent.code`), so they
   play the same whatever language the keyboard types, an input method's `Process` key outside a composition
   included. A key only picks: a tile (`ArmedTile` by key) or a control (`PlayUi.keyAction`), taking the board's focus from
@@ -122,8 +114,6 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   wait, a tile's with an open call or a newer decision offering tsumo (`dropsKeyTile`), and either on a key mapped to
   nothing or the page losing the focus. A tile carried into a turn plays only on a Space or Enter the turn could have been
   seen for (`OpeningNotice`).
-- Each meld kind has one call button; several offers open a tile picker scoped to the wait
-  (`docs/game-client-look.md`, Decisions).
 - Leaving while the seat is held hands it to an AI, or ends a test game, so the page asks first (`LeaveConfirm`); Stay is the primary
   action and takes the focus. A replay asks through the same `LeaveQuestion`, its state the replay page's own.
 - Submission closes the controls and starts no callout: only the server's resolving event does (`eventCalls`,
@@ -159,13 +149,11 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
   closes the decision, so the send re-solves no board geometry in the render its flight starts.
 - The own row's order is the view's (`PlayUi.handOrder`, `model/hand-order.ts`), keyed by the deal, never the table's
   or the server's: a drag (`ui/hand-drag.ts`, driven by `playInput`) or turning *Auto sort* sets it, and `playDisplay`
-  lays the row by it. A drag sends nothing: the click its release brings, the release of one put back and that of a
-  press that strayed past the drag's threshold without dragging are dropped, no key or click acts while a tile is
-  held, another finger's touches leave the drag alone, and its start drops a finger's lift, so it never plays or lifts
-  a tile. The order follows the row as the board shows it, a sent discard's projection included, and keeps the place
-  of a tile that left, so a refused discard comes back where it was, unless a drag or turning sorting off while it
-  was pending replaced the order with the row as shown; then it rejoins at the right end. The standing hand keys its slots by tile id, so a moved tile keeps its
-  node and the focus on it.
+  lays the row by it. A drag sends nothing and never plays or lifts a tile
+  (`docs/game-client-look.md`, Input). The order follows the row as the board shows it, a sent discard's projection
+  included, and keeps the place of a tile that left, so a refused discard comes back where it was, unless a drag or
+  turning sorting off while it was pending replaced the order with the row as shown; then it rejoins at the right end.
+  The standing hand keys its slots by tile id, so a moved tile keeps its node and the focus on it.
 - The notices' and calls' live regions announce each notice and call once, never each second or redraw, so they are
   never `role="status"`, which is atomic and re-reads the whole region; a one-line status label may be.
   Every `GameBoard` keeps the calls' region; a showing's `announced` decides whether it is read (always on live, per

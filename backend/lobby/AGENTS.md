@@ -16,29 +16,25 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
 ## Schema
 
 * The database file is shared with the game server. The lobby embeds its migrations
-  (`db/migrations/*.sql`) and keeps the Python lobby's ledger, `schema_migrations(name, applied_at)`
-  keyed by file stem, applying every pending file in name order in one `BEGIN IMMEDIATE` transaction.
-  A failed migration stops the lobby from starting, and a migration file holds no transaction control.
+  (`db/migrations/*.sql`) and records each applied file by its stem in `schema_migrations`, so a file is
+  never renamed. All pending files run in one transaction, so a migration file holds no transaction
+  control, and a failed one stops the lobby from starting.
 * The schema only moves forward. An applied migration file is never edited; a change appends the next
   numbered file, which converts the existing data, and extends
   `TestMigrate_WhenOpeningFreshOrPythonData_ShouldMigrateForwardAndKeepTheData` over the Python-written
   fixture in `db/testdata/` (`python_lobby.sql`, its raw credentials in `python_lobby_secrets.json`).
-* The game server's tables (`played_games`, `player_stats`, `player_recent_places`, `player_achievements`, `played_game_players` and its triggers) and
-  the replay files stay as they are unless a change migrates them on purpose. The game server creates
-  the first four on its own and may start first, so `0000_initial`, `0003_player_stats`,
-  `0010_player_achievements` and `0016_player_stats_by_opponents` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played
-  each game, is kept by triggers on `played_games`, and `player_stats`, `player_recent_places` and `player_achievements` are written only by the game
-  server: lobby code writes none of them. A reader of `player_stats` merges a player's rows of a type, one per kind of opponents,
-  (`backend/game/AGENTS.md`, Persistence and credentials).
-* `tournament_player_stats` holds a player's stats within one tournament. The game server writes it too, but the lobby
-  creates it and deletes a tournament's rows with the tournament.
+* The game server's tables (`backend/AGENTS.md`, Shared database) and the replay files stay as they are
+  unless a change migrates them on purpose. The game server may start first and create its tables itself, so
+  `0000_initial`, `0003_player_stats`, `0010_player_achievements` and `0016_player_stats_by_opponents` keep
+  `IF NOT EXISTS`. `played_game_players`, the history's index of who played each game, is kept by triggers on
+  `played_games`, so lobby code never writes it. A reader of `player_stats` merges a player's rows of a type,
+  one per kind of opponents (`backend/game/AGENTS.md`, Persistence and credentials).
 * `achievement_marks` is the lobby's own half of the achievements: each player's visit days (UTC), the unlocked ids
-  their page has shown and the lessons they finished (`learn_completed`: NULL until the
-  first one, then a list). The lessons are here and not in `player_achievements` because `stats-rebuild` erases that table.
-  Unlocks are never stored: they are derived on read from it and `player_achievements`. Only the UTC day of each is, in two
-  places: the game server's `days` beside its counters, and `unlock_days` here for visits and lessons. No replay can rebuild
-  the second, so it carries its ids, and an unlock found without a day takes the day of the next visit or lesson. An
-  achievement made of parts has no day of its own: it shows its last part's.
+  their page has shown and the lessons they finished. The lessons are here and not in `player_achievements` because
+  `stats-rebuild` erases that table. Unlocks are never stored: they are derived on read from both tables. Only the UTC
+  day of each is, the game server's in `player_achievements` and those of visits and lessons in `unlock_days` here.
+  No replay can rebuild `unlock_days`, so it carries its ids, and an unlock found without a day takes the day of the
+  next visit or lesson.
   Any signed-in user may read a player's achievements, but a catalogue group marked `Private` (the visits) reaches only
   its owner, in the list, the totals and the medals alike, and another player's unlocked secret stays masked.
 * The `registered_accounts(id, is_bot, bot_level)` and `tournament_of_game(game_id, tournament_id)` views are the game server's
@@ -50,20 +46,14 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
 
 ## Patterns
 
-Follow the game server's (`backend/game/AGENTS.md`):
-
 * Stdlib `http.ServeMux` with method patterns. Configuration is read once, in `cmd/lobby/config.go`,
   from an injected `getenv`; each error names its variable, and the rest of the lobby only reads
   `app.Config`. A deployment-specific value has no default: `deploy/docker-compose.yml` supplies it in
   production, `bin/local-settings.sh` locally. The one game server is two settings never derived from
   each other: the internal URL the lobby calls and the public WebSocket origin it hands clients.
-* `log/slog`, text or JSON by `LOG_FORMAT`, level by `LOG_LEVEL` in any letter case; `app.log` under
-  `LOBBY_LOG_DIR`, reopened after rotation (`backend/internal/logfile`, shared with the game server).
-* `signal.NotifyContext` and a graceful stop that fits compose's 15 s grace: the HTTP server drains,
-  then `app.Shutdown` closes the sockets (1012), stops the background loops and closes the database last,
-  waiting for the sockets and loops only until the shutdown deadline.
-* SQLite through `modernc.org/sqlite` and `database/sql`: WAL, a 5 s busy timeout, foreign keys, one
-  connection, every write in an immediate transaction (`db.Write`), owner-only file modes.
+* The graceful stop fits compose's 15 s grace: `shutdownTimeout` stays under it, and work that outlives its request
+  gets a deadline that fits the drain. `app.Shutdown` closes the database last.
+* Every write goes through `db.Write`, an immediate transaction on the database's one connection.
 * No per-request access log: the lobby logs failed requests and its own events.
 
 ## Packages
@@ -102,30 +92,19 @@ package only when one is needed.
 * `lobbytest`: the test harness (the app on a temporary database, an `httptest` game server, login and
   socket helpers), used from external `_test` packages.
 
-## Layers
-
-The lobby imports of the module only its own packages and the shared leaves under `backend/internal`
-(replay files, the persisted player stats, achievement progress and its catalogue, the character catalogue, the database file's permissions,
-the log file, the run profiles), never a game server package; nothing outside `backend/lobby` imports it
-(`backend/AGENTS.md`, Layout and boundaries). What it needs of the game server's code is extracted into
-such a leaf.
-
 ## Auth model
 
 * Humans log in with a username and a bcrypt password and get a session cookie; bots (`ai-` names, a
   prefix no human can register) have no password and authenticate with an API key. Every session is a
-  human's, a guest's included; a bot never has one. A registered human may hold one API token, stored
-  as a bot's key is; rotating it revokes the old one. A guest is a
-  session without a `players` row: a fresh user id and a `Nanashi-NNNN` name unique among live guest
+  human's, a guest's included; a bot never has one. A guest is a session without a `players` row, so it has no
+  token and no character: a fresh user id and a `Nanashi-NNNN` name unique among live guest
   sessions, picked and inserted in one write transaction because the game server rejects a table
   with duplicate names. Accepted limit: a guest who logs out, logs in to an account or expires while
   still seated frees the name, and a new guest drawing it at that table breaks the game start.
-* Bots register through `lobby-admin register-bot` under an `ai-` name and get an API key, printed
-  once and never stored; run again for an existing bot, it rotates the key. `lobby-admin grant-admin`
-  (`-revoke` takes it back) sets the admin flag, the only admin concept.
-* A registered human gets one API token on the settings page, shown once; generating again rotates it.
-  The token grants everything the account can do except reading or changing its email. A guest has no account, so no token and no
-  character.
+* An account holds at most one API key. It is shown once and never stored raw, and issuing another rotates it: a
+  bot's by `lobby-admin register-bot`, a registered human's API token by `POST /api/lobby/api-token` (the settings'
+  tab for it is hidden for now) or `lobby-admin create-tournament`. The token grants everything the account can do
+  except reading or changing its email. `lobby-admin grant-admin` sets the admin flag, the only admin concept.
 * An email address is optional, kept in `player_emails` apart from `players`, and only for password recovery; the
   privacy page promises no other use. It is confirmed by a link that works for a day without a
   session, because a mail app often opens it in another browser, and only the latest link sent works.
@@ -151,10 +130,9 @@ such a leaf.
   other setting lives in the browser.
 * Session tokens and API keys are stored only as the SHA-256 hex of the raw token. Stored digests
   cannot be rehashed into another verifier, so this stays as long as existing credentials must work.
-* Authentication reads the session cookie first, then `X-API-Key`; a valid cookie wins. A session is
-  read on every authenticated request and slides to the idle timeout from now, capped at its absolute
-  age, written only once it fell a day behind; an expired row is never extended. Creating a session
-  purges expired rows and deletes the session it replaces in the same transaction.
+* Authentication reads the session cookie first, then `X-API-Key`; a valid cookie wins. A session slides to its idle
+  timeout but never past its absolute age, and an expired row is never extended. The slide is written only once it
+  fell a day behind, so an ordinary request writes nothing.
 * The admin flag and the character live on the player row and are read on every request, so a grant
   or a change applies at once.
 * Logout, a replaced session, a rotated key and a password reset close the sockets that credential admitted
@@ -172,9 +150,8 @@ such a leaf.
   authenticates them. No answer sets a new CSRF cookie on a cross-site POST.
 * Session and CSRF cookies are HttpOnly, SameSite=Lax, Path `/`, and Secure unless
   `AUTH_COOKIE_SECURE` turns it off for local HTTP.
-* Every answer a `/api/lobby/*` handler produces goes through `web.NoStoreJSON`, and every SPA shell
-  is `Cache-Control: no-store`: they name the user or carry a credential. Only refusals that carry
-  neither, the router's 401 and `web.ReadBody`'s 413 and 400, leave it out.
+* Every answer a `/api/lobby/*` handler writes goes through `web.NoStoreJSON`, and every SPA shell
+  is `Cache-Control: no-store`: they name the user or carry a credential.
 * A login `next` is followed only when it is a same-site path: it starts with `/` but not `//`, holds
   no backslash and only printable characters; anything else goes to `/`.
 * Admin policies answer anyone without the flag, a guest included, with a 404, so the pages stay
@@ -216,18 +193,14 @@ such a leaf.
   lookup runs outside the seating lock and fails open, and its answer is applied under the lock only
   if no game start claimed the user meanwhile. `seating.StartGame` invalidates every open attempt of
   its players whatever its outcome, before it returns, so before the caller frees seats or claims.
-* A join refused as `already_in_game` is handed the user's live game: `game_starting` with the ticket
-  `GET /players/{id}/game-session` answers, never a new one, and a 1000 close. A join to the place the
-  user already holds takes it over; the old connection gets `replaced_by_new_connection` and a 4000
-  close. A page coming back by itself takes nothing from a newer page (`docs/architecture.md`, Occupancy): whatever gives a
-  user a table or a game calls `socket.Server.TakePlace`. A claimed bot is refused as `match_starting` until its start settles (`ReleaseBots`).
+* A join refused as `already_in_game` is handed the user's live game, and a join to the place the user already
+  holds takes it over, but a page coming back by itself takes nothing from a newer page
+  (`docs/architecture.md`, Occupancy and Recovering a lost handoff). So whatever gives a user a table or a game calls
+  `socket.Server.TakePlace`.
 * A game starts only through `seating.StartGame` (rooms, tournaments) or its core `createGame` (bot games,
-  whose human gets the handoff in the HTTP answer). Every attempt
-  gets a fresh game id and a fresh random 256-bit ticket per player, which the game server binds to
-  that game and user; the lobby keeps no ticket. Only a 201 delivers `game_starting` and a 1000 close.
-  A creation that got no answer is withdrawn (`DELETE /games/{id}`) before the players are told
-  `game_server_unavailable`, since the game may exist anyway; any answer, a refused secret included, is
-  definite and withdraws nothing.
+  whose human gets the handoff in the HTTP answer). `docs/architecture.md` (Game start) has the sequence and why
+  every attempt gets a fresh game id. The lobby keeps no ticket, only a 201 delivers one, and only a creation that got
+  no answer is withdrawn: any answer, a refused secret included, is definite.
 
 ## Bot standby
 
@@ -257,82 +230,64 @@ such a leaf.
 
 ## Server-run bots
 
-* The game server names the levels it runs in `GET /games`; the lobby keeps them (`seating/server_bots.go`) and sends them as `server_bots`
-  in every room state, `bots_available` and games feed message, for both modes, beside the counts, which stay the
-  standby pool's alone. Only a successful answer changes them, so an unreachable game server withdraws no level, and a change reaches the
-  rooms even with nobody on the feed.
-* `claimPicksLocked` splits every start's picks: a level the game server runs goes into `bots` of `POST /games` and never
-  claims a standby bot of that level, however many are idle; the rest claim standby bots. A level the game server refuses (422) fails the
-  start as `bots_unavailable` and wakes the poll.
+* The game server names the levels it runs in `GET /games` and the lobby sends them on as `server_bots`
+  (`seating/server_bots.go`). Only a successful answer changes them, so an unreachable game server withdraws no level.
+  The bot counts sent beside them are the standby pool's alone.
+* Every start splits its picks in `claimPicksLocked`: a level the game server runs never claims a standby bot of that
+  level, however many are idle.
 * `Seating.RunsServerBots`, a tournament round's check, always asks the game server, since the levels are polled only while somebody
   watches, and tells "none" from "could not ask".
-* A bot game asked before any answer has come, or after a 422 and before the next one (a client that never opened the feed), asks `GET /games` once first, outside the
-  seating lock.
+* A bot game may be the first to need the levels, from a client that never opened the feed, so it asks once first
+  (`learnServerBots`), outside the seating lock.
 
 ## Rooms
 
-* A room is a pre-game table of its mode's fixed seats, four or sanma's three; an open seat is sent as a bot named
-  `open-seat-{n}`. The mode is set at creation, because it sets the seat count before anyone joins, and never
-  changes; every answer and message omits it for four players.
-  Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
+`docs/architecture.md` (Rooms) has what the rest of the system depends on: the mode, the owner, the start and its
+refusals, the table settings and the follow room. The decisions inside `seating`:
+
+* Seat positions never shift, and the owner is the earliest arrival still seated, never a seat index.
   Players see a room by its name; the room id stays the identifier in URLs, sockets and logs, and pages
   never show it.
-* Only the owner's `start_game` starts a room's game. The owner always shows as ready, and a start checks readiness before the bot picks: a start
-  with a member not ready is refused as `not_all_ready` to the owner alone, and the ready flags stay.
 * The room holds the bot picked for each open seat, and every room state message carries it, so guests see
-  whom they will play. Only the owner changes a pick (`pick_bot`, `remove_bot`), which keeps the ready flags; a pick for a
-  seat someone has just taken is dropped silently. A newcomer takes a seat nobody picked a bot for, and only
-  when there is none replaces a bot. A change of owner keeps the picks. A follow room opens with the game's picks, in its last
-  seats, and never starts by itself. A start with an open seat left unpicked fails as `seats_changed`;
-  a level that neither the game server runs nor the standby pool can meet fails as `bots_unavailable`.
-  `start_test_play`, the owner's too, takes the same steps with no bots claimed: the picks, or their absence, never refuse it and stay for the follow
-  room, but a second member does (`seats_changed`).
-  A claimed standby bot goes into the game under its level's name (`levelNames`), never its account's, and skips a name a player at
-  the table has.
-  A pick for a seat the mode does not have is refused to the owner alone as an invalid message.
-  A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
+  whom they will play. A pick keeps the ready flags, and one for a seat someone has just taken is dropped silently.
+  A newcomer takes a seat nobody picked a bot for, and only when there is none replaces a bot. A change of owner
+  keeps the picks. A follow room opens with the game's picks, in its last seats, and never starts by itself.
+* A bot account joining a sanma room as a member is refused as `room_full`, whatever seats are open, because the room
   socket does not say which mode a bot plays; it enters through standby.
-  A failure after the room turned transitioning reopens it, resets every ready flag, resyncs the room
-  and tells every member. A transitioning room refuses joins, takeovers, kicks and ready toggles, and
-  a leave there only marks the seat departed for the game being created, while a lost connection holds it as ever.
-* The table settings (length, timer, live delay, hints, the rules) belong to the room, set at its creation and sent in every room
-  state message. `seating/table_settings.go` holds the closed choices and the standard set, and turns them into
-  the seconds `POST /games` takes, or its `turbo` flag, whose timing the game server owns; a bot game asked by level alone sends none. The rules' choices are `gameserver.Rules`
-  (`gameserver/rules.go`), sent as `rules` only for a mode that `TakesRules`. It is also the one model of a
-  tournament's table settings (Tournaments), so a new setting is added there and reaches both. Only the owner changes them
-  (`change_settings`), and the message names only the changed fields, so quick clicks never undo each other.
-  A real change clears every ready flag, so nobody plays under settings they did not accept; a change to the
-  values already set is silent. A transitioning room refuses it, so the game plays on what the start read.
-* A room's start is remembered by game id for a day, in memory, with the room's humans and settings. `roomSettings`
-  is the one model for what a follow room carries, the mode, the bot picks and the table settings; a new game setting
-  joins it. `Seating.FollowRoom` (the continue route's operation) finds or opens that game's one follow room in one locked step, so two Confirms never open two rooms, and a late Confirm the room
-  can no longer admit goes to the lobby instead of opening a second one. The room is held off the lobby's
-  list until every remembered human is seated at once or its `time.AfterFunc` hold runs out. The hold
-  compares the whole remembered set with the members seated now, never subtracting arrivals, so a
-  player who joined and left does not count as arrived.
+* A failure after the room turned transitioning reopens it and resets every ready flag. A leave while it is
+  transitioning only marks the seat departed for the game being created, while a lost connection holds it as ever.
+* `seating/table_settings.go` is the one model of the table settings (the closed choices, the standard set, what
+  `POST /games` takes), a room's and a tournament's alike, so a new setting is added there and reaches both. The rules'
+  choices are `gameserver.Rules`, sent only for a mode that `TakesRules`. `change_settings` names only the changed
+  fields, so quick clicks never undo each other. A real change clears every ready flag, so nobody plays under settings
+  they did not accept; a change to the values already set is silent.
+* `roomSettings` is the one model for what a follow room carries, the mode, the bot picks and the table settings; a new
+  game setting joins it. `Seating.FollowRoom` finds or opens a game's one follow room in one locked step, so two
+  Confirms never open two rooms, and a late Confirm the room can no longer admit goes to the lobby instead of opening
+  a second one. The hold off the lobby's list compares the whole remembered set with the members seated now, never
+  subtracting arrivals, so a player who joined and left does not count as arrived.
 * A kick bans the user id for the room's lifetime, checked after the occupancy rule, so a kicked user
   with a game to hand back or a place held elsewhere hears that reason first. A guest who logs in again
   as a new guest gets past the ban (accepted).
 * A socket the client closed with 1000 or 1001, or cut off by a revoked credential (4001), is a leave
   (`socket.Conn.EndStatus`). Any other end holds the seat for its user's reconnect without telling the
   room; the reaper releases it after its grace, and the user's successful join anywhere else releases
-  it at once. The close codes are a contract with the room page (`frontend/lobby/src/lobby-socket.ts`):
-  4000 for a refused, kicked or replaced connection, 4002 `room_expired` for a room the reaper closed,
-  which ends the page instead of reconnecting.
+  it at once. The close codes are a contract with the room page (`frontend/lobby/src/lobby-socket.ts`): it closes with
+  1000 to leave and with 4100 to replace its own socket, which holds the seat. The server closes with 4000 a refused,
+  kicked or replaced connection and with 4002 a room the reaper closed, but the page never reads that code: the `error`
+  message sent before it (`kicked_from_room`, `replaced_by_new_connection`, `room_expired`) ends the page instead of
+  reconnecting, so each of these closes sends one first.
 * Each room socket has its own rate limit, so one client's chat cannot overflow a slow peer's queue.
   Chat echoes to its sender: the page shows only the echo.
 * Every step that changes the listed rooms or who sits in them calls `roomsChangedLocked`, which wakes
-  the lobby feed. The feed sends each watcher the rooms with its own `my_room` only when that changed;
-  the games half polls `GET /games` only while someone watches or sits in a room, a new watcher or a room's first
-  player wakes it at once, and
-  `playing_user_ids` never leaves the lobby (each watcher gets its own `playing`).
+  the lobby feed. `GET /games` is polled only while someone watches or sits in a room. Its
+  `playing_user_ids` never leaves the lobby: each watcher gets its own `playing`.
 
 ## Bot games
 
-* A bot game names its mode as a room does, claims only standby bots of that mode, and its picks fill every seat but the user's.
 * `POST /api/lobby/bot-games` (`seating/bot_game.go`) places the user as a room join would, then claims the
   asked bots (all or none) and the user in one locked step, so a join or a second request meanwhile is refused as
-  `match_starting`. A refusal for want of bots keeps the user's held seat; a claim releases it.
+  `match_starting`.
 * The start has its own deadline, short enough that a withdrawal still fits the shutdown drain, and ignores the
   request's cancellation: a user who closes the page mid-start finds the game under the
   lobby's Return, as after a room's start.
@@ -349,48 +304,30 @@ such a leaf.
   that also lists games that were abandoned or failed. It takes a game as ended from `tournament_games`, not
   `played_games`, so a game leaves the page's current games and enters its past ones at the same
   `game_ended`.
-* The results table is added up from `tournament_games` on every request, never stored: a player is their `user_id`
-  under the name of their latest game, a server-run bot is its name, flagged `is_bot`, so `ai-easy-1` of every table shares one row, and a game without scores (abandoned, failed) counts for nobody.
-* The page's own stats (`.../stats`) are the viewer's `tournament_player_stats` row; a guest has none and is refused
-  as `guest_account`.
+* In the results table a server-run bot is its name, so `ai-easy-1` of every table shares one row.
 * A tournament's settings are its name, its chat switch and its table settings, one model for the page's JSON,
-  its socket and the store (`tournamentSettings`). The owner changes any subset in one request (`.../settings`), and
-  everyone on the page gets `settings_changed` with the whole set, the events sockets nothing. Everyone
-  reads the chat and its owner always writes in it; with the switch off, as in a new tournament, a player's line is
-  refused as `chat_owner_only`. Tournaments older than the switch have it on. The chat's history also holds notices
-  (a game's start, failed start and end, a change of settings), sent to the page as they happen; the client words them.
+  its socket and the store (`tournamentSettings`). A change reaches everyone on the page as `settings_changed` with the
+  whole set, and the events sockets not at all. Everyone reads the chat and its owner always writes in it; the switch,
+  off in a new tournament, lets the players write too. The chat's history also holds notices (a game's start, failed
+  start and end, a change of settings); the client words them.
 * A tournament's games all play on its table settings, the room's own (`seating.TableSettings`), stored as one JSON
   column: a setting the row lacks, or a row without any, takes the standard value, so a new setting needs no
   migration, while removing a choice does. A batch of starts plays on the settings read with its request, and each
   `tournament_games` row keeps the set its game started with, so a live game stays marked live after the owner
   changes the delay.
-* The external API takes exact tables, or a `random` or `swiss` draw, which is the page's `playRound` with its rules.
-* The external API (`docs/tournament-api.md`) answers anyone but the owner's key as an unknown
-  tournament, and validates the whole batch before any table starts; tables then start in order, each
-  failing alone. A page holds one connection per user: a new one replaces the old with 4000, unless
+* The external API's contract is `docs/tournament-api.md`; its `random` and `swiss` draws are the page's `playRound`.
+* A page holds one connection per user: a new one replaces the old with 4000, unless
   it comes back by itself and another page of the user joined the tournament since (`newestPages`), when it is the one refused.
-* The owner also starts games from the page (`.../games`, `round.go`): the request names who plays and a seating
-  (`random`, `swiss`, or `manual`, the players listed table by table, East to North). Unlike the external API's exact tables it starts
-  nothing unless every named player is online and free; then each table starts through the same `startTable` and fails
-  alone, which a `game_not_started` notice tells its players. It ignores the request's cancellation, since an owner who
-  plays leaves the page at their own table's start, but keeps its own deadline within the shutdown drain.
-* A round's `bots` (easy or medium) seats server-run bots only, never standby ones, which are accounts. A draw leaves at most three
-  seats over, dealt one at a time from the last table up (`pairing`), so a small round's table may get two or three, and a manual seating marks a bot's seat with an empty name; every
+* A round's `bots` seats server-run bots only, never standby ones, which are accounts. Every
   table keeps a player, because the game server needs one. A named player who is offline still refuses the round: only the owner's
-  request puts a bot in a seat, never a lost connection. The game server names the bots, and `tournament_games` lists them at their
-  winds. They have no `user_id`, so the Swiss draw's history skips them.
-* The Swiss draw (`pairing.Swiss`) orders the players by total result, ties by lot, seats neighbours who have met least
-  over the tournament's completed games, and gives each the winds they had least. A pair costs the square of its past
-  meetings, so a third meeting is worse than two second ones. Its search stops at a fixed amount of
-  work and keeps the best seating found, so a big or late round may repeat a meeting an endless search would avoid.
-* The game server never tells the lobby a game ended. The poller reads `played_games` for the watched
-  games (those unfinished at startup and each one started since); the `tournament_games` update guarded
-  by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`,
-  whose result carries no `user_id`. Finishing or deleting a tournament closes its sockets with 4000;
-  deleting also stops watching its games, which play on.
-* `/games/{id}/continue` decides by the game id, the user and the stored rows: a tournament's game goes
-  to its page, even in maintenance mode; any other game to `Seating.FollowRoom`'s room, or to the lobby in
-  maintenance mode or when there is none. Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
+  request puts a bot in a seat, never a lost connection. Bots have no `user_id`, so the Swiss draw's history skips them.
+* In the Swiss draw (`pairing.Swiss`) a pair costs the square of its past meetings, so a third meeting is worse than
+  two second ones. The search stops at a fixed amount of work and keeps the best seating found, so a big or late round
+  may repeat a meeting an endless search would avoid.
+* The game server never tells the lobby a game ended: the poller watches `played_games`. The `tournament_games` update
+  guarded by `ended_at IS NULL` is the dedup, so only the pass that finished the row publishes `game_ended`.
+* `/games/{id}/continue` decides by the game id, the user and the stored rows (`docs/architecture.md`, Game client
+  contract, Continue). Nothing about the return rides in the handoff, which is cleared at the game end, so a reload
   on the end screen still finds it.
 * A tournament's page, the shareable link, opens for anyone signed in, guests included. Being online
   on it holds no occupancy place. `tournament_games` lists the players East to North.
@@ -405,8 +342,7 @@ such a leaf.
   tournament's starts (the API's and the page's) and Confirm's follow room (the continue route sends the player to the lobby
   instead). Running games and open rooms are left alone.
 * It is read from the database on each of those requests, never cached, because the CLI writes it
-  from another process. The lobby page reads it from `/api/lobby/rooms` (or a refused creation) and
-  shows the notice.
+  from another process.
 
 ## Monitoring and the admin CLI
 
@@ -423,68 +359,45 @@ such a leaf.
 
 ## Rules
 
-* Every route goes through a typed helper of its policy on `account.Router`: `Public`,
-  `PublicMaybeSignedIn` (a public route that reads the signed-in user when there is one),
-  `ProtectedHTML`, `ProtectedJSON`, `APIKeyJSON`, `AdminHTML`, `AdminJSON`, and `Socket` for WebSockets,
-  authenticated in the socket prologue. The raw mux is not exposed, so no route exists without a policy.
+* Every route is registered through the typed helper of its policy on `account.Router`. The raw mux is not exposed, so
+  no route exists without a policy.
 * The game-server client (`gameserver.Client`) sends the internal bearer on every call. The playing
   lookup fails open (a failure counts as not playing, so an outage never locks users out); the seat,
   game-list and export lookups never do, so a caller tells "none" from "could not ask".
 * A struct lives next to the SQL that reads and writes it. No interface unless a test needs a fake: the
   game server in tests is an `httptest.Server`, and a blocking lookup a test controls is an injected
   function field.
-* Concurrency: one `sync.Mutex` guards all seating state. Admission is marked per attempt (one room or
-  standby join across its awaited lookup), and a game start that claims users invalidates all their
-  open attempts before it frees seats or claims. No lock is held across I/O (database, game server,
-  the log): decide under the lock, act after it; a locked seating step queues its log lines
-  (`logAfterUnlock`) and `unlock` writes them. A socket send or close only enqueues, so a seating step sends
+* Concurrency: one `sync.Mutex` guards all seating state, and the tournament hub has its own. No lock is held across
+  I/O (database, game server, the log): decide under the lock, act after it; a locked seating step queues its log lines
+  (`logAfterUnlock`) and `unlock` writes them. A socket send or close only enqueues, so a step sends
   under the lock, which keeps every member's messages in the order the steps ran; the socket's own
-  mutex is a leaf taken under it. No nested locks: the rooms feed has no mutex of its
-  own, seating wakes it through a coalesced non-blocking signal (a `chan struct{}` of capacity 1), and
-  the feed snapshots the rooms and each watcher's room under the one seating lock. The tournament hub
-  has its own mutex and never calls seating while holding it; it sends under it too, the socket's
-  mutex being a leaf under both.
-* WebSockets use `github.com/coder/websocket`: read limit 8192, no compression, a ping every 20 s with a
-  20 s timeout, `InsecureSkipVerify` on accept because the lobby checks `Origin` itself. Every socket
-  runs a read loop and a writer goroutine with a bounded queue of 256 and a 10 s send deadline; the close
-  frame is the last item, and an overflow or a stalled send terminates without one (`CloseNow`). A
-  socket is registered in the credential registry before it is accepted, then its credential is read
+  mutex and the newest-page one (`socket/pages.go`) are leaves taken under both. No other nested locks: the rooms feed
+  has no mutex of its own, seating wakes it through a coalesced non-blocking signal, and
+  the feed snapshots the rooms and each watcher's room under the one seating lock.
+* The lobby checks a socket's `Origin` itself (hence `InsecureSkipVerify` on accept), for a cookie only: a browser
+  never sends an API key on its own. A handshake refusal is an HTTP 403 without the upgrade.
+* A socket is registered in the credential registry before it is accepted, then its credential is read
   again (`account.Accounts.HoldSocket`), so a revocation that committed between the handshake's
-  authentication and the registration still refuses it; a handshake refusal is an HTTP 403 without the
-  upgrade: no credential, or a cookie whose `Origin` is not
-  `LOBBY_WS_ALLOWED_ORIGIN` (a key skips the check, a browser never sends one on its own). A revoked
-  credential drops its sockets' queued frames and closes them with 4001 `credential_revoked`; one
-  revoked during its accept is never served. Shutdown closes every socket with 1012. Inbound frames
-  are JSON text of at most 4096 bytes; `socket.Conn.Receive` refuses binary and longer ones.
+  authentication and the registration still refuses it, and one revoked during its accept is never served. A revoked
+  credential drops its sockets' queued frames and closes them with 4001 `credential_revoked`.
+* The close frame is the last item of a socket's bounded send queue; an overflow or a stalled send terminates the
+  socket without one (`CloseNow`), so a slow client never holds up a step.
 * A page's own `ping` (`frontend/lobby/src/heartbeat.ts`) is answered `pong` in the socket's read loop, on every lobby
   socket, and never reaches `Receive`, so it is matched byte for byte and spends a rate limit of its own, not the page's requests'.
-* Templates are `html/template` over an `embed.FS`. The Vite manifest is read once at startup in
-  production; `LOBBY_VITE_DEV_URL` switches to dev URLs. A page's catalog keys are Go constants checked when the catalogs load, so a missing
+* A page's catalog keys are Go constants checked when the catalogs load, so a missing
   key stops the lobby from starting; templates reach them only through `pageData` methods.
-* `web.Site.Handler` wraps the router, outermost first: trusted hosts, security headers, panic
-  recovery, the 4096-byte body cap, CORS. Every answer past the host check therefore carries the
-  security headers, a panic's 500 and an error page included; only the 400 for an untrusted host
-  goes out without them. An unrouted request goes through `web.Site.Error` (the error page for
-  `Accept: text/html`, plain text otherwise) as a 405 for a wrong method and a 404 otherwise, a mux
-  redirect included. A handler reads its body only through `web.ReadBody`, which answers 413 JSON
-  past the cap and 400 JSON for an unreadable body, and stays silent once the client is gone.
-  `web.JSON` encodes before it writes: a value it cannot encode panics into the recovery's logged
-  500. A file mount never lists a directory, and the content types Go lacks for the files the
-  mounts serve are registered at startup.
+* `web.Site.Handler`'s order matters: every answer past the host check carries the security headers, a panic's 500 and
+  an error page included. A handler reads its body only through `web.ReadBody`, which answers a refused body itself and
+  stays silent once the client is gone. `web.JSON` encodes before it writes, so a value it cannot encode becomes a
+  logged 500, not a half-written answer.
 * `/play/storybook` is registered in every mode and answers 404 outside dev, so the protected
   `/play/{game_id}` never takes it as a game id.
 * Background loops (room reaper, tournament poller, playing-games feed, queued emails) are goroutines `app.Run` starts
   with the server's context and `app.Shutdown` stops before the database closes. One-shot timers use
   `time.AfterFunc`; a clock is injected only where a test needs one.
-* No new code comments (a commit hook rejects them): hazards go in names, history in commit bodies.
 
 ## Tests
 
-* Names follow `Test<Subject>_When<Condition>_Should<Expected>`; assertions use go-cmp, no testify.
-  Tests run at the `httptest` layer on a real SQLite file in `t.TempDir()`.
-* One test per contract or invariant. No test restates the implementation.
-* `make profile BENCH=lobby` runs the benchmarks in `internal/app`: `BenchmarkHandler_Pages` times each page's
-  request through the whole handler over a seeded database, without a network, and
-  `BenchmarkSocket_RoomToGameStart` takes four browsers from room creation to `game_starting` over real
-  sockets while others watch the lobby feed, against a stub game server. `cmd/lobby -profiledir` profiles a
-  running lobby.
+* Assertions use go-cmp, no testify. Tests run at the `httptest` layer on a real SQLite file in `t.TempDir()`.
+* `make profile BENCH=lobby` runs the benchmarks in `internal/app` (`bench_test.go`): the pages' requests and a room
+  from its creation to `game_starting`. `cmd/lobby -profiledir` profiles a running lobby.

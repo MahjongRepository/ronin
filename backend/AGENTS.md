@@ -15,27 +15,24 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
-  other. Lint holds the rest in `.golangci.yml` (`lobby-off-game`, `game-off-lobby`, `shared-leaves`,
-  `shared-leaves-tests`, `repo-tools-off-servers`): no package under `lobby/` imports `game/`, none
-  under `game/` imports `lobby/`, `cmd/` imports neither server, and `internal/` imports nothing of the
-  module, while its tests may import shared leaves but neither server. So
-  `go list -deps ./lobby/cmd/lobby` holds no `game/` package, and the lobby binary links no engine.
-  Today Go's `internal` rule already blocks what the directional rules deny; they guard against a
-  future server package outside `internal/`.
+  other and the lobby binary links no engine. Depguard rules in `.golangci.yml`, whose `desc` gives each
+  reason, hold the rest: `internal/` imports nothing of the module, not even another leaf (its tests may
+  import leaves), and the directional rules between `game/`, `lobby/` and `cmd/`, redundant with Go's
+  rule, guard against a server package outside `internal/`.
 * A package moves to `internal/` only when both servers need it and it needs neither server; what the
   lobby needs of a game server package is extracted into such a leaf, never imported.
-* Each module path is `github.com/MahjongRepository/ronin/backend/...`, and every command below runs
-  from `backend/`.
+* Package import paths start with `github.com/MahjongRepository/ronin/backend/`. The `go` commands below
+  run from `backend/`, the `make` targets from the repo root.
 
 ## Shared database
 
 Both servers open one SQLite file, and each table has one writer:
 
-* The lobby runs every migration (`lobby/internal/db`) and owns the accounts (`players`), sessions,
-  rooms' and tournaments' tables. The game server never reads a lobby table, only the lobby's
-  `registered_accounts` and `tournament_of_game` views (`game/AGENTS.md`, `lobby/AGENTS.md`).
-* The game server also writes `tournament_player_stats`, which the lobby's migrations create and the lobby
-  deletes from with a tournament, the one table both write.
+* The lobby runs every migration (`lobby/internal/db`) and owns every table not named below. The game
+  server reads the lobby's data only through its `registered_accounts` and `tournament_of_game` views
+  (`game/AGENTS.md`, `lobby/AGENTS.md`).
+* `tournament_player_stats` is the one table both write: the lobby's migrations create it and the lobby
+  deletes a tournament's rows with the tournament; the game server reads and writes the rows' stats.
 * The game server owns the writes of `played_games`, `player_stats`, `player_recent_places` and
   `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
@@ -46,14 +43,13 @@ Both servers open one SQLite file, and each table has one writer:
 * Test names follow `Test<Subject>_When<Condition>_Should<Expected>`; drop `When<Condition>` only for
   unconditional behaviour (`TestYakuID_ShouldGiveEveryYakuItsTenhouID`).
 * A check too slow for every run sits in a `_test.go` file behind a build tag, outside `make test-go`,
-  and so does one over data kept only on a developer's machine. `make lint-go` builds with every tag
-  (`run.build-tags`), so the file is type-checked and linted on every run.
+  and so does one over data kept only on a developer's machine. Add a new tag to `run.build-tags`
+  in `.golangci.yml`, so that `make lint-go` still type-checks and lints the file on every run.
 
 ## Tooling
 
 * Go and golangci-lint are pinned in the repo-root `mise.toml`, and `go.mod`'s `go` line matches the
-  pinned Go. The Makefile puts both on `PATH` for its own targets only, so a `go` command typed
-  outside `make` goes through `mise exec --`.
+  pinned Go: raise the two together.
 * `make format-go` rewrites files. There is no Go typecheck target: `make lint-go` stands in.
   `make test-go`'s race pass leaves out the engine (`game/internal/engine`) and `game/seam`, which start
   no goroutine and are slowest under `-race`, so an engine change runs
@@ -73,5 +69,7 @@ Both servers open one SQLite file, and each table has one writer:
   `game` service (`docker-compose.local.yml`). That compose runs it as the host user, because the
   dev database and the replays are owner-only and the host's lobby reads both, and mounts the whole
   `var/` directory, not the database file, so SQLite's WAL and SHM siblings are the ones the host's
-  lobby uses. The container holds the checkout's game port, and `make run-local-server` and `make run-games` cannot
-  kill it: stop it first (`make stop-game-docker`) unless they run in their `DOCKER=1` mode.
+  lobby uses. The container holds the checkout's game port, and the targets that
+  free that port by killing its listener (`make run-local-server`, `make run-games`,
+  `make run-tournament`) cannot kill it: stop it first (`make stop-game-docker`), except for a run with
+  `DOCKER=1`, which takes the container over.

@@ -29,37 +29,29 @@ order.
   clients got or moves its clock on. Under it the agent must answer without waiting: an agent call
   waiting on anything, its ctx included, holds Settle, since the agent's deadline fires only when
   the harness moves the clock.
-* `Shutdown`, called once the sockets the server closed ran their disconnects, ends every game still registered: a
-  pending one vanishes with no row, a playing one shows a held game end and completes, or else ends as abandoned. It
-  then waits for the finalizers and store writes.
 
 ## Seed, roster and options
 
 * The session owns the seed and the roster. It draws each game's seed and seats the participants by
   the seed's seat permutation, or, created with `fixed_seats`, in wind order from the seed's first
   dealer, by input order either way, never by name (`docs/rng.md`); the engine gets only the seed.
-* A game's ruleset is fixed at its creation, before anyone is seated: `CreatePendingGame` takes it from the parsed body and
-  `Config.Setup` gets it with the seed. How many seats a game fills, the seat permutation, the walk from the
-  first dealer, the start row's standings and the listed names all follow its table, and `gameTypeOf` (`start.go`) is the only
-  mapping to the stored type. Nothing else in the session asks for the mode.
+* A game's ruleset is fixed at its creation, before anyone is seated, and the session takes its seats, their
+  order and the listed names from the ruleset's table. `gameTypeOf` (`start.go`) is the only mapping to the
+  stored type. Nothing else in the session asks for the mode.
 * A participant is keyed by its ticket for the whole game and seated once, at the start, and its
   turn timer lives as long as it does, so its bank survives a disconnect.
-* The ticket is the lobby's opaque token, the only check of a join or reconnect: it binds only in
-  its own game, and in none once 24 h passed since the game's creation (`invalid_ticket`).
 * The session owns the game's options (`messaging.GameOptions`), what the table's players are given
   that no rule of the game reads: the engine never sees them, the game start and the reconnect
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
-  there and a key inside that map. `hints` is on unless the game was created
-  with it off; `test_play` is there only for a test game.
+  there and a key inside that map.
 
 ## Pending games and the start
 
 * A user plays a game from its creation, pending included, until its end is claimed or Shutdown
   empties the registry, disconnected or not: the lobby's per-user lookup and the refusal of a user
   already playing answer from this.
-* A pending game starts once everyone joined, or at its timeout with AI players in the absent
-  seats; with nobody connected it is abandoned and records nothing. The lobby's withdrawal ends a
-  pending game nobody joined, and a withdrawn id is refused for a ticket's lifetime (24 h).
+* A withdrawn game id is refused for a ticket's lifetime (24 h): the lobby withdraws a creation it got no
+  answer to, and that creation may still arrive.
 * The start row claims the game id: it is written once on the goroutine after the engine game is
   built and before anything of the game is published, and a conflict or a failed write fails the
   game before play.
@@ -75,15 +67,12 @@ order.
   as terminal (two tabs would otherwise take the seat from each other forever), and a connection
   already bound is refused before anyone is replaced.
 * A seat claim is judged, and its version raised, under the registry's lock with the bind
-  (`claim.go`), so two claims never both take a seat. Which claim binds, the 4002 close of a stale
-  one and a claimless connection's rule are in `docs/architecture.md`, Seat claims.
-* Of one claim's connections the last opened wins, not the last to speak, and still once it left
-  (`seatClaim.newestConnOrder`): a client that gave a dead socket up may have left a RECONNECT in flight on it, which
-  would cost the newer one a terminal 4002 or seat a socket nobody reads. A new owner starts that count over.
-* A reconnect either takes a seat back from its AI player or replaces the participant's still-bound
-  connection, whose wait, timers and bank run on. A take-back sends seat_control to the others, and a
-  turn the AI player had not played yet becomes the participant's new decision, keeping the deadline
-  and bank of a decision the seat left running, else timed from the reconnect.
+  (`claim.go`), so two claims never both take a seat. Which claim binds, which of one claim's
+  connections wins, the 4002 close of a stale one and a claimless connection's rule are in
+  `docs/architecture.md`, Seat claims.
+* A reconnect never buys time: the wait, timers and bank of a replaced connection run on, and a take-back
+  of a decision the seat left running keeps its deadline and bank. Only a decision that opened while the AI
+  player held the seat is timed from the reconnect.
 * A resync re-sends the same state on the bound connection and changes nothing: the snapshot, then
   the owed decision's opening with how long its timer has run.
 
@@ -97,16 +86,14 @@ order.
   awaits only seats that held their decision before the call: a partial call answer keeps the other
   callers', a kan's replacement draw opens a new one.
 * A seat not awaited and an id not its latest get the same stale-action error and touch neither the
-  engine nor a timer, so a guessed id reveals no hidden wait. A call answer naming another tile than
-  the open call's is refused by the session.
+  engine nor a timer, so a guessed id reveals no hidden wait.
 * A refusal is the session's policy: a rule judgment, or an action the engine does not await at that
   point, answers a game error and the decision, its id and its timer go on; structurally impossible
   input (not offered, a tile not held) closes that human with 1008 and seats an AI player.
 
 ## Timers, calls and pauses
 
-* The engine's awaited seats drive the timers, never the events: a new wait re-arms them for its
-  connected seats, a kept one stops the timers of all seats whose decisions have closed.
+* The engine's awaited seats drive the timers, never the events.
 * A call settles once no seat still owed can change its outcome (`engine.Game.Outranked`). An
   outranked caller keeps its prompt, timer and bank charge and its answer is taken, so nothing it
   sees shows that a ron is still owed, and it learns the outcome with everyone. An outranked AI seat
@@ -118,24 +105,21 @@ order.
   accepts: pace outranks hiding it.
 * A timeout plays an offered win (`offeredWin`), else the seat's default action, as its own answer.
   Turns and calls draw from one bank after their free base time, and ending a wait charges every
-  running decision, a call another seat resolved included. A game plays by its own copy of `Config.Timing` (`DefaultTiming` in production), its
-  base time and bank replaced by those its creation names (`GameSettings`), a bank of 0 included, or as a whole by `Timing.turbo`. Its round
-  advance is never shorter than its base time, so a slow table gets a slow result screen.
+  running decision, a call another seat resolved included. A round advance is never shorter than the
+  base time, so a slow table gets a slow result screen.
 * The server's clock starts before the client has the decision and an answer takes time to arrive, so both
   limits carry a network allowance (`timer.go`): the timeout fires that long after the base time and bank
   end, and a quick turn may take that much over its second. The allowances never go on the wire.
 * The dealer's first turn of a hand gets `Timing.DealerFirstTurn` more (turbo only), to read the hand. It is spent before the bank,
   goes on the wire inside that turn's bank, and what is left of it never reaches the bank.
 * A decision's second step (picking riichi's tile, or a call's shape) restarts the base time once per decision, with the
-  bank left after the first step's overtime. The client says that the step began, and it counts only when the engine's
-  decision has such a step; one that does not count is dropped without an answer. The wait id stays, and the other seats'
-  timers and the hold are untouched. The quick-turn refill and the logged answer time count the whole decision.
+  bank left after the first step's overtime. The client only says that the step began: whether the decision has one is
+  the engine's word. The wait id, the other seats' timers and the hold stay untouched, and the quick-turn refill and the
+  logged answer time count the whole decision.
 * A quick turn refills the bank up to `MaxBank`, a call never does, and only a connected player's own accepted answer counts:
   a timeout, a stand-in and a disconnect give nothing.
-* The end claim logs each participant's answer times (`answertimes.go`), from the decision's opening
-  to its accepted answer; an AI player's moves are not timed.
-  The client's play switches answer at once and the server cannot tell them apart, so the median
-  says more than the mean.
+* The answer times logged at the end (`answertimes.go`) include the client's play switches, which answer at
+  once and which the server cannot tell apart, so the median says more than the mean.
 * Both pauses, the start confirm and the round advance, go on once every seat that owed its
   confirmation (its connected participants when the pause opened) confirmed, timed out or left; any
   other action in a pause is stale. A round end's pause waits its timeout once per result the client
@@ -163,8 +147,8 @@ order.
   (the returning seat's own snapshot alone shows it played by itself): the game ends completed at
   the hold's deadline, or at once when its last connected participant leaves.
 * The hold's randomness is the process's, never the game seed's. `cmd/gameserver` holds discards
-  even with one human at the table; local mode (`GAME_ENVIRONMENT=local`), the fixtures and the
-  benchmarks hold none.
+  even with one human at the table; local mode (`GAME_ENVIRONMENT=local`), the benchmarks
+  and the fixtures hold none, but for a fixture scenario that asks for a hold.
 
 ## Hand order concealment
 
@@ -190,31 +174,19 @@ order.
   * a participant's, while they are away: `standInAgent`, which declares an offered win, tsumo or ron, as the
     seat's timeout would, so the player keeps a hand it completed, and leaves the rest to `Config.Agent` (by default the
     decision's default, tsumogiri: it never calls or declares). The bots are never asked for it.
-* `CreatePendingGame` takes the bots as a list of levels, which with the players must fill the table, and refuses a level
-  that `Config.Bots` does not list; with no `Config.Bots` there are none. `bots.Defaults` plays every decision's default, for
-  tests and tools that need the other seats filled. `SeatPlayers` seats them behind the players in the same permutation, or at the
-  winds a fixed seating gives them (`Seating.BotWinds`), as AI seats with no user id, named `ai-<level>-N`; the store reads the level
-  from that name to tell what opponents the players' stats count the game against (`backend/game/AGENTS.md`, Persistence and credentials).
-* A test game (`GameSettings.TestPlay`) takes one player and no levels, and fills the other seats with `bots.Tsumogiri`, played by
-  `bots.Defaults` whatever `Config.Bots` runs. It writes no start row, so no finish or stats either, and saves no replay.
+* A server-run bot has no user id, and its name, `ai-<level>-N` (`NameBots`), is a contract: the store reads the level
+  from it to tell what opponents the players' stats count the game against (`backend/game/AGENTS.md`, Persistence and
+  credentials). `bots.Defaults` fills the other seats in tests and tools.
+* A test game (`GameSettings.TestPlay`; `docs/architecture.md`, Game server: a game's life) seats tsumogiri bots played by
+  `bots.Defaults` whatever `Config.Bots` runs, so it needs no bot binary.
 * Each bot seat has a `bots.Feed`, which `recordReplay` gives every engine call's events, once and in the engine's order,
-  held or not. A question is taken from the feed on the game's goroutine and only then handed to the agent's.
-* The bots are told to forget the game when its goroutine returns, after every way it can end, a pending game's included.
-* Every AI seat the game awaits is asked at once, each with a request of its own (`game.asked`). The agent decides off the
-  game's goroutine and its answer comes back as a step.
-* An answer is held for its seat's pace, counted from when the seat was asked:
-  * tsumogiri, a test game's bots and a participant's stand-in alike, keeps a flat one: `Timing.AITurnDelay` on a turn, on
-    every timer, and nothing on a call;
-  * an easy or medium bot takes a human-like time that depends on its move (`Config.MoveDelay`; nil gives it the flat pace):
-    `move_delay.go` has the kinds of move and their times, shorter on a 3 s turn and on Turbo. On those two none but a pass is shorter than the client's discard flight
-    (`DISCARD_LANDING_MS`), so no bot moves before the last discard lands. Its passes are instant, and
-    the move played for a failed bot takes that move's time.
-* The delay never weighs one answer against another: each reaches the engine at its own time, and the engine alone settles
-  which call wins and when. A held answer is still its seat's request, dropped by whatever drops one.
+  held or not.
+* An answer is held for its seat's pace, counted from when the seat was asked (`delayOf`, `move_delay.go`). On a 3 s turn
+  and on Turbo no move of an easy or medium bot but a pass is shorter than the client's discard flight
+  (`DISCARD_LANDING_MS`), so none comes before the last discard lands.
 * The wait is a timer of the game, never of the bot worker, which answers one request at a time.
 * One agent, or one `Config.Bots`, serves every game and a dropped request's call may still run beside the next, so the
-  agent is called concurrently. A new wait, an answer that leaves the asked seat nothing to decide, a
-  take-back of that seat, a held update and the end drop the request, and an answer to a dropped one is ignored.
+  agent is called concurrently. An answer to a dropped request is ignored.
 * An agent error, no answer within the base turn time or an action the decision does not offer plays
   an offered win, else the default, as a participant's timeout does, with a warning; an agent panic, a
   refused offered answer or a refused default or timeout default is a server fault.
@@ -232,9 +204,8 @@ order.
   connections from the registry at once, so the lobby's "playing" answer flips with it, and the
   game's goroutine then runs the finalizer (replay save, finish row, closes), each step its own
   panic boundary, so a fault in one still lets every connection close.
-* The finish write works out what the game unlocked for each registered player, and the finalizer tells each still
-  connected one its own (`achievements_unlocked`) between that write and the close, so after the game end. A lost one is
-  only not shown: the lobby's achievements page has it.
+* `achievements_unlocked` goes out after the finish write, so after the game end, and may be lost: the lobby's
+  achievements page has every unlock.
 * The finish row is built whole from the start row, never from engine or connection state at the
   end, so a seat that never connected keeps its name and `user_id`, and the first finish wins. A game
   that never started, whose start row was refused, or that is a test game records none and saves no replay, so it never
@@ -243,28 +214,24 @@ order.
   control records: a seat with no connection at the start is `absent` between the deal and the
   dealer's draw, a leave is `left` ahead of its AI player's moves, a take-back is a human return,
   and a replacement or an AI player seated from the start writes none.
-* An abandoned game's replay is discarded; a failed replay save or a finish write failing every
-  attempt turns the end into a failure (1011).
 
 ## Observer timeline
 
 * A playing game keeps an observer timeline: the replay's records in their order, append-only, each
-  batch stamped once with the `Clock`, as the time since the game's start, when the replay collected it. It reads
+  batch stamped once with the `Clock` when it joins the timeline, as the time since the game's start. It reads
   `ReplayLog`'s encoded copy without secrets, whose bytes nothing writes to once they are appended: the game start
   and the deals are encoded there without the seed, the wall and its salt, so nothing an observer reads can hold any
   of them. A deal keeps its wall hash.
 * `Manager.Observe` shows one spectator the entries as each gets older than the game's delay, off the game's
-  goroutine: an append wakes it, else a timer to the next entry's time. The delay is the one the game's
-  creation names (`GameSettings.ObserveDelay`), else `Config.ObserveDelay`; 0 shows the table live, every hand
-  included, on purpose. The end claim seals the timeline for every reason and the release sets its expiry, so
+  goroutine. A creation's delay (`GameSettings.ObserveDelay`) of 0 shows the table live, every hand included, on
+  purpose, while a `Config.ObserveDelay` of 0 means the default. The timeline outlives the game's release, so
   a spectator follows the game to its end. It lives in memory only.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's
   guards the registry of timelines and their expiry, and neither is taken under the other.
-* An easy or medium bot sends a random sticker now and then after its own discard, a few in a game at most and none on a
-  Turbo timer (`bot_sticker.go`, `Config.BotSticker`, nil for none). It keeps the players' cooldown, and a round's end drops one
-  still due only once it is shown, since a sticker missing during the hold would tell the table that the round is over. Tsumogiri sends none.
+* A round's end drops a bot's sticker still due (`bot_sticker.go`) only once that end is shown, since a sticker missing
+  during the hold would tell the table that the round is over.
 * A player's sticker is shown until the game's end is, a held end included: one dropped then would tell its sender that the
   game is over.
 * Stickers are session messages only, never in `ReplayLog`: they reach spectators only as the
@@ -279,10 +246,8 @@ order.
   unanswered or a disconnect, to the player. The messages the log gates match are named constants with fixed text and
   level.
 * The player's return is one line, `player reconnected` to a seat with no connection or `connection taken over` with
-  both connection ids: who came (`claimant`: `same_client` on the seat's own claim, `other_client` for any new entry,
-  another tab or device or the lobby's Return, `unclaimed` for a bot), how long the seat had no connection (`away_ms`)
-  and what timeouts and the AI player did for it since the player last acted or returned (`moves_made`,
-  `calls_passed`). `bin/run-bots-games.sh` and `bin/bad-network.sh` match both texts.
+  both connection ids (`logReturn`). `bin/run-bots-games.sh` and `bin/bad-network.sh` match both texts.
+  `away_ms` is how long the seat had no connection.
 * A dropped participant's line (`player left game`, or the takeover's) names why under `drop_reason` (`DropReason`):
   the server judges it, since only it sees the socket, and hands it to `Manager.Disconnect`. The same line says how long
   the dropped connection had been silent (`silent_ms`), the outage as the server saw it: a reload during one ends in a

@@ -38,19 +38,13 @@ gives way.
   `npm run build` keeps `dist/` production-only.
   Pico form rules and theme tokens, non-button links and the board debug overlay belong to the storybook stylesheet.
 * `package.json` `sideEffects` lists every module with an import-time effect; a new one goes there or the build drops it.
-* Language follows `docs/i18n.md`. Specific to this app: the shared settings rows and the yaku names (`yakuName` from
-  `@ronin/shared/yaku-names`) translate through `frontend/shared`'s own catalogs, never the game's. State keeps
-  codes and no `t()` runs at module scope (`docs/i18n.md`, In code), so a language switch needs only a redraw. A
-  server-owned id family builds its key and gets one test walking every id in all three locales; the yaku one is
-  `frontend/shared/tests/yaku-names.test.ts`. Game logic uses protocol codes and ids, never displayed text. Debug
-  output and storybook prose stay English.
-* The language lives only in the `lang` cookie, with no storage key. A switch from the settings menu applies through
-  the view's `deps.setLanguage` (cookie, `<html lang>`, title) and redraws; it never goes through a command, a
-  reducer or state. The wind letters' script (`deps.setWinds`) and the board appearance (`deps.setBoardAppearance`: tile
-  indices, dora placement) are page attributes set the same way, never client state; `frontend/shared/src/winds.ts`
-  and `board-appearance.ts` say how each persists.
-  The Board tab's other choices go through the same `setBoardAppearance`; its rows and stores live in `frontend/shared`,
-  since the lobby's settings show them too.
+* Language follows `docs/i18n.md`; read its *In code* before adding text or a code that is shown. Specific to this app:
+  the shared settings rows and the yaku names (`yakuName` from `@ronin/shared/yaku-names`) translate through
+  `frontend/shared`'s own catalogs, never the game's. Debug output stays English.
+* The language, the wind letters' script and the board's appearance are page state, never client state: a settings
+  change goes through the view's `deps.setLanguage`, `deps.setWinds` or `deps.setBoardAppearance` and redraws, never
+  through a command, a reducer or state. The Board tab's rows and stores live in `frontend/shared`, since the lobby's
+  settings show them too.
 
 ## Structure
 
@@ -71,7 +65,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   element. The font stack matches the lobby's system sans-serif stack; no font files are downloaded.
 * Zod is `zod/mini` only (lint bans classic: it does not tree-shake and its JIT breaks the CSP). `zod-setup.ts` turns
   the JIT off, so `index.ts` imports it before any module that builds a schema.
-* Lint and format follow the lobby's config; keep them in sync.
+* `.stylelintrc.json` and the options of `.oxfmtrc.json` are copies of the lobby's; change both apps' together.
 * `index.html` gives `body` the same flex column `styles/_theme.scss` gives it; keep the two in step. WebKit restarts
   a running animation when its box is rebuilt, which a change to `body`'s or `#app`'s `display` does, so a mismatch
   makes the page loader (`#page-loader`) restart its tiles when the client's styles land. The loader paints opaque
@@ -86,27 +80,26 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   `supportsBoardCss` checks the CSS features the board cannot lay out without, and a browser lacking one gets a
   notice instead of any page (the lobby shows a banner). A new CSS feature the layout depends on joins that check.
 * `npm run sprite` rebuilds each tile set's committed sprite and its settings preview after a tile SVG
-  changes; never hand-edit them. Each Ronin face keeps its art box as drawn: the faces are centred across by their
-  outline when they are made, and centring them by ink weight would push calligraphic faces (西, 南, the man numerals)
-  visibly off centre. FluffyStuff's sprite centres and scales its faces by ink weight (`scripts/build-tile-sprite.ts`). Its symbols
-  draw past their 300 x 400 art box, so a wide glyph is cut only by the tile's outline. The first set in
-  `frontend/shared/src/tile-sets.ts` is the default, which the game server's tile images, the surround's wallpaper
-  (`npm run motif`) and `index.html`'s preload use. The faces are generated outside the repo; they are committed as the art. `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`)
-  from `entities/tile/lib/tile-body.ts`, whose shares the geometry reads too. The injected sprite stays a rendered zero-size
-  `<svg>`, never hidden: gradients, masks and clips inside `display: none` paint
-  nothing through `<use>`. The standing hand's art is shaded in its inks (`color-mix`, mixed in as the tile sprite is injected), not by a filter or
-  an opacity on the art: Chrome paints some faces blurred at 1x under either. The filter stays only for a browser without
-  `color-mix`, where unshaded red fives would fall under 4.5:1.
-* `npm run kit` rewrites the game server's tile image kit (`backend/game/internal/tileimage/kit.svg`) from the
-  tile set's sprite, `flatCardBox` (`frontend/shared/src/tile-art.ts`) and the theme's colours (each face still draws past its art box there, cut only
-  by its card). Rerun it after
-  any of them changes, since
+  changes; never hand-edit them. The faces are generated outside the repo; they are committed as the art. Each Ronin
+  face keeps its art box as drawn: the faces are centred across by their outline when they are made, and centring them
+  by ink weight would push calligraphic faces (西, 南, the man numerals) visibly off centre. FluffyStuff's faces are not
+  centred when drawn, so its sprite does centre them by ink weight.
+* The first set in `frontend/shared/src/tile-sets.ts` is the default. Changing it means rerunning `npm run kit` and
+  `npm run motif` (the surround's wallpaper) and editing the sprite's path by hand in `index.html`'s preload and
+  `scripts/tile-sprite-preload.ts`.
+* `npm run bodies` rebuilds the tile bodies' sprite (`bodies.svg`) from `entities/tile/lib/tile-body.ts`, whose shares
+  the geometry reads too. The injected bodies' sprite stays a rendered zero-size `<svg>`, never hidden: gradients, masks
+  and clips inside `display: none` paint nothing through `<use>`. The faces' sprite is hidden, so a face's
+  art can use none of them.
+* The standing hand's art is shaded in its inks (`color-mix`), not by a filter or an opacity on the art: Chrome paints
+  some faces blurred at 1x under either. The filter stays only for a browser without `color-mix`, where unshaded red
+  fives would fall under 4.5:1.
+* `npm run kit` rewrites the game server's tile image kit (`backend/game/internal/tileimage/kit.svg`). Rerun it after a
+  change to the default set's sprite, the shared `tile-art.ts` or `tile-face.scss`, or the theme's tile colours:
   `tests/tile-kit.test.ts` fails while the committed kit differs.
 
 ## Tests
 
-* `tests/tsconfig.json` covers the tests and `tsconfig.json` only `src/`, so application code can take stricter compiler
-  flags than the tests; editors pick the nearest one.
 * Build protocol events with the factories in `tests/fixtures/`, never repeated literals. Session and dispatcher tests
   are sequences of client events with the effects each returns, never through the DOM; view tests inject fakes, never
   mock modules.
@@ -129,10 +122,9 @@ viewports a run names (each viewport names its engine: WebKit for iPhones, Chrom
 * The `browser-bars` pages are the only check that a phone's swipe can still collapse the browser's bars, on the
   live and replay routes themselves: run them after a change to either page's shell (`_pages.scss`, the views' root
   markup, the entries' page rest). The unit tests cover the notice alone.
-* Overlap checks follow the spec's tiers: a tile or control over furniture is no failure. The one check on a plate,
-  `checkPlatesClear` (`surfaces/board-badges.ts`), fails a plate's pill drawn within `PLATE_TILE_GAP` px of a tile,
-  a side river's fourth row excepted: it may run over a plate, as on `window-tall`.
+* Overlap checks follow the spec's tiers: a tile or control over furniture is no failure. The plates' own clearance
+  checks in `surfaces/board-badges.ts` are the exception.
 * The check holds a few derived proportions at the reference viewports (`DERIVED` in `surfaces/board-layout.ts`),
   which has their only copy: change it in the same change as an approved composition that moves them.
 * A board state worth checking at phone size is a story (`/play/storybook/decisions?state=<story>`), not a
-  hand-written board. A passing check says nothing about clarity or hierarchy.
+  hand-written board.

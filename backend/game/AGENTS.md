@@ -40,8 +40,7 @@ never `engine`.
 
 `internal/store`, `internal/auth`, `internal/pyjson` and the shared leaves under `backend/internal` are
 leaves beside that line; `internal/replay`, `internal/tenhou` and `internal/stats` sit
-beside `messaging` over the wire. `internal/bots` sits under the session, over the engine's seam types only. The live path never imports `replay`, and the counters type
-lives in the shared `playerstats`, so the store imports only shared leaves. Lint does not keep a command off `store`:
+beside `messaging` over the wire, and `internal/bots` under the session. Lint does not keep a command off `store`:
 keep `cmd/verify` off it by hand so it links no database driver.
 
 Each server package's imports of the module are a depguard rule in `.golangci.yml`, whose `desc` gives the
@@ -81,11 +80,9 @@ a contract.
 
 `internal/messaging` is the only place the engine's vocabulary meets the wire's.
 
-* The engine emits facts only. Every field a message names beyond them comes from the session (the
-  roster, wait ids, timers, the pause) or is derived from the engine's output (a win's points,
-  honba bonus, collected sticks, per-yaku han and pao share; a game end's leftover sticks), never
-  from engine state. A deal, a round end and a game end take their table context from a seat's
-  record once the call's events are applied.
+* The engine emits facts only. Every field a message names beyond them comes from the session or is
+  derived from the engine's output, never from engine state. A deal, a round end and a game end take
+  their table context from a seat's record once the call's events are applied.
 * `play.RoundStarted.SecretWall` is for the server only, although the event is addressed to a seat:
   messaging reads it for the wall hash and the replay, and no seat payload, `SeatView`, `SeatRecord` or
   agent may get it.
@@ -99,12 +96,11 @@ a contract.
 * A round end's scores are those before its payments; its score changes take them to the scores
   after it.
 * A hand shown at a round's end goes out sorted by id (`internal/session/AGENTS.md`, Hand order
-  concealment). A decision's opening follows every event of its call, a seat's furiten change included.
+  concealment). A drawn turn's opening takes the place of its draw event, so a furiten change of the same call
+  comes after it; every other opening follows all the call's events.
 * `ReplayLog` is the one collector of a game's replay records, kept by the session and used alike by
   the fixture generator and the replay and Tenhou tests, so what they record is what the server
-  saves. It validates and encodes each record as it is collected and keeps only bytes, in two copies: the
-  replay's content, saved as it is, and the records without the seed, walls and salts, which the observer
-  timeline reads. A record that fails validation fails the game at that moment.
+  saves. A record that fails validation fails the game at that moment.
 
 ## Session
 
@@ -121,8 +117,7 @@ wait the seat is not part of, whether another seat still owes an answer.
 * The worker's binary is private and optional: it is never in this repo, the image or a deploy. `GAME_BOT_BINARY` names
   it; unset, missing or failing its handshake, the server starts with no bot levels. The levels are decided once, at start:
   a crash later respawns the worker and withdraws nothing.
-* `Host` owns the process: one goroutine spawns it, writes each request, reads its one reply and kills it when a reply is
-  overdue. Requests carry no ids, so a written request's reply is always read, whether or not its caller still waits.
+* Requests carry no ids, so `Host` always reads a written request's reply, whether or not its caller still waits.
   `cmd/gameserver` closes the host after the session has shut down.
 * The session sees it only as `session.Bots` (levels, decide, release), nil when there are no levels, and seats the bots a
   creation names (`internal/session/AGENTS.md`, AI seats). Whatever goes wrong with the worker is an error of that one
@@ -138,33 +133,25 @@ wait the seat is not part of, whether another seat still owes an answer.
 
 ## Server
 
-`internal/server` serves the lobby's REST routes, `/health`, `/status`, `WS /ws/{game_id}` and the
-spectators' `WS /ws/{game_id}/observe`.
+`internal/server` serves the lobby's REST routes and the players' and spectators' sockets (routes in
+`server.go`).
 
-* The server owns each socket: one goroutine reads it, rate-limits and decodes each frame and
-  hands the message to the session, one writes its queue, and one pings it. The session sees it only
-  as a `session.Connection`, so it holds no socket state.
-* A spectator's socket has the same owner, queue, send deadline and ping, but takes no message: one it sends
-  closes it. Spectators have a process-wide limit of their own (`SocketConfig.MaxObservers`), since they need no
-  ticket. `session.Manager.Observe` runs on its goroutine and decides what it is shown and when.
-* A decoded message past the rate limit and the answers before routing (ping, the resync budget)
-  goes through the `Router`, which parses it and calls the session, where a join's or reconnect's
-  ticket is checked. It takes any `session.Connection`, so a harness with no socket routes through the same
-  code.
+* The session sees a socket only as a `session.Connection`, and the `Router` takes any of them, so a harness
+  with no socket routes through the same code.
+* A spectator's socket takes no message: one it sends closes it. Spectators have a process-wide limit of
+  their own (`SocketConfig.MaxObservers`), since they need no ticket.
 * The REST answers have the status codes, JSON keys and error texts the lobby reads, and the
   lobby's creation body is read strictly: exactly its keys, no field of another JSON type, lengths in
-  characters. A socket whose path holds an invalid game id is refused with 403 before the handshake.
+  characters.
 * `/status` is a contract: Telegraf's `fieldinclude` allow-list and its metrics schema store its
   keys, the lobby reads its game counts, and counter-reset detection keys on `started_at`, the
   process start in whole epoch seconds, so counters stay cumulative. A test holds the keys against
   `deploy/config/telegraf.conf`.
-* The list of games playing (`GET /games`) names the players of the seats that play, in wind order from the first dealer as
-  the lobby shows them, and the user ids seated in every game, pending ones included, so it answers
-  only the internal secret. It also lists the levels of the server-run bots (`bot_levels`), empty when there are none: the only
-  place the lobby learns them. A creation naming another level answers 422, a body that is not well formed 400.
+* The list of games playing (`GET /games`) names players and the user ids seated in every game, pending ones
+  included, so it answers only the internal secret. Its `bot_levels` is the only place the lobby learns the
+  levels of the server-run bots.
 * The hand analysis route reaches the engine through `Config.AnalyzeHand`, a function the composition
-  root injects (`engine.AnalyzeHand`), so the server never imports `engine`; it spends CPU on every
-  request, so it answers only the internal secret, and the lobby proxies it to the browser.
+  root injects (`engine.AnalyzeHand`), so the server never imports `engine`.
 * The tile image route (`internal/tileimage`) draws from `kit.svg`, which `npm run kit` generates
   (`frontend/game_v2/AGENTS.md`, Conventions); never hand-edit it. It answers only the internal secret like the hand analysis, and the lobby proxies and caches it.
 * A graceful stop runs on one deadline (`shutdownTimeout`, `cmd/gameserver/main.go`), which must fit
@@ -183,10 +170,9 @@ and the fixture tools.
 * A replay loads only under a ruleset's rules profile (`wire.RulesetOf`): a replay rewritten from
   `0.4-dev` was scored under older rules and does not reproduce. The rerun deals from the seed, never
   from a recorded `WALL`, so a game staged on fixed walls runs again only from its own setup.
-* `cmd/verify` checks a game's stored replay, not its row: it records a rerun under the requested game id
-  and compares it with the stored records (`cmd/verify/verify.go`), so a wrong draw, discard or meld fails as much as a wrong score, and so does a replay copied under
-  another id. `bin/run-bots-games.sh` runs it on the games whose row `lobby-admin verify-games` found
-  completed, which is how `make run-games` verifies its games.
+* `cmd/verify` checks a game's stored replay, not its row, against the records of a rerun, so a wrong draw, discard or
+  meld fails as much as a wrong score, and so does a replay copied under another id. The row is
+  `lobby-admin verify-games`'s to check; `make run-games` runs both.
 
 ## Tenhou export
 
@@ -211,16 +197,16 @@ writes what each named seat's client met, the game client's end-to-end pin of th
 ## Replay fixtures
 
 `cmd/fixtures` also writes the replay files the game client's replay tests and storybook read: the
-four-player set and, in a folder of its own that the four-player client tests do not read, the sanma set. One
-run writes or checks every set: `make generate-fixtures` and the `make fixtures-check` gate.
+four-player set and, in a folder of its own that the four-player client tests do not read, the sanma set.
 
 * A replay scenario plays the engine directly (`cmd/fixtures/replay_scenarios*.go`, `scripted.go`, `replays.go`) and
   records each call through `messaging.ReplayLog` as the session would.
 * Each replay must end in the outcome its scenario names and reproduce its game through
   `internal/replay` from the same setup before it is written; a cut falls between engine calls, as
   the server saves only between steps, and must still load and run.
-* A sanma scenario stages every round it reaches, since its fixed walls have no seeded rounds after them, and starts
-  late (`play.StartPosition`) where it needs a game end. Only its first round's draws are checked against the staging.
+* A sanma scenario stages every round it reaches, as in the seat transcripts, and starts late
+  (`play.StartPosition`) where it needs a game end. In every staged replay only the first round's draws are
+  checked against the staging.
 
 ## Wall measurement and profiles
 
@@ -235,15 +221,15 @@ run writes or checks every set: `make generate-fixtures` and the `make fixtures-
   They play one table at a time, so contention between games shows only in `make profile-games`.
 * Regenerate `cmd/gameserver/default.pgo` (`make update-pgo`) after a large change to the hot path. Test
   binaries ignore it unless built with `-pgo`, which is why the profile scripts pass it.
-* The engine's counting helpers take their own slice type, never a type parameter or a func: with the
-  profile, such a helper made a hand escape and every action copied the whole game to the heap. Only
+* The engine's counting helpers take their own slice type, never a type parameter or a func: built with the
+  profile, such a helper makes a hand escape and every action copy the whole game to the heap. Only
   `make profile-compare` shows it, as bytes per game.
 
 ## Migration
 
-No migration tool is kept: once every stored replay and row is in the current format, the tool that converted
-them is deleted. A release that changes a stored format ships a command of its own that rewrites what is stored
-(`docs/replay-format.md`, Migration), run by hand with both servers stopped, and a later change removes it.
+A release that changes a stored format ships a command of its own that rewrites what is stored
+(`docs/replay-format.md`, Migration), run by hand with both servers stopped. A later change removes the command, so
+none is kept here.
 
 * A rewrite is lossless or leaves the file untouched and fails the run, and a rerun converts nothing
   twice.
@@ -252,18 +238,15 @@ them is deleted. A release that changes a stored format ships a command of its o
 
 `cmd/stats-rebuild` (`make rebuild-stats` locally, `deploy/AGENTS.md` on production) recomputes every
 `player_stats`, `player_recent_places`, `tournament_player_stats` and `player_achievements` row from the completed games' replays with the live path's fold and
-achievement reader, which take the number of seats from the replay's game start. Run it to backfill and after any
+achievement reader. Run it to backfill and after any
 change of a counter's definition or of what an achievement slot counts, since rows merged under the old one look like
-genuine data. It sorts old bot games by the level the bot's account has now, the one it last
-declared on standby or, for the accounts older than the column, the one the lobby's `0016_player_stats_by_opponents` gave it.
+genuine data.
 
 * A player's achievement progress is one array read by position (`backend/internal/achievements`): a new slot is
-  appended after the whole array, and none is ever moved or removed. It is stored as varints, a run of zeros as a zero and
-  its length.
-* `days` holds the UTC day of each unlock in as few bytes as it takes: a checksum of the catalogue, the distinct days, then for each
-  unlock an index into them of just enough bits. It names no achievement: the order is the catalogue's, over the ones the
+  appended after the whole array, and none is ever moved or removed.
+* `days` holds the UTC day of each unlock and names no achievement: the order is the catalogue's, over the ones the
   row's own progress unlocks, so the two columns are only ever written together. After a change to an achievement's id,
-  target, slots or place in the catalogue the checksum differs, and the days of old unlocks are unknown, and not shown,
+  target, slots or place in the catalogue its checksum differs, and the days of old unlocks are unknown, and not shown,
   until `stats-rebuild` runs.
 * Streaks depend on the games' order: the rebuild adds the games by end time, and those that completed since its
   snapshot on top of the snapshot's progress. Two progress sums never merge.
@@ -315,36 +298,29 @@ declared on standby or, for the accounts older than the column, the one the lobb
 The lobby reads what the game server writes, so `store` and the shared `replayfile`, `playerstats` and `achievements` keep the
 formats the lobby reads.
 
-* The SQLite file is shared. The game server creates only `played_games`, its index, `player_stats`, `player_recent_places` and `player_achievements`, in the
-  lobby's DDL; the lobby creates its own tables when it opens the file. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
+* The tables the game server creates (`backend/AGENTS.md`, Shared database) carry the lobby's DDL. A `played_games` row is the JSON the lobby's `games` and `tournament` packages read.
   Its `timer` is the one the game was played under; rows older than the key have none, so their timer is unknown.
-  It reads the lobby's data for two things, through the lobby's views: which seats are accounts,
-  human or bot and of which level (`registered_accounts`), whose stats and achievement progress it keeps, and which tournament a game
-  belongs to (`tournament_of_game`) (none while the file lacks either view: a finish then warns that `stats-rebuild` must count it later, and
-  `stats-rebuild` refuses to run;
-  guests and server-run bots have no account). The finish that first completes a game's row adds those accounts' counters to their
-  `player_stats`, `player_recent_places` and `player_achievements` rows in the same transaction, so a repeated finish counts nothing twice. A completed game whose stats or
-  achievements cannot be read from its records is recorded without that one of the two, and one whose replay does not
-  decode without both, for `stats-rebuild` to count.
+  The lobby's views say which seats are accounts (`registered_accounts`; guests and server-run bots have none) and
+  which tournament a game belongs to (`tournament_of_game`). The finish that first completes a game's row adds the accounts'
+  counters and achievements in the same transaction, so a repeated finish counts nothing twice. A game that cannot be counted
+  then, because the file lacks a view or its records cannot be read, is still recorded, for `stats-rebuild` to count.
   The lobby's triggers on `played_games` copy each row's standings (`name`, `user_id`) into its history index
   on every insert and data update, so a write that changes those keys changes what the history finds.
   A `player_stats` row is one slice of a player's games of a type, by the `opponents` they met (`playerstats.OpponentsOf`): all
   people, all bots of one level, or `mixed` for every other table. A game counts in exactly one slice, so the player's total is
   the merge of at most five rows and is never stored. A bot's level is the one in its seat's name (`ai-<level>-N`), else the
   one its account last declared; a bot with neither makes the table `mixed`. Guests are people.
-  `player_recent_places` holds one letter per game, its opponents and place in one, for the latest 50 games of each kind
-  (`playerstats.RecentPlaces`): at most 250 bytes per player and type, enough for the latest 50 of any kind and of all. Its
-  codes are append-only like the counter slots. A tournament's game also counts in its `tournament_player_stats` row, one per player whatever the
-  game type.
-  Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`), a third of
-  the size of named keys. Its counter slots are append-only: a new counter goes last and needs no migration, only `stats-rebuild` to
+  `player_recent_places` holds the opponents and place of a player's latest 50 games of each kind
+  (`playerstats.RecentPlaces`). Its codes are append-only like the counter slots. A tournament's game also counts in its
+  `tournament_player_stats` row, one per player whatever the game type.
+  Both tables hold a row's stats as an array by position (`playerstats.Stored`, `backend/internal/playerstats/stored.go`). Its
+  counter slots are append-only: a new counter goes last and needs no migration, only `stats-rebuild` to
   count the past games, and a row with more slots than the reader knows is an error, not a silent loss.
   A row's game type (`store/game_types.go`) keeps each mode's and length's `player_stats` rows and history apart, so a new
   mode takes its own type there.
-  `Places` is four long for every type, its last slot 0 where three play.
-  `testdata/python_rows.json` holds rows Python wrote, and Go must write them byte for byte but for
-  `final_score_unit`: every row Go writes ends with that key (`store.FinalScoreUnit`), its final scores
-  in tenths.
+  `testdata/python_rows.json` is a fixed input: Go must write its rows byte for byte but for the two keys
+  `testdata/README.md` names, `place` and `final_score_unit`. Every row Go writes ends with the latter
+  (`store.FinalScoreUnit`), its final scores in tenths.
 * A game's row is its id's durable claim: the start insert keeps an existing row and returns
   `store.ErrGameRecorded`, so once a game's start row is written its id is never played again. A
   game that wrote none (abandoned or withdrawn while pending, refused by the engine, or whose start write failed) leaves no claim in the store.
@@ -391,24 +367,16 @@ formats the lobby reads.
   wall's shape, the domains of the seed's randomness (`docs/rng.md`) and the step from an indicator to its dora. Each is one switch over the table
   in the package that owns it, and everything else about a mode is a `rules.Ruleset` field. Code asks the ruleset or the
   table for the property it needs, never which mode it is. Tile kinds and ids keep their numbers at every table.
-* An explicit wall fits one table: `play.Fixed` four players, `play.SanmaFixed` three. testkit stages both from the
-  same `StartWall`, by the ruleset it is given.
-* Messages and replays list only the seats of the ruleset's table. The replay loader refuses a seat outside it, a deal or
-  final standings that do not list each of its seats once, and a game mode named past the game start.
+* Messages and replays list only the seats of the ruleset's table, and the replay loader refuses any other seat.
 * A `play.StartPosition` replaces East 1 with even scores. Its `RoundNumber` counts the hands played before it,
-  repeats included, and picks the round's wall from a seed. `game.New` refuses a wind the ruleset never plays, a dealer or a nonzero score on
-  a seat outside the table, a score that is not in whole hundreds or that busts under the ruleset, a negative count of honba or
-  riichi sticks, and scores and sticks that do not add up to one starting score per seat that plays. It does not
-  compare `RoundNumber` with the wind and dealer.
+  repeats included, and picks the round's wall from a seed. `game.New` checks the rest against the ruleset
+  (`checkStart`) but does not compare `RoundNumber` with the wind and dealer.
 * `play.Standings` holds `Points` in tenths of a point, and `Scores` that already include the leftover riichi sticks.
-  `Ranked` lists the seats that play by place; seats sharing one go by score, then by distance in turn order from the first dealer.
-* `CheckInvariants` holds at every step: each tile of the table's set is in exactly one place and no other tile is in play,
-  and the scores and riichi sticks add up to one starting score per seat that plays. Once the game is over, the final scores
-  add up to the same total, the points sum to 0 and the places run from 1 without a gap, except that tied seats share a place where the ruleset splits ties.
+* `CheckInvariants` holds after every step, the one that ends the game included.
 * A North set aside (`rules.Ruleset.Nuki`, `internal/engine/internal/round/nuki.go`) is its own action, event and call source,
   neither a meld nor a kan: as a meld it would open the hand, as a kan it would score chankan and count toward four kans. Every rule
   that asks whether the first go-around is unbroken counts it, in the round and in the fold of a seat's record alike.
-* A live game's ruleset comes from its creation body: an absent `mode` is `RulesetRonin4P`, `"sanma"` is `RulesetRonin3P`, `length` picks the tonpusen form of either, `rules` the variations of a four-player one, and
+* A live game's ruleset comes from its creation body, and
   `server/create.go` is the only place that reads it (`internal/session/AGENTS.md`, Seed, roster and options). The lobby sends
   `mode` for a sanma room only, and no body selects a Tenhou or an RRC ruleset.
 
@@ -438,8 +406,7 @@ code under `internal/engine/`:
   since Go has no enum with payloads: an unexported marker method, one struct per variant, and
   `//sumtype:decl` in the interface's doc comment, the only place that directive works.
 * A switch over a sum type or an enum lists every variant, which lint holds; a `default:` does not
-  cover a missing one. A package that switches over a sum type imports the package that declares it,
-  since gochecksumtype does not see through a type alias.
+  cover a missing one.
 * `Refusal` is a domain outcome, deliberately not an `error`: a player's refused action is an
   expected result. `error` stays for failures that are not one. A state the rules say cannot
   happen, such as the scorer rejecting an offered hand for anything but no yaku, a settled win for

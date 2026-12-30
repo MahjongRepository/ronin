@@ -50,7 +50,8 @@ The `Makefile` lists the targets; the non-obvious ones:
   Easy and medium bots are offered when `ronin-bots` is built in `BOT_ROOT` (`cargo build --release -p ronin-bots`
   in its `rust/`) or `GAME_BOT_BINARY` names it, never with `DOCKER=1`.
   To see the app in a browser, drive it with the `agent-browser` skill plus this project's
-  `app-browser` skill (`.claude/skills/app-browser/`).
+  `app-browser` skill. The project's skills are `.claude/skills/<name>/SKILL.md`: read the file when your
+  tool does not list the skill.
 * `make test`: the Go tests of both servers, an alias of `make test-go`.
 * `make profile [BENCH=game|lobby|<benchmark>]`: benchmark and profile both servers: the game server's full
   game (`engine`, `router`, `socket`) and the lobby's page requests and room starts (`pages`, `rooms`).
@@ -88,11 +89,10 @@ The `Makefile` lists the targets; the non-obvious ones:
 Several checkouts run their stacks and checks at the same time.
 
 * `bin/worktree-settings.sh` gives each checkout its own ports, container names, session cookie and
-  `agent-browser` session; every script that starts something sources it. The main checkout keeps the
-  well-known ports (lobby `:8710`, game server `:8712`, Vite `:5173` and `:5175`); a linked worktree
-  takes the lowest free slot on first use, kept in its git directory and freed when git removes the
-  worktree. Run it to see the values, or load them with `eval "$(bin/worktree-settings.sh)"`; never write
-  a port into a script or a command. A variable already set in the environment wins.
+  `agent-browser` session; every script that starts something sources it. Run it to see the values, or
+  load them with `eval "$(bin/worktree-settings.sh)"`; never write a port into a script or a command,
+  because a linked worktree's differ from the main checkout's. A variable already set in the environment
+  wins.
 * A new local port, container or cookie gets its value there, for the main checkout and for a slot.
 * `var/` is per worktree, so its database starts empty.
 * After `git worktree add`, `make setup-worktree` links `thoughts/` and installs the frontends (the
@@ -106,9 +106,10 @@ Several checkouts run their stacks and checks at the same time.
 ## Workflow
 
 * While iterating, run only the tests your change touches (a frontend file:
-  `cd frontend/<app> && npx vitest run <path>`), plus the lint and typecheck targets: `make lint` (`make lint-go` plus
-  `make check-i18n`) is backend only and runs without `make install-frontend`, which
-  `make lint-frontend` and `make typecheck-frontend` need.
+  `cd frontend/<app> && npx vitest run <path>`), plus the lint and typecheck targets: `make lint` is
+  `make lint-go` plus `make check-i18n`, which checks the frontend's catalogs too, so run the latter after
+  any change to UI strings. Neither needs `make install-frontend`; `make lint-frontend` and
+  `make typecheck-frontend` do.
   `make test` and `make run-all-checks` are slow, and the latter rewrites files, so they run once, at
   the end. A `go` command outside `make` goes through `mise exec --`, and a Go engine change has its
   own race run (`backend/AGENTS.md`, Tooling).
@@ -123,11 +124,16 @@ Several checkouts run their stacks and checks at the same time.
   it succeeds. Run one heavy command at a time, subagents included. If the wait times out (exit 124),
   find what holds the load with `ps -eo pid,pcpu,etime,args --sort=-pcpu | head` and tell the user; never
   kill a process you did not start.
-* When wrapping up work that changed files, run `make run-all-checks` and report which checks ran.
+* When the whole piece of work is finished, not after each task or review fix, run `make run-all-checks`
+  if files changed, and report which checks ran. A subagent runs it only when its prompt says so: its
+  formatters rewrite files under whoever else works in the tree.
 * A visual change is checked in the browser (`frontend/AGENTS.md`, UI changes).
+* Deliver what was asked, whole and no wider. A bug or cleanup you notice beside it goes in your report,
+  not in the change, unless the change cannot work without it.
 * When a step needs no input from the user, keep going. The local stack is disposable: restart
   `make run-local-server` and free its ports without asking. Stop and ask only when you cannot continue
-  without the user, or before a step reserved for them:
+  without the user, or before a step reserved for them that they have not already asked for, and first finish
+  what does not depend on the answer. Reserved steps:
   * `make run-games`, `make profile-games` and `make run-tournament`, for their side effects; tests and
     `make run-all-checks` are the verification.
   * every `make -C deploy` target, because each acts on the production server (`TARGET` defaults to
@@ -135,7 +141,8 @@ Several checkouts run their stacks and checks at the same time.
     `spot-metrics-sql` and `spot-backup-list`. `spot-check-logs-errors` builds the working tree's
     `backend/cmd/check-logs`, uploads it and runs it on the server, so it is read-only only while that
     tool is.
-  * anything destructive outside the disposable local stack.
+  * anything destructive outside the disposable local stack, or visible to others: a push, a release, a
+    change on the production server by another route.
 * After a structural change, update the nearest `AGENTS.md` it invalidates; after a rule change,
   update `docs/game-rules.md` and the players' rules page at `/man`
   (`backend/lobby/internal/web/templates/man.*.html`). Keep `AGENTS.md` to architecture, invariants and rules the code
@@ -157,14 +164,11 @@ Several checkouts run their stacks and checks at the same time.
   a neighbour step bound), not the pixels of one viewport. A same-build encode and decode proves no
   compatibility: that takes a committed or cross-language fixture.
 * When changing a scenario, remove the assertions in it that have become redundant.
-* A test earns its place by pinning behaviour that could plausibly break: a subtle domain rule
-  (goshashonyu rounding of an exact 500 remainder), a layered decision (pon over chi, then seat
-  distance) or a counting edge. Test outcomes, not internal mechanics, and do not restate the
-  framework or the implementation (constructor fields read back, `isinstance` checks, a constant's value).
+* Worth a test: a subtle domain rule (goshashonyu rounding of an exact 500 remainder), a layered decision
+  (pon over chi, then seat distance), a counting edge.
 * Keep committed suites lean: essential flows and fixed bugs, one scenario per test, no scenario
   twice. Before adding a test, extend the scenario's existing test with an assertion. To probe a
-  nuance, write a throwaway test or script in the scratchpad and delete it once answered.
-* Test names follow each area's pattern: `backend/AGENTS.md` (Tests) for Go,
-  `frontend/AGENTS.md` for the apps.
+  nuance, write a throwaway test or script outside the repo (a Go test of an `internal` package has to sit
+  in the module while it runs), delete it once answered and never commit it.
 * Never wait out a real timer or delay in a test; shorten it through configuration or an injected
   value, and cover the deadline itself once.
