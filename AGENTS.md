@@ -95,8 +95,9 @@ Several checkouts run their stacks and checks at the same time.
   wins.
 * A new local port, container or cookie gets its value there, for the main checkout and for a slot.
 * `var/` is per worktree, so its database starts empty.
-* After `git worktree add`, `make setup-worktree` links `thoughts/` and installs the frontends (the
-  ticket hub does both itself).
+* Make a worktree to work in with `bin/worktree.sh <new branch> [path]`, not `git worktree add`: it branches
+  from the checkout the script is in, runs `make setup-worktree` (links `thoughts/`, installs the frontends)
+  and prints the path. The ticket hub runs it too, so what every worktree needs goes into that target.
 * `thoughts/` in a worktree is a link to the main checkout's folder, and git does not keep what is in it.
   Never delete, empty or move it as a whole; delete what your own work made, by its name.
   `bin/guard-thoughts.py`, a hook of Claude Code (`.claude/settings.json`) and Codex
