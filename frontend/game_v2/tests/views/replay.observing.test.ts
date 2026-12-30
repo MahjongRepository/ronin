@@ -65,6 +65,7 @@ function observeAnswer(
         delayMs: 300_000,
         ended: false,
         gameType: GAME_TYPE.HANCHAN,
+        handByHand: false,
         mode: FOUR_PLAYER,
         next,
         players: ["Akagi", "Washizu", "Ten", "Hiro"],
@@ -171,6 +172,14 @@ describe("mountReplayView - observing", () => {
             ),
         ).toEqual(["bottom-discards", "right-discards", "top-discards"]);
         expect(host.querySelectorAll(".board-zones__field")).toHaveLength(2);
+    });
+
+    it("says a ranked round is shown once it ends when its countdown is over and nothing came", () => {
+        const observe = fakeObserve();
+        const { host } = mountReplay("", { openObserve: observe.openObserve });
+        observe.push(observeAnswer(new Uint8Array(), 0, { handByHand: true }));
+
+        expect(textOf(host, ".seating__confirm")).toBe("Shown when the round ends");
     });
 
     it("asks before leaving the countdown, Escape going back to it and the game's start leaving the question open", () => {

@@ -306,3 +306,54 @@ func TestObserve_WhenAStickerFallsBetweenTwoMoves_ShouldShowItOnItsTurnAndKeepIt
 		}
 	})
 }
+
+func TestObserve_WhenTheGameIsRanked_ShouldShowAHandOnlyOnceItEndedAndIsOldEnough(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1)
+		h := newHarness(t, withSeed(seed), withWalls(secondSeatTsumoWall(t), shuffledWall(seed, 1)),
+			withTiming(noWaits), withTestObserveDelay())
+		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled,
+			play.RulesetRonin4P, session.GameSettings{Ranked: true, BaseTurn: play.Some(time.Hour)})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		alice, bob := h.join("Alice"), h.join("Bob")
+		watching := h.spectate(t, 0)
+		h.m.Disconnect(bob, session.DropClientClosed)
+		h.sticker(alice, 3)
+
+		sleep(3 * testObserveDelay)
+		if open := watching.take(); len(open.Records) != 0 || len(open.Stickers) != 0 || open.Next != 0 {
+			t.Fatalf("shown of the open hand = %v, stickers %v, next %d, want nothing",
+				eventTypes(recordsOf(t, open)), open.Stickers, open.Next)
+		}
+
+		discardDrawn(t, h, alice)
+		old := watching.take()
+		wantOld := []wire.EventType{wire.EventGameStarted, wire.EventRoundStarted, wire.EventDraw, wire.EventSeatControl}
+		if diff := cmp.Diff(wantOld, eventTypes(recordsOf(t, old))); diff != "" || len(old.Stickers) != 1 {
+			t.Errorf("shown as the hand ends: %d stickers, want 1, records differ (-want +got):\n%s", len(old.Stickers), diff)
+		}
+
+		h.confirm(alice)
+		if got := len(ofEvent(alice.messages(), wire.EventRoundStarted)); got != 2 {
+			t.Fatalf("alice was dealt %d hands, want 2", got)
+		}
+		sleep(testObserveDelay - time.Millisecond)
+		if early := watching.take(); len(early.Records) != 0 {
+			t.Errorf("records of the hand's end shown before the delay = %v, want none", eventTypes(recordsOf(t, early)))
+		}
+
+		sleep(time.Millisecond)
+		wantEnd := []wire.EventType{wire.EventDiscard, wire.EventDraw, wire.EventRoundEnd}
+		if diff := cmp.Diff(wantEnd, eventTypes(recordsOf(t, watching.take()))); diff != "" {
+			t.Errorf("records of the hand's end differ (-want +got):\n%s", diff)
+		}
+
+		sleep(3 * testObserveDelay)
+		if next := watching.take(); len(next.Records) != 0 {
+			t.Errorf("records of the next hand while it is open = %v, want none", eventTypes(recordsOf(t, next)))
+		}
+	})
+}

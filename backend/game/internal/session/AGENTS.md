@@ -262,6 +262,10 @@ order.
   a spectator follows the game to its end. It lives in memory only.
 * A restored or reloaded game is not observed any more: `registerRebuilt` takes its timeline off the registry, which ends every open view within a
   heartbeat. Its replay is whole.
+* A ranked game is shown hand by hand: an entry, a sticker included, must also belong to a finished hand
+  (`releasedLocked`), at any delay. Showing and the wake-up time both stop at that prefix: an open hand older than the
+  delay would otherwise arm an already expired timer again and again. A hand counts as finished once its round end was
+  followed, not while the discard hold keeps it, and the seal releases everything, an unfinished last hand included.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's

@@ -223,6 +223,7 @@ function observesOnce(load: LoadReplay, availableInMs: number): OpenObserve {
                 delayMs: 300_000,
                 ended: false,
                 gameType: GAME_TYPE.HANCHAN,
+                handByHand: false,
                 mode: FOUR_PLAYER,
                 next: 1,
                 players: OBSERVED_PLAYERS,

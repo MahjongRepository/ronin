@@ -341,6 +341,7 @@
     "replay.links.view_from": "{player}の視点で見る",
     "replay.loading.loading": "牌譜を読み込んでいます…",
     "replay.loading.waiting": "牌譜の保存を待っています…",
+    "replay.observe.after_round": "局が終わると表示されます",
     "replay.observe.countdown": "開始まで{time}",
     "replay.observe.delayed_detail": {
         "other": "進行中の対局を{count}分遅れで表示しています。"

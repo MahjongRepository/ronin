@@ -128,6 +128,7 @@ func encodeObservation(seen session.Observation, first bool) []byte {
 	return wire.EncodeStrMap(wire.StrMap{
 		{Key: "game_type", Value: wire.Str(seen.Game.GameType)},
 		{Key: "players", Value: players},
+		{Key: "hand_by_hand", Value: wire.Bool(seen.HandByHand)},
 		{Key: "delay_ms", Value: wire.Int(seen.Game.ObserveDelay.Milliseconds())},
 		{Key: "available_in_ms", Value: wire.Int(seen.AvailableIn.Milliseconds())},
 		{Key: "next", Value: wire.Int(seen.Next)},

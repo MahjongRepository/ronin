@@ -21,6 +21,7 @@ const observedHeartbeat = 15 * time.Second
 
 type Observation struct {
 	Game        StartedGame
+	HandByHand  bool
 	AvailableIn time.Duration
 	Records     []byte
 	Stickers    []ObservedSticker
@@ -36,15 +37,17 @@ type ObservedSticker struct {
 }
 
 type observerTimeline struct {
-	started StartedGame
+	started    StartedGame
+	handByHand bool
 
-	mu       sync.Mutex
-	content  []byte
-	entries  []observedEntry
-	stickers map[int]ObservedSticker
-	followed int
-	endedAt  play.Option[time.Time]
-	changed  chan struct{}
+	mu               sync.Mutex
+	content          []byte
+	entries          []observedEntry
+	stickers         map[int]ObservedSticker
+	followed         int
+	finishedHandsEnd int
+	endedAt          play.Option[time.Time]
+	changed          chan struct{}
 }
 
 type observedEntry struct {
@@ -57,8 +60,10 @@ type observerEntry struct {
 	expiresAt play.Option[time.Time]
 }
 
-func newObserverTimeline(started StartedGame) *observerTimeline {
-	return &observerTimeline{started: started, stickers: map[int]ObservedSticker{}, changed: make(chan struct{})}
+func newObserverTimeline(started StartedGame, handByHand bool) *observerTimeline {
+	return &observerTimeline{
+		started: started, handByHand: handByHand, stickers: map[int]ObservedSticker{}, changed: make(chan struct{}),
+	}
 }
 
 func (t *observerTimeline) announceLocked() {
@@ -80,9 +85,21 @@ func (t *observerTimeline) follow(log *messaging.ReplayLog, upTo int, stamp time
 		t.entries = append(t.entries, observedEntry{sinceStart: sinceStart, contentEnd: end})
 	}
 
+	if finished := log.FinishedRoundsLen(); finished > 0 && finished <= upTo {
+		t.finishedHandsEnd = ends[finished-1]
+	}
+
 	t.content = content
 	t.followed = upTo
 	t.announceLocked()
+}
+
+func (t *observerTimeline) releasedLocked() int {
+	if !t.handByHand || t.endedAt.OK {
+		return len(t.entries)
+	}
+
+	return sort.Search(len(t.entries), func(i int) bool { return t.entries[i].contentEnd > t.finishedHandsEnd })
 }
 
 func (t *observerTimeline) annotate(sticker ObservedSticker, stamp time.Time) {
@@ -123,11 +140,13 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 
 	cutoff := now.Add(-t.started.ObserveDelay)
 	shownSinceStart := cutoff.Sub(t.started.StartedAt)
-	last := sort.Search(len(t.entries), func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
+	released := t.releasedLocked()
+	last := sort.Search(released, func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
 	first := min(from, last)
 
 	seen := Observation{
 		Game:        t.started.copied(),
+		HandByHand:  t.handByHand,
 		AvailableIn: max(0, -shownSinceStart),
 		Records:     slices.Clip(t.content[t.contentEndLocked(first):t.contentEndLocked(last)]),
 		Next:        last,
@@ -145,7 +164,7 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 
 	var wait observedWait
 	switch {
-	case last < len(t.entries):
+	case last < released:
 		wait.due = play.Some(t.started.StartedAt.Add(t.entries[last].sinceStart + t.started.ObserveDelay))
 	case t.endedAt.OK:
 		wait.due = play.Some(t.endedAt.Value.Add(t.started.ObserveDelay))

@@ -349,6 +349,7 @@
     "replay.links.view_from": "View from {player}",
     "replay.loading.loading": "Loading the replay…",
     "replay.loading.waiting": "Waiting for the replay to be saved…",
+    "replay.observe.after_round": "Shown when the round ends",
     "replay.observe.countdown": "Starts in {time}",
     "replay.observe.delayed_detail": {
         "one": "Live game, shown {count} minute behind the table.",

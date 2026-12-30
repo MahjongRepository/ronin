@@ -95,6 +95,7 @@ function answer(
             delayMs: 300_000,
             ended,
             gameType: GAME_TYPE.HANCHAN,
+            handByHand: false,
             mode: FOUR_PLAYER,
             next: from + carried.length,
             players: PLAYERS,

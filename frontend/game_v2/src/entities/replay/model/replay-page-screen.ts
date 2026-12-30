@@ -100,6 +100,7 @@ export interface ObserveCountdown {
     readonly mode: GameMode;
     readonly gameType: GameType | null;
     readonly delayMs: number;
+    readonly handByHand: boolean;
     readonly availableAt: number;
     readonly remainingMs: number;
     readonly redrawAt: number | null;

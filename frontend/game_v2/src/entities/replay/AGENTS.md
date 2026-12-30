@@ -64,6 +64,9 @@ Observing) and read on as records arrive, keeping the view, the reader's setting
   (`observedResultHold`), even with the next deal there. Once read, a page too far behind (`OBSERVE_CATCH_UP_STOPS`) goes
   straight to the newest stop, so the lag of one result never adds to the next's; a whole round that ran under a result
   is skipped that way, its own result included, by design.
+- A ranked game comes hand by hand: the server holds a hand's moves until the hand ends, and each still waits out the
+  delay. A hand longer than the delay is therefore released in one batch at its end and the page may skip ahead
+  (`OBSERVE_CATCH_UP_STOPS`), which is accepted. Until the first hand ends, the waiting table says so (`handByHand`).
 - A lost stream, or one silent past `OBSERVE_SILENCE_MS`, is opened again from its cursor. That limit must stay above
   the server's heartbeat.
 - Its seats' stickers live on the `ObserveStream` and run on the page's clock apart from the cursor and autoplay, so

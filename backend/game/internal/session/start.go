@@ -136,7 +136,7 @@ func (g *game) startGame() error {
 	g.saveStart(seed)
 
 	listed := g.startedGame(seed)
-	g.observed = newObserverTimeline(listed)
+	g.observed = newObserverTimeline(listed, g.ranked)
 	g.m.markPlaying(g, listed)
 
 	g.engine = started

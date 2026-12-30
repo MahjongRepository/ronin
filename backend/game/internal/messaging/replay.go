@@ -17,6 +17,7 @@ type ReplayLog struct {
 	content      []byte
 	observed     []byte
 	observedEnds []int
+	finished     int
 	liveTiles    int
 	wallHash     play.Option[string]
 }
@@ -60,6 +61,10 @@ func (r *ReplayLog) Collect(events []play.Emitted, table func() Table) error {
 		err = r.add(record)
 		if err != nil {
 			return err
+		}
+
+		if _, roundEnded := emitted.Event.(play.RoundEnded); roundEnded {
+			r.finished = r.Len()
 		}
 	}
 
@@ -115,6 +120,10 @@ func (r *ReplayLog) Content() []byte {
 // Len counts the records after the version record.
 func (r *ReplayLog) Len() int {
 	return len(r.observedEnds)
+}
+
+func (r *ReplayLog) FinishedRoundsLen() int {
+	return r.finished
 }
 
 // Observed returns the first count records, at least one, as an observer may read them, encoded without

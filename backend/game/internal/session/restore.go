@@ -109,7 +109,7 @@ func (m *Manager) rebuiltGame(saved store.SavedGame) (*game, error) {
 	g.botCharacters = start.BotCharacters
 	g.seatAll(start.Seed)
 	g.start, g.startRecorded = g.startRow(start.StartedAt), true
-	g.observed = newObserverTimeline(g.startedGame(start.Seed))
+	g.observed = newObserverTimeline(g.startedGame(start.Seed), g.ranked)
 
 	err = g.rerun(start.Seed, start.AbsentSeats, saved.Steps)
 	if err != nil {

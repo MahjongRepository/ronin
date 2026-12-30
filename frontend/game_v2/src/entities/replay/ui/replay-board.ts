@@ -369,15 +369,18 @@ function countdownTime(remainingMs: number): string {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function ObserveCountdownControls({ delayMs, remainingMs }: ObserveCountdown): TemplateResult {
-    const label =
-        remainingMs > 0
-            ? t("replay.observe.countdown", { time: countdownTime(remainingMs) })
-            : t("replay.observe.starting");
+function countdownLabel({ handByHand, remainingMs }: ObserveCountdown): string {
+    if (remainingMs > 0) {
+        return t("replay.observe.countdown", { time: countdownTime(remainingMs) });
+    }
+    return t(handByHand ? "replay.observe.after_round" : "replay.observe.starting");
+}
+
+function ObserveCountdownControls(countdown: ObserveCountdown): TemplateResult {
     return html`<div class="seating__actions seating__actions--observe">
-        <p class="seating__note">${liveDetail(delayMs)}</p>
+        <p class="seating__note">${liveDetail(countdown.delayMs)}</p>
         <button type="button" class="seating__action seating__confirm" disabled>
-            <span class="seating__confirm-label"><span>${label}</span></span>
+            <span class="seating__confirm-label"><span>${countdownLabel(countdown)}</span></span>
         </button>
     </div>`;
 }

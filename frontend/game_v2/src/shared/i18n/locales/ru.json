@@ -365,6 +365,7 @@
     "replay.links.view_from": "Вид с места игрока {player}",
     "replay.loading.loading": "Загрузка записи…",
     "replay.loading.waiting": "Ждём, когда запись сохранится…",
+    "replay.observe.after_round": "Раздача появится, когда закончится",
     "replay.observe.countdown": "Начало через {time}",
     "replay.observe.delayed_detail": {
         "one": "Игра идёт сейчас и показывается с задержкой в {count} минуту.",
