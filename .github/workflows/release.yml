@@ -45,6 +45,18 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
+      - name: Require the released commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          released=$(gh api "repos/${GITHUB_REPOSITORY}/commits/tags/${VERSION}" --jq .sha) || released=none
+          if [[ "$released" != "$SHA" ]]; then
+            echo "::error::$SHA is not the commit released as $VERSION ($released), so it must not replace that image or latest"
+            exit 1
+          fi
+
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
