@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"maps"
 	"os"
+	"os/exec"
 	"runtime/debug"
 	"slices"
 	"sync"
@@ -71,14 +72,19 @@ type answer struct {
 }
 
 func Start(ctx context.Context, path string, log *slog.Logger) (*Host, error) {
-	hash, err := hashBinary(path)
+	resolved, err := exec.LookPath(path)
+	if err != nil {
+		return nil, err
+	}
+
+	hash, err := hashBinary(resolved)
 	if err != nil {
 		return nil, err
 	}
 
 	ctx, cancel := context.WithCancel(ctx)
 	h := &Host{
-		path:         path,
+		path:         resolved,
 		log:          log,
 		hash:         hash,
 		watchdog:     defaultWatchdog,

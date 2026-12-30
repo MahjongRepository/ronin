@@ -82,7 +82,7 @@
     "test_play": true
   },
   "ranked_request": {
-    "game_id": "game-0002",
+    "game_id": "game-0001",
     "players": [
       {
         "name": "carol",

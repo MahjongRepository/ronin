@@ -346,7 +346,7 @@ func TestCreateGame_WhenBotsFillTheOpenSeats_ShouldTakeOnlyTheLevelsItLists(t *t
 		t.Errorf("POST /games with %s's bots request = %d %v, want 201", createGamePath, got.status, got.body)
 	}
 
-	if got := h.request(http.MethodPost, "/games", bytes.NewReader(exchange.Ranked), internalBearer); got.status != http.StatusCreated {
+	if got := newHarness(t).request(http.MethodPost, "/games", bytes.NewReader(exchange.Ranked), internalBearer); got.status != http.StatusCreated {
 		t.Errorf("POST /games with %s's ranked request = %d %v, want 201", createGamePath, got.status, got.body)
 	}
 }

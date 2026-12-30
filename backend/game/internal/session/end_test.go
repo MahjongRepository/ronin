@@ -170,6 +170,7 @@ func TestDisconnect_WhenEveryoneLeavesARankedGameOfPeopleOnly_ShouldPlayItToItsR
 		for i, name := range names {
 			conns[i] = h.join(name)
 		}
+
 		for _, conn := range conns {
 			h.m.Disconnect(conn, session.DropClientClosed)
 		}
