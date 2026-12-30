@@ -47,14 +47,14 @@ func insertPlayerRank(t *testing.T, path, values string) {
 	}
 }
 
-func TestRecordCompleted_WhenARankedGameSeatsAGuestAndABot_ShouldSettleOnlyTheRegisteredPlayersOnce(t *testing.T) {
+func TestRecordCompleted_WhenARankedGameSeatsBots_ShouldSettleOnlyTheRegisteredPlayersOnce(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	migrateLobbyAccounts(t, path, map[string]string{"alice": "human", "bob": "human"})
 	insertPlayerRank(t, path, "'alice', 4, '1k', 350, 1, 2, 5, 3, 7")
 
 	start := rankedStart("ranked", store.GameTypeHanchan,
-		store.Player{Name: "alice", UserID: "alice"}, store.Player{Name: "Nanashi-1", UserID: "guest"},
-		store.Player{Name: "ai-easy-1"}, store.Player{Name: "bob", UserID: "bob"})
+		store.Player{Name: "alice", UserID: "alice"}, store.Player{Name: "ai-easy-1"},
+		store.Player{Name: "ai-easy-2"}, store.Player{Name: "bob", UserID: "bob"})
 	err := errors.Join(
 		db.RecordStart(t.Context(), start),
 		recordCompleted(t.Context(), db, start, fixtureEndedAt, resultOfPlaces(1, 2, 3, 4)),
@@ -90,8 +90,8 @@ func TestRecordCompleted_WhenARankedGameSeatsAGuestAndABot_ShouldSettleOnlyTheRe
 
 	wantStored := map[string]string{
 		"alice":     `{"before":"1k","total_before":350,"after":"1d","total_after":550}`,
-		"Nanashi-1": "",
 		"ai-easy-1": "",
+		"ai-easy-2": "",
 		"bob":       `{"before":"2k","total_before":0,"after":"2k","total_after":0}`,
 	}
 	if diff := cmp.Diff(wantStored, stored); diff != "" {

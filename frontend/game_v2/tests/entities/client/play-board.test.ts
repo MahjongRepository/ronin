@@ -53,7 +53,6 @@ const ACCOUNT_LOSING_4_DAN: RankedOptions = {
         { kind: "bot", level: "easy" },
     ],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: null, rank: "4d", total: 1200 },
             { change: null, rank: "4d", total: 1100 },

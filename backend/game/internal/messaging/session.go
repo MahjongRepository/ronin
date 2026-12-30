@@ -191,8 +191,8 @@ type GameOptions struct {
 }
 
 type RankedOptions struct {
-	Seats                    []RankedSeat
-	RegisteredRecipientStake play.Option[RankedStake]
+	Seats          []RankedSeat
+	RecipientStake RankedStake
 }
 
 type RankedStake struct {
@@ -215,20 +215,16 @@ func (o RankedOptions) payload() wire.Map {
 		}
 	}
 
-	m := wire.Map{{Key: wire.KeyRankedSeats, Value: seats}}
-	stake := o.RegisteredRecipientStake
-	if !stake.OK {
-		return append(m, wire.Field{Key: wire.KeyRankedAsGuest, Value: wire.Bool(true)})
-	}
-
-	outcomes := make(wire.Array, 0, len(stake.Value.OutcomesByPlace))
-	for _, outcome := range stake.Value.OutcomesByPlace {
+	outcomes := make(wire.Array, 0, len(o.RecipientStake.OutcomesByPlace))
+	for _, outcome := range o.RecipientStake.OutcomesByPlace {
 		outcomes = append(outcomes, rankOutcome(outcome))
 	}
 
-	return append(m,
-		wire.Field{Key: wire.KeyRankTotal, Value: wire.Int(stake.Value.Total)},
-		wire.Field{Key: wire.KeyRankOutcomes, Value: outcomes})
+	return wire.Map{
+		{Key: wire.KeyRankedSeats, Value: seats},
+		{Key: wire.KeyRankTotal, Value: wire.Int(o.RecipientStake.Total)},
+		{Key: wire.KeyRankOutcomes, Value: outcomes},
+	}
 }
 
 func rankOutcome(outcome ranks.Outcome) wire.Map {

@@ -86,7 +86,6 @@ export const WIRE_KEY = {
     QUALIFYING_SEATS: 39,
     RANK: 144,
     RANKED: 148,
-    RANKED_AS_GUEST: 152,
     RANKED_SEATS: 149,
     RANK_AFTER: 142,
     RANK_BAR_END: 147,

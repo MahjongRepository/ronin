@@ -37,35 +37,20 @@ const rankOutcomeSchema = z.pipe(
     })),
 );
 
-const rankedSeatsSchema = z.array(rankedSeatSchema);
-
-export const rankedOptionsSchema = z.union([
-    z.pipe(
-        z.object({
-            [WIRE_KEY.RANKED_AS_GUEST]: z.literal(true),
-            [WIRE_KEY.RANKED_SEATS]: rankedSeatsSchema,
-        }),
-        z.transform((raw) => ({
-            seats: raw[WIRE_KEY.RANKED_SEATS],
-            viewerStake: { kind: "guest" as const },
-        })),
-    ),
-    z.pipe(
-        z.object({
-            [WIRE_KEY.RANKED_SEATS]: rankedSeatsSchema,
-            [WIRE_KEY.RANK_OUTCOMES]: z.array(rankOutcomeSchema),
-            [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
-        }),
-        z.transform((raw) => ({
-            seats: raw[WIRE_KEY.RANKED_SEATS],
-            viewerStake: {
-                kind: "account" as const,
-                outcomesByPlace: raw[WIRE_KEY.RANK_OUTCOMES],
-                total: raw[WIRE_KEY.RANK_TOTAL],
-            },
-        })),
-    ),
-]);
+export const rankedOptionsSchema = z.pipe(
+    z.object({
+        [WIRE_KEY.RANKED_SEATS]: z.array(rankedSeatSchema),
+        [WIRE_KEY.RANK_OUTCOMES]: z.array(rankOutcomeSchema),
+        [WIRE_KEY.RANK_TOTAL]: rankPointsSchema,
+    }),
+    z.transform((raw) => ({
+        seats: raw[WIRE_KEY.RANKED_SEATS],
+        viewerStake: {
+            outcomesByPlace: raw[WIRE_KEY.RANK_OUTCOMES],
+            total: raw[WIRE_KEY.RANK_TOTAL],
+        },
+    })),
+);
 
 const rankProgressSchema = z.pipe(
     z
@@ -113,10 +98,7 @@ export function coversRankedSeats(ranked: RankedOptions | null, seatCount: numbe
         return true;
     }
     const { seats, viewerStake } = ranked;
-    return (
-        seats.length === seatCount &&
-        (viewerStake.kind === "guest" || viewerStake.outcomesByPlace.length === seatCount)
-    );
+    return seats.length === seatCount && viewerStake.outcomesByPlace.length === seatCount;
 }
 
 export type RankedOptions = z.output<typeof rankedOptionsSchema>;

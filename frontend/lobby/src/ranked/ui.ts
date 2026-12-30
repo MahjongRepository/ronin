@@ -1,10 +1,12 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { GAME_LENGTH_NAMES } from "@/game-modes";
+import { guestWarningTemplate } from "@/guest-warning-ui";
 import { t, tParts } from "@/i18n";
 import { describeRankedError } from "@/ranked/errors";
 import { type RankedActions } from "@/ranked/handlers";
 import {
+    GUEST_ACCOUNT,
     PAGE_ERROR,
     type RankedQueue,
     type RankedState,
@@ -24,7 +26,21 @@ function clockText(seconds: number): string {
     return `${String(Math.floor(seconds / SECONDS_PER_MINUTE))}:${rest}`;
 }
 
+function guestTemplate(): TemplateResult {
+    return html`${guestWarningTemplate({
+        hint: (register) => tParts("ranked.guest_note", { register }),
+        registerLabel: t("stats.guest_register_link"),
+        title: t("ranked.guest_title"),
+    })}
+        <div class="ranked-wait-actions">
+            <a href="/" class="lobby-link-btn secondary">${t("common.back_to_lobby")}</a>
+        </div>`;
+}
+
 function endedTemplate(state: RankedState, actions: RankedActions): TemplateResult {
+    if (state.pageError?.code === GUEST_ACCOUNT) {
+        return guestTemplate();
+    }
     const text =
         state.pageError === null
             ? t("ranked.wait.connection_lost")

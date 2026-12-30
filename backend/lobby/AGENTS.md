@@ -308,7 +308,7 @@ refusals, the table settings and the follow room. The decisions inside `seating`
 
 * `/ws/ranked/{game_type}` (`seating/ranked.go`) is the only way into a ranked game: one queue per game type, in memory,
   where being connected is waiting. No seat is held: any end of the socket leaves the queue, and the page comes back by
-  itself. Browser sessions only, guests included.
+  itself. Browser sessions of registered players only: a guest is refused as `guest_account` before it is queued.
 * The deadline is the first waiter's and stays while anyone waits. A full table starts at once; "start with bots now" and
   the deadline start only while the game server runs both easy and medium bots, else the queue goes on waiting for a full
   table and starts when they come back. Standby bots never play ranked, because `ranks.MixFor` counts on the game server's.

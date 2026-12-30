@@ -45,8 +45,8 @@ The dispatcher, its state, what the seat owes, desync recovery, play switches, s
 ## After the game's end
 
 - The session takes nothing after the game's end but a leave. What still comes reaches the client state beside it, in
-  `model/dispatch.ts`: `achievements_unlocked`, `ranked_settled` (`LiveClient.rankedSettled`, never sent to a guest or
-  when the result could not be stored) and the socket's close (`LiveClient.socketClosedAfterGameEnd`), which alone says
+  `model/dispatch.ts`: `achievements_unlocked`, `ranked_settled` (`LiveClient.rankedSettled`, never sent when
+  the result could not be stored) and the socket's close (`LiveClient.socketClosedAfterGameEnd`), which alone says
   that nothing more will come.
 
 ## Arrival pacing

@@ -27,8 +27,6 @@ const GAME_LENGTHS: Readonly<Record<GameType, GameLength>> = {
     [GAME_TYPE.TONPUSEN]: "tonpusen",
 };
 
-type AccountStake = Extract<RankedOptions["viewerStake"], { readonly kind: "account" }>;
-
 export interface RankTotal {
     readonly rank: RankCode;
     readonly total: number;
@@ -40,17 +38,14 @@ export interface PlaceStake {
     readonly isUp: boolean;
 }
 
-export type RankedStakesDisplay =
-    | { readonly kind: "guest" }
-    | {
-          readonly kind: "account";
-          readonly now: string;
-          readonly placesUnlessLastDrops: readonly PlaceStake[];
-          readonly dropWarning: string | null;
-      };
+export interface RankedStakesDisplay {
+    readonly now: string;
+    readonly placesUnlessLastDrops: readonly PlaceStake[];
+    readonly dropWarning: string | null;
+}
 
 export interface ViewerStake extends RankTotal {
-    readonly outcomesByPlace: AccountStake["outcomesByPlace"];
+    readonly outcomesByPlace: RankedOptions["viewerStake"]["outcomesByPlace"];
 }
 
 export function rankTotalText({ rank, total }: RankTotal): string {
@@ -65,13 +60,13 @@ export function rankedSeatName(ranked: RankedOptions, seat: number): string | nu
     return seated.kind === "person" ? rankName(seated.rank) : t(BOT_LEVELS[seated.level]);
 }
 
-export function viewerAccountStake(
+export function viewerRankStake(
     { options }: TableState,
     viewerSeat: number | null,
 ): ViewerStake | null {
     const ranked = options?.ranked ?? null;
     const seated = viewerSeat === null ? undefined : ranked?.seats[viewerSeat];
-    if (ranked?.viewerStake.kind !== "account" || seated?.kind !== "person") {
+    if (ranked === null || seated?.kind !== "person") {
         return null;
     }
     const { outcomesByPlace, total } = ranked.viewerStake;
@@ -106,10 +101,7 @@ export function rankedStakesDisplay(
     table: TableState,
     viewerSeat: number | null,
 ): RankedStakesDisplay | null {
-    if (table.options?.ranked?.viewerStake.kind === "guest") {
-        return { kind: "guest" };
-    }
-    const stake = viewerAccountStake(table, viewerSeat);
+    const stake = viewerRankStake(table, viewerSeat);
     if (stake === null) {
         return null;
     }
@@ -117,7 +109,6 @@ export function rankedStakesDisplay(
     return {
         dropWarning:
             last?.change === "down" ? t("ranked.last_drops", { rank: rankName(last.rank) }) : null,
-        kind: "account",
         now: rankTotalText(stake),
         placesUnlessLastDrops: stakesUnlessLastDrops(stake),
     };

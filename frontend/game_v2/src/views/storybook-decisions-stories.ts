@@ -40,7 +40,6 @@ import {
     BOTS_BELOW_1_DAN,
     FIRST_DAN_STAKE,
     GAINING_STAKE,
-    GUEST_STAKE,
     LAST_DROPS_STAKE,
     LAST_IS_FREE_STAKE,
     RISING_STAKE,
@@ -125,7 +124,6 @@ export const STORY_KEYS = [
     "game_resume",
     "ranked_start",
     "ranked_start_last_drops",
-    "ranked_start_guest",
     "chi_offer",
     "red_five_pon_offer",
     "call_prompt",
@@ -158,7 +156,6 @@ export const STORY_KEYS = [
     "ranked_end_no_change",
     "ranked_end_points",
     "ranked_end_unsettled",
-    "ranked_end_guest",
     "out_of_step_result",
     "out_of_step_game_end",
     "player_left",
@@ -439,11 +436,6 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
         atTable: (state) => viewerLast(atRankedTable("4d", BOTS_AT_4_DAN, LAST_DROPS_STAKE)(state)),
         followUp: endsSettled("drop"),
     },
-    ranked_end_guest: {
-        ...checkpoint("final_round_seat_1", "game end", "Ranked: a guest's end"),
-        atTable: atRankedTable("2k", BOTS_BELOW_1_DAN, GUEST_STAKE),
-        followUp: endsUnsettled,
-    },
     ranked_end_no_change: {
         ...checkpoint("final_round_seat_1", "game end", "Ranked: no change"),
         atTable: (state) =>
@@ -468,10 +460,6 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     ranked_start: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start"),
         atTable: atRankedTable("1d", BOTS_AT_1_DAN, RISING_STAKE),
-    },
-    ranked_start_guest: {
-        ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start as a guest"),
-        atTable: atRankedTable("2k", BOTS_BELOW_1_DAN, GUEST_STAKE),
     },
     ranked_start_last_drops: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start, last drops a dan"),

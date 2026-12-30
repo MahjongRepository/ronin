@@ -4,7 +4,7 @@ import { type TableState } from "@/entities/table/model/types";
 import { type MessageKey, formatNumber, t } from "@/shared/i18n";
 import { type RankedSettledMessage } from "@/shared/protocol";
 
-import { type RankTotal, rankTotalText, viewerAccountStake } from "./ranked";
+import { type RankTotal, rankTotalText, viewerRankStake } from "./ranked";
 
 type RankProgress = RankedSettledMessage["after"];
 
@@ -89,7 +89,7 @@ export function gameEndRankDisplay(
             isSettled: true,
         };
     }
-    const stake = viewerAccountStake(table, viewerSeat);
+    const stake = viewerRankStake(table, viewerSeat);
     const standing = table.gameEndResult?.standings.find(({ seat }) => seat === viewerSeat);
     const expected =
         standing === undefined ? undefined : stake?.outcomesByPlace[standing.place - 1];

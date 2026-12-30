@@ -520,20 +520,20 @@ func (g *game) optionsFor(p *participant) messaging.GameOptions {
 		return options
 	}
 
-	ranked := messaging.RankedOptions{Seats: make([]messaging.RankedSeat, len(g.start.Seats))}
+	progress := g.registeredProgressBySeatAtStart[p.seat.Index()]
+	ranked := messaging.RankedOptions{
+		Seats: make([]messaging.RankedSeat, len(g.start.Seats)),
+		RecipientStake: messaging.RankedStake{
+			OutcomesByPlace: progress.Outcomes(g.start.RankedGame()),
+			Total:           progress.Total,
+		},
+	}
 	for seat := range ranked.Seats {
 		if feed := g.botFeeds[seat]; feed != nil {
 			ranked.Seats[seat].BotLevel = play.Some(string(feed.Level()))
 		} else {
 			ranked.Seats[seat].Rank = g.registeredProgressBySeatAtStart[seat].Rank
 		}
-	}
-
-	if progress, registered := g.registeredProgressBySeatAtStart[p.seat.Index()]; registered {
-		ranked.RegisteredRecipientStake = play.Some(messaging.RankedStake{
-			OutcomesByPlace: progress.Outcomes(g.start.RankedGame()),
-			Total:           progress.Total,
-		})
 	}
 
 	options.Ranked = play.Some(ranked)

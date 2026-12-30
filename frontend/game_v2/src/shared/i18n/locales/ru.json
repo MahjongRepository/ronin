@@ -323,7 +323,6 @@
     "list.separator": ", ",
     "ranked.bot.easy": "Лёгкий бот",
     "ranked.bot.medium": "Средний бот",
-    "ranked.guest_note": "Гости остаются на 2 кю. Зарегистрируйтесь, чтобы набирать очки ранга.",
     "ranked.last_drops": "Ещё одно последнее место, и ваш ранг станет {rank}. Любое другое место прервёт серию.",
     "ranked.no_change": "Без изменений",
     "ranked.place.first": "1-е",

@@ -326,11 +326,11 @@ repetition is in the game client's texts for reaching 1 and 4 dan (`NEW_STAKES_O
 together with `ranks.go`.
 
 * The home page links to `/ranked/{game_type}`, one address per stored game type. That page's socket,
-  `/ws/ranked/{game_type}`, is the only way into a ranked game, for browser sessions only, guests included. Being
-  connected is waiting: no seat is held, and who waits is in memory only.
+  `/ws/ranked/{game_type}`, is the only way into a ranked game, for registered players'
+  browser sessions only. Being connected is waiting: no seat is held, and who waits is in memory only.
 * A game starts at once when the table is full or a waiter asks for bots, else 5 minutes after the first waiter came. The
-  lobby fills the empty seats with medium and easy bots the game server runs, by the lowest rank at the table, a guest
-  counting as 2 kyu. While the game server does not run both levels, only a full table starts.
+  lobby fills the empty seats with medium and easy bots the game server runs, by the lowest rank at the table. While
+  the game server does not run both levels, only a full table starts.
 * It is played on the standard table settings and created with `ranked`. A failed start ends the wait of everyone at that
   table with the reason.
 * A tournament's start may take someone who waits: once that game exists they leave the queue as `already_in_game`.

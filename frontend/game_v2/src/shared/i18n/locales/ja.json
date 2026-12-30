@@ -299,7 +299,6 @@
     "list.separator": "、",
     "ranked.bot.easy": "初級ボット",
     "ranked.bot.medium": "中級ボット",
-    "ranked.guest_note": "ゲストは2級のままです。アカウント登録するとランクポイントを集められます。",
     "ranked.last_drops": "次に最下位になると{rank}に降格します。それ以外の順位なら、連続最下位の回数はリセットされます。",
     "ranked.no_change": "変動なし",
     "ranked.place.first": "1位",

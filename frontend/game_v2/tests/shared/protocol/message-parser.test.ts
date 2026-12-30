@@ -87,25 +87,14 @@ describe("parseServerMessage", () => {
             { kind: "person", rank: "2k" },
         ];
 
-        it("reads an account's stakes from the start and a guest's mark from the snapshot", () => {
+        it("reads the viewer's stakes from the start", () => {
             const [, started] = parseServerMessage(startRankedForAccount(ACCOUNT_OUTCOMES));
-            const [, reconnected] = parseServerMessage({
-                ...WIRE_GAME_RECONNECTED,
-                [WIRE_KEY.GAME_OPTIONS]: {
-                    [WIRE_KEY.HINTS]: true,
-                    [WIRE_KEY.RANKED]: {
-                        [WIRE_KEY.RANKED_AS_GUEST]: true,
-                        [WIRE_KEY.RANKED_SEATS]: RANKED_SEATS,
-                    },
-                },
-            });
 
             expect(started).toMatchObject({
                 options: {
                     ranked: {
                         seats,
                         viewerStake: {
-                            kind: "account",
                             outcomesByPlace: [
                                 { change: "up", rank: "2d", total: 750 },
                                 { change: null, rank: "1d", total: 650 },
@@ -116,9 +105,6 @@ describe("parseServerMessage", () => {
                         },
                     },
                 },
-            });
-            expect(reconnected).toMatchObject({
-                options: { ranked: { seats, viewerStake: { kind: "guest" } } },
             });
         });
 

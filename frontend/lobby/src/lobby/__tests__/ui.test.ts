@@ -260,6 +260,24 @@ describe("renderLobby", () => {
         );
     });
 
+    it("disables a guest's ranked choices before the ranks load, described by a note to register", () => {
+        const guestHost = renderListedFor({ ...ACCOUNT, isGuest: true });
+        const buttons = [...guestHost.querySelectorAll(".lobby-ranked .lobby-choice-btn")];
+        const notes = buttons.map((button) =>
+            (button.getAttribute("aria-describedby") ?? "")
+                .split(" ")
+                .map((id) => guestHost.querySelector(`#${id} a[href^="/register"]`))
+                .find((link) => link !== null),
+        );
+
+        expect(buttons).toHaveLength(4);
+        expect(buttons.every((button) => button.matches(":disabled"))).toBe(true);
+        expect(notes).not.toContain(undefined);
+        expect(
+            renderListedFor(ACCOUNT).querySelectorAll(".lobby-ranked a.lobby-choice-btn"),
+        ).toHaveLength(4);
+    });
+
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {
         const accountHost = renderListedFor({ ...ACCOUNT, character: null });
         const guestHost = renderListedFor({ ...ACCOUNT, character: null, isGuest: true });

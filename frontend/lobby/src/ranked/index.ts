@@ -1,5 +1,6 @@
 import { type MountedView } from "@ronin/shared/router";
 
+import { lastKnownUser } from "@/app/session";
 import { makeInertOutside } from "@/inert-outside";
 import { handleMessage } from "@/message-handlers";
 import {
@@ -10,7 +11,7 @@ import {
     buildStatusHandler,
     rejoinOnPageShow,
 } from "@/ranked/handlers";
-import { createRankedState, hasEnded, readRankedGameType } from "@/ranked/state";
+import { GUEST_ACCOUNT, createRankedState, hasEnded, readRankedGameType } from "@/ranked/state";
 import { renderRankedPage } from "@/ranked/ui";
 import { SocketSession } from "@/socket-session";
 
@@ -31,6 +32,9 @@ export function mountRankedView(
     { navigate }: RankedViewDeps,
 ): MountedView {
     const state = createRankedState(readRankedGameType(gameTypeName));
+    if (lastKnownUser()?.isGuest === true) {
+        state.pageError ??= { code: GUEST_ACCOUNT, seatedRoomId: null };
+    }
     const timers: RankedTimers = { gameReopen: null };
     let disposed = false;
     let freeCoveredPage: (() => void) | null = null;

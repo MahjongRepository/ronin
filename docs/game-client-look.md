@@ -573,7 +573,7 @@ usable beside it.
   A ranked game says so first in the heading, and each seat shows its person's rank or its bot's level in words in
   place of the AI mark; the name plates carry neither. Beside OK on a phone, above it elsewhere, stands what each place
   does for the viewer's own total, a rank within reach first; a last place that costs the rank is a warning of its own
-  above them. A guest reads there that only an account collects rank points.
+  above them.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
   nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed

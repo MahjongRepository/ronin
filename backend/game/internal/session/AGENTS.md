@@ -45,7 +45,7 @@ order.
   snapshot carry them whole under `GAME_OPTIONS`, and a replay records none. A new option is a field
   there and a key inside that map.
 * A ranked game's options differ per recipient (`optionsFor`): everyone gets the table's ranks and bot levels, and only
-  the recipient its own total and outcomes, or a mark that it plays as a guest. They come from the ranks read at the
+  the recipient its own total and outcomes. They come from the ranks read at the
   start (`registeredProgressBySeatAtStart`), on a reconnect too. `g.options` is shared, so nothing of a recipient goes
   into it.
 
@@ -61,8 +61,8 @@ order.
 * The start row claims the game id: it is written once on the goroutine after the engine game is
   built and before anything of the game is published, and a conflict or a failed write fails the
   game before play. A ranked start first reads the registered players' ranks, once
-  (`registeredProgressBySeatAtStart`; a seat it lacks is a guest's or a bot's), and fails with no row when it cannot
-  tell accounts from guests or read a rank.
+  (`registeredProgressBySeatAtStart`; a seat it lacks is a bot's), and fails with no row when it cannot
+  read the accounts or a rank.
 * The session calls `engine.Game.Begin` only once every seat confirmed the start or its timeout
   confirmed for them, so the start screen shows over the dealt table.
 

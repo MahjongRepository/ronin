@@ -158,10 +158,9 @@ const (
 	KeyRankedSeats         Key = 149
 	KeyBotLevel            Key = 150
 	KeyRankOutcomes        Key = 151
-	KeyRankedAsGuest       Key = 152
 )
 
-const keyCount = int(KeyRankedAsGuest) + 1
+const keyCount = int(KeyRankOutcomes) + 1
 
 var keyNames = [keyCount]string{
 	KeyReplayVersion:       "REPLAY_VERSION",
@@ -316,7 +315,6 @@ var keyNames = [keyCount]string{
 	KeyRankedSeats:         "RANKED_SEATS",
 	KeyBotLevel:            "BOT_LEVEL",
 	KeyRankOutcomes:        "RANK_OUTCOMES",
-	KeyRankedAsGuest:       "RANKED_AS_GUEST",
 }
 
 func (k Key) String() string {

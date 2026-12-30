@@ -9,11 +9,11 @@ function StakeCell({ isUp, place, result }: PlaceStake): TemplateResult {
     </div>`;
 }
 
-export function RankedStakes(stakes: RankedStakesDisplay): TemplateResult {
-    if (stakes.kind === "guest") {
-        return html`<p class="ranked-stakes ranked-stakes__note">${t("ranked.guest_note")}</p>`;
-    }
-    const { dropWarning, now, placesUnlessLastDrops } = stakes;
+export function RankedStakes({
+    dropWarning,
+    now,
+    placesUnlessLastDrops,
+}: RankedStakesDisplay): TemplateResult {
     return html`<div class="ranked-stakes">
         ${dropWarning === null ? nothing : html`<p class="ranked-stakes__note ranked-stakes__note--warning">${dropWarning}</p>`}
         <dl class="ranked-stakes__places">

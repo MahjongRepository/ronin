@@ -6,12 +6,9 @@ import { type RankedOptions, WIRE_KEY } from "@/shared/protocol";
 
 type WireRecord = Record<string, unknown>;
 
-export const GUEST_STAKE: RankedOptions = { seats: [], viewerStake: { kind: "guest" } };
-
 export const RISING_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: "up", rank: "2d", total: 750 },
             { change: null, rank: "1d", total: 650 },
@@ -25,7 +22,6 @@ export const RISING_STAKE: RankedOptions = {
 export const GAINING_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: null, rank: "1d", total: 650 },
             { change: null, rank: "1d", total: 550 },
@@ -39,7 +35,6 @@ export const GAINING_STAKE: RankedOptions = {
 export const LAST_DROPS_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: null, rank: "4d", total: 1200 },
             { change: null, rank: "4d", total: 1100 },
@@ -53,7 +48,6 @@ export const LAST_DROPS_STAKE: RankedOptions = {
 export const FIRST_DAN_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: "up", rank: "1d", total: 550 },
             { change: "up", rank: "1d", total: 450 },
@@ -67,7 +61,6 @@ export const FIRST_DAN_STAKE: RankedOptions = {
 export const LAST_IS_FREE_STAKE: RankedOptions = {
     seats: [],
     viewerStake: {
-        kind: "account",
         outcomesByPlace: [
             { change: null, rank: "1k", total: 300 },
             { change: null, rank: "1k", total: 200 },

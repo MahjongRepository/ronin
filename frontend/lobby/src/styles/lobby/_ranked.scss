@@ -48,7 +48,7 @@
         white-space: nowrap;
     }
 
-    > .lobby-ranked-loaded {
+    > :is(.lobby-ranked-loaded, .lobby-ranked-guest-note) {
         flex: 1 1 auto;
         min-width: 0;
     }
@@ -74,7 +74,6 @@
 }
 
 .lobby-ranked-guest-note {
-    display: block;
     font-size: 0.875rem;
     line-height: 1.4;
     color: var(--ronin-text-secondary);

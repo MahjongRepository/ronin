@@ -76,16 +76,28 @@ func expectRefused(t *testing.T, who string, ws *websocket.Conn, reason string) 
 	}
 }
 
-func TestRankedStart_WhenAGuestWaitsWithAHigherRank_ShouldPlayTheRankedTableWithTheGuestsBots(t *testing.T) {
+func TestRankedQueue_WhenAGuestJoins_ShouldRefuseItAndQueueNobody(t *testing.T) {
+	lobby := lobbytest.New(t, lobbytest.Options{})
+	guest := lobby.NewClient(t)
+	guest.LoginAsGuest()
+
+	expectRefused(t, "a guest's ranked join", dialRanked(t, guest, "hanchan"), "guest_account")
+
+	_, state := waitForRanked(t, signedIn(t, lobby, "alice"), "hanchan")
+	if diff := cmp.Diff([]any{"alice"}, state["players"]); diff != "" {
+		t.Errorf("who waits after the refused guest (-want +got):\n%s", diff)
+	}
+}
+
+func TestRankedStart_WhenRanksDiffer_ShouldPlayTheRankedTableWithTheLowestRanksBots(t *testing.T) {
 	gameServer := newFakeGameServer()
 	gameServer.runBots("easy", "medium", "hard")
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	lobbytest.ReadJSON(t, standbyAs(t, lobby, lobby.CreateBot(t, "ai-easy"), "easy"))
-	alice, guest := signedIn(t, lobby, "alice"), lobby.NewClient(t)
-	guest.LoginAsGuest()
+	alice, bob := signedIn(t, lobby, "alice"), signedIn(t, lobby, "bob")
 	setRank(t, lobby, "alice", 4, "3d")
 	first, _ := waitForRanked(t, alice, "tonpusen")
-	second, _ := waitForRanked(t, guest, "tonpusen")
+	second, _ := waitForRanked(t, bob, "tonpusen")
 
 	send(t, second, startWithBots)
 

@@ -201,7 +201,7 @@ func TestGameStart_WhenTheGameIsRanked_ShouldTellEveryoneTheRanksAndEachAccountO
 			t.Fatal(err)
 		}
 
-		err = h.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Guest"), easyBots(1), session.SeatingShuffled,
+		err = h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled,
 			play.RulesetRonin4P, session.GameSettings{Ranked: true})
 		if err != nil {
 			t.Fatalf("CreatePendingGame error = %v", err)
@@ -229,17 +229,16 @@ func TestGameStart_WhenTheGameIsRanked_ShouldTellEveryoneTheRanksAndEachAccountO
 					outcome("1k", 200, "up"), outcome("1k", 100, "up"), outcome("2k", 50), outcome("2k", 0),
 				}},
 			},
-			"Guest": {{Key: wire.KeyRankedAsGuest, Value: wire.Bool(true)}},
 		}
 
 		conns := map[string]*fakeConn{}
-		for _, name := range []string{"Alice", "Bob", "Guest"} {
+		for _, name := range []string{"Alice", "Bob"} {
 			conns[name] = h.join(name)
 		}
 
 		bot := wire.Map{{Key: wire.KeyBotLevel, Value: wire.Str("easy")}}
 		wantSeats := wire.Array{bot, bot, bot, bot}
-		for name, rank := range map[string]string{"Alice": "1d", "Bob": "2k", "Guest": "2k"} {
+		for name, rank := range map[string]string{"Alice": "1d", "Bob": "2k"} {
 			started := ofEvent(conns[name].messages(), wire.EventGameStarted)[0]
 			wantSeats[intOf(t, started, wire.KeySeat)] = wire.Map{{Key: wire.KeyRank, Value: wire.Str(rank)}}
 		}

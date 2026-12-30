@@ -78,9 +78,13 @@ function progressTemplate(progress: RankProgress): TemplateResult {
     </span>`;
 }
 
-function guestNoteTemplate(): TemplateResult {
+function guestNoteId(mode: GameMode): string {
+    return `lobby-ranked-guest-note-${mode.gameType}`;
+}
+
+function guestNoteTemplate(mode: GameMode): TemplateResult {
     const register = html`<a href="/register?next=/">${t("stats.guest_register_link")}</a>`;
-    return html`<span class="lobby-ranked-guest-note"
+    return html`<span id=${guestNoteId(mode)} class="lobby-ranked-guest-note"
         >${tParts("ranked.guest_note", { register })}</span
     >`;
 }
@@ -108,6 +112,8 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
     const gameType = mode.gameTypes[length];
     const labelId = `lobby-ranked-${gameType}`;
     const game = view.modeUnlessLoading?.games.get(gameType) ?? HIDDEN_SAMPLE_GAME;
+    const choiceIds = `${rankedTitleId(mode)} ${labelId}`;
+    const describedBy = view.isGuest ? `${choiceIds} ${guestNoteId(mode)}` : choiceIds;
     return html`<div class="lobby-choice">
         <span class="lobby-action-text">
             <span class="lobby-ranked-label"
@@ -120,7 +126,7 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
                 ></span
             >
         </span>
-        ${playTemplate(gameType, `${rankedTitleId(mode)} ${labelId}`, view.closed)}
+        ${playTemplate(gameType, describedBy, view.closed || view.isGuest)}
     </div>`;
 }
 
@@ -137,9 +143,11 @@ export function rankedTemplate(mode: GameMode, view: RankedView): TemplateResult
     >
         <div class="lobby-ranked-header">
             <h3 id=${rankedTitleId(mode)}>${t("ranked.title")}</h3>
-            <span class="lobby-ranked-loaded">
-                ${view.isGuest ? guestNoteTemplate() : progressTemplate(progress)}
-            </span>
+            ${
+                view.isGuest
+                    ? guestNoteTemplate(mode)
+                    : html`<span class="lobby-ranked-loaded">${progressTemplate(progress)}</span>`
+            }
         </div>
         <div class="lobby-choices">
             ${GAME_LENGTHS.map((length) => gameTemplate(mode, length, view))}

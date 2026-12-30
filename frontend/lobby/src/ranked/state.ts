@@ -39,6 +39,8 @@ export const PAGE_ERROR = { GAME_START_INVALID: "game_start_invalid" } as const;
 
 export const UNKNOWN_GAME_TYPE = "unknown_game_type";
 
+export const GUEST_ACCOUNT = "guest_account";
+
 const MS_PER_SECOND = 1000;
 
 const WORTH_WAITING_AGAIN: ReadonlySet<string> = new Set([

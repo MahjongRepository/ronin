@@ -258,7 +258,9 @@ user sees lobby, loader, board.
 ## Ranked
 
 Under each mode's choices the home page has a Ranked group of its own (`lobby/ranked-ui.ts`): the player's rank and one
-choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game.
+choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game. A guest sees the choices with
+their buttons disabled and a note to register in place of the rank; at the address itself it reads the same and never
+waits.
 
 * Points, ranks and bars come computed from `GET /api/lobby/ranked`; no rule of the ranks is in TypeScript.
   The numbers load again when the player's game ends and, after a failed load, on Try again and on the feed's

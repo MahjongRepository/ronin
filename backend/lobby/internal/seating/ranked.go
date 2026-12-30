@@ -20,6 +20,7 @@ const (
 
 	alreadyInQueue         = "already_in_queue"
 	browserSessionRequired = "browser_session_required"
+	guestAccount           = "guest_account"
 	unknownGameType        = "unknown_game_type"
 )
 
@@ -69,6 +70,9 @@ func (s *Seating) rankedSocket(w http.ResponseWriter, r *http.Request, p *accoun
 			return
 		case p.IsBot || p.ByAPIKey:
 			refuse(c, browserSessionRequired)
+			return
+		case p.IsGuest:
+			refuse(c, guestAccount)
 			return
 		}
 
