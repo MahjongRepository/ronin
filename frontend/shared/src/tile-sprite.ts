@@ -45,6 +45,8 @@ export function injectTileSprite(sprite: string): void {
     document.documentElement.toggleAttribute("data-tile-inks-mixed", mixesInks);
 }
 
+const SPRITE_RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000, 8000, 16_000];
+
 let latestRequest: { readonly set: TileSet } | null = null;
 
 async function showTileSprite(set: TileSet): Promise<void> {
@@ -53,17 +55,31 @@ async function showTileSprite(set: TileSet): Promise<void> {
     }
     const request = { set };
     latestRequest = request;
-    try {
-        const sprite = await fetchTileSprite(set);
-        if (request === latestRequest) {
-            injectTileSprite(sprite);
+    async function load(retryDelaysMs: readonly number[]): Promise<void> {
+        try {
+            const sprite = await fetchTileSprite(set);
+            if (request === latestRequest) {
+                injectTileSprite(sprite);
+            }
+        } catch (error: unknown) {
+            console.warn("The tile sprite failed to load:", error);
+            const [delay, ...later] = retryDelaysMs;
+            if (delay !== undefined) {
+                await new Promise((resolve) => {
+                    setTimeout(resolve, delay);
+                });
+            }
+            if (request !== latestRequest) {
+                return;
+            }
+            if (delay === undefined) {
+                latestRequest = null;
+                return;
+            }
+            await load(later);
         }
-    } catch (error: unknown) {
-        if (request === latestRequest) {
-            latestRequest = null;
-        }
-        console.warn("The tile sprite failed to load:", error);
     }
+    await load(SPRITE_RETRY_DELAYS_MS);
 }
 
 export function followTileSprite(): () => void {

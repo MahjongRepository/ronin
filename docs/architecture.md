@@ -578,6 +578,10 @@ honours this contract can replace it.
   are dropped, the rest are added to the saved ones and the whole list comes back, so an empty list only reads the
   progress. The server takes the page's word that a lesson was finished. The pages, `/learn` and
   below, are the lobby's and open without a login; without an account the finished lessons stay in the browser.
+* **Browser errors:** `POST /api/lobby/browser-errors`, body `{app: "lobby"|"game", code, page, error, stack}`, from both
+  apps (`frontend/shared/src/browser-errors.ts`), signed in or not. It takes only the site's own `Origin` (403) and no
+  CSRF token, is rate-limited by the lobby per client and in all (429), and answers 204 after writing one `browser error`
+  line to the lobby's log.
 * **Tile images:** `GET /api/tiles/{notation}.svg?h=<pixels>`, public and rate-limited by Traefik per IP,
   draws a row of flat tiles as a standalone SVG for pages outside the game (articles, forums), asking the
   game server's internal `/tiles` with the internal API secret: cached for a day, the lobby keeping the last

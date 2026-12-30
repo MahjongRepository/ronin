@@ -31,6 +31,9 @@ function stubApi({ failsFirst = false } = {}): Request[] {
     const requests: Request[] = [];
     const completed = new Set<string>();
     vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+        if (!path.startsWith("/api/")) {
+            return Promise.resolve(new Response(null, { status: 404 }));
+        }
         const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : null;
         requests.push({ body, path });
         if (failsFirst && requests.length === 1) {

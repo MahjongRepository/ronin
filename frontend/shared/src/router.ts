@@ -1,5 +1,6 @@
 import { type TemplateResult, render } from "lit-html";
 
+import { reportBrowserError } from "./browser-errors";
 import { dialogIsOpen, servedRelease } from "./replaced-release";
 
 /** Undo a route's mount: cancel its timers, IO and listeners. */
@@ -82,7 +83,7 @@ export function lazyRoute(
                     mounted = asMountedView(mount(host, params, url));
                 }
             }
-            async function reloadOrSayFailed(): Promise<void> {
+            async function reloadOrSayFailed(error: unknown): Promise<void> {
                 let leaving = false;
                 function markLeaving(): void {
                     leaving = true;
@@ -98,6 +99,7 @@ export function lazyRoute(
                     return;
                 }
                 saysFailed = true;
+                reportBrowserError("page_failed", error);
                 render(failed(), host);
             }
             loading?.nameTab(params);
@@ -108,7 +110,7 @@ export function lazyRoute(
                 }
                 const detail = error instanceof Error ? error.message : String(error);
                 console.error(`Route failed to load: ${detail}`);
-                void reloadOrSayFailed();
+                void reloadOrSayFailed(error);
             });
             return {
                 rerender: () => {

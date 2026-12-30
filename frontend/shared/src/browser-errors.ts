@@ -4,6 +4,7 @@ export type BrowserErrorCode =
     | "game_draw_failed"
     | "game_failed"
     | "game_protocol_failure"
+    | "page_failed"
     | "replay_draw_failed"
     | "replay_failed"
     | "replay_unreadable"

@@ -13,7 +13,7 @@ refuse_while_servers_run() {
   settings="$("$PROJECT_DIR/bin/worktree-settings.sh")"
   eval "$settings"
   for port in "$LOBBY_PORT" "$GAME_PORT"; do
-    if lsof -i tcp:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+    if (exec 3<>/dev/tcp/127.0.0.1/"$port") 2>/dev/null; then
       echo "ERROR: A local server runs on port $port, stop it first; nothing was changed"
       exit 1
     fi
