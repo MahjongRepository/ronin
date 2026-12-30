@@ -718,9 +718,16 @@ describe("starting the games", () => {
         expect(requestsTo(START_PATH)[1]?.body).toEqual({ players: unstarted, seating: "manual" });
     });
 
-    it("puts bots on the seats the picked players leave over, once the owner chooses them", async () => {
+    it("lists absent players without seating them, and puts bots on the seats the picked ones leave over once the owner chooses them", async () => {
         const players = ["Amy", "Bob", "Cid", "Dan", "Eve"];
-        await openDialog(players, []);
+        const socket = await openDialog(players, ["Fay", "Gus"]);
+        socket?.receive({ game_id: "g1", players: ["Gus"], type: "game_started" });
+        const offline = dialogPart('input[value="Fay"]');
+        expect(offline).toMatchObject({ checked: false, disabled: true });
+        expect(offline?.closest("li")?.textContent).toContain(t("tournament.round.offline"));
+        expect(dialogPart('input[value="Gus"]')?.closest("li")?.textContent).toContain(
+            t("tournament.round.playing"),
+        );
         await submit();
         expect(requestsTo(START_PATH)).toHaveLength(0);
 

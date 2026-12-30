@@ -91,7 +91,7 @@ function describeProblem(problem: RoundProblem, bots: RoundBots): string {
             return t("tournament.round.problem.no_player", { line: problem.line });
         }
         case "incomplete": {
-            if (bots !== null) {
+            if (bots !== null || problem.count === 0) {
                 return t("tournament.round.problem.no_selection");
             }
             return t("tournament.round.problem.incomplete", { count: problem.count });
@@ -123,26 +123,43 @@ function scoreTemplate({ finalScore }: LadderRow): TemplateResult {
     return html`<span class="round-player-score">${finalScore === null ? nothing : finalScoreText(finalScore)}</span>`;
 }
 
+function describeAbsence(state: TournamentState, name: string): string | null {
+    if (state.players.includes(name)) {
+        return null;
+    }
+    return state.games.some((game) => game.players.includes(name))
+        ? t("tournament.round.playing")
+        : t("tournament.round.offline");
+}
+
+function absenceTemplate(absence: string | null): TemplateResult | typeof nothing {
+    return absence === null ? nothing : html`<span class="round-player-away">${absence}</span>`;
+}
+
 function pickRowTemplate({ actions, state }: RoundView, row: LadderRow): TemplateResult {
+    const absence = describeAbsence(state, row.name);
+    const isAway = absence !== null;
     function toggle(event: Event): void {
         if (event.currentTarget instanceof HTMLInputElement) {
             actions.pick(row.name, event.currentTarget.checked);
         }
     }
     return html`<li>
-        <label class="round-player">
-            <input type="checkbox" name="player" value=${row.name} .checked=${live(isPicked(state.round, row))} ?disabled=${state.round.starting} @change=${toggle} />
+        <label class="round-player ${isAway ? "round-player--away" : ""}">
+            <input type="checkbox" name="player" value=${row.name} .checked=${live(!isAway && isPicked(state.round, row))} ?disabled=${isAway || state.round.starting} @change=${toggle} />
             <span class="round-player-name">${row.name}</span>
+            ${absenceTemplate(absence)}
             ${scoreTemplate(row)}
         </label>
     </li>`;
 }
 
-function positionRowTemplate(row: LadderRow, online: boolean): TemplateResult {
-    return html`<li class="round-player ${online ? "" : "round-player--offline"}">
+function positionRowTemplate({ state }: RoundView, row: LadderRow): TemplateResult {
+    const absence = describeAbsence(state, row.name);
+    return html`<li class="round-player ${absence === null ? "" : "round-player--away"}">
         <span class="round-player-position">${formatNumber(row.position)}</span>
         <span class="round-player-name">${row.name}</span>
-        ${online ? nothing : html`<span class="round-player-offline">${t("tournament.round.offline")}</span>`}
+        ${absenceTemplate(absence)}
         ${scoreTemplate(row)}
     </li>`;
 }
@@ -155,17 +172,12 @@ function ladderTemplate(view: RoundView): TemplateResult | typeof nothing {
             ? loadFailedTemplate("tournament.results.load_failed", actions.retry)
             : listLoadingTemplate("compact-rows", LOADING_ROWS);
     }
-    const online = new Set(state.players);
     const isManual = seating === "manual";
-    const rows = isManual ? ladder : ladder.filter((row) => online.has(row.name));
     return html`<ul class="round-players" aria-label=${t("tournament.round.players")}>
         ${repeat(
-            rows,
-            (row) => `${seating === "manual" ? "position" : "pick"}-${row.position}`,
-            (row) =>
-                isManual
-                    ? positionRowTemplate(row, online.has(row.name))
-                    : pickRowTemplate(view, row),
+            ladder,
+            (row) => `${isManual ? "position" : "pick"}-${row.position}`,
+            (row) => (isManual ? positionRowTemplate(view, row) : pickRowTemplate(view, row)),
         )}
     </ul>`;
 }

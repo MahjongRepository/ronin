@@ -478,7 +478,7 @@
     }
 }
 
-label.round-player {
+label.round-player:not(.round-player--away) {
     cursor: pointer;
 }
 
@@ -496,7 +496,7 @@ label.round-player {
     overflow-wrap: anywhere;
 }
 
-.round-player-offline {
+.round-player-away {
     flex: none;
     font-size: 0.8125rem;
 }
@@ -506,7 +506,7 @@ label.round-player {
     font-variant-numeric: tabular-nums;
 }
 
-.round-player--offline {
+.round-player--away {
     color: var(--ronin-text-secondary);
 }
 

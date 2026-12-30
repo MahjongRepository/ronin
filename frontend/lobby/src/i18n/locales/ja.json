@@ -709,15 +709,16 @@
     },
     "tournament.round.bots": "空席",
     "tournament.round.manual": "番号指定",
-    "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。オフラインの人の席と、0と入力した席にはボットが入ります。番号が4つに満たない行では、残りの席にもボットが入ります。",
+    "tournament.round.manual_bots_hint": "1行に1卓、下の一覧の番号を東から北の順に4つまで入力します。「オフライン」または「対局中」の人の席と、0と入力した席にはボットが入ります。番号が4つに満たない行では、残りの席にもボットが入ります。",
     "tournament.round.manual_hint": "1行に1卓、下の一覧の番号を東から北の順に4つ入力します。",
     "tournament.round.no_bots": "ボットなし",
     "tournament.round.offline": "オフライン",
     "tournament.round.players": "プレイヤー",
+    "tournament.round.playing": "対局中",
     "tournament.round.problem.format": "{line}行目：1-4-8-12のように番号を4つ入力してください。",
     "tournament.round.problem.format_bots": "{line}行目：1-4-8のように番号を1つから4つ入力してください。",
     "tournament.round.problem.incomplete": {
-        "other": "{count}人を選択中です。人数は4の倍数にしてください。"
+        "other": "{count}人を選択中です。空席にボットを入れるか、人数を4の倍数にしてください。"
     },
     "tournament.round.problem.no_player": "{line}行目：このページにいるプレイヤーが1人以上必要です。",
     "tournament.round.problem.no_selection": "プレイヤーを1人以上選択してください。",
