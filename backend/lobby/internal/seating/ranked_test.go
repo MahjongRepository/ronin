@@ -70,6 +70,7 @@ func expectRefused(t *testing.T, who string, ws *websocket.Conn, reason string) 
 	if diff := cmp.Diff(refusal(reason), readMessageOfType(t, ws, "error")); diff != "" {
 		t.Errorf("%s (-want +got):\n%s", who, diff)
 	}
+
 	if code := lobbytest.ReadClose(t, ws); code != 4000 {
 		t.Errorf("%s: close = %d, want 4000", who, code)
 	}
@@ -91,10 +92,12 @@ func TestRankedStart_WhenAGuestWaitsWithAHigherRank_ShouldPlayTheRankedTableWith
 	for _, ws := range []*websocket.Conn{first, second} {
 		readMessageOfType(t, ws, "game_starting")
 	}
+
 	created := gameServer.creations()[0]
 	if len(created.Players) != 2 {
 		t.Errorf("created with %d players, want the two who waited", len(created.Players))
 	}
+
 	created.Authorization, created.Players = "", nil
 	want := createdGame{
 		Ranked: true, Bots: []string{"easy", "easy"}, TurnSeconds: new(5), BankSeconds: new(20),
@@ -103,6 +106,7 @@ func TestRankedStart_WhenAGuestWaitsWithAHigherRank_ShouldPlayTheRankedTableWith
 	if diff := cmp.Diff(want, created); diff != "" {
 		t.Errorf("game sent to the game server (-want +got):\n%s", diff)
 	}
+
 	if idle := lobby.App.Seating().ClaimBots(gameserver.FourPlayer, map[seating.BotLevel]int{seating.BotEasy: 1}); len(idle) != 1 {
 		t.Error("the ranked game claimed the idle standby bot")
 	}
@@ -111,7 +115,7 @@ func TestRankedStart_WhenAGuestWaitsWithAHigherRank_ShouldPlayTheRankedTableWith
 func TestRankedDeadline_WhenTheFirstWaiterLeft_ShouldStillStartWithBotsForTheOneWhoStays(t *testing.T) {
 	gameServer := newFakeGameServer()
 	gameServer.runBots("easy", "medium")
-	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), RankedWait: 500 * time.Millisecond})
+	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler(), RankedWait: time.Hour})
 	alice, bob := signedIn(t, lobby, "alice"), signedIn(t, lobby, "bob")
 	setRank(t, lobby, "bob", 3, "1d")
 	first, _ := waitForRanked(t, alice, "sanma_hanchan")
@@ -124,6 +128,11 @@ func TestRankedDeadline_WhenTheFirstWaiterLeft_ShouldStillStartWithBotsForTheOne
 	if diff := cmp.Diff([]any{"bob"}, readMessageOfType(t, second, "ranked_queue")["players"]); diff != "" {
 		t.Errorf("who waits once alice left (-want +got):\n%s", diff)
 	}
+
+	if !lobby.App.Seating().ExpireRankedWait("sanma_hanchan") {
+		t.Error("the deadline went with alice, want it kept for bob")
+	}
+
 	readMessageOfType(t, second, "game_starting")
 	created := gameServer.creations()[0]
 	if diff := cmp.Diff([]string{"medium", "easy"}, created.Bots); diff != "" || created.Mode != "sanma" || len(created.Players) != 1 {
@@ -164,6 +173,7 @@ func TestRankedQueue_WhenTheGameServerRunsNoMediumBots_ShouldStartOnlyFullTables
 	if diff := cmp.Diff(want, state); diff != "" {
 		t.Errorf("queue past its deadline (-want +got):\n%s", diff)
 	}
+
 	send(t, second, startWithBots)
 
 	var full []*websocket.Conn
@@ -171,9 +181,11 @@ func TestRankedQueue_WhenTheGameServerRunsNoMediumBots_ShouldStartOnlyFullTables
 		ws, _ := waitForRanked(t, signedIn(t, lobby, name), "sanma_tonpusen")
 		full = append(full, ws)
 	}
+
 	for _, ws := range full {
 		readMessageOfType(t, ws, "game_starting")
 	}
+
 	if created := gameServer.creations(); len(created) != 1 || len(created[0].Players) != 3 || len(created[0].Bots) != 0 {
 		t.Fatalf("created %+v without medium bots, want only the full table", created)
 	}
@@ -182,6 +194,7 @@ func TestRankedQueue_WhenTheGameServerRunsNoMediumBots_ShouldStartOnlyFullTables
 	for _, ws := range []*websocket.Conn{first, second} {
 		readMessageOfType(t, ws, "game_starting")
 	}
+
 	if created := gameServer.creations(); len(created) != 2 {
 		t.Errorf("%d games created once the bots came back, want one more", len(created)-1)
 	}
@@ -193,8 +206,15 @@ func TestRankedQueue_WhenAWaiterGoesElsewhere_ShouldKeepTheAccountInOnePlace(t *
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
 	alice := signedIn(t, lobby, "alice")
 	roomID := createRoom(t, alice, struct{}{})
+	token, _ := alice.PostJSON("/api/lobby/api-token", struct{}{}).JSON(t)["token"].(string)
 	older, _ := waitForRanked(t, alice, "hanchan")
 
+	byToken, status := lobby.NewClient(t).Dial("/ws/ranked/hanchan", http.Header{"X-Api-Key": {token}})
+	if byToken == nil {
+		t.Fatalf("ranked handshake with an API token = %d, want an upgrade", status)
+	}
+
+	expectRefused(t, "a ranked join with an API token", byToken, "browser_session_required")
 	expectRefused(t, "a room join while waiting", dialRoomPage(t, alice, roomID, "phone"), "already_in_queue")
 
 	newer, _ := waitForRanked(t, alice, "tonpusen")
@@ -203,6 +223,7 @@ func TestRankedQueue_WhenAWaiterGoesElsewhere_ShouldKeepTheAccountInOnePlace(t *
 	if feed == nil {
 		t.Fatalf("lobby feed handshake = %d, want an upgrade", status)
 	}
+
 	want := map[string]any{"hanchan": float64(0), "tonpusen": float64(1), "sanma_hanchan": float64(0), "sanma_tonpusen": float64(0)}
 	if diff := cmp.Diff(want, readMessageOfType(t, feed, "ranked_waiting")["waiting"]); diff != "" {
 		t.Errorf("who waits, told to a new watcher (-want +got):\n%s", diff)
