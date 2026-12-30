@@ -87,6 +87,14 @@ the user's request.
   (`ronin-<service>.slice`), so the host collector finds every container's CPU, memory and OOM
   numbers at `/sys/fs/cgroup/ronin.slice/ronin-<service>.slice/` (systemd reads `-` in a slice name
   as nesting). A new service gets its own slice.
+* **Containers run locked down**: a read-only root file system, no capabilities, no privilege gain. An app
+  writes only to its mounts and to `/tmp`, a small tmpfs SQLite needs for large sorts, so a new writable path
+  needs a mount. Traefik runs as root and keeps two capabilities; without `DAC_OVERRIDE` it cannot create
+  `acme.json` on a new server, whose data directory belongs to uid 1000. `backend/docker-compose.local.yml`
+  repeats the game's lockdown, so change the two together.
+* **Memory limits**: `mem_limit` caps a container with everything run in it: the bots' worker, `/tmp`, a
+  `docker compose exec` command such as `stats-rebuild`. Go does not read that cap, so `GOMEMLIMIT` sits
+  below it: change them together.
 * **Traefik's metrics port is loopback-only.** The Prometheus endpoint has its own `metrics`
   entrypoint, published on `127.0.0.1:8082` for the host collector; it must never get a router or a
   public binding.

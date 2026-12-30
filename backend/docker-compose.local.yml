@@ -11,6 +11,11 @@ services:
         APP_VERSION: ${APP_VERSION:-dev}
         GIT_COMMIT: ${GIT_COMMIT:-unknown}
     user: "${GAME_UID:-1000}:${GAME_GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     stop_grace_period: 15s
     ports:
       - "127.0.0.1:${GAME_PORT:-8712}:8712"

@@ -1,8 +1,20 @@
+x-app-limits: &app-limits
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 1g
+
 services:
   traefik:
     image: traefik:v3.8.2
     restart: unless-stopped
     cgroup_parent: ronin-traefik.slice
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE, NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       lobby:
         condition: service_started
@@ -47,6 +59,7 @@ services:
         tag: "{{.Name}}"
 
   lobby:
+    <<: *app-limits
     image: ghcr.io/mahjongrepository/ronin:latest
     cgroup_parent: ronin-lobby.slice
     command: ["/app/lobby", "-addr", ":8710"]
@@ -72,6 +85,7 @@ services:
       LOBBY_SMTP_USERNAME: ${LOBBY_SMTP_USERNAME:?Set LOBBY_SMTP_USERNAME in .env}
       LOBBY_SMTP_PASSWORD: ${LOBBY_SMTP_PASSWORD:?Set LOBBY_SMTP_PASSWORD in .env}
       LOBBY_SMTP_FROM: ${LOBBY_SMTP_FROM:?Set LOBBY_SMTP_FROM in .env}
+      GOMEMLIMIT: 800MiB
       LOG_FORMAT: json
       COMMAND_LOG_FILE: /proc/1/fd/1
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -96,6 +110,7 @@ services:
         tag: "{{.Name}}"
 
   game:
+    <<: *app-limits
     image: ghcr.io/mahjongrepository/ronin:latest
     cgroup_parent: ronin-game.slice
     command: ["/app/gameserver", "-addr", "0.0.0.0:8711"]
@@ -108,6 +123,7 @@ services:
       GAME_REPLAY_DIR: /app/data/replays
       GAME_CORS_ORIGINS: https://%%DOMAIN%%
       GAME_BOT_BINARY: /app/bots/ronin-bots
+      GOMEMLIMIT: 800MiB
       LOG_FORMAT: json
       COMMAND_LOG_FILE: /proc/1/fd/1
       LOG_LEVEL: ${LOG_LEVEL:-info}
