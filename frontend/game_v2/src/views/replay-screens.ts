@@ -112,13 +112,13 @@ function failureText(failure: ReplayFailure): FailureText {
 }
 
 /**
- * What the page draws beside its screen: the ways out, whose shortcut names it shows and whether the page loader's
- * tiles draw, by the Animations setting read when the page opened.
+ * What the page draws beside its screen: the ways out, whose shortcut names it shows and whether the
+ * page loader and a waiting game's empty table animate, by the Animations setting read when the page opened.
  */
 export interface ReplayChrome {
+    readonly animationsOn: boolean;
     readonly links: ReplayLinks;
     readonly shortcuts: ShortcutKeys;
-    readonly loaderAnimates: boolean;
 }
 
 function loadedTemplate(
@@ -216,7 +216,7 @@ function screenTemplate(
             const { confirmingLeave, countdown } = screen;
             return countdown === null
                 ? loadingTemplate("replay.observe.loading", false)
-                : html`<div class="board-page__board board-page__board--countdown">${ObserveWaitingBoard({ confirmingLeave, countdown, handlers, links: chrome.links })}</div>`;
+                : html`<div class="board-page__board board-page__board--countdown">${ObserveWaitingBoard({ animationsOn: chrome.animationsOn, confirmingLeave, countdown, handlers, links: chrome.links })}</div>`;
         }
         case "observe_gone": {
             return observeGoneTemplate(chrome.links);
@@ -249,7 +249,7 @@ export function replayTemplate(
         <div
             class="board-page replay-board-mode ${loading ? "page-loading" : ""}"
             aria-describedby=${loading ? LOADING_STATUS_ID : nothing}
-            data-motion=${loading && !chrome.loaderAnimates ? "off" : nothing}
+            data-motion=${loading && !chrome.animationsOn ? "off" : nothing}
             tabindex="0"
             ${ref(handlers.root)}
             @click=${handlers.click}

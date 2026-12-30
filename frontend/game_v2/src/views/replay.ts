@@ -259,8 +259,8 @@ class ReplayViewController {
         this.host = host;
         this.deps = deps;
         this.chrome = {
+            animationsOn: deps.motionSetting.load().animations,
             links: deps.links,
-            loaderAnimates: deps.motionSetting.load().animations,
             shortcuts: deps.shortcuts,
         };
         this.gameId = gameId;

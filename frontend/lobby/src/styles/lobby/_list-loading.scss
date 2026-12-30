@@ -12,10 +12,6 @@
 
 .list-loading-items {
     animation: list-loading-pulse 1.6s ease-in-out infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-        animation: none;
-    }
 }
 
 .list-loading--rows .list-loading-items,

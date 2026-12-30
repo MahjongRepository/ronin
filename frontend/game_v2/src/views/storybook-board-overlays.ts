@@ -1,5 +1,6 @@
 import { type TemplateResult, html } from "lit-html";
 
+import { motionSettingStore } from "@/entities/client";
 import {
     type BoardNotice,
     NoticeSheet,
@@ -134,6 +135,7 @@ export function buildOverlay(
             viewer: null,
         });
         return RoundEndDisplay({
+            animationsOn: motionSettingStore().load().animations,
             controls: StoryResultControls(display, story.resultConfirmed, handlers),
             display,
             onPage: handlers.showPage,

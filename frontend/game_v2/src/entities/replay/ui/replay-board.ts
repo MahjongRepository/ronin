@@ -383,14 +383,16 @@ function ObserveCountdownControls({ delayMs, remainingMs }: ObserveCountdown): T
 }
 
 export interface ObserveWaitingBoardProps extends Pick<ReplayBoardProps, "handlers" | "links"> {
+    readonly animationsOn: boolean;
     readonly countdown: ObserveCountdown;
     readonly confirmingLeave: boolean;
 }
 
 /** An observed game's countdown over the empty table, the way out where the board it gives way to has it. */
 export function ObserveWaitingBoard(props: ObserveWaitingBoardProps): TemplateResult {
-    const { confirmingLeave, countdown, handlers } = props;
+    const { animationsOn, confirmingLeave, countdown, handlers } = props;
     return GameBoard({
+        animationsOn,
         debug: false,
         inert: confirmingLeave,
         leave: LeaveButton(leaveControl(handlers)),

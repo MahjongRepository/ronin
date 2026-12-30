@@ -138,11 +138,7 @@ export {
     readInputSetting,
 } from "@ronin/shared/input-setting";
 export type { InputSetting } from "@ronin/shared/input-setting";
-export {
-    MOTION_SETTING_KEY,
-    motionSettingStore,
-    systemMotionSetting,
-} from "@ronin/shared/motion-setting";
+export { MOTION_SETTING_KEY, motionSettingStore } from "@ronin/shared/motion-setting";
 export type { MotionSetting } from "@ronin/shared/motion-setting";
 export {
     DEFAULT_STICKER_SETTING,

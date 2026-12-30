@@ -623,10 +623,7 @@
 
 .lesson-grouped-tile {
     display: grid;
-
-    @media (prefers-reduced-motion: no-preference) {
-        transition: translate 200ms ease-out;
-    }
+    transition: translate 200ms ease-out;
 
     [data-split] > & {
         translate: calc(var(--lesson-gaps-before) * var(--lesson-group-gap));

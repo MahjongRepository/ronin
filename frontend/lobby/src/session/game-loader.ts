@@ -15,7 +15,7 @@ export function gameLoaderTemplate(reopenGame: (() => void) | null): TemplateRes
                  role="status"
                  aria-label=${loading}
                  data-loading=${loading}
-                 data-motion=${motionSetting.load().animations ? "on" : "off"}></div>
+                 data-motion=${motionSetting.load().animations ? nothing : "off"}></div>
             ${
                 reopenGame === null
                     ? nothing

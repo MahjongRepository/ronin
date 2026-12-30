@@ -5,7 +5,7 @@ import {
     DEFAULT_INPUT_SETTING,
     DEFAULT_STICKER_SETTING,
     type GameSound,
-    systemMotionSetting,
+    motionSettingStore,
 } from "@/entities/client";
 import { DEFAULT_REPLAY_PREFS, type ReplayPrefs } from "@/entities/replay";
 import { type LoadReplay, type ReplayFetch } from "@/shared/api";
@@ -269,7 +269,7 @@ export function mountStorybookReplay(host: HTMLElement): () => void {
                 replay: replayPageUrl("story", null),
             },
             location: { onPageHide: () => () => {}, replaceSearch: () => {}, search: story.search },
-            motionSetting: { load: systemMotionSetting, save: () => true },
+            motionSetting: { load: motionSettingStore().load, save: () => true },
             openUrl: (url) => {
                 window.open(url, "_blank", "noopener");
             },

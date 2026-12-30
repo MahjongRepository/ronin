@@ -9,13 +9,13 @@ import {
     type PlayCommand,
     type PlayUi,
     decisionOf,
+    motionSettingStore,
     playDisplay,
     scenarioCheckpoint,
     seatScenarioFromTranscript,
     startGameClient,
     stepGameClient,
     stepPlayUi,
-    systemMotionSetting,
 } from "@/entities/client";
 import { browserClock } from "@/shared/clock";
 import { replayPageUrl } from "@/shared/config";
@@ -112,7 +112,7 @@ function storyScreen(key: DecisionStoryKey): StoryScreen {
     const waitId = decisionOf(state)?.waitId ?? null;
     const picked = {
         ...NO_PLAY_UI,
-        animationsOn: systemMotionSetting().animations,
+        animationsOn: motionSettingStore().load().animations,
         confirmingLeave: confirmingLeave ?? false,
         noticeSheet: noticeSheet ?? null,
         riichiPickWaitId: pickRiichi ? waitId : null,

@@ -5,32 +5,20 @@ export interface MotionSetting {
 }
 
 export const MOTION_SETTING_KEY = "ronin.v2.motion";
+export const DEFAULT_MOTION_SETTING: MotionSetting = { animations: true };
 
-/** The Animations switch before the player flips it: off where the system asks for reduced motion. */
-export function systemMotionSetting(): MotionSetting {
-    const reduced =
-        typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return { animations: !reduced };
-}
-
-export function readMotionSetting(stored: unknown, fallback: MotionSetting): MotionSetting {
+export function readMotionSetting(stored: unknown): MotionSetting {
     if (
         typeof stored !== "object" ||
         stored === null ||
         !("animations" in stored) ||
         typeof stored.animations !== "boolean"
     ) {
-        return fallback;
+        return DEFAULT_MOTION_SETTING;
     }
     return { animations: stored.animations };
 }
 
-/** The player's Animations switch: what they chose wins over the system, which decides only until they choose. */
 export function motionSettingStore(): LocalStore<MotionSetting> {
-    const fallback = systemMotionSetting();
-    return localStore(
-        MOTION_SETTING_KEY,
-        (stored) => readMotionSetting(stored, fallback),
-        fallback,
-    );
+    return localStore(MOTION_SETTING_KEY, readMotionSetting, DEFAULT_MOTION_SETTING);
 }

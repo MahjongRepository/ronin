@@ -36,7 +36,6 @@
         "components/progress": false,
         "components/tooltip": false,
         "utilities/accessibility": true,
-        "utilities/reduce-motion": false,
     )
 );
 @use "@/assets/vendor/pico/scss/themes/default/styles";
@@ -52,7 +51,6 @@
 @use "@/assets/vendor/pico/scss/components/nav";
 @use "@/assets/vendor/pico/scss/components/accordion";
 @use "@/assets/vendor/pico/scss/utilities/accessibility";
-@use "@/assets/vendor/pico/scss/utilities/reduce-motion";
 
 [data-theme="dark"] {
     @include dark.theme;

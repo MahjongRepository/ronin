@@ -1,34 +1,21 @@
 import { MOTION_SETTING_KEY, motionSettingStore } from "@ronin/shared/motion-setting";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-function systemReducesMotion(reduce: boolean): void {
-    const query = matchMedia("(prefers-reduced-motion: reduce)");
-    vi.spyOn(query, "matches", "get").mockReturnValue(reduce);
-    vi.spyOn(window, "matchMedia").mockReturnValue(query);
-}
-
 afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
 });
 
 describe("motionSettingStore", () => {
-    it.each([true, false])(
-        "follows the system until the player chooses (system reduces motion: %s)",
-        (reduce) => {
-            systemReducesMotion(reduce);
+    it("starts with animations on when the system reduces motion, until the player turns them off", () => {
+        const query = matchMedia("(prefers-reduced-motion: reduce)");
+        vi.spyOn(query, "matches", "get").mockReturnValue(true);
+        vi.spyOn(window, "matchMedia").mockReturnValue(query);
 
-            expect(motionSettingStore().load()).toEqual({ animations: !reduce });
-        },
-    );
+        expect(motionSettingStore().load()).toEqual({ animations: true });
 
-    it.each([true, false])(
-        "keeps the player's choice of animations %s whatever the system asks",
-        (animations) => {
-            systemReducesMotion(animations);
-            localStorage.setItem(MOTION_SETTING_KEY, JSON.stringify({ animations }));
+        localStorage.setItem(MOTION_SETTING_KEY, JSON.stringify({ animations: false }));
 
-            expect(motionSettingStore().load()).toEqual({ animations });
-        },
-    );
+        expect(motionSettingStore().load()).toEqual({ animations: false });
+    });
 });

@@ -338,7 +338,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
 
 /**
  * How long `index.html`'s loader has shown, by its endless draw's clock, which starts with the page's first style
- * rather than its navigation; the navigation's clock only where the browser lists no such animation (reduced motion).
+ * rather than its navigation; the navigation's clock only where the browser lists no such animation (the Animations switch off).
  */
 function pageLoaderShownMs(): number {
     const draw = document
@@ -351,10 +351,10 @@ function pageLoaderShownMs(): number {
     return typeof elapsed === "number" ? elapsed : 0;
 }
 
-/** Lets `index.html`'s loader follow the Animations switch, which its styles alone know only as the system's choice. */
 function markPageLoaderMotion(): void {
-    const on = motionSettingStore().load().animations;
-    document.getElementById("page-loader")?.setAttribute("data-motion", on ? "on" : "off");
+    if (!motionSettingStore().load().animations) {
+        document.getElementById("page-loader")?.setAttribute("data-motion", "off");
+    }
 }
 
 function pageFailedView(): TemplateResult {

@@ -506,8 +506,8 @@ switches never stand at the board's top.
 - **A riichi's chip never covers its own tile.** It stands against the tile, toward the hand from the first row of a
   top or bottom river (toward the centre where a short phone has no room over the own hand) and toward the centre from
   the others, and at a side river over the longer part of the tile's row.
-- A chi's and a riichi's word fade in more slowly, so the flying tile stays visible longer. Reduced motion keeps only
-  the fade.
+- A chi's and a riichi's word fade in more slowly, so the flying tile stays visible longer. The Animations switch
+  off keeps only the fade.
 - **Stickers.** A seated player sends one from a smiley button at the board's bottom right, under the cog or centred under the pair, with no
   room reserved and nothing displaced. Sends are rate limited (`STICKER_COOLDOWN_MS`), shown as a ring filling round the
   disabled button. A sent sticker shows to every seat for a few seconds (`STICKER_MS`) as one square card beside its
@@ -594,10 +594,9 @@ usable beside it.
   changes counting into their totals by whole hundreds, so no impossible score passes by, then the placements
   (`result-stages.ts`). The count runs on one beat for every seat, near-equal amounts at evenly lengthening gaps, so it
   slows without a last jump and all seats land together. Only the first showing stages. A page or
-  the viewpoint turned, motion switched off, a result shown again, a reconnect, a replay's jump, link or step back, and
-  reduced motion show it settled, and a screen reader always hears the settled figures. Reduced motion
-  keeps a held result's opening delay. The buttons work throughout and
-  never wait for the count.
+  the viewpoint turned, the Animations switch off or turned off midway, a result shown again, a reconnect, and a
+  replay's jump, link or step back show it settled, and a screen reader always hears the settled figures. The switch
+  off keeps a held result's opening delay. The buttons work throughout and never wait for the count.
 - **Peek.** A press on the dim beside a result hides the panel to show the board under it until the press ends; the
   countdown runs on.
 - **Pause stops.** A saved replay's autoplay and a held step pause on every result page and at the last stop, so a
@@ -648,8 +647,8 @@ Timings are `BOARD_MOTION` (`entities/table/lib/board-motion.ts`). The decisions
   stick drops whether it came with the discard or after it, once the discard has landed. Revealed hands replace their
   backs tile by tile, without a flip, once the last discard has settled: the beat a next draw would wait.
 - The Animations switch off disables travel and staged reveals. A face-down tedashi still leaves its hole for the
-  same beat, since it tells the read; the hand then shuts at once, without the slide. Until the player flips the switch, it follows the
-  system's reduced motion; their choice then wins over the system. A fresh page, a reconnect, a replay jump or a
+  same beat, since it tells the read; the hand then shuts at once, without the slide. The switch
+  starts on and never follows the system's reduced motion. A fresh page, a reconnect, a replay jump or a
   viewpoint change shows the requested position at once. A replay settles the previous stop before the next move, so
   rapid stepping never waits for a backlog.
 - A slide that must start on a beat rests inside its own keyframes instead of taking a delay (`leadIn`; the reason

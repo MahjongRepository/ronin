@@ -9,6 +9,7 @@ import {
     PLAY_SWITCHES,
     PlaySwitchBar,
     SWITCHES_OFF,
+    motionSettingStore,
     sortControl,
     switchControl,
 } from "@/entities/client";
@@ -244,6 +245,7 @@ function storybookBoardTemplate(
             <div class="board-page__board">
                 ${GameBoard({
                     actions: offers === null ? undefined : DecisionControls(offers, () => {}),
+                    animationsOn: motionSettingStore().load().animations,
                     callouts: storyCallouts(story.callout, state, seating),
                     compassDora: story.compassDora,
                     debug: story.debug,

@@ -65,8 +65,8 @@ The game table model and board UI. `entities/client` steps it; views read the ta
 Its look is `docs/game-client-look.md` (Tile motion).
 
 - Motion is presentation only. The player's Animations switch alone turns it off (`data-motion` on the board, the
-  `reduced-motion` mixin); the system's reduced motion only sets the switch until the player flips it
-  (`motionSettingStore`), so nothing on the board reads the media query. It never delays the table, decisions or server
+  `reduced-motion` mixin) and it starts on. By decision neither app reads the system's `prefers-reduced-motion`, so
+  only the player stops the animations. It never delays the table, decisions or server
   input: a hold delays only the picture of a draw with the counts beside it (`CountHold`) and a new decision's controls
   (`ControlsHold`), its timer included, while the decision itself is open and its time runs. Holding server input back
   after a stall is the live driver's arrival pacing (`views/AGENTS.md`), apart from motion: it delays the event itself,

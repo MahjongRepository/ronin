@@ -33,11 +33,11 @@ try {
                 bypassCSP: true,
                 deviceScaleFactor: PIXEL_RATIO,
                 locale: language,
-                reducedMotion: "reduce",
                 viewport: { height: 900, width: 900 },
             });
             await context.addInitScript(
                 (choice) => {
+                    localStorage.setItem("ronin.v2.motion", JSON.stringify({ animations: false }));
                     localStorage.setItem("ronin.v2.tile-labels", "true");
                     localStorage.setItem("ronin.v2.winds", JSON.stringify(choice));
                 },

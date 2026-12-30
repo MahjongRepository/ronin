@@ -35,7 +35,6 @@
         "components/progress": false,
         "components/tooltip": false,
         "utilities/accessibility": true,
-        "utilities/reduce-motion": true,
     )
 );
 @use "@/assets/vendor/pico/scss/themes/default";
@@ -53,4 +52,3 @@
 @use "@/assets/vendor/pico/scss/components/group";
 @use "@/assets/vendor/pico/scss/components/nav";
 @use "@/assets/vendor/pico/scss/utilities/accessibility";
-@use "@/assets/vendor/pico/scss/utilities/reduce-motion";

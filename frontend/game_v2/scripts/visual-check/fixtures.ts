@@ -113,7 +113,7 @@ export async function startServer(): Promise<{ server: Server; origin: string }>
 }
 
 /**
- * A context that keeps the run offline and deterministic: reduced motion, so a shot shows each animation's resting
+ * A context that keeps the run offline and deterministic: animations off, so a shot shows each animation's resting
  * state, nothing off the origin, the handoff set, the socket mocked.
  */
 export async function openContext(
@@ -130,7 +130,6 @@ export async function openContext(
     const context = await browser.newContext({
         ...viewport.context,
         locale: "en-US",
-        reducedMotion: "reduce",
     });
     await context.route(
         (url) => url.origin !== origin,
@@ -142,6 +141,9 @@ export async function openContext(
         gameTicket: "visual-check",
         seatVersion: 0,
         wsUrl,
+    });
+    await context.addInitScript(() => {
+        localStorage.setItem("ronin.v2.motion", JSON.stringify({ animations: false }));
     });
     await context.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [
         `game_session:${GAME_ID}`,

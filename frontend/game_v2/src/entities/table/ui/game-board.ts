@@ -1,5 +1,4 @@
 import { pageCompassDora, pageKitaByPlate } from "@ronin/shared/board-appearance";
-import { systemMotionSetting } from "@ronin/shared/motion-setting";
 import { type TemplateResult, html, nothing } from "lit-html";
 import { type DirectiveResult } from "lit-html/directive.js";
 import { keyed } from "lit-html/directives/keyed.js";
@@ -80,7 +79,7 @@ interface GameBoardProps {
     readonly panelFade?: PanelFade;
     readonly motion?: BoardMotionCue;
     readonly motionPreview?: BoardMotionPreview;
-    /** Whether the player leaves the board's animations on; the system's choice when omitted. */
+    /** Whether the player leaves the board's animations on; on when omitted. */
     readonly animationsOn?: boolean;
     readonly debug: boolean;
     readonly overlay?: TemplateResult;
@@ -643,7 +642,7 @@ function GameBoard(props: GameBoardProps): TemplateResult {
             : seatPlayer(state, "bottom")?.norths !== undefined;
     const plates = state ? Nameplates(state.nameplates, onView, props.stickerMutes) : null;
 
-    const animationsOn = props.animationsOn ?? systemMotionSetting().animations;
+    const animationsOn = props.animationsOn ?? true;
     const compassDora = props.compassDora ?? pageCompassDora();
     const northsPlace = (props.kitaByPlate ?? pageKitaByPlate()) ? "plate" : "corner";
     const doraPress = props.doraPress ?? null;

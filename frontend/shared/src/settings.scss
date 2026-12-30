@@ -379,12 +379,6 @@ $volume-thumb: 1rem;
             transform: translate(0.875rem, -50%);
         }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        &::after {
-            transition: none;
-        }
-    }
 }
 
 .settings__choices {
@@ -759,9 +753,5 @@ $volume-thumb: 1rem;
 
     [aria-expanded="true"] > & {
         transform: rotate(180deg);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        transition: none;
     }
 }

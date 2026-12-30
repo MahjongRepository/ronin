@@ -138,15 +138,16 @@ The lobby serves `frontend/game_v2/` on every game page. The pages below need no
 
 ### Settled v2 screenshots
 
-Ask for reduced motion, as the gate does, so a callout or a moving tile shows its resting state.
+Turn the Animations switch off, as the gate does, so a callout or a moving tile shows its resting state.
 Routes load their chunks on their own, so first wait for a visible element that proves the state
 (the gate's pages name theirs in `required.visible`; the anchor call's is its countdown), then for
 the tile sprite (before it lands a face shows its short name, `5m`), the face and any animation:
 
 ```bash
-agent-browser set media dark reduced-motion
 agent-browser set viewport 1440 900
 agent-browser open "http://localhost:$LOBBY_PORT/play/storybook/decisions?state=anchor_call"
+agent-browser eval 'localStorage.setItem("ronin.v2.motion", JSON.stringify({ animations: false }))'
+agent-browser reload
 agent-browser wait ".game-board .decision-controls__countdown"
 agent-browser wait --fn "document.documentElement.dataset.tileSprite === 'ready' && document.fonts.status === 'loaded' && document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"
 agent-browser screenshot $T/<name>.png
