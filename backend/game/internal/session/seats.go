@@ -67,6 +67,7 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 
 	p := b.participant
 	if b.replaced != nil {
+		g.saveProgress(nil)
 		g.closeReplaced(b, conn)
 		return g.sendSeatState(p, conn)
 	}
@@ -83,10 +84,13 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 
 func (g *game) takeSeatBack(p *participant) error {
 	if g.holdsGameEnd() {
+		g.saveProgress(nil)
 		return nil
 	}
 
-	err := g.handOver(p, play.Option[wire.SeatControlReason]{})
+	backToHuman := play.Option[wire.SeatControlReason]{}
+	g.saveSeatControl(p.seat, backToHuman)
+	err := g.handOver(p, backToHuman)
 	if err != nil {
 		return err
 	}
@@ -204,7 +208,9 @@ func (g *game) releaseSeat(p *participant) error {
 		return nil
 	}
 
-	err := g.handOver(p, play.Some(wire.SeatControlLeft))
+	left := play.Some(wire.SeatControlLeft)
+	g.saveSeatControl(p.seat, left)
+	err := g.handOver(p, left)
 	if err != nil {
 		return err
 	}

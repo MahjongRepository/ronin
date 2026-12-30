@@ -164,6 +164,7 @@ type Config struct {
 	Setup    func(engine.Seed, play.Ruleset) engine.Setup
 	Agent    Agent
 	Bots     Bots
+	Build    string
 
 	DiscardHold  func() time.Duration
 	Pick         func(n int) int

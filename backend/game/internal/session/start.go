@@ -144,6 +144,7 @@ func (g *game) startGame() error {
 	}
 
 	g.startRecorded = !g.testPlay
+	g.saveStart(seed)
 
 	listed := StartedGame{
 		GameID:        g.id,
@@ -259,6 +260,7 @@ func (g *game) begin(actor play.Option[tile.Seat]) error {
 		return errRefusedBegin
 	}
 
+	g.queueStep(savedStep{Kind: savedBegin})
 	g.engine, g.firstTurnDue = next, true
 	return g.followEngine(events, actor)
 }

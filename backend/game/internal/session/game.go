@@ -31,6 +31,7 @@ const (
 	logSessionErrorSent    = "session error sent to client"
 	logGameFailed          = "game failed"
 	logAgentFallback       = "AI agent answer unusable, playing without it"
+	logGameUnsaved         = "game cannot be saved, playing on without it"
 )
 
 type lifecycle uint8
@@ -49,6 +50,7 @@ type participant struct {
 	seated         bool
 	log            *slog.Logger
 	conn           Connection
+	claim          seatClaim
 	standIn        play.Option[wire.SeatControlReason]
 	decisionID     int
 	closedCalls    []int
@@ -88,11 +90,13 @@ type game struct {
 	log           *slog.Logger
 	timing        *Timing
 	clock         Clock
+	ticketExpiry  time.Time
 	inbox         chan func()
 	ended         chan struct{}
 	lifecycle     lifecycle
 	seating       Seating
 	ruleset       play.Ruleset
+	settings      GameSettings
 	options       messaging.GameOptions
 	observeDelay  time.Duration
 	timer         store.Timer
@@ -116,6 +120,7 @@ type game struct {
 	botStickers   [tile.MaxSeats]botStickers
 	hold          discardHold
 	firstTurnDue  bool
+	saving        saving
 	end           ending
 	answerTimes   [tile.MaxSeats]answerTimes
 
@@ -139,6 +144,7 @@ func newGame(
 		botLevels:    botLevels,
 		seating:      seating,
 		ruleset:      ruleset,
+		settings:     settings,
 		options:      messaging.GameOptions{Hints: settingOr(settings.Hints, true), TestPlay: settings.TestPlay},
 		observeDelay: settingOr(settings.ObserveDelay, m.cfg.ObserveDelay),
 		timer: store.Timer{

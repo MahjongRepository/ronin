@@ -257,6 +257,7 @@ func (g *game) agentAnswered(answer agentAnswer) error {
 
 		next, events, refusal := g.engine.Act(seat, action)
 		if !refusal.OK {
+			g.queueAct(seat, action)
 			g.engine = next
 			return g.followAIPlayer(seat, action, events)
 		}

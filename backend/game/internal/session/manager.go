@@ -261,11 +261,12 @@ func (m *Manager) CreatePendingGame(
 	}
 
 	g := newGame(m, gameID, players, botLevels, seating, ruleset, settings)
+	g.ticketExpiry = m.cfg.Clock.Now().Add(ticketLifetime)
 	l := &listing{
 		game:            g,
 		players:         players,
 		claims:          newSeatClaims(players),
-		ticketsExpireAt: m.cfg.Clock.Now().Add(ticketLifetime),
+		ticketsExpireAt: g.ticketExpiry,
 	}
 	m.games[gameID] = l
 	for _, spec := range players {
@@ -463,6 +464,7 @@ func (m *Manager) claimLocked(p *participant, entry *connEntry, claim play.Optio
 		return seatBinding{registered: true, participant: p, fenced: true}
 	}
 
+	p.claim = *seat
 	return seatBinding{registered: true, participant: p, claimant: by, replaced: m.bindLocked(p, entry)}
 }
 
