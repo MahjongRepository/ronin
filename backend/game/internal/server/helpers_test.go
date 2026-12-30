@@ -405,6 +405,11 @@ func isGameStarted(m wire.Map) bool {
 	return v == wire.Int(wire.EventGameStarted) && sessionType(m) == ""
 }
 
+func isDraw(m wire.Map) bool {
+	v, _ := m.Get(wire.KeyEventType)
+	return v == wire.Int(wire.EventDraw) || v == wire.Int(wire.EventDrawNotice)
+}
+
 func counter(t *testing.T, status map[string]any, key string) int {
 	t.Helper()
 	v, ok := status[key].(float64)

@@ -67,6 +67,7 @@ func TestShutdown_WhenAGameIsSaved_ShouldKeepItOpenWithItsLiveRows(t *testing.T)
 	closes := make([]<-chan error, 0, len(names))
 	for _, ws := range sockets {
 		readUntil(t, ws, isGameStarted)
+		readUntil(t, ws, isDraw)
 		closes = append(closes, awaitClose(t, ws))
 	}
 
@@ -78,13 +79,19 @@ func TestShutdown_WhenAGameIsSaved_ShouldKeepItOpenWithItsLiveRows(t *testing.T)
 	}
 
 	var open, saved bool
+	var steps string
 	err := h.openDB(t).QueryRowContext(t.Context(),
-		"SELECT ended_at IS NULL, EXISTS (SELECT 1 FROM live_games WHERE game_id = played_games.id) FROM played_games WHERE id = ?", testGameID,
-	).Scan(&open, &saved)
+		"SELECT ended_at IS NULL, EXISTS (SELECT 1 FROM live_games WHERE game_id = played_games.id), "+
+			"(SELECT COALESCE(GROUP_CONCAT(CAST(step AS TEXT)), '') FROM live_game_steps WHERE game_id = played_games.id) "+
+			"FROM played_games WHERE id = ?", testGameID,
+	).Scan(&open, &saved, &steps)
 	if err != nil {
 		t.Fatalf("read the rows of the saved game: %v", err)
 	}
 	if !open || !saved {
 		t.Errorf("after Shutdown the game is open = %t with its live row = %t, want both", open, saved)
+	}
+	if want := `{"kind":"begin"}`; steps != want {
+		t.Errorf("saved steps after Shutdown = %s, want only %s", steps, want)
 	}
 }
