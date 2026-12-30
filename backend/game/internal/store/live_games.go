@@ -96,6 +96,7 @@ func (db *DB) LiveGames(ctx context.Context, build string) ([]SavedGame, error) 
 		if stepsErr != nil {
 			return nil, fmt.Errorf("read steps of live game %s: %w", game.GameID, stepsErr)
 		}
+
 		saved = append(saved, SavedGame{LiveGame: game, Steps: steps})
 	}
 
@@ -115,6 +116,7 @@ func (db *DB) liveGamesWithoutSteps(ctx context.Context, build string) (games []
 		if err != nil {
 			return nil, err
 		}
+
 		games = append(games, game)
 	}
 
@@ -134,6 +136,7 @@ func (db *DB) liveGameSteps(ctx context.Context, gameID string) (steps [][]byte,
 		if err != nil {
 			return nil, err
 		}
+
 		steps = append(steps, step)
 	}
 

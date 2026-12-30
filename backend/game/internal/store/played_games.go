@@ -203,10 +203,16 @@ func (db *DB) CloseUnfinished(ctx context.Context, endedAt time.Time, except []s
 				continue
 			}
 
-			closeErr := errors.Join(db.closeUnfinished(ctx, tx, row, endedAt), dropLiveGame(ctx, tx, row.id))
+			closeErr := db.closeUnfinished(ctx, tx, row, endedAt)
 			if closeErr != nil {
 				return fmt.Errorf("game %s: %w", row.id, closeErr)
 			}
+
+			dropErr := dropLiveGame(ctx, tx, row.id)
+			if dropErr != nil {
+				return fmt.Errorf("drop live game %s: %w", row.id, dropErr)
+			}
+
 			closed++
 		}
 
@@ -302,6 +308,7 @@ func writeRow(
 	if end != nil {
 		err = dropLiveGame(ctx, tx, start.GameID)
 	}
+
 	return written > 0, err
 }
 

@@ -50,16 +50,6 @@ func TestLiveGames_WhenOneOfTwoSavedGamesFinishes_ShouldReturnTheOtherUntilTheSw
 
 	checkNoLiveRows(t, path, finished.GameID)
 
-	saved.State = []byte("state 3")
-	want := []store.SavedGame{{LiveGame: saved, Steps: [][]byte{[]byte("begin"), []byte("act 1"), []byte("act 2")}}}
-	live, err := db.LiveGames(ctx, "build")
-	if err != nil {
-		t.Fatalf("LiveGames: %v", err)
-	}
-	if diff := cmp.Diff(want, live); diff != "" {
-		t.Errorf("live games differ (-want +got):\n%s", diff)
-	}
-
 	otherBuild, err := db.LiveGames(ctx, "another build")
 	if err != nil || len(otherBuild) != 0 {
 		t.Errorf("LiveGames of another build = %v, %v, want none", otherBuild, err)
@@ -68,6 +58,16 @@ func TestLiveGames_WhenOneOfTwoSavedGamesFinishes_ShouldReturnTheOtherUntilTheSw
 	closed, err := db.CloseUnfinished(ctx, fixtureEndedAt, []string{playing.GameID})
 	if err != nil || closed != 0 || rowOf(t, path, playing.GameID).EndedAt != nil {
 		t.Errorf("CloseUnfinished except the live game = %d, %v, want its row left open", closed, err)
+	}
+
+	saved.State = []byte("state 3")
+	want := []store.SavedGame{{LiveGame: saved, Steps: [][]byte{[]byte("begin"), []byte("act 1"), []byte("act 2")}}}
+	live, err := db.LiveGames(ctx, "build")
+	if err != nil {
+		t.Fatalf("LiveGames: %v", err)
+	}
+	if diff := cmp.Diff(want, live); diff != "" {
+		t.Errorf("live games differ (-want +got):\n%s", diff)
 	}
 
 	closed, err = db.CloseUnfinished(ctx, fixtureEndedAt, nil)
