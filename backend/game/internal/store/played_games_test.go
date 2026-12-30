@@ -153,7 +153,7 @@ func TestOpen_WhenTheDatabaseIsNew_ShouldCreateOnlyTheGameServersTablesWithOwner
 	}
 
 	want := []string{
-		"idx_played_games_started_at", "played_games", "player_achievements", "player_recent_places", "player_stats",
+		"idx_played_games_started_at", "played_games", "player_achievements", "player_ranks", "player_recent_places", "player_stats",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("schema objects = %v, want %v", names, want)
@@ -288,7 +288,7 @@ func checkGameServerRows(t *testing.T, path string) {
 	var dump strings.Builder
 	for _, q := range []string{
 		"SELECT sql || ';' FROM sqlite_master WHERE name IN " +
-			"('played_games', 'idx_played_games_started_at', 'player_stats', 'player_recent_places', 'player_achievements') ORDER BY rowid",
+			"('played_games', 'idx_played_games_started_at', 'player_stats', 'player_recent_places', 'player_achievements', 'player_ranks') ORDER BY rowid",
 		"SELECT 'INSERT INTO played_games (id, started_at, ended_at, end_reason, data) VALUES (' || " +
 			"quote(id) || ', ' || quote(started_at) || ', ' || quote(ended_at) || ', ' || quote(end_reason) || ', ' || " +
 			"quote(data) || ');' FROM played_games ORDER BY id",
@@ -298,6 +298,9 @@ func checkGameServerRows(t *testing.T, path string) {
 			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(places) || ');' FROM player_recent_places ORDER BY user_id, game_type",
 		"SELECT 'INSERT INTO player_achievements (user_id, progress, days) VALUES (' || " +
 			"quote(user_id) || ', ' || quote(progress) || ', ' || quote(days) || ');' FROM player_achievements ORDER BY user_id",
+		"SELECT 'INSERT INTO player_ranks (user_id, seats, rank, total, lasts_in_a_row, solo_games, solo_places, people_games, people_places) VALUES (' || " +
+			"quote(user_id) || ', ' || seats || ', ' || quote(rank) || ', ' || total || ', ' || lasts_in_a_row || ', ' || " +
+			"solo_games || ', ' || solo_places || ', ' || people_games || ', ' || people_places || ');' FROM player_ranks ORDER BY user_id, seats",
 	} {
 		for _, statement := range queryStrings(t, conn, q) {
 			dump.WriteString(statement + "\n")

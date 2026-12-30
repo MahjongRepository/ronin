@@ -10,8 +10,8 @@ routes (`docs/architecture.md`), and are kept as untied in code as the compiler 
   client (`lobby/AGENTS.md`).
 * `internal/` holds only the leaves both servers use: formats the game server writes and the lobby reads
   (replay files, the persisted player stats, achievement progress and its catalogue, the character
-  catalogue, the text of a stored game's times) and helpers both servers share (the database access, CORS,
-  the log file, the `-profiledir` run profiles, the log of command runs).
+  catalogue, the text of a stored game's times), the rules of ranked play (`ranks`) and helpers both servers share
+  (the database access, CORS, the log file, the `-profiledir` run profiles, the log of command runs).
 * `cmd/` holds the repo-wide tools that belong to neither server (the i18n check, the production log check).
 * Go's `internal` rule is the main boundary: `game/internal` is reachable only from `game/`,
   `lobby/internal` only from `lobby/`, and `internal/` from both, so neither server can import the
@@ -44,8 +44,8 @@ Each table has one writer:
   (`game/AGENTS.md`, `lobby/AGENTS.md`).
 * `tournament_player_stats` is the one table both write: the lobby's migrations create it and the lobby
   deletes a tournament's rows with the tournament; the game server reads and writes the rows' stats.
-* The game server owns the writes of `played_games`, `player_stats`, `player_recent_places` and
-  `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
+* The game server owns the writes of `played_games`, `player_stats`, `player_recent_places`,
+  `player_achievements` and `player_ranks` (`game/internal/store`), and creates all five itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
 
 With `GAME_SAVE_RUNNING_GAMES=on`, the local default, the game server alone keeps the running games in a second file beside it, named after it with `-live` (`ronin-live.db`). A commit there does not wait for the
