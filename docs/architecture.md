@@ -336,7 +336,8 @@ and counts on.
   the game server does not run both levels, only a full table starts.
 * It is played on the standard table settings and created with `ranked`. A failed start ends the wait of everyone at that
   table with the reason.
-* A tournament's start may take someone who waits: once that game exists they leave the queue as `already_in_game`.
+* A tournament's start may take someone who waits: once that start can no longer fail they leave the queue as
+  `already_in_game`.
 * The game server reads the players' ranks once, at the start, and a game whose ranks it cannot read does not start. Each
   player gets the table's ranks and bot levels, and their own stakes, in `GAME_OPTIONS`.
 * The transaction that stores a completed ranked game also settles it: its first finish changes each registered person's
@@ -518,6 +519,8 @@ each missing seat, whose player may still come back. The lobby and the tournamen
 A network outage gets the same wait. When the network, not the player, ends the connection of the last player of an unranked game with no server-run bots, and of
 another one within the minute before, the table stands still for those it took, for 10
 minutes at most, and ends as abandoned if nobody is there by then. After such a wait, or a restart, the game can no longer be watched live; its replay is whole.
+
+A ranked game gets the wait after a restart, but none after an outage: with nobody connected, AI players play it to its end and its ranks settle.
 
 ## Persistence
 

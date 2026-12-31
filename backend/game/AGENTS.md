@@ -322,7 +322,6 @@ formats the lobby reads.
   one read there gives both the ranks before and after in the row's JSON and the new `player_ranks` rows, written only
   when the finish wrote the row. No tool can rebuild a rank, so it settles even when the game's stats could not be folded,
   but any error in the transaction, a missing view or a failed write of the stats included, rolls the whole finish back.
-  The store's transactions are immediate, since this one reads before it writes.
   A `player_stats` row is one slice of a player's games of a type, by the `opponents` they met (`playerstats.OpponentsOf`): all
   people, all bots of one level, or `mixed` for every other table. A game counts in exactly one slice, so the player's total is
   the merge of at most five rows and is never stored. A bot's level is the one in its seat's name (`ai-<level>-N`), else the

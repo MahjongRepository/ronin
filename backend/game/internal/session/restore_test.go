@@ -8,6 +8,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/MahjongRepository/ronin/backend/game/internal/bots"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/tile"
@@ -281,6 +283,54 @@ func TestRestore_WhenServerBotsPlay_ShouldAskThemWithTheWholeHandAndOnlyWhereThe
 		playOut(t, back)
 		if reason, _ := h.playedGame(t); reason.String != "completed" {
 			t.Errorf("end_reason = %q, want completed", reason.String)
+		}
+	})
+}
+
+func TestRestore_WhenTheGameIsRanked_ShouldKeepTheStakesAndSettleItWithNobodyBack(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1, 2, 3)
+		before := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withSaving)
+		before.createHumanPlayers(t, "user-Alice", "user-Bob", "user-Carol", "user-Dave")
+		_, err := before.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
+			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 300, 0, 0, 0, 0, 0)")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		err = before.m.CreatePendingGame(testGameID, specs("Alice", "Bob", "Carol", "Dave"), nil, session.SeatingShuffled,
+			play.RulesetRonin4P, session.GameSettings{Ranked: true})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		conns := make([]*fakeConn, 0, 4)
+		for _, name := range []string{"Alice", "Bob", "Carol", "Dave"} {
+			conns = append(conns, before.join(name))
+		}
+
+		for _, conn := range conns {
+			before.confirm(conn)
+		}
+
+		h := before.crash()
+		alice := h.reconnect("ticket-Alice")
+		atStart, _ := ofEvent(conns[0].messages(), wire.EventGameStarted)[0].Get(wire.KeyGameOptions)
+		restored, _ := reconnected(t, alice).Get(wire.KeyGameOptions)
+		if diff := cmp.Diff(atStart, restored); diff != "" {
+			t.Errorf("alice's options after the restart differ (-start +restored):\n%s", diff)
+		}
+
+		h.m.Disconnect(alice, session.DropClientClosed)
+		sleep(4 * time.Hour)
+		if reason, _ := h.playedGame(t); reason.String != "completed" {
+			t.Errorf("end_reason = %q, want completed", reason.String)
+		}
+
+		var settled int
+		err = h.openDB(t).QueryRowContext(t.Context(), "SELECT count(*) FROM player_ranks").Scan(&settled)
+		if err != nil || settled != 4 {
+			t.Errorf("%d ranks settled (error %v), want all 4", settled, err)
 		}
 	})
 }

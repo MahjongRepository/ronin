@@ -83,7 +83,7 @@ export async function loadRanked(state: LobbyState, context: LobbyViewContext): 
     }
     const ranked = result.ok ? parseRankedModes(result.data) : null;
     if (ranked === null) {
-        console.error("ranks not loaded", result.ok ? "invalid answer" : result.error);
+        logFailedRequest("ranks not loaded", result);
         state.rankedLoadFailed = true;
     } else {
         state.ranked = ranked;

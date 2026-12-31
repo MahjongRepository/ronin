@@ -26,7 +26,7 @@ API they draw from. `cmd/lobby` is its composition root, `cmd/lobby-admin` its a
 * The game server's tables (`backend/AGENTS.md`, Shared database) and the replay files stay as they are
   unless a change migrates them on purpose. The game server may start first and create its tables itself, so
   `0000_initial`, `0003_player_stats`, `0010_player_achievements`, `0016_player_stats_by_opponents` and
-  `0018_player_ranks` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played each game, is kept by triggers on
+  `0019_player_ranks` keep `IF NOT EXISTS`. `played_game_players`, the history's index of who played each game, is kept by triggers on
   `played_games`, so lobby code never writes it. A reader of `player_stats` merges a player's rows of a type,
   one per kind of opponents (`backend/game/AGENTS.md`, Persistence and credentials).
 * `player_stats` also holds the ids of the bot levels (`playerstats.LevelID`: `ai-easy`, `ai-medium`, `ai-hard`),

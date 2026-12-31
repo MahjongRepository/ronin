@@ -212,19 +212,25 @@ func (g *game) recordStart() error {
 		return nil
 	}
 
-	if g.ranked {
-		if g.bots != nil {
-			g.start.BotBinaryHash = g.bots.BinaryHash()
-		}
-
-		var err error
-		g.registeredProgressBySeatAtStart, err = g.m.cfg.DB.RegisteredProgressBySeat(g.m.storeCtx, g.start)
-		if err != nil {
-			return err
-		}
+	err := g.readRankedStart()
+	if err != nil {
+		return err
 	}
 
 	return g.m.cfg.DB.RecordStart(g.m.storeCtx, g.start)
+}
+
+func (g *game) readRankedStart() (err error) {
+	if !g.ranked {
+		return nil
+	}
+
+	if g.bots != nil {
+		g.start.BotBinaryHash = g.bots.BinaryHash()
+	}
+
+	g.registeredProgressBySeatAtStart, err = g.m.cfg.DB.RegisteredProgressBySeat(g.m.storeCtx, g.start)
+	return err
 }
 
 func gameTypeOf(ruleset play.Ruleset) string {

@@ -241,6 +241,8 @@ order.
 * The engine is a pure function of the ruleset, the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
   build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
   must be saved too, or no game after it can be rebuilt.
+* A rebuilt ranked game reads its ranks again (`readRankedStart`): they are still those of its start, since only its own finish can change them.
+  With nobody back it plays on to its end and settles, unlike an unranked one.
 * Restored wait ids start `waitIDsSkippedByRestore` above the number of saved steps, past any id a client saw.
 * A failed save never stops a table: the game plays on unsaved, with one error line, and its saved rows go.
 * A game that ended before its finish was recorded is not restored and ends as `error`: only a crash within the hold of a game's end does that.

@@ -111,6 +111,11 @@ func (m *Manager) rebuiltGame(saved store.SavedGame) (*game, error) {
 	g.start, g.startRecorded = g.startRow(start.StartedAt), true
 	g.observed = newObserverTimeline(g.startedGame(start.Seed))
 
+	err = g.readRankedStart()
+	if err != nil {
+		return nil, err
+	}
+
 	err = g.rerun(start.Seed, start.AbsentSeats, saved.Steps)
 	if err != nil {
 		return nil, err
