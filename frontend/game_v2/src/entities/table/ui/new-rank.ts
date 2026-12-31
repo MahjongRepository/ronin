@@ -1,4 +1,5 @@
 import { type RankCode, rankName } from "@ronin/shared/rank-names";
+import { seasonName } from "@ronin/shared/season-name";
 import { type TemplateResult, html } from "lit-html";
 
 import { type NewRankDisplay } from "@/entities/table/lib/new-rank";
@@ -38,6 +39,7 @@ export function NewRankCertificate(
         <div class="new-rank__award">
             <p class="new-rank__greeting">${greeting}</p>
             <p class="new-rank__grant">${tParts("ranked.certificate.grant", { rank: html`<strong>${rankName(rank)}</strong>` })}</p>
+            <p class="new-rank__season">${seasonName()}</p>
         </div>
         <div class="new-rank__foot">
             <span class="new-rank__seal">${BrushLettering(["wave", "person"], "new-rank__seal-lettering", { direction: "column", gap: -60 })}</span>

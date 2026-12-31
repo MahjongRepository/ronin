@@ -397,6 +397,7 @@
     "ranked.progress": "{rank}, {points}",
     "ranked.progress_to_next": "{rank}, {points} / {needed}",
     "ranked.schedule": "{points} очков",
+    "ranked.season_hint": "{season} идёт с 1 января до конца марта.",
     "ranked.title": "Ранговая игра",
     "ranked.unavailable": "Сейчас не удаётся показать ранги.",
     "ranked.wait.again": "Ждать снова",

@@ -116,6 +116,12 @@ $short-board: 300px;
     }
 }
 
+.new-rank .new-rank__season {
+    margin-top: s(0.2);
+    font-size: max(0.8125rem, #{s(1)});
+    color: var(--ronin-washi-ink-secondary);
+}
+
 .new-rank__foot {
     justify-self: stretch;
     display: flex;

@@ -243,6 +243,34 @@
     }
 }
 
+.stats-ranked-heading {
+    position: relative;
+
+    .hint-text {
+        right: auto;
+        width: max-content;
+        max-width: min(20rem, 100vw - 4rem);
+    }
+
+    @media (width <= breakpoints.$laptop) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0 1rem;
+
+        .hint-text {
+            right: 0;
+            left: auto;
+        }
+    }
+}
+
+.stats-ranked-season {
+    color: var(--ronin-text-secondary);
+    font-size: 0.9rem;
+}
+
 .stats-ranked-standing {
     .lobby-ranked-rank {
         font-size: 1.05rem;

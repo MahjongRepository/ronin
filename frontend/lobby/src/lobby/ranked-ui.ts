@@ -10,6 +10,7 @@ import {
     type RankedWaiting,
 } from "@/lobby/ranked";
 import { rankProgressTemplate } from "@/rank-progress";
+import { seasonHint } from "@/season-hint";
 
 export interface RankedView {
     readonly closed: boolean;
@@ -89,7 +90,9 @@ function gameTemplate(mode: GameMode, length: GameLength, view: RankedView): Tem
 }
 
 function rankedHint(): TemplateResult {
-    return html`${t("ranked.hint")} <a href="/man/rating">${t("ranked.hint_link")}</a>`;
+    return html`${t("ranked.hint")}
+        <span class="lobby-ranked-season">${seasonHint()}</span>
+        <a href="/man/rating">${t("ranked.hint_link")}</a>`;
 }
 
 function rankedTitleId(mode: GameMode): string {

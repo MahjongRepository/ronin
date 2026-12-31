@@ -264,7 +264,7 @@ user sees lobby, loader, board.
 
 ## Ranked
 
-Beside the bots the home page has the shown mode's Ranked group (`lobby/ranked-ui.ts`): the player's rank and one
+Beside the bots, and above them in one column, the home page has the shown mode's Ranked group (`lobby/ranked-ui.ts`): the player's rank and one
 choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game. A guest sees the choices with
 their buttons disabled and a note to register in place of the rank; at the address itself it reads the same and never
 waits.

@@ -639,7 +639,7 @@ usable beside it.
 - **The new rank's certificate.** Decision: after a game that raised the rank, OK opens a diploma in place of the
   standings, and its one button goes where OK would have. Play again and Replay never pass it, nor does an OK pressed
   before the rank is settled, so it holds nobody up. It is one light sheet of paper with no panel round it: the rank in
-  brush characters, congratulations by name, the rank granted in words, Ronin's seal with the date at the left and the
+  brush characters, congratulations by name, the rank granted in words with the season's name under it, Ronin's seal with the date at the left and the
   button at the right, where every panel has it. That button is in the paper's ink, since the amber one reads as a
   sticker on paper. The characters and the seal are drawn shapes (`brush-strokes.ts`), so they look the same on every
   device. The sheet lights up in place, then the seal is stamped once. The first half second takes no press, so a double press on OK never skips

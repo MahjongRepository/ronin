@@ -1,4 +1,5 @@
 import { rankName } from "@ronin/shared/rank-names";
+import { seasonName } from "@ronin/shared/season-name";
 import { yakuName } from "@ronin/shared/yaku-names";
 import { type TemplateResult, html, nothing, render } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
@@ -14,6 +15,7 @@ import { type Medals } from "@/medals";
 import { medalsTemplate } from "@/medals-ui";
 import { lengthFilterTemplate, modeSwitchTemplate, segmentsTemplate } from "@/mode-switch";
 import { rankProgressTemplate } from "@/rank-progress";
+import { seasonHint } from "@/season-hint";
 import { sortHeader } from "@/sort-header";
 import { playersListHref } from "@/stats/list-address";
 import { placeLabels } from "@/stats/place-labels";
@@ -775,7 +777,12 @@ function rankedRecordTemplate(record: RankedRecord): TemplateResult {
 function rankedBlock(ranks: readonly RankedRecord[], mode: GameMode): TemplateResult {
     const record = ranks.find(({ seats }) => seats === mode.seatCount);
     return html`<section class="stats-block stats-ranked">
-        <h3>${t("ranked.title")}</h3>
+        <div class="stats-ranked-heading">
+            <h3>${t("ranked.title")}</h3>
+            <span class="stats-ranked-season"
+                >${hintedText(seasonName(), seasonHint())}</span
+            >
+        </div>
         ${
             record === undefined
                 ? html`<p class="lobby-muted">${t("stats.ranked.empty")}</p>`
