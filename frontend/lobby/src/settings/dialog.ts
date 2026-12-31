@@ -46,6 +46,10 @@ function currentDialogEntry(): DialogHistoryEntry | null {
     return isDialogHistoryEntry(state.settingsDialog) ? state.settingsDialog : null;
 }
 
+export function hasSettingsDialogEntry(): boolean {
+    return currentDialogEntry() !== null;
+}
+
 function pushDialogEntries(id: string): void {
     window.history.replaceState({ settingsDialog: { id, open: false } }, "");
     window.history.pushState({ settingsDialog: { id, open: true } }, "");

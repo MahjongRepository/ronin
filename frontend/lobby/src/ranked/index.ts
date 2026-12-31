@@ -13,6 +13,7 @@ import {
 } from "@/ranked/handlers";
 import { GUEST_ACCOUNT, createRankedState, hasEnded, readRankedGameType } from "@/ranked/state";
 import { renderRankedPage } from "@/ranked/ui";
+import { hasSettingsDialogEntry } from "@/settings/dialog";
 import { SocketSession } from "@/socket-session";
 
 export interface RankedViewDeps {
@@ -26,11 +27,23 @@ function rankedSocketUrl(gameType: string): string {
     return `${origin}/ws/ranked/${gameType}`;
 }
 
+function returnsByHistoryToSettingsLeftover(): boolean {
+    if (!hasSettingsDialogEntry()) {
+        return false;
+    }
+    const [load] = performance.getEntriesByType("navigation");
+    return load instanceof PerformanceNavigationTiming && load.type === "back_forward";
+}
+
 export function mountRankedView(
     host: HTMLElement,
     gameTypeName: string,
     { navigate }: RankedViewDeps,
 ): MountedView {
+    if (returnsByHistoryToSettingsLeftover()) {
+        window.location.replace("/");
+        return { rerender: () => {}, unmount: () => {} };
+    }
     const state = createRankedState(readRankedGameType(gameTypeName));
     if (lastKnownUser()?.isGuest === true) {
         state.pageError ??= { code: GUEST_ACCOUNT, seatedRoomId: null };

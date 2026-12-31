@@ -38,6 +38,7 @@ afterEach(() => {
     document.body.replaceChildren();
     localStorage.clear();
     sessionStorage.clear();
+    window.history.replaceState(null, "");
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -98,5 +99,22 @@ describe("the ranked waiting page", () => {
         host.querySelector<HTMLButtonElement>(".ranked-wait-actions button")?.click();
 
         expect(FakeWebSocket.latest).not.toBe(refused);
+    });
+
+    it("leaves for the lobby instead of the queue when Back reaches the entry Settings left behind", () => {
+        mounted?.unmount();
+        FakeWebSocket.latest = null;
+        class BackForwardLoad {
+            readonly type = "back_forward";
+        }
+        vi.stubGlobal("PerformanceNavigationTiming", BackForwardLoad);
+        vi.stubGlobal("performance", { getEntriesByType: () => [new BackForwardLoad()] });
+        const replace = vi.spyOn(window.location, "replace").mockImplementation(() => {});
+        window.history.replaceState({ settingsDialog: { id: "1", open: false } }, "");
+
+        mounted = mountRankedView(host, "hanchan", { navigate: vi.fn() });
+
+        expect(FakeWebSocket.latest).toBeNull();
+        expect(replace).toHaveBeenCalledExactlyOnceWith("/");
     });
 });
