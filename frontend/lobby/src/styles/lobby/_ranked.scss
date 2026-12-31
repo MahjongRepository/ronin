@@ -122,22 +122,52 @@
     margin: 1rem auto 2rem;
 }
 
+.ranked-wait:has(> .ranked-wait-answers) {
+    @media (height <= 30rem) and (width >= 40rem) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: repeat(3, auto) 1fr;
+        column-gap: 1.5rem;
+        max-width: 50rem;
+        margin-block: 0;
+
+        > .room-players-panel {
+            grid-row: 1 / -1;
+            grid-column: 2;
+            align-self: start;
+        }
+
+        > :not(.room-players-panel) {
+            grid-column: 1;
+        }
+
+        > .ranked-wait-answers {
+            align-self: end;
+        }
+    }
+}
+
 .ranked-wait-status {
     min-height: 3rem;
     margin: 0 0 0.75rem;
     color: var(--ronin-text-secondary);
 
     &.late {
-        animation: appear-late 0.2s ease-out 1s both;
+        animation: appear-late 0.2s ease-out 0.15s both;
     }
 }
 
-.ranked-wait-clock {
+.ranked-wait-clock,
+.ranked-wait-status.clockless::before {
     font-family: var(--ronin-font-display);
     font-size: 2rem;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
     color: var(--ronin-text);
+}
+
+.ranked-wait-status.clockless::before {
+    content: "\200b";
 }
 
 .ranked-wait-note {

@@ -1,3 +1,10 @@
+.page-loader-backdrop,
+#page-loader {
+    position: fixed;
+    inset: 0;
+    background-color: #0c1917;
+}
+
 #page-loader::before {
     --back: var(--ronin-back, #dcb547);
     --face: var(--ronin-tile-face, #e6e5d8);
@@ -47,10 +54,7 @@
 }
 
 .page-loader-backdrop {
-    position: fixed;
-    inset: 0;
     z-index: 1000;
-    background-color: #183735;
 }
 
 @keyframes page-loader-draw {

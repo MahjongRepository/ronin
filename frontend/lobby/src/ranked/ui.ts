@@ -70,14 +70,14 @@ function endedTemplate(state: RankedState, actions: RankedActions): TemplateResu
 
 function statusTemplate(state: RankedState, now: number): TemplateResult {
     if (isStarting(state, now)) {
-        return html`<p class="ranked-wait-status" role="status">${t("ranked.wait.starting")}</p>`;
+        return html`<p class="ranked-wait-status clockless" role="status">${t("ranked.wait.starting")}</p>`;
     }
     const { queue } = state;
     if (queue === null) {
-        return html`<p class="ranked-wait-status late" role="status">${t("room.hint.connecting")}</p>`;
+        return html`<p class="ranked-wait-status clockless late" role="status">${t("room.hint.connecting")}</p>`;
     }
     if (!queue.botsAvailable) {
-        return html`<p class="ranked-wait-status" role="status">${t("ranked.wait.needs_full_table")}</p>`;
+        return html`<p class="ranked-wait-status clockless" role="status">${t("ranked.wait.needs_full_table")}</p>`;
     }
     const time = html`<strong class="ranked-wait-clock">${clockText(secondsUntilBots(queue, now))}</strong>`;
     return html`<p class="ranked-wait-status">${tParts("ranked.wait.countdown", { time })}</p>`;
@@ -133,11 +133,8 @@ export function rankedPageTemplate(
     actions: RankedActions,
     now: number,
 ): TemplateResult {
-    if (state.handedOff) {
-        return gameLoaderTemplate(state.gameReopen?.offered === true ? actions.reopenGame : null);
-    }
-    const { gameType } = state;
-    return html`<section class="ranked-wait">
+    const { gameType, handedOff } = state;
+    return html`<section class="ranked-wait ${handedOff ? "covered-by-loader" : ""}" ?inert=${handedOff}>
         <div class="lobby-section-header">
             <h2>${t("ranked.title")}</h2>
             ${
@@ -153,7 +150,8 @@ export function rankedPageTemplate(
                 ? endedTemplate(state, actions)
                 : waitTemplate(state, gameType.mode.seatCount, actions, now)
         }
-    </section>`;
+    </section>
+    ${handedOff ? gameLoaderTemplate(state.gameReopen?.offered === true ? actions.reopenGame : null) : nothing}`;
 }
 
 export function renderRankedPage(

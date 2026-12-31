@@ -192,7 +192,8 @@ Use the system font stacks in `styles/_theme.scss`; the lobby makes no external 
 Every page hands off to a started game only through `session/` (`enterGame`, `enterGameKeepingPage`), and the room and the
 tournament draw the game page's own loader (`@ronin/shared/page-loader.css`) in their place meanwhile. Should the page stay (the user
 stopped the navigation), the loader offers to open the game again: the same credential-free URL with the claim already
-stored, never a second claim or start. The seats stay locked while a sent Start is unanswered. The storage key and shape
+stored, never a second claim or start. The ranked wait keeps its own page ("the game is starting") up instead and
+brings the loader over it only when the game page is slow to come, so a fast start shows one loader, not two. The seats stay locked while a sent Start is unanswered. The storage key and shape
 are the handoff contract in `docs/architecture.md`; change them only together with the game client.
 
 The pages a game starts from load the game page's files into the cache (`session/game-preload.ts`), once the lobby's

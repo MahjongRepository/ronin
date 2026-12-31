@@ -83,6 +83,7 @@ export function buildMessageHandlers(
             }
             session.release();
             state.handedOff = true;
+            state.startIsUnderWay = true;
             state.gameReopen = { offered: false, url: gamePageUrl(start) };
             timers.gameReopen = setTimeout(() => {
                 state.gameReopen = { offered: true, url: gamePageUrl(start) };

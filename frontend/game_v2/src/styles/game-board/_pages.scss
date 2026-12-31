@@ -80,6 +80,24 @@ $touch-browser-tab: "(hover: none) and (pointer: coarse) and (display-mode: brow
     min-height: 100lvh;
 }
 
+.game:has(> .game__play) {
+    background: #0c1917;
+}
+
+.game:not(.game--loading) > .game__play {
+    animation: table-appears 120ms ease-out backwards;
+
+    @include reduced-motion {
+        animation: none;
+    }
+}
+
+@keyframes table-appears {
+    from {
+        opacity: 0.4;
+    }
+}
+
 .game__play.board-page,
 #app > .replay-board-mode {
     position: sticky;

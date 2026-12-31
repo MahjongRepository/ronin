@@ -1,6 +1,20 @@
-html:has(.page-loader-backdrop) {
+html:has(.page-loader-backdrop):not(:has(.covered-by-loader)) {
     overflow: hidden;
     scrollbar-gutter: auto;
+}
+
+.covered-by-loader + .page-loader-backdrop {
+    animation: game-loader-covers 200ms ease-out 900ms backwards;
+
+    &:has(> [data-motion="off"]) {
+        animation-duration: 1ms;
+    }
+}
+
+@keyframes game-loader-covers {
+    from {
+        opacity: 0;
+    }
 }
 
 .game-reopen-btn {
