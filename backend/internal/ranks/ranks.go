@@ -14,8 +14,6 @@ const (
 	Dan7
 )
 
-const lastsInARowToDrop = 3
-
 var rules = [...]struct {
 	code       string
 	needed     int
@@ -77,9 +75,8 @@ func Schedule(rank Rank, game Game) []int {
 }
 
 type Progress struct {
-	Rank        Rank
-	Points      int
-	LastsInARow int
+	Rank   Rank
+	Points int
 }
 
 type Change string
@@ -96,15 +93,9 @@ type Outcome struct {
 }
 
 func (p Progress) Settle(place int, game Game) Outcome {
-	after := Progress{Rank: p.Rank, Points: max(p.Points+Schedule(p.Rank, game)[place-1], 0)}
-
-	if place == game.Seats {
-		after.LastsInARow = p.LastsInARow + 1
-		if p.Rank >= Dan1 && p.Points == 0 && after.LastsInARow >= lastsInARowToDrop {
-			return Outcome{After: entering(p.Rank - 1), Change: Down}
-		}
-
-		return Outcome{After: after}
+	after := Progress{Rank: p.Rank, Points: p.Points + Schedule(p.Rank, game)[place-1]}
+	if after.Points < 0 {
+		return Outcome{After: entering(p.Rank - 1), Change: Down}
 	}
 
 	needed, hasNext := p.Rank.Needed()

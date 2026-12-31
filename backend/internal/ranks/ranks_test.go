@@ -13,7 +13,7 @@ var (
 	sanmaHanchan = ranks.Game{Seats: 3}
 )
 
-func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromZeroPointsToTheStartOfTheRankBelow(t *testing.T) {
+func TestSettle_WhenLastsFollowEachOther_ShouldDropToTheStartOfTheRankBelow(t *testing.T) {
 	newDan1 := ranks.Progress{Rank: ranks.Dan1, Points: 200}
 	newDan4 := ranks.Progress{Rank: ranks.Dan4, Points: 400}
 	for name, tc := range map[string]struct {
@@ -46,15 +46,14 @@ func TestSettle_WhenLastsFollowEachOther_ShouldDropOnlyFromZeroPointsToTheStartO
 	}
 }
 
-func TestSettle_WhenAnotherPlaceComesBetweenLasts_ShouldRestartTheCount(t *testing.T) {
-	progress := ranks.Progress{Rank: ranks.Dan4, Points: 0, LastsInARow: 2}
-	for _, place := range []int{3, 4, 4} {
-		progress = progress.Settle(place, hanchan).After
-	}
-
-	want := ranks.Progress{Rank: ranks.Dan4, Points: 0, LastsInARow: 2}
-	if progress != want {
-		t.Errorf("progress = %+v, want %+v", progress, want)
+func TestSettle_WhenALastTakesADan_ShouldDropItOnlyBelowZero(t *testing.T) {
+	for points, want := range map[int]ranks.Outcome{
+		200: {After: ranks.Progress{Rank: ranks.Dan4, Points: 0}},
+		100: {After: ranks.Progress{Rank: ranks.Dan3, Points: 300}, Change: ranks.Down},
+	} {
+		if got := (ranks.Progress{Rank: ranks.Dan4, Points: points}).Settle(4, hanchan); got != want {
+			t.Errorf("last at %d points = %+v, want %+v", points, got, want)
+		}
 	}
 }
 

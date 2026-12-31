@@ -195,8 +195,8 @@ func TestGameStart_WhenTheGameIsRanked_ShouldTellEveryoneTheRanksAndEachAccountO
 	synctest.Test(t, func(t *testing.T) {
 		h := newHarness(t)
 		h.createHumanPlayers(t, "user-Alice", "user-Bob")
-		_, err := h.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
-			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 300, 0, 0, 0, 0, 0)")
+		_, err := h.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, points, "+
+			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 300, 0, 0, 0, 0)")
 		if err != nil {
 			t.Fatal(err)
 		}

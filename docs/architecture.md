@@ -323,10 +323,9 @@ A ranked game counts for the rank of each registered person at the table, kept a
 are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed.
 
 Each rank counts its own points from 0, and there is no total across ranks. A player whose points reach what the rank
-needs goes up and loses the rest; a dan is lost only on a last place that starts at 0 points and is at least the third
-last in a row. Either way the new rank begins at its own start: 0 in a kyu, half of what it needs in a dan, so 3 dan at
-550 and a first place in a hanchan (200) is 4 dan at 400. 7 dan starts at 700, needs nothing more
-and counts on.
+needs goes up and loses the rest; a dan whose points go below 0 is lost. Either way the new rank begins
+at its own start: 0 in a kyu, half of what it needs in a dan, so 3 dan at 550 and a first place in a hanchan (200) is
+4 dan at 400. 7 dan starts at 700, needs nothing more and counts on.
 
 * The home page links to `/ranked/{game_type}`, one address per stored game type. That page's socket,
   `/ws/ranked/{game_type}`, is the only way into a ranked game, for registered players'

@@ -292,8 +292,8 @@ func TestRestore_WhenTheGameIsRanked_ShouldKeepTheStakesAndSettleItWithNobodyBac
 		seed := seedSeating(t, 0, 1, 2, 3)
 		before := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withSaving)
 		before.createHumanPlayers(t, "user-Alice", "user-Bob", "user-Carol", "user-Dave")
-		_, err := before.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
-			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 300, 0, 0, 0, 0, 0)")
+		_, err := before.openDB(t).ExecContext(t.Context(), "INSERT INTO player_ranks (user_id, seats, rank, points, "+
+			"solo_games, solo_places, people_games, people_places) VALUES ('user-Alice', 4, '1d', 300, 0, 0, 0, 0)")
 		if err != nil {
 			t.Fatal(err)
 		}

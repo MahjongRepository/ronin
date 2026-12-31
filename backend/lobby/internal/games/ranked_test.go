@@ -14,8 +14,8 @@ func TestRanked_WhenAsked_ShouldTellAnAccountItsProgressAndAGuestOnlyTheSchedule
 	account, guest := lobby.NewClient(t), lobby.NewClient(t)
 	account.Register("alice", "alice-password")
 	guest.LoginAsGuest()
-	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, "+
-		"solo_games, solo_places, people_games, people_places) VALUES (?, 4, '1d', 320, 0, 0, 0, 0, 0), (?, 3, '7d', 1350, 0, 0, 0, 0, 0)",
+	lobby.Exec(t, "INSERT INTO player_ranks (user_id, seats, rank, points, "+
+		"solo_games, solo_places, people_games, people_places) VALUES (?, 4, '1d', 320, 0, 0, 0, 0), (?, 3, '7d', 1350, 0, 0, 0, 0)",
 		lobby.UserID(t, "alice"), lobby.UserID(t, "alice"))
 
 	for _, tc := range []struct {

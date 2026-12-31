@@ -29,7 +29,7 @@ func resultOfPlaces(places ...int) store.Result {
 
 func playerRankRows(t *testing.T, path string) map[string]string {
 	t.Helper()
-	return dataByKey(t, path, "SELECT user_id || ' ' || seats, rank || ' ' || points || ', lasts ' || lasts_in_a_row || "+
+	return dataByKey(t, path, "SELECT user_id || ' ' || seats, rank || ' ' || points || "+
 		"', solo ' || solo_games || '/' || solo_places || ', people ' || people_games || '/' || people_places FROM player_ranks")
 }
 
@@ -50,7 +50,7 @@ func insertPlayerRank(t *testing.T, path, values string) {
 func TestRecordCompleted_WhenARankedGameSeatsBots_ShouldSettleOnlyTheRegisteredPlayersOnce(t *testing.T) {
 	db, path := openDB(t, &bytes.Buffer{})
 	migrateLobbyAccounts(t, path, map[string]string{"alice": "human", "bob": "human"})
-	insertPlayerRank(t, path, "'alice', 4, '1k', 250, 1, 2, 5, 3, 7")
+	insertPlayerRank(t, path, "'alice', 4, '1k', 250, 2, 5, 3, 7")
 
 	start := rankedStart("ranked", store.GameTypeHanchan,
 		store.Player{Name: "alice", UserID: "alice"}, store.Player{Name: "ai-easy-1"},
@@ -65,8 +65,8 @@ func TestRecordCompleted_WhenARankedGameSeatsBots_ShouldSettleOnlyTheRegisteredP
 	}
 
 	wantRows := map[string]string{
-		"alice 4": "1d 200, lasts 0, solo 2/5, people 4/8",
-		"bob 4":   "2k 0, lasts 1, solo 0/0, people 1/4",
+		"alice 4": "1d 200, solo 2/5, people 4/8",
+		"bob 4":   "2k 0, solo 0/0, people 1/4",
 	}
 	if diff := cmp.Diff(wantRows, playerRankRows(t, path)); diff != "" {
 		t.Errorf("player_ranks differ (-want +got):\n%s", diff)
@@ -120,8 +120,8 @@ func TestRecordCompleted_WhenAnAccountPlaysEveryKindOfRankedGame_ShouldShareAPro
 	}
 
 	want := map[string]string{
-		"alice 4": "1k 100, lasts 0, solo 2/3, people 0/0",
-		"alice 3": "1k 0, lasts 0, solo 2/4, people 0/0",
+		"alice 4": "1k 100, solo 2/3, people 0/0",
+		"alice 3": "1k 0, solo 2/4, people 0/0",
 	}
 	if diff := cmp.Diff(want, playerRankRows(t, path)); diff != "" {
 		t.Errorf("player_ranks differ (-want +got):\n%s", diff)

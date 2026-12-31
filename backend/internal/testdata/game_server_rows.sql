@@ -30,7 +30,6 @@ CREATE TABLE player_ranks (
     seats INTEGER NOT NULL,
     rank TEXT NOT NULL,
     points INTEGER NOT NULL,
-    lasts_in_a_row INTEGER NOT NULL,
     solo_games INTEGER NOT NULL,
     solo_places INTEGER NOT NULL,
     people_games INTEGER NOT NULL,
@@ -48,4 +47,4 @@ INSERT INTO player_stats (user_id, game_type, opponents, data) VALUES ('5f0c2d1e
 INSERT INTO player_recent_places (user_id, game_type, places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'hanchan', 'r');
 INSERT INTO player_recent_places (user_id, game_type, places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 'sanma_hanchan', 'q');
 INSERT INTO player_achievements (user_id, progress, days) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', X'000101000101000A01000E01003001010101', X'8C470113');
-INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, solo_games, solo_places, people_games, people_places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 4, '1k', 0, 0, 0, 0, 1, 2);
+INSERT INTO player_ranks (user_id, seats, rank, points, solo_games, solo_places, people_games, people_places) VALUES ('5f0c2d1e-8b7a-4c3d-9e2f-1a0b3c4d5e6f', 4, '1k', 0, 0, 0, 1, 2);

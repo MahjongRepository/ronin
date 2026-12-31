@@ -313,8 +313,8 @@ func checkGameServerRows(t *testing.T, path string) {
 			"quote(user_id) || ', ' || quote(game_type) || ', ' || quote(places) || ');' FROM player_recent_places ORDER BY user_id, game_type",
 		"SELECT 'INSERT INTO player_achievements (user_id, progress, days) VALUES (' || " +
 			"quote(user_id) || ', ' || quote(progress) || ', ' || quote(days) || ');' FROM player_achievements ORDER BY user_id",
-		"SELECT 'INSERT INTO player_ranks (user_id, seats, rank, points, lasts_in_a_row, solo_games, solo_places, people_games, people_places) VALUES (' || " +
-			"quote(user_id) || ', ' || seats || ', ' || quote(rank) || ', ' || points || ', ' || lasts_in_a_row || ', ' || " +
+		"SELECT 'INSERT INTO player_ranks (user_id, seats, rank, points, solo_games, solo_places, people_games, people_places) VALUES (' || " +
+			"quote(user_id) || ', ' || seats || ', ' || quote(rank) || ', ' || points || ', ' || " +
 			"solo_games || ', ' || solo_places || ', ' || people_games || ', ' || people_places || ');' FROM player_ranks ORDER BY user_id, seats",
 	} {
 		for _, statement := range queryStrings(t, conn, q) {
