@@ -86,7 +86,8 @@ export function preloadTableImage(
     const attempt = attempts.latest;
     const href = normalizeTableImage(value);
     if (href === null) {
-        return Promise.resolve({ error: "not_https", kind: "failed" });
+        const error = parsedUrl(value)?.protocol === "https:" ? "not_image" : "not_https";
+        return Promise.resolve({ error, kind: "failed" });
     }
     return new Promise((resolve) => {
         function settle(outcome: TableImageLoad): void {

@@ -53,6 +53,20 @@ describe("table image", () => {
         );
     });
 
+    it("blames a missing https:// only on an address without one", async () => {
+        const outcomes = await Promise.all(
+            ["example.com/a.jpg", "http://example.com/a.jpg", "https://user@example.com/a.jpg"].map(
+                (address) => preloadTableImage(address),
+            ),
+        );
+
+        expect(outcomes).toEqual([
+            { error: "not_https", kind: "failed" },
+            { error: "not_https", kind: "failed" },
+            { error: "not_image", kind: "failed" },
+        ]);
+    });
+
     it("loads, stores and shows one escaped address when a backslash or a quote reaches it, the host's included", async () => {
         const images = pendingImages();
         const raw = String.raw`https://exa"mple.com/a.jpg?x=\"#y"`;
