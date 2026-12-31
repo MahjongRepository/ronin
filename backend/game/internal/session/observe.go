@@ -60,9 +60,9 @@ type observerEntry struct {
 	expiresAt play.Option[time.Time]
 }
 
-func newObserverTimeline(started StartedGame, handByHand bool) *observerTimeline {
+func newObserverTimeline(started StartedGame) *observerTimeline {
 	return &observerTimeline{
-		started: started, handByHand: handByHand, stickers: map[int]ObservedSticker{}, changed: make(chan struct{}),
+		started: started, handByHand: started.Ranked, stickers: map[int]ObservedSticker{}, changed: make(chan struct{}),
 	}
 }
 

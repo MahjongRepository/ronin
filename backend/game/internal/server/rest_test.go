@@ -206,6 +206,7 @@ func TestPlayingGames_WhenOneFixedSeatGameStartedAndOnePending_ShouldListTheStar
 		"game_type":             "hanchan",
 		"players":               []any{"alice", "ai-easy-1", "ai-easy-2", "ai-easy-3"},
 		"observe_delay_seconds": 0.0,
+		"ranked":                false,
 		"turbo":                 false,
 	}}
 	if listed.status != http.StatusOK || !cmp.Equal(games, want) {

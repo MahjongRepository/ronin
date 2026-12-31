@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { type RankedMode } from "@/lobby/ranked";
 import { rankedTemplate } from "@/lobby/ranked-ui";
 import { modeFilterTemplate, modeSwitchTemplate } from "@/mode-switch";
+import { rankedBadge } from "@/ranked-badge";
 import { type RankedState, createRankedState } from "@/ranked/state";
 import { rankedPageTemplate } from "@/ranked/ui";
 import { turboBadge } from "@/turbo-badge";
@@ -423,7 +424,7 @@ function storybookTemplate(): TemplateResult {
                         <div class="games-card-label">
                             <span class="games-wind" aria-hidden="true">南</span>
                             <span class="games-type">Hanchan</span>
-                            ${turboBadge()}
+                            ${rankedBadge()} ${turboBadge()}
                         </div>
                         <time class="games-time" datetime="2026-10-24T03:09:00+00:00">Oct 24, 03:09 UTC</time>
                     </header>

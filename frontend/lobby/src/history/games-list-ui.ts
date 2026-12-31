@@ -2,7 +2,7 @@ import { type TemplateResult, html, nothing } from "lit-html";
 import { repeat } from "lit-html/directives/repeat.js";
 
 import { formatDuration } from "@/format-duration";
-import { type GameMode, gameModeOfType } from "@/game-modes";
+import { type GameMode, type LengthChoice, gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
 import { type CopyOutcome } from "@/games-history";
 import { finalScoreText } from "@/history/final-score";
@@ -16,6 +16,7 @@ import {
 } from "@/history/state";
 import { type MessageKey, formatDateTime, formatNumber, reportI18nError, t } from "@/i18n";
 import { lateLoadingLabel } from "@/list-loading";
+import { rankedBadge } from "@/ranked-badge";
 import { statsPathOfPlayer } from "@/stats/state";
 import { turboBadge } from "@/turbo-badge";
 
@@ -29,6 +30,11 @@ const UNRANKED_OUTCOME_LABELS: ReadonlyMap<string, MessageKey> = new Map([
 export interface GamesListActions {
     readonly copyLog: (aiReviewUrl: string, gameId: string) => void;
     readonly loadMore: () => void;
+}
+
+interface ShownList {
+    readonly copyStatus: CopyStatus | null;
+    readonly length: LengthChoice;
 }
 
 const COPY_STATUS_TEXT: Readonly<Record<CopyOutcome, MessageKey>> = {
@@ -49,8 +55,12 @@ function standingClass(player: HistoryPlayer): string {
     }`;
 }
 
-function playerNameTemplate(name: string, mode: GameMode | null): TemplateResult {
-    const statsPath = statsPathOfPlayer(name, mode);
+function playerNameTemplate(
+    name: string,
+    mode: GameMode | null,
+    length: LengthChoice,
+): TemplateResult {
+    const statsPath = statsPathOfPlayer(name, mode, length);
     return statsPath === null
         ? html`<span class="games-name">${name}</span>`
         : html`<span class="games-name"><a href=${statsPath}>${name}</a></span>`;
@@ -60,10 +70,11 @@ function standingTemplate(
     player: HistoryPlayer,
     rank: number | null,
     mode: GameMode | null,
+    length: LengthChoice,
 ): TemplateResult {
     return html`<div class=${standingClass(player)}>
         <span class="games-rank">${rank ?? nothing}</span>
-        ${playerNameTemplate(player.name, mode)}
+        ${playerNameTemplate(player.name, mode, length)}
         ${player.isViewer ? html`<span class="games-you">${t("history.you")}</span>` : nothing}
         ${
             player.score === null
@@ -193,7 +204,7 @@ function standingsLegend(): TemplateResult {
 function gameCard(
     game: HistoryGame,
     index: number,
-    copyStatus: CopyStatus | null,
+    { copyStatus, length }: ShownList,
     actions: GamesListActions,
 ): TemplateResult {
     const number = index + 1;
@@ -201,7 +212,7 @@ function gameCard(
     const copyOutcome = copyStatus?.gameId === game.gameId ? copyStatus.outcome : null;
     return html`<article class="games-card">
         <header class="games-card-header">
-            <div class="games-card-label">${gameTypeLabel(game, number)}${game.isTurbo ? turboBadge() : nothing}</div>
+            <div class="games-card-label">${gameTypeLabel(game, number)}${game.isRanked ? rankedBadge() : nothing}${game.isTurbo ? turboBadge() : nothing}</div>
             <time
                 class="games-time"
                 id="games-time-${number}"
@@ -220,6 +231,7 @@ function gameCard(
                     player,
                     isRanked ? player.place : null,
                     gameModeOfType(game.gameType),
+                    length,
                 ),
             )}
         </div>
@@ -262,12 +274,14 @@ export function gamesListTemplate(
     list: GamesListState,
     page: GamesPage,
     actions: GamesListActions,
+    length: LengthChoice = null,
 ): TemplateResult {
+    const shown = { copyStatus: list.copyStatus, length };
     return html`<div class="games-list">
             ${repeat(
                 page.games,
                 (game) => game.gameId,
-                (game, index) => gameCard(game, index, list.copyStatus, actions),
+                (game, index) => gameCard(game, index, shown, actions),
             )}
         </div>
         ${moreGamesTemplate(list, page, actions)}`;

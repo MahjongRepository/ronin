@@ -64,6 +64,7 @@ function pastGame(gameId: string, endReason = "completed"): Record<string, unkno
             place: index + 1,
             score: isCompleted ? 40_000 - index * 10_000 : null,
         })),
+        ranked: false,
         started_at: "2026-12-18T09:00:00Z",
         tournament: { name: "Spring Cup", url: "/tournaments/cup" },
         turbo: false,

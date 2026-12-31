@@ -2,7 +2,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet, logFailedRequest } from "@/api";
 import { type Session, fetchSession } from "@/app/session";
-import { type GameMode } from "@/game-modes";
+import { type GameMode, type LengthChoice } from "@/game-modes";
 import { rememberPlayersList } from "@/stats/list-address";
 import {
     type PlayerColumn,
@@ -12,6 +12,7 @@ import {
     parsePlayers,
     playersListAddress,
     playersListInMode,
+    playersListOfLength,
     playersListPage,
 } from "@/stats/state";
 import { type PlayersListActions, renderPlayersList } from "@/stats/ui";
@@ -53,15 +54,21 @@ function listActions(state: PlayersListState, render: () => void): PlayersListAc
         showAddress(state);
         render();
     }
+    function choose(chosen: PlayersListState): void {
+        if (chosen === state) {
+            return;
+        }
+        window.history.pushState(null, "");
+        changeList(() => {
+            Object.assign(state, chosen);
+        });
+    }
     return {
+        selectLength: (length: LengthChoice) => {
+            choose(playersListOfLength(state, length));
+        },
         selectMode: (mode: GameMode) => {
-            if (mode === state.mode) {
-                return;
-            }
-            window.history.pushState(null, "");
-            changeList(() => {
-                Object.assign(state, playersListInMode(state, mode));
-            });
+            choose(playersListInMode(state, mode));
         },
         sortPlayers: (column: PlayerColumn) => {
             changeList(() => {

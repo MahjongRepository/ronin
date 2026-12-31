@@ -4,5 +4,5 @@ import { TURBO, timerLabel } from "@/table-settings";
 import { turboIcon } from "@/turbo-icon";
 
 export function turboBadge(): TemplateResult {
-    return html`<span class="turbo-badge">${turboIcon()}${timerLabel(TURBO)}</span>`;
+    return html`<span class="game-badge">${turboIcon()}${timerLabel(TURBO)}</span>`;
 }

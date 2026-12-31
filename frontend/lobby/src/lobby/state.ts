@@ -68,6 +68,7 @@ export interface LobbyState {
     maintenance: boolean;
     readonly notice: MessageKey | null;
     readonly liveGame: LiveGameReturn;
+    online: number;
     ranked: RankedModes | null;
     rankedLoadFailed: boolean;
     rankedWaiting: RankedWaiting;
@@ -95,6 +96,7 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         loadFailed: false,
         maintenance: false,
         notice,
+        online: 0,
         ranked: null,
         rankedLoadFailed: false,
         rankedWaiting: {},

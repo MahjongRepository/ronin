@@ -27,6 +27,7 @@ const VIEWER_GAME = {
             score: 20_000,
         },
     ],
+    ranked: false,
     replay_url: "/play/history/g1",
     started_at: "2026-10-24T03:09:00+00:00",
     tournament: null,
@@ -68,15 +69,22 @@ function answerHistory(...bodies: unknown[]): ReturnType<typeof vi.fn> {
 function filterControls(host: HTMLElement): {
     input: HTMLInputElement;
     anyMode: HTMLButtonElement;
+    rankedSwitch: HTMLButtonElement;
     tournamentSwitch: HTMLButtonElement;
 } {
     const input = host.querySelector<HTMLInputElement>(".games-search input");
     const anyMode = host.querySelector<HTMLButtonElement>(".mode-switch button");
-    const tournamentSwitch = host.querySelector<HTMLButtonElement>(".games-switch");
-    if (input === null || anyMode === null || tournamentSwitch === null) {
+    const [rankedSwitch, tournamentSwitch] =
+        host.querySelectorAll<HTMLButtonElement>(".games-switch");
+    if (
+        input === null ||
+        anyMode === null ||
+        rankedSwitch === undefined ||
+        tournamentSwitch === undefined
+    ) {
         throw new Error("history filters not drawn");
     }
-    return { anyMode, input, tournamentSwitch };
+    return { anyMode, input, rankedSwitch, tournamentSwitch };
 }
 
 function settled(): Promise<void> {
@@ -162,7 +170,7 @@ describe("mountHistoryView", () => {
             [...host.querySelectorAll(".games-card")].map((card) => [
                 card.querySelector(".games-type")?.textContent.replace(/\s+/gu, " ").trim(),
                 card.querySelector(".games-copy-btn") !== null,
-                card.querySelector(".turbo-badge") !== null,
+                card.querySelector(".game-badge") !== null,
             ]),
         ).toEqual([
             ["Hanchan", true, false],
@@ -170,7 +178,7 @@ describe("mountHistoryView", () => {
         ]);
     });
 
-    it("navigates to the address the player search, the type or the tournament switch asks for, a typed name matching any part", () => {
+    it("navigates to the address the player search, the type, the tournament or the ranked switch asks for, a typed name matching any part", () => {
         vi.stubGlobal(
             "fetch",
             vi.fn(() => new Promise(() => {})),
@@ -181,16 +189,18 @@ describe("mountHistoryView", () => {
             "https://ronin.test/games?type=hanchan&tournament=1&player=bob&exact=1",
             navigate,
         );
-        const { anyMode, input, tournamentSwitch } = filterControls(host);
+        const { anyMode, input, rankedSwitch, tournamentSwitch } = filterControls(host);
         input.value = "  Alice ";
         input.form?.requestSubmit();
         anyMode.click();
         tournamentSwitch.click();
+        rankedSwitch.click();
 
         expect(navigate.mock.calls).toEqual([
             ["/games?type=hanchan&tournament=1&player=Alice"],
             ["/games?tournament=1&player=bob&exact=1"],
             ["/games?type=hanchan&player=bob&exact=1"],
+            ["/games?type=hanchan&ranked=1&player=bob&exact=1"],
         ]);
     });
 
@@ -201,7 +211,7 @@ describe("mountHistoryView", () => {
 
         const inTournaments = mountHistory("https://ronin.test/games?tournament=1", navigate);
         [...inTournaments.querySelectorAll<HTMLButtonElement>(".mode-switch button")]
-            .at(-1)
+            .find((button) => button.textContent.trim() === "3 players")
             ?.click();
         const inSanma = mountHistory(
             "https://ronin.test/games?type=sanma_hanchan&tournament=1",

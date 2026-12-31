@@ -97,9 +97,11 @@ function renderedCategories(categories: readonly object[]): Element[] {
     const host = document.createElement("main");
     document.body.append(host);
     renderPlayerStats(host, state, {
+        selectLength: () => {},
         selectMode: () => {},
         selectOpponents: () => {},
         selectRecentSize: () => {},
+        showAllGames: () => {},
         showsAchievements: true,
         username: "dev",
     });
@@ -161,6 +163,13 @@ function clickMode(host: Element, label: string): void {
     [...host.querySelectorAll<HTMLButtonElement>(".mode-switch button")]
         .find((button) => button.textContent.trim() === label)
         ?.click();
+}
+
+function clickOpponents(host: Element, label: MessageKey): void {
+    const opponents = host.querySelector(".stats-opponents");
+    if (opponents !== null) {
+        clickMode(opponents, t(label));
+    }
 }
 
 function placeRates(host: Element): (string | undefined)[] {
@@ -324,7 +333,7 @@ describe("mountPlayerStatsView", () => {
         const host = await mountedPlayerPage("amy", Response.json(card));
         expect(plottedPlaces(host)).toEqual([4, 1]);
 
-        clickMode(host, t("stats.opponents.people"));
+        clickOpponents(host, "stats.opponents.people");
         expect(placeRates(host)).toEqual(["100.0%", "0.0%", "0.0%", "0.0%"]);
         expect(plottedPlaces(host)).toEqual([1]);
         expect(window.location.search).toBe("?opponents=people");
@@ -335,7 +344,7 @@ describe("mountPlayerStatsView", () => {
 
         const reopened = await mountedPlayerPage("amy", Response.json(card));
         expect(placeRates(reopened)).toEqual([]);
-        clickMode(reopened, t("stats.opponents.all"));
+        clickOpponents(reopened, "stats.opponents.all");
         expect(placeRates(reopened)).toEqual(["50.0%", "25.0%", "25.0%"]);
     });
 
@@ -356,7 +365,7 @@ describe("mountPlayerStatsView", () => {
         expect(plottedPlaces(host)).toEqual(recent.slice(-10));
         clickMode(host, "50");
         expect(plottedPlaces(host)).toEqual(recent);
-        clickMode(host, t("stats.opponents.people"));
+        clickOpponents(host, "stats.opponents.people");
         expect(plottedPlaces(host)).toEqual([2]);
         expect(host.querySelector(".stats-recent-header button")).toBeNull();
     });
@@ -417,8 +426,60 @@ describe("mountPlayerStatsView", () => {
         expect(placeRates(reloaded)).toEqual([]);
     });
 
+    it("adds both lengths up until one is chosen, a length kept through a mode switch and in the games link", async () => {
+        const hanchan = { ...HANCHAN, recent: [4, 1] };
+        const tonpusen = { ...TONPUSEN, places: [8, 0, 0, 0], recent: [1, 2, 3], rounds: 20 };
+        const card = {
+            categories: [hanchan, tonpusen, SANMA],
+            is_bot: false,
+            medals: NO_MEDALS,
+            ranks: [],
+            username: "amy",
+        };
+        window.history.replaceState(null, "", "/stats/players/amy");
+        const host = await mountedPlayerPage("amy", Response.json(card));
+        expect(placeRates(host)).toEqual(["68.8%", "12.5%", "6.3%", "12.5%"]);
+        expect(figures(host, ["stats.max_dealer_repeats"])).toEqual(["2"]);
+        expect(host.querySelectorAll(".stats-recent")).toHaveLength(2);
+
+        clickMode(host, t("game_type.tonpusen"));
+        expect(placeRates(host)).toEqual(["100.0%", "0.0%", "0.0%", "0.0%"]);
+        expect(plottedPlaces(host)).toEqual([1, 2, 3]);
+        expect(gamesLink(host)).toBe(
+            "/games?scope=all&type=hanchan&length=tonpusen&player=amy&exact=1",
+        );
+        clickMode(host, "3 players");
+        expect(window.location.search).toBe("?type=sanma_hanchan&length=tonpusen");
+        expect(placeRates(host)).toEqual([]);
+        const reopened = await mountedPlayerPage("amy", Response.json(card));
+        expect(placeRates(reopened)).toEqual([]);
+        expect(sectionLinks(reopened)[1]).toBe("/stats/players?type=sanma_hanchan&length=tonpusen");
+    });
+
+    it("offers all games past an empty length only where there are some, dropping the opponents too", async () => {
+        window.history.replaceState(null, "", "/stats/players/ton?length=hanchan&opponents=people");
+        const host = await mountedPlayerPage(
+            "ton",
+            Response.json({
+                categories: [TONPUSEN],
+                is_bot: false,
+                medals: NO_MEDALS,
+                ranks: [],
+                username: "ton",
+            }),
+        );
+
+        clickMode(host, "3 players");
+        expect(host.querySelector(".lobby-empty-retry")).toBeNull();
+        clickMode(host, "4 players");
+        host.querySelector<HTMLButtonElement>(".lobby-empty-retry")?.click();
+        expect(placeRates(host)).toHaveLength(4);
+        expect(window.location.search).toBe("");
+    });
+
     it("shows the rank of a player whose only games are three-player tonpuu ones", async () => {
         const ranked = {
+            needed: 400,
             people_games: 0,
             people_place_sum: 0,
             points: 250,
@@ -438,11 +499,9 @@ describe("mountPlayerStatsView", () => {
             }),
         );
 
-        expect(placeRates(host)).toEqual([]);
-        const [fourPlayers, threePlayers] = host.querySelectorAll(".stats-ranked tr td");
-        expect(fourPlayers?.textContent).toBe("—");
-        expect(threePlayers?.textContent).toBe(
-            t("ranked.progress", { points: 250, rank: rankName("1d") }),
+        expect(placeRates(host)).toHaveLength(3);
+        expect(host.querySelector(".stats-ranked .lobby-ranked-rank")?.textContent?.trim()).toBe(
+            `${rankName("1d")}, 250 / 400`,
         );
         expect(host.querySelector(".stats-ranked-place")?.textContent).toBe(
             t("stats.ranked.avg_place", { place: "1.75" }),
@@ -562,6 +621,8 @@ describe("the stats tabs", () => {
         expect(sectionLinks(page)[1]).toBe("/stats/players?type=sanma_hanchan&bots=1");
         clickMode(list, "3 players");
         expect(sectionLinks(list)[0]).toBe("/stats?type=sanma_hanchan");
+        clickMode(list, "4 players");
+        expect(sectionLinks(list)[0]).toBe("/stats?type=hanchan");
 
         stubApi({
             "/api/lobby/session": Response.json(DEV_SESSION),
@@ -576,38 +637,38 @@ describe("the stats tabs", () => {
 });
 
 describe("mountPlayersListView", () => {
-    it("ranks hanchan players by games, re-sorts on a header click and marks your own row", async () => {
+    it("lists players without a rank by games, a player of both lengths once, re-sorts on a header click and marks your own row", async () => {
         const host = await mountedList("/stats/players");
 
         expect(currentSection(host)).toBe(t("stats.tab.all"));
-        expect(playerNames(host)).toEqual(["dev", "amy", "bob"]);
+        expect(playerNames(host)).toEqual(["cat", "dev", "amy", "bob"]);
         expect(host.querySelector(".ranking-own a")?.getAttribute("href")).toBe(
             "/stats/players/dev",
         );
         expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe(
-            t("stats.players.column.games"),
+            t("stats.players.column.rank"),
         );
         clickColumn(host, "stats.players.column.avg_place");
-        expect(playerNames(host)).toEqual(["amy", "dev", "bob"]);
+        expect(playerNames(host)).toEqual(["amy", "cat", "dev", "bob"]);
         expect(host.querySelector('[aria-sort="ascending"]')?.textContent?.trim()).toBe(
             t("stats.players.column.avg_place"),
         );
         clickColumn(host, "stats.players.column.avg_place");
-        expect(playerNames(host)).toEqual(["bob", "dev", "amy"]);
+        expect(playerNames(host)).toEqual(["bob", "cat", "dev", "amy"]);
     });
 
-    it("sorts by rank from 7 dan or from 2 kyu, players without one always last", async () => {
-        const ranks = ["1d", "7d", "2k", undefined, "4d", "1k"];
+    it("sorts by rank and then points from the highest or the lowest, players without a rank always last", async () => {
+        const ranks = ["1d", "7d", "1d", undefined, "4d", "1k"];
+        const points = [90, 1500, 310, undefined, 0, 299];
         const host = await mountedList("/stats/players", {
             players: crowdOfPlayers(ranks.length).map((player, index) =>
-                Object.assign(player, { rank: ranks[index] }),
+                Object.assign(player, { points: points[index], rank: ranks[index] }),
             ),
         });
 
+        expect(playerNames(host)).toEqual(["p01", "p04", "p02", "p00", "p05", "p03"]);
         clickColumn(host, "stats.players.column.rank");
-        expect(playerNames(host)).toEqual(["p01", "p04", "p00", "p05", "p02", "p03"]);
-        clickColumn(host, "stats.players.column.rank");
-        expect(playerNames(host)).toEqual(["p02", "p05", "p00", "p04", "p01", "p03"]);
+        expect(playerNames(host)).toEqual(["p05", "p00", "p02", "p04", "p01", "p03"]);
     });
 
     it("lists only the chosen game type's players, in its URL and their links too", async () => {
@@ -620,16 +681,24 @@ describe("mountPlayersListView", () => {
         expect(host.querySelector(".ranking-name a")?.getAttribute("href")).toBe(
             "/stats/players/san?type=sanma_hanchan",
         );
+
+        clickMode(host, "4 players");
+        clickMode(host, t("game_type.tonpusen"));
+        expect(playerNames(host)).toEqual(["cat"]);
+        expect(window.location.search).toBe("?length=tonpusen");
+        expect(host.querySelector(".ranking-name a")?.getAttribute("href")).toBe(
+            "/stats/players/cat?length=tonpusen",
+        );
     });
 
-    it("sorts three-player lists by games when the asked-for sort is one they do not show", async () => {
+    it("sorts three-player lists by rank when the asked-for sort is one they do not show", async () => {
         const host = await mountedList("/stats/players?sort=topTwoRate");
 
         clickMode(host, "3 players");
 
         expect(window.location.search).toBe("?type=sanma_hanchan");
         expect(host.querySelector('[aria-sort="descending"]')?.textContent?.trim()).toBe(
-            t("stats.players.column.games"),
+            t("stats.players.column.rank"),
         );
     });
 
@@ -656,7 +725,7 @@ describe("mountPlayersListView", () => {
     it("keeps the list's sort and bots in its URL and links a player page back there", async () => {
         const host = await mountedList("/stats/players?sort=avgPlace&order=asc&bots=1");
 
-        expect(playerNames(host)).toEqual(["amy", "ai-hard", "dev", "bob"]);
+        expect(playerNames(host)).toEqual(["amy", "ai-hard", "cat", "dev", "bob"]);
         host.querySelector<HTMLButtonElement>(".games-switch")?.click();
         expect(window.location.search).toBe("?sort=avgPlace&order=asc");
         const page = await mountedPlayerPage(

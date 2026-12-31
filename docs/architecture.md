@@ -56,7 +56,7 @@ flowchart LR
     Occ -- "GET /players/{user_id}" --> REST
     Live -. "poll GET /games while watched,<br/>a room is occupied or<br/>someone waits for a ranked game<br/>(bearer secret)" .-> REST
     Rooms & Ranked -. "every change of the rooms<br/>and of who waits" .-> Live
-    Live -. "/ws/lobby: rooms, games and<br/>ranked waits, on each change" .-> LobbyPages
+    Live -. "/ws/lobby: rooms, games, ranked waits<br/>and who is online, on each change" .-> LobbyPages
     Start -- "GET /players/{user_id}/game-session<br/>(recovery, bearer secret)" --> REST
     Start -. "game_starting:<br/>ws_url + game_ticket" .-> LobbyPages
     LobbyPages -. "navigate" .-> GameClient
@@ -249,8 +249,8 @@ The game's length, a hanchan or a tonpusen, is a table setting beside the mode (
 and tournaments all have it, and every bot plays both. `POST /games` takes it as `length`, and an absent one is a
 hanchan. With the mode it picks the `play.Ruleset`, whose `Length` says how many winds are played; on the wire it is
 `GAME_TYPE` (`GameTypeOf`), and it gives the stored type its second half (`tonpusen`, `sanma_tonpusen`). The history's filter by
-player count takes both lengths of a mode; `player_stats` keeps them apart, and the stats pages show the hanchan ones only,
-but for the yakuman list.
+player count takes both lengths of a mode; `player_stats` keeps them apart, and
+the history, the players list and a player's page show both or one (`length`), while the yakuman list always shows both.
 
 A four-player table can also change single rules (`docs/game-rules.md`, Table rules). Each is a key of the table settings beside the
 others and goes to `POST /games` in one `rules` object, whose absent keys are Ronin's own; a sanma room keeps the keys
@@ -320,10 +320,7 @@ never remembered for a follow room.
 ## Ranked games
 
 A ranked game counts for the rank of each registered person at the table, kept apart for four and three players. The rules
-are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed. The one
-repetition is in the game client's texts for reaching 1 and 4 dan (`NEW_STAKES_ON_REACHING` in `game-end-rank.ts`,
-`ranked.result.reached_1d` and `reached_4d`), which name the cost of last and where medium bots start, so they change
-together with `ranks.go`.
+are one Go leaf both servers use, `backend/internal/ranks`: the browser gets points, ranks and stakes computed.
 
 Each rank counts its own points from 0, and there is no total across ranks. A player whose points reach what the rank
 needs goes up and loses the rest; a dan is lost only on a last place that starts at 0 points and is at least the third

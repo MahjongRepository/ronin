@@ -1,4 +1,4 @@
-import { isRecord } from "@/api";
+import { isCount, isRecord } from "@/api";
 import { type CurrentGame, readCurrentGames } from "@/current-games";
 import { type RankedWaiting } from "@/lobby/ranked";
 import {
@@ -11,7 +11,7 @@ import {
 import { type MessageHandlers, handleMessage } from "@/message-handlers";
 import { SocketSession } from "@/socket-session";
 
-type FeedMessageType = "games" | "ranked_waiting" | "rooms";
+type FeedMessageType = "games" | "online" | "ranked_waiting" | "rooms";
 
 const FIRST_GAMES_DEADLINE_MS = 15_000;
 
@@ -24,6 +24,7 @@ export interface LobbyFeedListeners {
         playing: boolean | null,
         maintenance: boolean,
     ) => void;
+    readonly showOnline: (count: number) => void;
     readonly showRankedWaiting: (waiting: RankedWaiting) => void;
     readonly showRooms: (rooms: LobbyRooms) => void;
     readonly showUnavailable: (lists: "all" | "games") => void;
@@ -43,6 +44,11 @@ function feedHandlers(listeners: LobbyFeedListeners): MessageHandlers<FeedMessag
                 typeof message.playing === "boolean" ? message.playing : null,
                 parseMaintenanceMode(message),
             );
+        },
+        online: ({ count }) => {
+            if (isCount(count)) {
+                listeners.showOnline(count);
+            }
         },
         ranked_waiting: ({ waiting }) => {
             listeners.showRankedWaiting(isRecord(waiting) ? waiting : {});

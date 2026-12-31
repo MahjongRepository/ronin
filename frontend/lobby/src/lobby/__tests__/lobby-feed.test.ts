@@ -84,6 +84,7 @@ function startWatching(): Watching {
             playing.push(plays);
             maintenance.push(inMaintenance);
         },
+        showOnline: () => {},
         showRankedWaiting: () => {},
         showRooms: (listed) => rooms.push(listed),
         showUnavailable: (lists) => unavailable.push(lists),

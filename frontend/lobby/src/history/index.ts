@@ -13,6 +13,7 @@ import {
     historyUrl,
     parseGamesPage,
     withGameType,
+    withRankedToggled,
     withTournamentsToggled,
 } from "@/history/state";
 import { type HistoryActions, renderHistory } from "@/history/ui";
@@ -47,8 +48,14 @@ function historyFilterActions(
         searchPlayer: (player) => {
             navigate(historyUrl({ ...state.filters, player: player.trim(), playerExact: false }));
         },
+        selectLength: (length) => {
+            navigate(historyUrl({ ...state.filters, length }));
+        },
         selectMode: (mode) => {
             navigate(historyUrl(withGameType(state.filters, mode?.gameType ?? null)));
+        },
+        toggleRanked: () => {
+            navigate(historyUrl(withRankedToggled(state.filters)));
         },
         toggleTournament: () => {
             navigate(historyUrl(withTournamentsToggled(state.filters)));

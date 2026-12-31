@@ -164,6 +164,7 @@ describe("renderLobby", () => {
         const game = {
             gameId: "g1",
             gameType: "hanchan",
+            isRanked: false,
             isTurbo: false,
             observeDelaySeconds: 0,
             players: ["A", "B", "C", "D"],
@@ -184,11 +185,11 @@ describe("renderLobby", () => {
                 [...row.querySelectorAll(tags)].map((tag) => tag.textContent?.trim()),
             );
         }
-        expect(tagsOf(".current-game", ".current-game-live, .turbo-badge")).toEqual([
+        expect(tagsOf(".current-game", ".current-game-live, .game-badge")).toEqual([
             ["Live"],
             ["Turbo"],
         ]);
-        expect(tagsOf(".lobby-room-row", ".lobby-label-part, .turbo-badge")).toEqual([
+        expect(tagsOf(".lobby-room-row", ".lobby-label-part, .game-badge")).toEqual([
             ["Tonpuu", "600+0s", "Live", "Hints off"],
             ["Turbo"],
         ]);
@@ -213,6 +214,7 @@ describe("renderLobby", () => {
         const games = ["a", "b", "c"].map((gameId) => ({
             gameId,
             gameType: "hanchan",
+            isRanked: false,
             isTurbo: false,
             observeDelaySeconds: 0,
             players: ["A", "B", "C", "D"],

@@ -293,7 +293,9 @@ refusals, the table settings and the follow room. The decisions inside `seating`
   Chat echoes to its sender: the page shows only the echo.
 * Every step that changes the listed rooms or who sits in them calls `roomsChangedLocked`, which wakes
   the lobby feed. `GET /games` is polled only while someone watches, sits in a room or waits for a ranked game. Its
-  `playing_user_ids` never leaves the lobby: each watcher gets its own `playing`.
+  `playing_user_ids` never leaves the lobby: each watcher gets its own `playing`. The same poll counts who is online:
+  the people with any lobby socket or a seat in a game, each once, no bots; someone who only reads a page without a
+  socket is not counted. The page shows the count from 5 on.
 
 ## Bot games
 

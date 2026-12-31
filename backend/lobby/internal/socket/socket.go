@@ -129,6 +129,20 @@ func (s *Server) untrack(c *Conn) {
 	s.served.Done()
 }
 
+func (s *Server) ConnectedPeople() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var userIDs []string
+	for c := range s.open {
+		if !c.Principal.IsBot {
+			userIDs = append(userIDs, c.Principal.UserID)
+		}
+	}
+
+	return userIDs
+}
+
 // Shutdown closes every open socket with 1012 and waits for their handlers until ctx is done.
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.mu.Lock()

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"time"
@@ -46,6 +47,11 @@ type gamesMessage struct {
 	Maintenance bool                     `json:"maintenance_mode"`
 }
 
+type onlineMessage struct {
+	Type  string `json:"type"`
+	Count int    `json:"count"`
+}
+
 func (g *gamesSnapshot) payload(userID string) []byte {
 	if slices.Contains(g.playingUserIDs, userID) {
 		return g.encoded[1]
@@ -73,6 +79,9 @@ func (s *Seating) watch(c *socket.Conn) {
 	if s.games != nil {
 		c.Send(s.games.payload(c.Principal.UserID))
 	}
+	if s.online > 0 {
+		c.SendJSON(onlineMessage{Type: "online", Count: s.online})
+	}
 
 	wake(s.pollGames)
 }
@@ -84,6 +93,7 @@ func (s *Seating) unwatch(c *socket.Conn) {
 	delete(s.feedWatchers, c)
 	if len(s.feedWatchers) == 0 {
 		s.games = nil
+		s.online = 0
 	}
 }
 
@@ -192,6 +202,9 @@ func (s *Seating) pollGamesOnce(ctx context.Context) {
 	}
 
 	games, err := s.gameServer.PlayingGames(ctx)
+	if err == nil {
+		s.countOnline(ctx, games.PlayingUserIDs)
+	}
 
 	s.mu.Lock()
 	defer s.unlock()
@@ -220,6 +233,61 @@ func (s *Seating) pollGamesOnce(ctx context.Context) {
 		Sanma:      s.idleCountsLocked(gameserver.Sanma),
 	}
 	s.publishGamesLocked(games.Games, games.PlayingUserIDs, bots, maintenance)
+}
+
+func (s *Seating) countOnline(ctx context.Context, playingUserIDs []string) {
+	playing, err := s.withoutBots(ctx, playingUserIDs)
+	if err != nil {
+		s.log.Error("count who is online", "error", err)
+		return
+	}
+
+	people := map[string]struct{}{}
+	for _, userID := range slices.Concat(playing, s.sockets.ConnectedPeople()) {
+		people[userID] = struct{}{}
+	}
+
+	s.mu.Lock()
+	defer s.unlock()
+
+	if len(s.feedWatchers) == 0 || len(people) == s.online {
+		return
+	}
+
+	s.online = len(people)
+	for c := range s.feedWatchers {
+		c.SendJSON(onlineMessage{Type: "online", Count: s.online})
+	}
+}
+
+func (s *Seating) withoutBots(ctx context.Context, userIDs []string) ([]string, error) {
+	encoded, err := json.Marshal(userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("encode the playing users: %w", err)
+	}
+
+	rows, err := s.db.QueryContext(ctx, "SELECT value FROM json_each(?) WHERE NOT EXISTS "+
+		"(SELECT 1 FROM players WHERE id = value AND account_type = 'bot')", string(encoded))
+	if err != nil {
+		return nil, fmt.Errorf("read which players are bots: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var people []string
+	for rows.Next() {
+		var userID string
+		if err := rows.Scan(&userID); err != nil {
+			return nil, fmt.Errorf("read a playing person: %w", err)
+		}
+
+		people = append(people, userID)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read the playing people: %w", err)
+	}
+
+	return people, nil
 }
 
 func (s *Seating) publishGamesLocked(

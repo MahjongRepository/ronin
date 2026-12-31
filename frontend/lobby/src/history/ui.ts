@@ -1,7 +1,7 @@
 import { type TemplateResult, html, nothing, render } from "lit-html";
 
 import { pageFailedView } from "@/app/page-failed";
-import { type GameMode, gameModeOfType } from "@/game-modes";
+import { type GameMode, type LengthChoice, gameModeOfType } from "@/game-modes";
 import { type GamesListActions, gamesListTemplate, shownGamesText } from "@/history/games-list-ui";
 import {
     type HistoryFilters,
@@ -13,11 +13,13 @@ import {
 } from "@/history/state";
 import { type MessageKey, t, tParts } from "@/i18n";
 import { lateLoadingLabel, listLoadingTemplate } from "@/list-loading";
-import { modeFilterTemplate } from "@/mode-switch";
+import { lengthFilterTemplate, modeFilterTemplate } from "@/mode-switch";
 
 export interface HistoryActions extends GamesListActions {
     readonly searchPlayer: (player: string) => void;
+    readonly selectLength: (length: LengthChoice) => void;
     readonly selectMode: (mode: GameMode | null) => void;
+    readonly toggleRanked: () => void;
     readonly toggleTournament: () => void;
 }
 
@@ -45,15 +47,15 @@ function scopeTabs(filters: HistoryFilters): TemplateResult {
     </nav>`;
 }
 
-function tournamentSwitch(filters: HistoryFilters, actions: HistoryActions): TemplateResult {
+function filterSwitch(label: MessageKey, isOn: boolean, toggle: () => void): TemplateResult {
     return html`<button
         type="button"
         class="games-switch"
         role="switch"
-        aria-checked=${filters.tournamentOnly ? "true" : "false"}
-        @click=${actions.toggleTournament}
+        aria-checked=${isOn ? "true" : "false"}
+        @click=${toggle}
     >
-        <span class="games-switch-track" aria-hidden="true"></span>${t("history.filter.tournament")}
+        <span class="games-switch-track" aria-hidden="true"></span>${t(label)}
     </button>`;
 }
 
@@ -88,7 +90,10 @@ function filtersTemplate(filters: HistoryFilters, actions: HistoryActions): Temp
         ${scopeTabs(filters)}
         <div class="games-tools">
             ${modeFilterTemplate(gameModeOfType(filters.gameType), actions.selectMode)}
-            ${tournamentSwitch(filters, actions)} ${playerSearch(filters, actions)}
+            ${lengthFilterTemplate(filters.length, actions.selectLength)}
+            ${filterSwitch("history.filter.ranked", filters.rankedOnly, actions.toggleRanked)}
+            ${filterSwitch("history.filter.tournament", filters.tournamentOnly, actions.toggleTournament)}
+            ${playerSearch(filters, actions)}
         </div>
     </div>`;
 }
@@ -98,7 +103,7 @@ function emptyTemplate(filters: HistoryFilters): TemplateResult {
         return html`<div class="lobby-empty lobby-empty--boxed">
             <p class="lobby-empty-title">${t("history.no_matches_title")}</p>
             <p class="lobby-empty-hint">
-                <a href=${historyUrl({ gameType: null, player: "", playerExact: false, scope: filters.scope, tournamentOnly: false })}
+                <a href=${historyUrl({ gameType: null, length: null, player: "", playerExact: false, rankedOnly: false, scope: filters.scope, tournamentOnly: false })}
                     >${t("history.clear_filters")}</a
                 >
             </p>
@@ -117,7 +122,7 @@ function gamesTemplate(
 ): TemplateResult {
     return page.games.length === 0
         ? emptyTemplate(state.filters)
-        : gamesListTemplate(state, page, actions);
+        : gamesListTemplate(state, page, actions, page.filters.length);
 }
 
 function firstPageLoadingTemplate(fadingEmpty: HistoryPage | null): TemplateResult {

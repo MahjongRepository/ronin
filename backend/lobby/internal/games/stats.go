@@ -15,6 +15,7 @@ import (
 	"github.com/MahjongRepository/ronin/backend/internal/database"
 	"github.com/MahjongRepository/ronin/backend/internal/gametime"
 	"github.com/MahjongRepository/ronin/backend/internal/playerstats"
+	"github.com/MahjongRepository/ronin/backend/internal/ranks"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/account"
 	"github.com/MahjongRepository/ronin/backend/lobby/internal/web"
 )
@@ -65,6 +66,7 @@ type rankedRecord struct {
 	Seats          int    `json:"seats"`
 	Rank           string `json:"rank"`
 	Points         int    `json:"points"`
+	Needed         *int   `json:"needed"`
 	SoloGames      int    `json:"solo_games"`
 	SoloPlaceSum   int    `json:"solo_place_sum"`
 	PeopleGames    int    `json:"people_games"`
@@ -137,6 +139,12 @@ func rankedRecords(ctx context.Context, conn *database.DB, userID string) (recor
 			&record.SoloGames, &record.SoloPlaceSum, &record.PeopleGames, &record.PeoplePlaceSum)
 		if err != nil {
 			return nil, err
+		}
+
+		if rank, isKnown := ranks.ByCode(record.Rank); isKnown {
+			if needed, hasNext := rank.Needed(); hasNext {
+				record.Needed = &needed
+			}
 		}
 
 		records = append(records, record)
@@ -247,6 +255,7 @@ type playersTableRow struct {
 	IsBot    bool   `json:"is_bot"`
 	GameType string `json:"game_type"`
 	Rank     string `json:"rank,omitempty"`
+	Points   *int   `json:"points,omitempty"`
 	playersTableCounters
 }
 
@@ -291,7 +300,7 @@ type playersTableAnswer struct {
 }
 
 const selectPlayersTableSQL = "SELECT coalesce(p.username, s.user_id) AS username, coalesce(p.account_type, 'bot') = 'bot', " +
-	"s.game_type, coalesce(r.rank, ''), s.data " +
+	"s.game_type, coalesce(r.rank, ''), r.points, s.data " +
 	"FROM player_stats s LEFT JOIN players p ON p.id = s.user_id " +
 	"LEFT JOIN player_ranks r ON r.user_id = s.user_id AND r.seats = ? ->> s.game_type " +
 	"WHERE p.id IS NOT NULL OR s.user_id IN (SELECT value FROM json_each(?)) ORDER BY username, s.game_type"
@@ -307,7 +316,7 @@ func playersTableRows(ctx context.Context, conn *database.DB) (table []playersTa
 	for rows.Next() {
 		var row playersTableRow
 		var data sql.RawBytes
-		err = rows.Scan(&row.Username, &row.IsBot, &row.GameType, &row.Rank, &data)
+		err = rows.Scan(&row.Username, &row.IsBot, &row.GameType, &row.Rank, &row.Points, &data)
 		if err != nil {
 			return nil, fmt.Errorf("read the players table: %w", err)
 		}

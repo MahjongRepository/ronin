@@ -1,6 +1,12 @@
 import { type TemplateResult, html } from "lit-html";
 
-import { GAME_MODES, type GameMode } from "@/game-modes";
+import {
+    GAME_LENGTHS,
+    GAME_LENGTH_NAMES,
+    GAME_MODES,
+    type GameMode,
+    type LengthChoice,
+} from "@/game-modes";
 import { t } from "@/i18n";
 
 export interface Segment {
@@ -71,5 +77,21 @@ export function modeFilterTemplate(
     return segmentsTemplate(
         [any, ...GAME_MODES.map((mode) => modeSegment(mode, shown, select))],
         t("game_mode.label"),
+    );
+}
+
+export function lengthFilterTemplate(
+    shown: LengthChoice,
+    select: (length: LengthChoice) => void,
+): TemplateResult {
+    return segmentsTemplate(
+        [null, ...GAME_LENGTHS].map((length) => ({
+            label: t(length === null ? "game_mode.any" : GAME_LENGTH_NAMES[length]),
+            press: () => {
+                select(length);
+            },
+            pressed: length === shown,
+        })),
+        t("game_length.label"),
     );
 }

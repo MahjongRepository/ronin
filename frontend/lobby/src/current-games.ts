@@ -6,12 +6,14 @@ import { gameModeOfType } from "@/game-modes";
 import { gameTypeNameKey, gameTypeWind } from "@/game-types";
 import { hintControl } from "@/hint";
 import { formatTime, t } from "@/i18n";
+import { rankedBadge } from "@/ranked-badge";
 import { seatNamesTemplate } from "@/seat-names";
 import { turboBadge } from "@/turbo-badge";
 
 export interface CurrentGame {
     readonly gameId: string;
     readonly gameType: string | null;
+    readonly isRanked: boolean;
     readonly isTurbo: boolean;
     readonly players: readonly string[];
     readonly startedAt: Date;
@@ -40,6 +42,7 @@ export function readCurrentGame(message: Record<string, unknown>, at: Date): Cur
     return {
         gameId,
         gameType: readString(message, "game_type"),
+        isRanked: message.ranked === true,
         isTurbo: message.turbo === true,
         observeDelaySeconds: typeof delay === "number" ? delay : null,
         players,
@@ -67,6 +70,7 @@ function windTemplate(gameType: string | null): TemplateResult | typeof nothing 
     return html`<abbr class="current-game-wind" title=${t(nameKey)}>${wind}</abbr>`;
 }
 
+const LEAST_SHOWN_ONLINE = 5;
 const ELAPSED_REDRAW_MS = 20_000;
 const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
@@ -90,13 +94,17 @@ export function redrawElapsedTimes(redraw: () => void): () => void {
     return () => clearInterval(timer);
 }
 
+function hasBadge(game: CurrentGame): boolean {
+    return game.isRanked || game.isTurbo;
+}
+
 function gameTagsTemplate(game: CurrentGame): TemplateResult | typeof nothing {
     const isLive = game.observeDelaySeconds === 0;
-    if (!game.isTurbo && !isLive) {
+    if (!hasBadge(game) && !isLive) {
         return nothing;
     }
     return html`<span class="current-game-tags">
-        ${game.isTurbo ? turboBadge() : nothing}
+        ${game.isRanked ? rankedBadge() : nothing} ${game.isTurbo ? turboBadge() : nothing}
         ${isLive ? html`<span class="current-game-live">${t("current_games.live")}</span>` : nothing}
     </span>`;
 }
@@ -107,9 +115,9 @@ function gameRow(game: CurrentGame, now: Date): TemplateResult {
         >${formatElapsed(game.startedAt, now)}</time
     >`;
     return html`<li class="current-game">
-        <span class="current-game-meta${game.isTurbo ? " current-game-meta--turbo" : ""}">
+        <span class="current-game-meta${hasBadge(game) ? " current-game-meta--badged" : ""}">
             ${windTemplate(game.gameType)}
-            ${game.isTurbo ? [tags, elapsed] : [elapsed, tags]}
+            ${hasBadge(game) ? [tags, elapsed] : [elapsed, tags]}
         </span>
         ${seatNamesTemplate(game.players, gameModeOfType(game.gameType))}
         <a
@@ -177,7 +185,14 @@ function gamesListTemplate(games: readonly CurrentGame[], emptyHint: string): Te
 interface CurrentGamesOptions {
     readonly emptyHint?: string;
     readonly headerAction?: TemplateResult | typeof nothing;
+    readonly online?: number;
     readonly retryUnavailable?: (() => void) | null;
+}
+
+function onlineTemplate(online: number): TemplateResult | typeof nothing {
+    return online < LEAST_SHOWN_ONLINE
+        ? nothing
+        : html`<small class="lobby-table-count">${t("current_games.online", { online })}</small>`;
 }
 
 export function currentGamesTemplate(
@@ -186,13 +201,14 @@ export function currentGamesTemplate(
     {
         emptyHint = t("current_games.empty_hint"),
         headerAction = nothing,
+        online = 0,
         retryUnavailable = null,
     }: CurrentGamesOptions = {},
 ): TemplateResult {
     return html`<section class="lobby-section current-games" aria-labelledby=${titleId}>
         <div class="lobby-section-header">
             <h2 id=${titleId}>${t("current_games.title")}</h2>
-            ${hintControl(t("current_games.delay_hint"))} ${headerAction}
+            ${hintControl(t("current_games.delay_hint"))} ${onlineTemplate(online)} ${headerAction}
         </div>
         ${games === null ? unknownGamesTemplate(retryUnavailable, emptyHint) : gamesListTemplate(games, emptyHint)}
     </section>`;

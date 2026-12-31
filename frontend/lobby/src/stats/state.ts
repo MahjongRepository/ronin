@@ -2,7 +2,14 @@ import { RANK_CODES, type RankCode } from "@ronin/shared/rank-names";
 
 import { isCount, isRecord } from "@/api";
 import { type ColumnSort, nextColumnSort } from "@/column-sort";
-import { FOUR_PLAYER, type GameMode, gameModeOfType } from "@/game-modes";
+import {
+    FOUR_PLAYER,
+    type GameMode,
+    type LengthChoice,
+    gameLengthNamed,
+    gameLengthOfType,
+    gameModeOfType,
+} from "@/game-modes";
 import { gameTypeNameKey } from "@/game-types";
 import { readRank } from "@/ranks";
 
@@ -103,12 +110,17 @@ export interface StatsFigures {
 export interface StatsPlayer {
     readonly category: StatsCategory;
     readonly isBot: boolean;
-    readonly rank: RankCode | null;
+    readonly rank: PlayerRank | null;
     readonly username: string;
 }
 
+export interface PlayerRank {
+    readonly code: RankCode;
+    readonly points: number;
+}
+
 export interface PlayerRowFigures extends StatsFigures {
-    readonly rank: RankCode | null;
+    readonly rank: PlayerRank | null;
 }
 
 const PLAYER_FIGURES = [
@@ -141,11 +153,13 @@ export type PlayersSort = ColumnSort<PlayerColumn>;
 
 export interface PlayerRow {
     readonly figures: PlayerRowFigures;
+    readonly isBot: boolean;
     readonly username: string;
 }
 
 export interface PlayersView {
-    readonly gameType: string;
+    readonly length: LengthChoice;
+    readonly mode: GameMode;
     readonly showBots: boolean;
     readonly sort: PlayersSort;
 }
@@ -156,7 +170,7 @@ const LOW_FIRST_COLUMNS: ReadonlySet<PlayerColumn> = new Set([
     "dealInRate",
 ]);
 
-export const DEFAULT_PLAYERS_SORT: PlayersSort = { column: "games", descending: true };
+export const DEFAULT_PLAYERS_SORT: PlayersSort = { column: "rank", descending: true };
 
 export const PLAYERS_PAGE_SIZE = 50;
 
@@ -169,6 +183,7 @@ export interface PlayersPage {
 }
 
 export interface PlayersListState {
+    length: LengthChoice;
     loadFailed: boolean;
     mode: GameMode;
     players: readonly StatsPlayer[] | null;
@@ -208,10 +223,15 @@ function playersPageParam(params: URLSearchParams): number {
 
 export type PlayersListParams = Pick<
     PlayersListState,
-    "mode" | "playersPage" | "playersSort" | "showBots"
+    "length" | "mode" | "playersPage" | "playersSort" | "showBots"
 >;
 
 const MODE_PARAM = "type";
+const LENGTH_PARAM = "length";
+
+export function gameLengthParam(params: URLSearchParams): LengthChoice {
+    return gameLengthNamed(params.get(LENGTH_PARAM));
+}
 
 export function gameModeParam(params: URLSearchParams): GameMode | null {
     return gameModeOfType(params.get(MODE_PARAM));
@@ -224,6 +244,7 @@ export function showBotsParam(params: URLSearchParams): boolean {
 function playersListParams(params: URLSearchParams): PlayersListParams {
     const mode = gameModeParam(params) ?? FOUR_PLAYER;
     return {
+        length: gameLengthParam(params),
         mode,
         playersPage: playersPageParam(params),
         playersSort: playersSortInMode(playersSortParam(params), mode),
@@ -249,6 +270,13 @@ export function playersListInMode<List extends PlayersListParams>(
         : { ...list, mode, playersPage: 0, playersSort: playersSortInMode(list.playersSort, mode) };
 }
 
+export function playersListOfLength<List extends PlayersListParams>(
+    list: List,
+    length: LengthChoice,
+): List {
+    return length === list.length ? list : { ...list, length, playersPage: 0 };
+}
+
 export function defaultPlayersList(): PlayersListParams {
     return playersListParams(new URLSearchParams());
 }
@@ -262,11 +290,15 @@ function isDefaultSort(sort: PlayersSort): boolean {
     );
 }
 
-function modeParams(
+function choiceParams(
     mode: GameMode,
+    length: LengthChoice,
     bareAddressMode: GameMode | null = FOUR_PLAYER,
 ): URLSearchParams {
-    return new URLSearchParams(mode === bareAddressMode ? {} : { [MODE_PARAM]: mode.gameType });
+    return new URLSearchParams({
+        ...(mode === bareAddressMode ? {} : { [MODE_PARAM]: mode.gameType }),
+        ...(length === null ? {} : { [LENGTH_PARAM]: length }),
+    });
 }
 
 function addressWithQuery(path: string, params: URLSearchParams): string {
@@ -275,7 +307,7 @@ function addressWithQuery(path: string, params: URLSearchParams): string {
 }
 
 export function playersListAddress(list: PlayersListParams): string {
-    const params = modeParams(list.mode);
+    const params = choiceParams(list.mode, list.length);
     if (!isDefaultSort(list.playersSort)) {
         params.set("sort", list.playersSort.column);
         params.set("order", list.playersSort.descending ? "desc" : "asc");
@@ -292,11 +324,12 @@ export function playersListAddress(list: PlayersListParams): string {
 export function playerStatsPath(
     username: string,
     mode: GameMode = FOUR_PLAYER,
+    length: LengthChoice = null,
     bareAddressMode: GameMode | null = FOUR_PLAYER,
 ): string {
     return addressWithQuery(
         `${PLAYERS_LIST_PATH}/${encodeURIComponent(username)}`,
-        modeParams(mode, bareAddressMode),
+        choiceParams(mode, length, bareAddressMode),
     );
 }
 
@@ -310,7 +343,7 @@ export interface YakumanListParams {
 }
 
 export function yakumanListAddress({ mode, showBots }: YakumanListParams): string {
-    const params = modeParams(mode);
+    const params = choiceParams(mode, null);
     if (showBots) {
         params.set("bots", "1");
     }
@@ -321,8 +354,11 @@ export function yakumanListHref(mode: GameMode | null): string {
     return yakumanListAddress({ mode: mode ?? FOUR_PLAYER, showBots: false });
 }
 
-export function ownStatsHref(mode: GameMode | null): string {
-    return addressWithQuery("/stats", modeParams(mode ?? FOUR_PLAYER));
+export function ownStatsHref(mode: GameMode | null, length: LengthChoice): string {
+    return addressWithQuery(
+        "/stats",
+        choiceParams(mode ?? FOUR_PLAYER, length, mode === null ? FOUR_PLAYER : null),
+    );
 }
 
 const GUEST_NAME = /^Nanashi-\d+$/u;
@@ -332,12 +368,18 @@ const BOT_WITHOUT_STATS = /^ai-tsumogiri-[1-4]$/u;
 const LEVELLED_BOT_SEAT = /^(?<level>ai-(?:easy|medium|hard))-\d+$/u;
 
 /** A known mode is always spelled out, since a card without one opens on the player's first mode with games. */
-export function statsPathOfPlayer(name: string, mode: GameMode | null): string | null {
+export function statsPathOfPlayer(
+    name: string,
+    mode: GameMode | null,
+    length: LengthChoice = null,
+): string | null {
     if (GUEST_NAME.test(name) || BOT_WITHOUT_STATS.test(name)) {
         return null;
     }
     const username = LEVELLED_BOT_SEAT.exec(name)?.groups?.level ?? name;
-    return mode === null ? playerStatsPath(username) : playerStatsPath(username, mode, null);
+    return mode === null
+        ? playerStatsPath(username)
+        : playerStatsPath(username, mode, length, null);
 }
 
 export function nextPlayersSort(current: PlayersSort, column: PlayerColumn): PlayersSort {
@@ -355,7 +397,17 @@ function sortValue(figures: PlayerRowFigures, column: PlayerFigure): number | nu
     if (column !== "rank") {
         return figures[column];
     }
-    return figures.rank === null ? null : RANK_CODES.indexOf(figures.rank);
+    return figures.rank === null ? null : RANK_CODES.indexOf(figures.rank.code);
+}
+
+function comparePointsWithinRank(left: PlayerRow, right: PlayerRow, descending: boolean): number {
+    return (
+        compareFigure(
+            left.figures.rank?.points ?? null,
+            right.figures.rank?.points ?? null,
+            descending,
+        ) || Number(left.isBot) - Number(right.isBot)
+    );
 }
 
 function comparePlayers(sort: PlayersSort): (left: PlayerRow, right: PlayerRow) => number {
@@ -370,23 +422,39 @@ function comparePlayers(sort: PlayersSort): (left: PlayerRow, right: PlayerRow) 
                   );
         return (
             byColumn ||
+            (sort.column === "rank" ? comparePointsWithinRank(left, right, sort.descending) : 0) ||
             right.figures.games - left.figures.games ||
             left.username.localeCompare(right.username)
         );
     };
 }
 
+export function isChosenType(gameType: string, mode: GameMode, length: LengthChoice): boolean {
+    return (
+        gameModeOfType(gameType) === mode &&
+        (length === null || gameLengthOfType(gameType) === length)
+    );
+}
+
 export function playerRows(
     players: readonly StatsPlayer[],
     view: PlayersView,
 ): readonly PlayerRow[] {
-    return players
-        .filter(
-            (player) =>
-                player.category.gameType === view.gameType && (view.showBots || !player.isBot),
-        )
-        .map(({ category, rank, username }) => ({
-            figures: { ...statsFigures(category), rank },
+    const chosenByUsername = new Map<string, readonly StatsPlayer[]>();
+    for (const player of players) {
+        const isChosen = isChosenType(player.category.gameType, view.mode, view.length);
+        if (isChosen && (view.showBots || !player.isBot)) {
+            const others = chosenByUsername.get(player.username) ?? [];
+            chosenByUsername.set(player.username, [...others, player]);
+        }
+    }
+    return [...chosenByUsername]
+        .map(([username, sameUser]) => ({
+            figures: {
+                ...statsFigures(mergedTotals(sameUser.map(({ category }) => category))),
+                rank: sameUser[0]?.rank ?? null,
+            },
+            isBot: sameUser.some(({ isBot }) => isBot),
             username,
         }))
         .toSorted(comparePlayers(view.sort));
@@ -531,6 +599,61 @@ function parseCounters(value: Record<string, unknown>): StatsCounters | null {
     return valid ? counters : null;
 }
 
+function mergedCounters(totals: readonly StatsCounters[]): StatsCounters {
+    function sum(counter: keyof StatsCounters): number {
+        return totals.reduce((total, counters) => total + counters[counter], 0);
+    }
+    return {
+        called: sum("called"),
+        calledDealIns: sum("calledDealIns"),
+        dealInPoints: sum("dealInPoints"),
+        dealIns: sum("dealIns"),
+        dealerRounds: sum("dealerRounds"),
+        dealerWins: sum("dealerWins"),
+        exhaustiveDraws: sum("exhaustiveDraws"),
+        maxDealerRepeats: Math.max(0, ...totals.map((counters) => counters.maxDealerRepeats)),
+        negative: sum("negative"),
+        riichi: sum("riichi"),
+        riichiChased: sum("riichiChased"),
+        riichiChasing: sum("riichiChasing"),
+        riichiDealIns: sum("riichiDealIns"),
+        riichiFuriten: sum("riichiFuriten"),
+        riichiMultiWait: sum("riichiMultiWait"),
+        riichiTurns: sum("riichiTurns"),
+        rounds: sum("rounds"),
+        scoreDelta: sum("scoreDelta"),
+        tenpaiAtDraw: sum("tenpaiAtDraw"),
+        tsumo: sum("tsumo"),
+        winHan: sum("winHan"),
+        winPoints: sum("winPoints"),
+        winTurns: sum("winTurns"),
+        winsBelowMangan: sum("winsBelowMangan"),
+        winsDama: sum("winsDama"),
+        winsOpen: sum("winsOpen"),
+        winsRiichi: sum("winsRiichi"),
+        winsUradora: sum("winsUradora"),
+        winsYakuman: sum("winsYakuman"),
+    };
+}
+
+function mergedYaku(totals: readonly StatsTotals[]): readonly YakuCount[] {
+    const counts = new Map<number, number>();
+    for (const { count, id } of totals.flatMap(({ yaku }) => yaku)) {
+        counts.set(id, (counts.get(id) ?? 0) + count);
+    }
+    return [...counts].map(([id, count]) => ({ count, id })).toSorted(byCountThenId);
+}
+
+export function mergedTotals(totals: readonly StatsTotals[]): StatsTotals {
+    return {
+        ...mergedCounters(totals),
+        places: Array.from({ length: PLACE_COUNT }, (_unused, index) =>
+            totals.reduce((sum, { places }) => sum + (places[index] ?? 0), 0),
+        ),
+        yaku: mergedYaku(totals),
+    };
+}
+
 export function parseTotals(value: unknown): StatsTotals | null {
     if (!isRecord(value)) {
         return null;
@@ -573,6 +696,11 @@ export function playersPage(rows: readonly PlayerRow[], requested: number): Play
     };
 }
 
+function parsePlayerRank(value: Record<string, unknown>): PlayerRank | null {
+    const code = readRank(value.rank);
+    return code !== null && isCount(value.points) ? { code, points: value.points } : null;
+}
+
 function parsePlayer(value: unknown): StatsPlayer | null {
     if (
         !isRecord(value) ||
@@ -587,7 +715,7 @@ function parsePlayer(value: unknown): StatsPlayer | null {
         : {
               category,
               isBot: value.is_bot,
-              rank: readRank(value.rank),
+              rank: parsePlayerRank(value),
               username: value.username,
           };
 }
@@ -605,7 +733,8 @@ export function playersListPage(
     players: readonly StatsPlayer[],
 ): PlayersPage {
     const view = {
-        gameType: state.mode.gameType,
+        length: state.length,
+        mode: state.mode,
         showBots: state.showBots,
         sort: state.playersSort,
     };

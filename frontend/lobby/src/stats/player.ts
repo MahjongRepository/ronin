@@ -3,7 +3,7 @@ import { type MountedView } from "@ronin/shared/router";
 
 import { apiGet, logFailedRequest } from "@/api";
 import { type Session, fetchSession, lastKnownUser } from "@/app/session";
-import { type GameMode } from "@/game-modes";
+import { type GameLength, type GameMode, type LengthChoice } from "@/game-modes";
 import {
     type Opponents,
     type PlayerStatsState,
@@ -66,6 +66,11 @@ export function playerStatsRenderer(
         render();
     }
     const actions = {
+        selectLength: (length: LengthChoice): void => {
+            if (length !== state.length) {
+                showChoice({ length });
+            }
+        },
         selectMode: (mode: GameMode): void => {
             if (state.card !== null && mode !== shownMode(state.card, state.chosenMode)) {
                 showChoice({ chosenMode: mode });
@@ -76,9 +81,12 @@ export function playerStatsRenderer(
                 showChoice({ opponents });
             }
         },
-        selectRecentSize: (size: RecentSize): void => {
-            state.recentSize = size;
+        selectRecentSize: (length: GameLength, size: RecentSize): void => {
+            state.recentSizes = { ...state.recentSizes, [length]: size };
             render();
+        },
+        showAllGames: (): void => {
+            showChoice({ length: null, opponents: null });
         },
     };
     function render(): void {

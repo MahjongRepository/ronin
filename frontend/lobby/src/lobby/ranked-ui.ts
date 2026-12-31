@@ -1,4 +1,3 @@
-import { rankName } from "@ronin/shared/rank-names";
 import { type TemplateResult, html, nothing } from "lit-html";
 
 import { GAME_LENGTHS, GAME_LENGTH_NAMES, type GameLength, type GameMode } from "@/game-modes";
@@ -10,7 +9,7 @@ import {
     type RankedSchedule,
     type RankedWaiting,
 } from "@/lobby/ranked";
-import { barTemplate } from "@/progress-bar";
+import { rankProgressTemplate } from "@/rank-progress";
 
 export interface RankedView {
     readonly closed: boolean;
@@ -37,23 +36,6 @@ function scheduleText(schedule: RankedSchedule): string {
         .map((placePoints) => formatNumber(placePoints, { signDisplay: "exceptZero" }))
         .join(" / ");
     return t("ranked.schedule", { points });
-}
-
-function progressText({ neededUnlessHighest, points, rank }: RankProgress): string {
-    const shown = { points: formatNumber(points), rank: rankName(rank) };
-    return neededUnlessHighest === null
-        ? t("ranked.progress", shown)
-        : t("ranked.progress_to_next", { ...shown, needed: formatNumber(neededUnlessHighest) });
-}
-
-function progressTemplate(progress: RankProgress): TemplateResult {
-    const { neededUnlessHighest, points } = progress;
-    return html`<span class="lobby-ranked-progress">
-        <span class="lobby-ranked-rank"
-            >${progressText(progress)}</span
-        >
-        ${neededUnlessHighest === null ? nothing : barTemplate(points, neededUnlessHighest)}
-    </span>`;
 }
 
 function guestNoteId(mode: GameMode): string {
@@ -127,7 +109,7 @@ export function rankedTemplate(mode: GameMode, view: RankedView): TemplateResult
             ${
                 view.isGuest
                     ? nothing
-                    : html`<span class="lobby-ranked-loaded">${progressTemplate(progress)}</span>`
+                    : html`<span class="lobby-ranked-loaded">${rankProgressTemplate(progress)}</span>`
             }
         </div>
         <div class="lobby-choices">

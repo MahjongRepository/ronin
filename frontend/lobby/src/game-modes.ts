@@ -16,6 +16,8 @@ export const GAME_LENGTHS = ["hanchan", "tonpusen"] as const;
 
 export type GameLength = (typeof GAME_LENGTHS)[number];
 
+export type LengthChoice = GameLength | null;
+
 export const HANCHAN: GameLength = "hanchan";
 
 export const TONPUSEN: GameLength = "tonpusen";
@@ -79,6 +81,10 @@ export function gameLengthOfType(gameType: string): GameLength | null {
             GAME_MODES.some((mode) => mode.gameTypes[length] === gameType),
         ) ?? null
     );
+}
+
+export function gameLengthNamed(value: string | null): LengthChoice {
+    return GAME_LENGTHS.find((length) => length === value) ?? null;
 }
 
 export function gameModeOfRoom(roomMode: unknown): GameMode | null {

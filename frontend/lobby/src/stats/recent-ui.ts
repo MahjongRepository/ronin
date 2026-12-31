@@ -1,10 +1,15 @@
 import { type TemplateResult, html, nothing } from "lit-html";
 
-import { type GameMode } from "@/game-modes";
-import { formatNumber, t } from "@/i18n";
+import { type GameLength, type GameMode } from "@/game-modes";
+import { type MessageKey, formatNumber, t } from "@/i18n";
 import { segmentsTemplate } from "@/mode-switch";
 import { placeLabels } from "@/stats/place-labels";
-import { type RecentSize, recentSizes } from "@/stats/player-state";
+import { type RecentOfLength, type RecentSize, recentSizes } from "@/stats/player-state";
+
+const RECENT_TITLES: Readonly<Record<GameLength, MessageKey>> = {
+    hanchan: "stats.recent.hanchan",
+    tonpusen: "stats.recent.tonpusen",
+};
 
 const PLOT_WIDTH = 100;
 const DENSE_GAMES = 20;
@@ -68,7 +73,7 @@ function sizeSwitch(
 
 /** The places of the latest games, the newest on the right; `recent` holds them oldest first. */
 export function recentGamesBlock(
-    recent: readonly number[],
+    { length, recent }: RecentOfLength,
     mode: GameMode,
     choice: SizeChoice,
 ): TemplateResult | typeof nothing {
@@ -79,7 +84,7 @@ export function recentGamesBlock(
     const shown = Math.min(choice.size, Math.max(...sizes));
     return html`<section class="stats-block">
         <div class="stats-block-header stats-recent-header">
-            <h4>${t("stats.recent.title")}</h4>
+            <h4>${t(RECENT_TITLES[length])}</h4>
             ${sizes.length > 1 ? sizeSwitch(sizes, shown, choice) : nothing}
         </div>
         ${plotTemplate(recent.slice(-shown), mode)}

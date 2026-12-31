@@ -1,5 +1,11 @@
 import { isRecord } from "@/api";
-import { GAME_MODES, type GameMode, gameModeOfType } from "@/game-modes";
+import {
+    GAME_MODES,
+    type GameMode,
+    type LengthChoice,
+    gameLengthNamed,
+    gameModeOfType,
+} from "@/game-modes";
 import { type CopyOutcome } from "@/games-history";
 
 /** The history API sends a standing's uma/oka-adjusted final score in whole tenths of a point: 523 for +52.3. */
@@ -31,6 +37,7 @@ export interface HistoryGame {
     readonly endReason: string;
     readonly gameId: string;
     readonly gameType: string;
+    readonly isRanked: boolean;
     readonly isTurbo: boolean;
     readonly numRoundsPlayed: number | null;
     readonly players: readonly HistoryPlayer[];
@@ -59,8 +66,10 @@ export type HistoryGameType = GameMode["gameType"];
 
 export interface HistoryFilters {
     readonly gameType: HistoryGameType | null;
+    readonly length: LengthChoice;
     readonly player: string;
     readonly playerExact: boolean;
+    readonly rankedOnly: boolean;
     readonly scope: HistoryScope;
     readonly tournamentOnly: boolean;
 }
@@ -127,20 +136,29 @@ export function withTournamentsToggled(filters: HistoryFilters): HistoryFilters 
         ...filters,
         gameType:
             filters.tournamentOnly || hasTournaments(filters.gameType) ? filters.gameType : null,
+        rankedOnly: false,
         tournamentOnly: !filters.tournamentOnly,
     };
+}
+
+export function withRankedToggled(filters: HistoryFilters): HistoryFilters {
+    return { ...filters, rankedOnly: !filters.rankedOnly, tournamentOnly: false };
 }
 
 /** The filters a history address asks for; a value it cannot read filters nothing, and the scope is the viewer's own games unless it says all. */
 export function historyFilters(url: URL): HistoryFilters {
     const type = url.searchParams.get("type");
     const gameType = isHistoryGameType(type) ? type : null;
+    const rankedOnly = url.searchParams.get("ranked") === "1";
     return {
         gameType,
+        length: gameLengthNamed(url.searchParams.get("length")),
         player: url.searchParams.get("player")?.trim() ?? "",
         playerExact: url.searchParams.get("exact") === "1",
+        rankedOnly,
         scope: url.searchParams.get("scope") === "all" ? "all" : "mine",
-        tournamentOnly: url.searchParams.get("tournament") === "1" && hasTournaments(gameType),
+        tournamentOnly:
+            !rankedOnly && url.searchParams.get("tournament") === "1" && hasTournaments(gameType),
     };
 }
 
@@ -163,6 +181,12 @@ export function historyQuery(filters: HistoryFilters): URLSearchParams {
     if (filters.gameType !== null) {
         query.set("type", filters.gameType);
     }
+    if (filters.length !== null) {
+        query.set("length", filters.length);
+    }
+    if (filters.rankedOnly) {
+        query.set("ranked", "1");
+    }
     if (filters.tournamentOnly) {
         query.set("tournament", "1");
     }
@@ -176,7 +200,13 @@ export function historyUrl(filters: HistoryFilters): string {
 }
 
 export function hasNarrowingFilters(filters: HistoryFilters): boolean {
-    return filters.gameType !== null || filters.tournamentOnly || filters.player !== "";
+    return (
+        filters.gameType !== null ||
+        filters.length !== null ||
+        filters.rankedOnly ||
+        filters.tournamentOnly ||
+        filters.player !== ""
+    );
 }
 
 /** The page after `page`: its games appended, the total and the cursor `next`'s. */
@@ -258,6 +288,7 @@ function parseGame(value: unknown): HistoryGame | null {
         game_id: gameId,
         game_type: gameType,
         num_rounds_played: numRoundsPlayed,
+        ranked: isRanked,
         turbo: isTurbo,
         viewer_replay_url: viewerReplayUrl,
         wind,
@@ -271,6 +302,7 @@ function parseGame(value: unknown): HistoryGame | null {
         typeof endReason !== "string" ||
         typeof gameId !== "string" ||
         typeof gameType !== "string" ||
+        typeof isRanked !== "boolean" ||
         typeof isTurbo !== "boolean" ||
         !isStringOrNull(wind) ||
         !isNumberOrNull(numRoundsPlayed) ||
@@ -287,6 +319,7 @@ function parseGame(value: unknown): HistoryGame | null {
         endReason,
         gameId,
         gameType,
+        isRanked,
         isTurbo,
         numRoundsPlayed,
         players: players.filter((player) => player !== null),

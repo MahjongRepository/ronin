@@ -34,6 +34,13 @@
     }
 }
 
+.stats-length-tools:has(.stats-player-games) {
+    @media (width <= breakpoints.$phone) {
+        row-gap: 0.25rem;
+        margin-bottom: 0.5rem;
+    }
+}
+
 .stats-opponents {
     margin-bottom: 1.25rem;
 
@@ -49,6 +56,10 @@
             font-size: 0.9rem;
             line-height: 1.15;
             white-space: normal;
+
+            @media (width <= breakpoints.$phone) {
+                word-spacing: 100vw;
+            }
         }
     }
 }
@@ -64,6 +75,16 @@
     margin: 0.5rem 0 0;
     color: var(--pico-muted-color);
     font-size: 0.875rem;
+
+    .stats-value {
+        margin-right: 0.5rem;
+        font-size: 1rem;
+        font-weight: 600;
+
+        @media (width <= breakpoints.$phone) {
+            display: block;
+        }
+    }
 }
 
 .stats-recent-header {
@@ -77,6 +98,10 @@
     .mode-switch button {
         padding: 0.125rem 0.625rem;
         font-size: 0.9rem;
+
+        @media (width <= breakpoints.$phone) {
+            padding-inline: 0.4375rem;
+        }
     }
 }
 
@@ -198,81 +223,87 @@
 }
 
 .stats-ranked {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem 2rem;
     margin-bottom: 1.25rem;
 
-    .stats-footnote {
-        margin-bottom: 0;
-    }
-
-    table {
-        width: 100%;
+    h3,
+    p {
         margin: 0;
-        border-collapse: collapse;
-        table-layout: fixed;
     }
 
-    th,
-    td {
-        padding: 0.5rem 0 0.5rem 0.5rem;
-        text-align: right;
-    }
-
-    th:first-child {
-        width: 34%;
-        padding-left: 0;
-        text-align: left;
-    }
-
-    thead th {
-        padding-top: 0;
-        color: var(--ronin-text-secondary);
-        font-size: 0.8rem;
-        font-weight: 600;
-    }
-
-    tbody > tr > * {
-        border-top: 1px solid var(--ronin-border-subtle);
-    }
-
-    tbody th {
-        color: var(--ronin-text-secondary);
-        font-size: 0.9rem;
-        font-weight: 400;
-    }
-
-    tbody tr:last-child > * {
-        padding-bottom: 0;
+    h3 {
+        font-size: 1.05rem;
     }
 
     @media (width <= breakpoints.$laptop) {
-        td {
-            font-size: 0.875rem;
-            white-space: normal;
-        }
-
-        tbody tr:nth-child(n + 2) > * {
-            height: 3.75rem;
-        }
-
-        tbody tr:last-child > * {
-            height: 3.25rem;
-        }
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
-.stats-ranked-progress {
-    color: var(--ronin-gold);
-    font-weight: 600;
+.stats-ranked-standing {
+    .lobby-ranked-rank {
+        font-size: 1.05rem;
+    }
+
+    .lobby-progress-bar {
+        max-width: 16rem;
+    }
+}
+
+.stats-ranked-split {
+    display: grid;
+    gap: 0.25rem;
+}
+
+.stats-ranked-games {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 0.9rem;
+
+    dt {
+        color: var(--ronin-text-secondary);
+    }
+
+    dd {
+        text-align: right;
+    }
+
+    @media (width <= breakpoints.$laptop) {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
 }
 
 .stats-ranked-place {
     margin-left: 0.75rem;
     color: var(--ronin-text-secondary);
-    font-size: 0.9em;
+}
 
-    @media (width <= breakpoints.$laptop) {
-        display: block;
-        margin-left: 0;
+.stats-recent-lengths {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    column-gap: 1rem;
+
+    .stats-block {
+        display: grid;
+        grid-row: span 2;
+        grid-template-rows: subgrid;
+    }
+
+    .stats-block-header {
+        align-items: center;
+
+        h4 {
+            margin-bottom: 0;
+        }
+    }
+
+    + .stats-group {
+        margin-top: 0;
     }
 }
 
@@ -410,6 +441,11 @@
     grid-auto-flow: column;
     gap: 0.5rem 2rem;
 
+    @media (width <= breakpoints.$laptop) {
+        grid-template-rows: repeat(var(--stats-details-paired-rows), auto);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     @media (width <= breakpoints.$tablet) {
         grid-template-rows: none;
         grid-template-columns: minmax(0, 1fr);
@@ -459,12 +495,6 @@
     .stats-value {
         order: 2;
     }
-}
-
-.stats-footnote {
-    margin-top: 0.5rem;
-    color: var(--pico-muted-color);
-    font-size: 0.8rem;
 }
 
 .stats-yakuman {
@@ -593,10 +623,6 @@
 }
 
 .list-loading--stats {
-    .stats-ranked td {
-        color: transparent;
-    }
-
     .stats-loading-heading {
         min-height: 1.4375rem;
         align-items: center;
@@ -611,12 +637,34 @@
         @media (width <= breakpoints.$phone) {
             width: 100%;
             height: 3.375rem;
-            margin-bottom: calc(var(--ronin-touch-target) + 0.75rem);
         }
     }
 
     .list-loading-card {
         padding-block: 1rem;
+    }
+
+    .stats-loading-length {
+        width: 19rem;
+        max-width: 100%;
+        height: calc(2.825rem + 2px);
+        border-radius: var(--ronin-corner-panel);
+
+        @media (width <= breakpoints.$phone) {
+            width: 100%;
+            height: 3.375rem;
+            margin-bottom: calc(var(--ronin-touch-target) + 0.75rem);
+        }
+    }
+
+    .stats-loading-ranked {
+        height: 5.25rem;
+        margin-bottom: 1.25rem;
+        overflow: hidden;
+
+        @media (width <= breakpoints.$laptop) {
+            height: 9rem;
+        }
     }
 
     .stats-loading-opponents {

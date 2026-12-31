@@ -305,12 +305,14 @@ waits.
   Hanchan) the same way in both modes, a listed table names it only when it is a tonpusen, and neither carries a mode badge, since its seats already show the count. Where no
   seats are in sight (the last table, an invite's text) the count is written as in the switch.
 * Every page that splits its content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode
-  at a time (the profile's Ranked block always shows both), the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs
-  keep the mode; the home page is the exception (Bot shortcut). The games history never combines the tournament filter with a mode without tournaments: the newer
+  at a time, the games history adds All first. Next to it the players list, a player's page and the games history split by game length
+  (`?length=`), All first: All merges both lengths in the browser, while the rank stays the seat count's in every length. A press adds a history entry, so Back undoes it, and the page's tabs
+  keep the mode; the home page is the exception (Bot shortcut). The games history never combines the tournament filter with a mode without tournaments or with
+  the ranked filter: the newer
   choice drops the older. A player's name links to their stats in the mode of the row or card it sits on, and a levelled
   bot's seat (`ai-hard-2`) to its level's page (`ai-hard`).
-* A player's stats page also narrows to one kind of opponents (`?opponents=`), which counts in its games, recent games chart and
-  every total except the Ranked block's, and stays through a mode switch. The players list, the yakuman list and a tournament's My stats are never narrowed.
+* A player's stats page also narrows to one kind of opponents (`?opponents=`), which counts in its games, recent games charts and
+  every total except the ranked card's, and stays through a mode switch. The players list, the yakuman list and a tournament's My stats are never narrowed.
 * The socket pages split like `room/`: `state.ts` (state and pure queries; the state object is plain data, with no socket
   or timer handle), `handlers.ts` (everything that reads or writes the socket, taking the state first and the
   `SocketSession` and the page's timers beside it), `ui.ts` (templates), `index.ts` (wiring). A page without a

@@ -74,6 +74,18 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 		}
 	}
 
+	for query, want := range map[string]int{"length=tonpusen": 1, "length=hanchan": 3, "type=sanma_hanchan&length=hanchan": 1, "type=hanchan&length=tonpusen": 0} {
+		asked, parseErr := url.ParseQuery(query + "&scope=all")
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+
+		filtered, filterErr := listHistoryGames(t.Context(), conn, historyFilterOf(asked, aliceID), "")
+		if filterErr != nil || filtered.total != want {
+			t.Errorf("history of %s = %d games, %v; want %d", query, filtered.total, filterErr, want)
+		}
+	}
+
 	exec(t, conn, "DELETE FROM played_games WHERE id = 'game-sanma-tonpusen'")
 
 	strangerPage, err := listHistoryGames(t.Context(), conn, historyFilterOf(url.Values{"type": {"sanma_hanchan"}}, "stranger"), "")
@@ -140,7 +152,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 	wantCard := &statsCard{userID: aliceID, Username: "alice", Categories: []statsCategory{
 		onlyMixed("hanchan", statsSlice{Stats: stats, Recent: []int{2}}),
 		onlyMixed("sanma_hanchan", statsSlice{Stats: sanmaStats, Recent: []int{1}}),
-	}, Ranks: []rankedRecord{{Seats: 4, Rank: "1k", Points: 0, PeopleGames: 1, PeoplePlaceSum: 2}}}
+	}, Ranks: []rankedRecord{{Seats: 4, Rank: "1k", Points: 0, Needed: new(300), PeopleGames: 1, PeoplePlaceSum: 2}}}
 	if diff := cmp.Diff(wantCard, card, cmp.AllowUnexported(statsCard{}, statsCategory{})); diff != "" {
 		t.Errorf("alice's stats card (-want +got):\n%s", diff)
 	}
@@ -205,7 +217,7 @@ func TestGameServerRows_WhenTheLobbyMigratedOverThem_ShouldReadTheGamesAndStatsA
 
 	sanmaCounters := playersTableCounters{Places: [4]int{1, 0, 0, 0}, Rounds: 7, WinsDama: 1}
 	wantTable := []playersTableRow{
-		{Username: "alice", GameType: "hanchan", Rank: "1k", playersTableCounters: counters},
+		{Username: "alice", GameType: "hanchan", Rank: "1k", Points: new(0), playersTableCounters: counters},
 		{Username: "alice", GameType: "sanma_hanchan", playersTableCounters: sanmaCounters},
 	}
 	if diff := cmp.Diff(wantTable, table, cmp.AllowUnexported(playersTableRow{})); diff != "" {

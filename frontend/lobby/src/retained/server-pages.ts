@@ -149,6 +149,16 @@ function createPageOpener(): PageOpener {
     };
 }
 
+function revealCurrentTab(main: HTMLElement): void {
+    const strip = main.querySelector("[data-manual-tabs]");
+    const current = strip?.querySelector('[aria-current="page"]');
+    if (!strip || !current) {
+        return;
+    }
+    const pastEnd = current.getBoundingClientRect().right - strip.getBoundingClientRect().right;
+    strip.scrollLeft += Math.max(0, pastEnd);
+}
+
 function scrollToStart(hash: string): void {
     const section = hash === "" ? null : document.getElementById(hash.slice(1));
     if (section === null) {
@@ -177,6 +187,7 @@ export function startServerPages(main: HTMLElement, onTabShown: () => void): () 
     function show(path: string, page: ServerPage): void {
         const notice = main.querySelector(NOTICE_SELECTOR);
         main.replaceChildren(...(notice ? [notice] : []), ...page.content);
+        revealCurrentTab(main);
         document.title = page.title;
         shownPath = path;
         shownPage = page;
@@ -258,6 +269,7 @@ export function startServerPages(main: HTMLElement, onTabShown: () => void): () 
     document.addEventListener("click", openClickedTab);
     window.addEventListener("popstate", showAddress);
     window.addEventListener("beforeunload", pages.dropPending);
+    revealCurrentTab(main);
     loadOtherTabs();
     return reloadInNewLanguage;
 }

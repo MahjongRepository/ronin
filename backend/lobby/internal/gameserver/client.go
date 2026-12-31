@@ -295,6 +295,7 @@ type PlayingGame struct {
 	StartedAt           float64  `json:"started_at"`
 	GameType            string   `json:"game_type"`
 	Turbo               bool     `json:"turbo"`
+	Ranked              bool     `json:"ranked"`
 	Players             []string `json:"players"`
 	ObserveDelaySeconds int      `json:"observe_delay_seconds"`
 }

@@ -57,6 +57,7 @@ type Seating struct {
 	rankedQueues map[string]*rankedQueue
 	games        *gamesSnapshot
 	gamesFailing bool
+	online       int
 
 	serverBots      []BotLevel
 	serverBotsKnown bool

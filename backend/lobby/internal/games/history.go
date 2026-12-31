@@ -23,16 +23,17 @@ import (
 const historyPageSize = 24
 
 type gameTypeInfo struct {
-	name string
-	mode gameserver.Mode
-	wind string
+	name   string
+	mode   gameserver.Mode
+	length gameserver.GameLength
+	wind   string
 }
 
 var knownGameTypes = [...]gameTypeInfo{
-	{name: gameserver.FourPlayer.GameType(gameserver.Hanchan), mode: gameserver.FourPlayer, wind: "南"},
-	{name: gameserver.Sanma.GameType(gameserver.Hanchan), mode: gameserver.Sanma, wind: "南"},
-	{name: gameserver.FourPlayer.GameType(gameserver.Tonpusen), mode: gameserver.FourPlayer, wind: "東"},
-	{name: gameserver.Sanma.GameType(gameserver.Tonpusen), mode: gameserver.Sanma, wind: "東"},
+	{name: gameserver.FourPlayer.GameType(gameserver.Hanchan), mode: gameserver.FourPlayer, length: gameserver.Hanchan, wind: "南"},
+	{name: gameserver.Sanma.GameType(gameserver.Hanchan), mode: gameserver.Sanma, length: gameserver.Hanchan, wind: "南"},
+	{name: gameserver.FourPlayer.GameType(gameserver.Tonpusen), mode: gameserver.FourPlayer, length: gameserver.Tonpusen, wind: "東"},
+	{name: gameserver.Sanma.GameType(gameserver.Tonpusen), mode: gameserver.Sanma, length: gameserver.Tonpusen, wind: "東"},
 }
 
 func gameTypeRank(gameType string) int {
@@ -61,6 +62,7 @@ type playedGame struct {
 	EndReason    string     `json:"end_reason"`
 	GameType     string     `json:"game_type"`
 	Timer        gameTimer  `json:"timer"`
+	Ranked       bool       `json:"ranked"`
 	RoundsPlayed *int       `json:"num_rounds_played"`
 	Standings    []standing `json:"standings"`
 }
@@ -112,7 +114,9 @@ type historyFilter struct {
 	playerName      string
 	playerNameExact bool
 	gameType        string
+	length          gameserver.GameLength
 	tournamentOnly  bool
+	rankedOnly      bool
 	tournamentID    string
 }
 
@@ -121,6 +125,7 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 		playerName:      strings.TrimSpace(query.Get("player")),
 		playerNameExact: query.Get("exact") == "1",
 		tournamentOnly:  query.Get("tournament") == "1",
+		rankedOnly:      query.Get("ranked") == "1",
 		tournamentID:    query.Get("tournament_id"),
 	}
 	if query.Get("scope") != "all" {
@@ -131,11 +136,28 @@ func historyFilterOf(query url.Values, userID string) historyFilter {
 		filter.gameType = gameType.name
 	}
 
+	if length := gameserver.GameLength(query.Get("length")); length.IsKnown() {
+		filter.length = length
+	}
+
 	return filter
 }
 
 func (f historyFilter) wholeScope() historyFilter {
 	return historyFilter{userID: f.userID, tournamentID: f.tournamentID}
+}
+
+func (f historyFilter) gameTypesJSON() string {
+	asked, hasMode := knownGameType(f.gameType)
+	gameTypes := []string{}
+	for _, known := range knownGameTypes {
+		if (!hasMode || known.mode == asked.mode) && (f.length == "" || known.length == f.length) {
+			gameTypes = append(gameTypes, known.name)
+		}
+	}
+
+	encoded, _ := json.Marshal(gameTypes)
+	return string(encoded)
 }
 
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
@@ -180,14 +202,18 @@ func (f historyFilter) where() (string, []any) {
 		args = append(args, "%"+likeEscaper.Replace(f.playerName)+"%")
 	}
 
-	if gameType, known := knownGameType(f.gameType); known {
-		conditions = append(conditions, "json_extract(played_games.data, '$.game_type') IN (?, ?)")
-		args = append(args, gameType.mode.GameType(gameserver.Hanchan), gameType.mode.GameType(gameserver.Tonpusen))
+	if f.gameType != "" || f.length != "" {
+		conditions = append(conditions, "json_extract(played_games.data, '$.game_type') IN (SELECT value FROM json_each(?))")
+		args = append(args, f.gameTypesJSON())
 	}
 
 	if f.tournamentOnly {
 		conditions = append(conditions, "EXISTS (SELECT 1 FROM tournament_games JOIN tournaments "+
 			"ON tournaments.id = tournament_games.tournament_id WHERE tournament_games.game_id = played_games.id)")
+	}
+
+	if f.rankedOnly {
+		conditions = append(conditions, "json_extract(played_games.data, '$.ranked') = 1")
 	}
 
 	return strings.Join(conditions, " AND "), args
@@ -285,6 +311,7 @@ type historyEntry struct {
 	DurationSeconds *float64           `json:"duration_seconds"`
 	GameType        string             `json:"game_type"`
 	Turbo           bool               `json:"turbo"`
+	Ranked          bool               `json:"ranked"`
 	Wind            *string            `json:"wind"`
 	Players         []historyPlayer    `json:"players"`
 	ReplayURL       string             `json:"replay_url"`
@@ -364,6 +391,7 @@ func historyEntryOf(entry historyGame, userID string) (historyEntry, error) {
 		RoundsPlayed: game.RoundsPlayed,
 		GameType:     game.GameType,
 		Turbo:        game.Timer.Turbo,
+		Ranked:       game.Ranked,
 		Players:      make([]historyPlayer, 0, len(game.Standings)),
 		ReplayURL:    replayPageURL(game.GameID, nil),
 		AIReviewURL:  "/api/replays/" + game.GameID + "/tenhou.json",

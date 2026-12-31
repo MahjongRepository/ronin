@@ -94,6 +94,7 @@ type StartedGame struct {
 	StartedAt     time.Time
 	GameType      string
 	Turbo         bool
+	Ranked        bool
 	NamesFromEast []string
 	ObserveDelay  time.Duration
 }

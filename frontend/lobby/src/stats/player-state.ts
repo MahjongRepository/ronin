@@ -1,14 +1,25 @@
-import { type RankCode } from "@ronin/shared/rank-names";
-
 import { isCount, isRecord } from "@/api";
-import { FOUR_PLAYER, GAME_MODES, type GameMode } from "@/game-modes";
+import {
+    FOUR_PLAYER,
+    GAME_LENGTHS,
+    GAME_MODES,
+    type GameLength,
+    type GameMode,
+    type LengthChoice,
+    gameLengthOfType,
+    gameModeOfType,
+} from "@/game-modes";
+import { type RankProgress } from "@/lobby/ranked";
 import { type Medals, parseMedals } from "@/medals";
 import { readRank } from "@/ranks";
 import {
     type StatsCategory,
     type StatsTotals,
+    gameLengthParam,
     gameModeParam,
+    isChosenType,
     isOfKnownType,
+    mergedTotals,
     parseCategory,
     parseTotals,
     playerStatsPath,
@@ -39,10 +50,7 @@ function opponentsParam(params: URLSearchParams): Opponents | null {
     return OPPONENTS.find((opponents) => opponents === asked) ?? null;
 }
 
-export function sliceOf(
-    category: PlayerCategory,
-    opponents: Opponents | null,
-): StatsSlice | undefined {
+function sliceOf(category: PlayerCategory, opponents: Opponents | null): StatsSlice | undefined {
     return opponents === null ? category : category.byOpponents.get(opponents);
 }
 
@@ -100,10 +108,8 @@ export interface RankedGames {
     readonly games: number;
 }
 
-export interface RankedRecord {
+export interface RankedRecord extends RankProgress {
     readonly people: RankedGames;
-    readonly points: number;
-    readonly rank: RankCode;
     readonly seats: number;
     readonly solo: RankedGames;
 }
@@ -121,7 +127,14 @@ function parseRankedRecord(value: unknown): RankedRecord | null {
     const people = parseRankedGames(value.people_games, value.people_place_sum);
     return rank === null || solo === null || people === null
         ? null
-        : { people, points: value.points, rank, seats: value.seats, solo };
+        : {
+              neededUnlessHighest: isCount(value.needed) ? value.needed : null,
+              people,
+              points: value.points,
+              rank,
+              seats: value.seats,
+              solo,
+          };
 }
 
 function parseRanks(value: unknown): readonly RankedRecord[] | null {
@@ -143,10 +156,11 @@ export interface PlayerStatsCard {
 export interface PlayerStatsState {
     card: PlayerStatsCard | null;
     chosenMode: GameMode | null;
+    length: LengthChoice;
     loadFailed: boolean;
     notFound: boolean;
     opponents: Opponents | null;
-    recentSize: RecentSize;
+    recentSizes: Readonly<Record<GameLength, RecentSize>>;
     viewer: string | null;
 }
 
@@ -156,20 +170,59 @@ export function createPlayerStatsState(
     return {
         card: null,
         chosenMode: gameModeParam(params),
+        length: gameLengthParam(params),
         loadFailed: false,
         notFound: false,
         opponents: opponentsParam(params),
-        recentSize: RECENT_SIZES[0],
+        recentSizes: { hanchan: RECENT_SIZES[0], tonpusen: RECENT_SIZES[0] },
         viewer: null,
     };
 }
 
-export function categoryOfMode(card: PlayerStatsCard, mode: GameMode): PlayerCategory | undefined {
-    return card.categories.find((category) => category.gameType === mode.gameType);
+export function categoriesOf(
+    card: PlayerStatsCard,
+    mode: GameMode,
+    length: LengthChoice,
+): readonly PlayerCategory[] {
+    return card.categories.filter(({ gameType }) => isChosenType(gameType, mode, length));
+}
+
+export interface RecentOfLength {
+    readonly length: GameLength;
+    readonly recent: readonly number[];
+}
+
+export interface ShownStats {
+    readonly recentByLength: readonly RecentOfLength[];
+    readonly totals: StatsTotals;
+}
+
+export function statsOfOpponents(
+    categories: readonly PlayerCategory[],
+    opponents: Opponents | null,
+): ShownStats | null {
+    const slices = GAME_LENGTHS.flatMap((length) =>
+        categories
+            .filter(({ gameType }) => gameLengthOfType(gameType) === length)
+            .map((category) => ({ length, slice: sliceOf(category, opponents) })),
+    );
+    const known = slices.flatMap(({ length, slice }) =>
+        slice === undefined ? [] : [{ length, slice }],
+    );
+    return known.length === 0
+        ? null
+        : {
+              recentByLength: known.map(({ length, slice }) => ({ length, recent: slice.recent })),
+              totals: mergedTotals(known.map(({ slice }) => slice)),
+          };
 }
 
 export function openingMode(card: PlayerStatsCard): GameMode {
-    return GAME_MODES.find((mode) => categoryOfMode(card, mode) !== undefined) ?? FOUR_PLAYER;
+    return (
+        GAME_MODES.find((mode) =>
+            card.categories.some(({ gameType }) => gameModeOfType(gameType) === mode),
+        ) ?? FOUR_PLAYER
+    );
 }
 
 export function shownMode(card: PlayerStatsCard, chosen: GameMode | null): GameMode {
@@ -196,12 +249,16 @@ export function parsePlayerStatsCard(data: unknown): PlayerStatsCard | null {
 export function playerCardAddress(
     username: string,
     card: PlayerStatsCard,
-    { chosenMode, opponents }: Pick<PlayerStatsState, "chosenMode" | "opponents">,
+    {
+        chosenMode,
+        length,
+        opponents,
+    }: Pick<PlayerStatsState, "chosenMode" | "length" | "opponents">,
 ): string {
     const address =
         chosenMode === null
-            ? playerStatsPath(username)
-            : playerStatsPath(username, chosenMode, openingMode(card));
+            ? playerStatsPath(username, FOUR_PLAYER, length)
+            : playerStatsPath(username, chosenMode, length, openingMode(card));
     if (opponents === null) {
         return address;
     }

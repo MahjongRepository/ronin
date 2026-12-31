@@ -82,6 +82,10 @@ function loadLobby(
                 context.render();
                 preloadGameOnce();
             },
+            showOnline: (count) => {
+                state.online = count;
+                context.render();
+            },
             showRankedWaiting: (waiting) => {
                 state.rankedWaiting = waiting;
                 context.render();
@@ -93,6 +97,7 @@ function loadLobby(
             },
             showUnavailable: (lists) => {
                 if (lists === "all") {
+                    state.online = 0;
                     state.rankedWaiting = {};
                     state.games = null;
                     state.rooms = null;

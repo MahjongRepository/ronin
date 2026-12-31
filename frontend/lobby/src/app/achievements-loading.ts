@@ -33,7 +33,7 @@ export function bannerTemplate({ bar, count, medals, title, username }: Banner):
                     ? nothing
                     : html`<a
                           class="achievements-player"
-                          href=${statsPathOfPlayer(username, null) ?? ownStatsHref(null)}
+                          href=${statsPathOfPlayer(username, null) ?? ownStatsHref(null, null)}
                           >${username}</a
                       >`
             }

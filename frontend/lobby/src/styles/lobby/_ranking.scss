@@ -9,6 +9,30 @@
             local,
         linear-gradient(to left, rgb(0 0 0 / 60%), transparent) right / 1.5rem 100% no-repeat scroll,
         var(--ronin-surface);
+
+    @supports (animation-timeline: scroll()) {
+        background: var(--ronin-surface);
+        mask-image: linear-gradient(to left, transparent, #000 var(--ranking-fade));
+        animation: ranking-fade linear;
+        animation-timeline: scroll(self inline);
+    }
+}
+
+@property --ranking-fade {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes ranking-fade {
+    0%,
+    90% {
+        --ranking-fade: 32px;
+    }
+
+    100% {
+        --ranking-fade: 0px;
+    }
 }
 
 .ranking {
