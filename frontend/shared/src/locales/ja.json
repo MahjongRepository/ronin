@@ -64,7 +64,7 @@
     "settings.group.keyboard": "キーボード",
     "settings.group.mouse": "マウス",
     "settings.image.apply": "適用",
-    "settings.image.hint": "画像ファイルへの直接リンクを入力してください。画像が載っているページのリンクは使えません。",
+    "settings.image.hint": "画像ファイルへの直接リンク（末尾が .jpg、.png、.webp など）を入力してください。ページのリンクは使えません。",
     "settings.image.not_https": "https:// で始まるリンクを入力してください",
     "settings.image.not_image": "このリンクを画像として開けませんでした。画像だけを新しいタブで開いてアドレスをコピーするか、別のサイトの画像をお試しください。",
     "settings.image.placeholder": "https://…",

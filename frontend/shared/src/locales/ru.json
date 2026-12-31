@@ -64,7 +64,7 @@
     "settings.group.keyboard": "Клавиатура",
     "settings.group.mouse": "Мышь",
     "settings.image.apply": "Применить",
-    "settings.image.hint": "Нужна прямая ссылка на файл картинки. Ссылка на страницу с картинкой не подойдёт.",
+    "settings.image.hint": "Нужна прямая ссылка на файл картинки, обычно с .jpg, .png или .webp в конце. Ссылка на страницу не подойдёт.",
     "settings.image.not_https": "Введите полную ссылку, которая начинается с https://",
     "settings.image.not_image": "По этой ссылке не открылась картинка. Откройте саму картинку в новой вкладке и скопируйте её адрес или попробуйте другой сайт.",
     "settings.image.placeholder": "https://…",
