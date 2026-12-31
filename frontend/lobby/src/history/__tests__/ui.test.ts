@@ -123,8 +123,8 @@ describe("mountHistoryView", () => {
                 [...card.querySelectorAll(".games-pts")].map((points) => points.textContent),
             ),
         ).toEqual([
-            ["+52.3", "-15.0"],
-            ["+52.3", "-15.0"],
+            ["+52.3", "−15.0"],
+            ["+52.3", "−15.0"],
         ]);
         expect(host.querySelector(".lobby-table-count")?.textContent).toBe("2 games");
         expect(host.querySelector(".games-more")).toBeNull();

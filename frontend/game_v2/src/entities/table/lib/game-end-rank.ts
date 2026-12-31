@@ -11,7 +11,7 @@ type RankProgress = RankedSettledMessage["after"];
 export type RankTone = "up" | "down" | "gain" | "loss" | "no_change";
 
 export interface GameEndRankDisplay {
-    readonly isSettled: boolean;
+    readonly noteUnlessSettled: string | null;
     readonly tone: RankTone;
     readonly title: string;
     readonly before: string;
@@ -59,7 +59,11 @@ function rankTitle(tone: RankTone, rank: RankCode): string {
     }
 }
 
-function outcomeDisplay(before: RankPoints, outcome: RankedOutcome): GameEndRankDisplay {
+function outcomeDisplay(
+    before: RankPoints,
+    outcome: RankedOutcome,
+    noteUnlessSettled: string | null,
+): GameEndRankDisplay {
     const tone = rankTone(before, outcome);
     const newStakes = tone === "up" ? NEW_STAKES_ON_REACHING[outcome.rank] : undefined;
     const after = outcome.change === null ? formatNumber(outcome.points) : rankPointsText(outcome);
@@ -68,8 +72,8 @@ function outcomeDisplay(before: RankPoints, outcome: RankedOutcome): GameEndRank
         barShareAfter: null,
         barShareBefore: null,
         before: rankPointsText(before),
-        isSettled: false,
         newStakes: newStakes === undefined ? null : t(newStakes),
+        noteUnlessSettled,
         title: rankTitle(tone, outcome.rank),
         tone,
     };
@@ -79,19 +83,23 @@ export function gameEndRankDisplay(
     table: TableState,
     viewerSeat: number | null,
     settled: RankedSettledMessage | null,
+    canStillSettle: boolean,
 ): GameEndRankDisplay | null {
     if (settled !== null) {
         const { after, before, change } = settled;
         return {
-            ...outcomeDisplay(before, { change, points: after.points, rank: after.rank }),
+            ...outcomeDisplay(before, { change, points: after.points, rank: after.rank }, null),
             barShareAfter: barShare(after),
             barShareBefore: barShare(before),
-            isSettled: true,
         };
     }
     const stake = viewerRankStake(table, viewerSeat);
     const standing = table.gameEndResult?.standings.find(({ seat }) => seat === viewerSeat);
     const expected =
         standing === undefined ? undefined : stake?.outcomesByPlace[standing.place - 1];
-    return stake === null || expected === undefined ? null : outcomeDisplay(stake, expected);
+    if (stake === null || expected === undefined) {
+        return null;
+    }
+    const note = t(canStillSettle ? "ranked.result.awaiting" : "ranked.result.see_lobby");
+    return outcomeDisplay(stake, expected, note);
 }

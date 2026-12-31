@@ -1,7 +1,9 @@
 import { pageLocale } from "./locale";
 
+const MINUS = "\u2212";
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-    return new Intl.NumberFormat(pageLocale(), options).format(value);
+    return new Intl.NumberFormat(pageLocale(), options).format(value).replace("-", MINUS);
 }
 
 export function formatList(items: readonly string[]): string {

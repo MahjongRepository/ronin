@@ -4,7 +4,11 @@
     overflow-x: auto;
     border: 1px solid var(--ronin-edge);
     border-radius: var(--ronin-corner-panel);
-    background: var(--ronin-surface);
+    background:
+        linear-gradient(to left, var(--ronin-surface) 50%, transparent) right / 3rem 100% no-repeat
+            local,
+        linear-gradient(to left, rgb(0 0 0 / 60%), transparent) right / 1.5rem 100% no-repeat scroll,
+        var(--ronin-surface);
 }
 
 .ranking {

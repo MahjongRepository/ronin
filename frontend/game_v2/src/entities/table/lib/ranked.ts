@@ -14,6 +14,7 @@ const PLACES = [
     "ranked.place.first",
     "ranked.place.second",
     "ranked.place.third",
+    "ranked.place.fourth",
 ] as const satisfies readonly MessageKey[];
 
 const PLACES_UP_TO = [
@@ -35,12 +36,12 @@ export interface RankPoints {
 export interface PlaceStake {
     readonly place: string;
     readonly result: string;
-    readonly isUp: boolean;
+    readonly change: "up" | "down" | null;
 }
 
 export interface RankedStakesDisplay {
     readonly now: string;
-    readonly placesUnlessLastDrops: readonly PlaceStake[];
+    readonly places: readonly PlaceStake[];
     readonly dropWarning: string | null;
 }
 
@@ -73,26 +74,26 @@ export function viewerRankStake(
     return { outcomesByPlace, points, rank: seated.rank };
 }
 
-function placeName(index: number, placeCount: number): string {
-    const key = index === placeCount - 1 ? undefined : PLACES[index];
-    return t(key ?? "ranked.place.last");
-}
-
-function stakesUnlessLastDrops({ outcomesByPlace, points }: ViewerStake): PlaceStake[] {
+function placeStakes({ outcomesByPlace, points }: ViewerStake): PlaceStake[] {
     const lastRising = outcomesByPlace.findLastIndex(({ change }) => change === "up");
     const best = outcomesByPlace[lastRising];
     const bestPlaces = PLACES_UP_TO[lastRising];
     const rising: PlaceStake[] =
         best === undefined || bestPlaces === undefined
             ? []
-            : [{ isUp: true, place: t(bestPlaces), result: rankName(best.rank) }];
+            : [{ change: "up", place: t(bestPlaces), result: rankName(best.rank) }];
     const others = outcomesByPlace.flatMap((outcome, index): PlaceStake[] => {
-        if (outcome.change !== null) {
+        const { change, rank } = outcome;
+        const place = PLACES[index];
+        if (change === "up" || place === undefined) {
             return [];
+        }
+        if (change === "down") {
+            return [{ change, place: t(place), result: rankName(rank) }];
         }
         const result =
             outcome.points === points ? t("ranked.no_change") : formatNumber(outcome.points);
-        return [{ isUp: false, place: placeName(index, outcomesByPlace.length), result }];
+        return [{ change, place: t(place), result }];
     });
     return [...rising, ...others];
 }
@@ -105,12 +106,11 @@ export function rankedStakesDisplay(
     if (stake === null) {
         return null;
     }
-    const last = stake.outcomesByPlace.at(-1);
     return {
         dropWarning:
-            last?.change === "down" ? t("ranked.last_drops", { rank: rankName(last.rank) }) : null,
+            stake.outcomesByPlace.at(-1)?.change === "down" ? t("ranked.last_drops") : null,
         now: rankPointsText(stake),
-        placesUnlessLastDrops: stakesUnlessLastDrops(stake),
+        places: placeStakes(stake),
     };
 }
 

@@ -880,7 +880,12 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         decisionStanding: decisionStanding(state),
         failure,
         fullscreenOffer: ui.fullscreenOffer,
-        gameEndRank: gameEndRankDisplay(table, viewerSeat, state.rankedSettled),
+        gameEndRank: gameEndRankDisplay(
+            table,
+            viewerSeat,
+            state.rankedSettled,
+            !state.socketClosedAfterGameEnd,
+        ),
         gameRuns: gameRuns(state),
         hints: table.options?.hints === true,
         input: ui.input,

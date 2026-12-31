@@ -200,6 +200,10 @@
 .stats-ranked {
     margin-bottom: 1.25rem;
 
+    .stats-footnote {
+        margin-bottom: 0;
+    }
+
     table {
         width: 100%;
         margin: 0;

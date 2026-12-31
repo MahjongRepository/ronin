@@ -405,7 +405,7 @@ function groupSection(title: MessageKey, content: TemplateResult): TemplateResul
 function cardTools(username: string, games: number, choice: ModeChoice): TemplateResult {
     return html`<div class="stats-tools">
         ${modeSwitchTemplate(choice.shown, choice.select)}
-        <small class="lobby-table-count">${t("stats.games_count", { count: games })}</small>
+        <small class="lobby-table-count">${t("stats.hanchans_count", { count: games })}</small>
         ${
             games === 0
                 ? nothing
@@ -756,6 +756,7 @@ function rankedBlock(ranks: readonly RankedRecord[]): TemplateResult {
                 )}
             </tbody>
         </table>
+        <p class="stats-footnote">${t("stats.ranked.footnote")}</p>
     </section>`;
 }
 

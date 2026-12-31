@@ -27,10 +27,14 @@ export type RotatePanelView = Pick<
     | "testPlay"
 >;
 
+function owedMoveName(move: DecisionCountdown["move"]): string {
+    return move === "result" ? t("game.rotate.result") : moveName(move);
+}
+
 function runningClock(countdown: Extract<DecisionCountdown, { kind: "running" }>): TemplateResult {
     const { clock, move, secondsLeft } = countdown;
     const left = t("game.rotate.seconds", { seconds: formatNumber(secondsLeft) });
-    return html`<p class="rotate-panel__move">${moveName(move)}</p>
+    return html`<p class="rotate-panel__move">${owedMoveName(move)}</p>
         <p class="rotate-panel__countdown" aria-live="off">
             ${withSecondsFigure(left, secondsLeft, "rotate-panel__seconds")}
         </p>
@@ -46,7 +50,7 @@ function owedMove(countdown: DecisionCountdown): TemplateResult {
         }
         case "untimed": {
             return html`<div class="rotate-panel__decision">
-                <p class="rotate-panel__move">${moveName(countdown.move)}</p>
+                <p class="rotate-panel__move">${owedMoveName(countdown.move)}</p>
                 <p class="rotate-panel__caption">${t("game.rotate.no_time_limit")}</p>
             </div>`;
         }

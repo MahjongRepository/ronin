@@ -2,6 +2,7 @@
 @use "@/styles/type";
 
 $rank-at: 500ms;
+$awaiting-shows-at: 1500ms;
 $bar-fills: 400ms;
 $old-bar-filled-at: $rank-at + $bar-fills;
 $old-bar-leaves-at: $old-bar-filled-at + 80ms;
@@ -56,6 +57,10 @@ $beside-min-width: 45rem;
 
     &--up dd {
         color: var(--ronin-gilt-light);
+    }
+
+    &--down dd {
+        color: var(--ronin-score-negative);
     }
 }
 
@@ -151,8 +156,18 @@ $beside-min-width: 45rem;
     }
 
     &--awaited {
+        position: relative;
         visibility: hidden;
     }
+}
+
+.rank-result__awaiting {
+    position: absolute;
+    inset: 0 0 auto;
+    font-weight: 600;
+    color: var(--ronin-text-secondary);
+    visibility: visible;
+    animation: rank-appears 240ms ease-out $awaiting-shows-at backwards;
 }
 
 .rank-result__title {

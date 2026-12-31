@@ -180,7 +180,7 @@ function storybookTemplate(): TemplateResult {
                 <small class="lobby-table-count">.lobby-ranked, .ranked-wait</small>
             </div>
             ${rankedTemplate(FOUR_PLAYER, { closed: false, isGuest: false, modeUnlessLoading: ONE_DAN, waiting: { hanchan: 2 } })}
-            <p class="lobby-muted storybook-caption">On the line after two last places.</p>
+            <p class="lobby-muted storybook-caption">The highest rank, with no next one to fill a bar for.</p>
             ${rankedTemplate(SANMA, { closed: false, isGuest: false, modeUnlessLoading: SEVEN_DAN, waiting: {} })}
             <p class="lobby-muted storybook-caption">The waiting page, and a start that failed.</p>
             ${rankedWaitSample({})}
@@ -304,9 +304,9 @@ function storybookTemplate(): TemplateResult {
                                 <li class="room-player-item open">
                                     <span class="room-player-status room-seat-mark open" role="img" title="Open seat" aria-label="Open seat"></span>
                                     <div class="room-seat-picks">
-                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy bot</span><span class="room-seat-pick-note">1-kyu</span></button>
-                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium bot</span><span class="room-seat-pick-note">4-dan</span><span class="room-seat-pick-note">2 free</span></button>
-                                        <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard bot</span><span class="room-seat-pick-note">7-dan+</span><span class="room-seat-pick-note">none free</span></button>
+                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Easy bot</span><span class="room-seat-pick-note">1 kyu</span></button>
+                                        <button type="button" class="room-seat-pick-btn"><span class="room-seat-pick-name">Medium bot</span><span class="room-seat-pick-note">4 dan</span><span class="room-seat-pick-note">2 free</span></button>
+                                        <button type="button" class="room-seat-pick-btn" disabled><span class="room-seat-pick-name">Hard bot</span><span class="room-seat-pick-note">7 dan+</span><span class="room-seat-pick-note">none free</span></button>
                                     </div>
                                 </li>
                             </ul>

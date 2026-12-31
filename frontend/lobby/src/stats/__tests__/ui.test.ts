@@ -251,7 +251,7 @@ describe("renderPlayerStats", () => {
                 "stats.draw_rate",
                 "stats.points_per_round",
             ]),
-        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "-53"]);
+        ).toEqual(["37.5%", "62.5%", "2.25", "5.0%", "12.5%", "−53"]);
         expect(
             figures(category, ["stats.wins.riichi", "stats.wins.open", "stats.wins.dama"]),
         ).toEqual(["50.0%", "25.0%", "25.0%"]);

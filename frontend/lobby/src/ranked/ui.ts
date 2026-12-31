@@ -27,7 +27,7 @@ function clockText(seconds: number): string {
 
 function guestTemplate(): TemplateResult {
     return html`${guestWarningTemplate({
-        hint: (register) => tParts("ranked.guest_note", { register }),
+        hint: (register) => tParts("ranked.guest_hint", { register }),
         registerLabel: t("stats.guest_register_link"),
         title: t("ranked.guest_title"),
     })}
