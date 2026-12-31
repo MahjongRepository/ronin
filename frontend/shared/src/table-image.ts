@@ -18,9 +18,11 @@ export function normalizeTableImage(value: string): string | null {
         : null;
 }
 
+export type TableImageError = "not_https" | "not_image";
+
 export type TableImageLoad =
     | { readonly kind: "loaded"; readonly href: string }
-    | { readonly kind: "failed" }
+    | { readonly kind: "failed"; readonly error: TableImageError }
     | { readonly kind: "superseded" };
 
 const attempts = { latest: 0 };
@@ -84,7 +86,7 @@ export function preloadTableImage(
     const attempt = attempts.latest;
     const href = normalizeTableImage(value);
     if (href === null) {
-        return Promise.resolve({ kind: "failed" });
+        return Promise.resolve({ error: "not_https", kind: "failed" });
     }
     return new Promise((resolve) => {
         function settle(outcome: TableImageLoad): void {
@@ -93,7 +95,9 @@ export function preloadTableImage(
         const image = createImage();
         image.referrerPolicy = "no-referrer";
         image.addEventListener("load", () => settle({ href, kind: "loaded" }), { once: true });
-        image.addEventListener("error", () => settle({ kind: "failed" }), { once: true });
+        image.addEventListener("error", () => settle({ error: "not_image", kind: "failed" }), {
+            once: true,
+        });
         image.src = href;
     });
 }

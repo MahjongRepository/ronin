@@ -536,6 +536,14 @@ $volume-thumb: 1rem;
     }
 }
 
+.board-image > .settings__hint {
+    margin-top: 0.4rem;
+}
+
+.board-image > .board-image__error[data-error="not_image"]:not([hidden]) ~ .settings__hint {
+    display: none;
+}
+
 .board-image__controls {
     display: flex;
     flex: 1 1 0;
@@ -615,6 +623,10 @@ $volume-thumb: 1rem;
 .board-image__error {
     flex: 1 1 100%;
     margin-top: 0.4rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    text-wrap: pretty;
+    word-break: auto-phrase;
     color: var(--settings-danger);
 
     &[hidden] {

@@ -96,7 +96,7 @@ interface ImageState {
     readonly shown: string;
     readonly stored: string | null;
     readonly applyDisabled: boolean | undefined;
-    readonly errorHidden: HTMLElement["hidden"] | undefined;
+    readonly errors: readonly (string | undefined)[];
     readonly preview: string | null | undefined;
     readonly removable: boolean;
 }
@@ -104,7 +104,10 @@ interface ImageState {
 function imageState(host: HTMLElement): ImageState {
     return {
         applyDisabled: host.querySelector<HTMLButtonElement>(".board-image__apply")?.disabled,
-        errorHidden: host.querySelector<HTMLElement>(".board-image__error")?.hidden,
+        errors: Array.from(
+            host.querySelectorAll<HTMLElement>(".board-image__error:not([hidden])"),
+            (error) => error.dataset.error,
+        ),
         preview: host
             .querySelector('.board-image__preview[referrerpolicy="no-referrer"]')
             ?.getAttribute("src"),
@@ -116,7 +119,7 @@ function imageState(host: HTMLElement): ImageState {
 
 const NO_IMAGE: ImageState = {
     applyDisabled: true,
-    errorHidden: true,
+    errors: [],
     preview: undefined,
     removable: false,
     shown: "",
@@ -156,7 +159,7 @@ describe("BoardSettings", () => {
         resetBoard(host);
         await settle(PendingImage.made[1], "load");
 
-        expect(afterFailure.errorHidden).toBe(true);
+        expect(afterFailure.errors).toEqual([]);
         expect(imageState(host).applyDisabled).toBe(false);
     });
 
@@ -200,10 +203,13 @@ describe("BoardSettings", () => {
         const lockedOnceLoaded = tableColourLocked(host);
         submitImage(host, "https://example.com/missing.jpg");
         await settle(PendingImage.made[1], "error");
+        const missing = imageState(host);
+        submitImage(host, "example.com/felt.jpg");
+        await vi.waitFor(() => expect(imageState(host).errors).toEqual(["not_https"]));
 
         const felt: ImageState = {
             applyDisabled: false,
-            errorHidden: true,
+            errors: [],
             preview: "https://example.com/felt.jpg",
             removable: true,
             shown: 'url("https://example.com/felt.jpg")',
@@ -213,7 +219,8 @@ describe("BoardSettings", () => {
         expect(lockedWhileLoading).toEqual(Array(6).fill(false));
         expect(loaded).toEqual(felt);
         expect(lockedOnceLoaded).toEqual(Array(6).fill(true));
-        expect(imageState(host)).toEqual({ ...felt, errorHidden: false });
+        expect(missing).toEqual({ ...felt, errors: ["not_image"] });
+        expect(imageState(host)).toEqual({ ...felt, errors: ["not_https"] });
     });
 
     it("drops a slow load once the address is edited and loads the edited one on Enter", async () => {
@@ -231,7 +238,7 @@ describe("BoardSettings", () => {
         expect(afterSlow).toEqual(NO_IMAGE);
         expect(imageState(host)).toEqual({
             applyDisabled: false,
-            errorHidden: true,
+            errors: [],
             preview: "https://example.com/edited.jpg",
             removable: true,
             shown: 'url("https://example.com/edited.jpg")',

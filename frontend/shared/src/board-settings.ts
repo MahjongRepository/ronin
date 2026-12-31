@@ -21,7 +21,12 @@ import {
 import { pageLocale } from "./locale";
 import { ChoiceRow, SettingsGroup, SwitchRow } from "./settings-rows";
 import { t } from "./shared-i18n";
-import { cancelTableImageLoads, pageTableImage, preloadTableImage } from "./table-image";
+import {
+    type TableImageError,
+    cancelTableImageLoads,
+    pageTableImage,
+    preloadTableImage,
+} from "./table-image";
 import {
     DEFAULT_TABLE_PATTERN,
     TABLE_PATTERNS,
@@ -182,27 +187,36 @@ function TileSetRow(onChange: SetBoardAppearance): TemplateResult {
     });
 }
 
+const TABLE_IMAGE_ERRORS: Readonly<Record<TableImageError, MessageKey>> = {
+    not_https: "settings.image.not_https",
+    not_image: "settings.image.not_image",
+};
+
 interface TableImageParts {
     readonly url: HTMLInputElement;
     readonly apply: HTMLButtonElement;
-    readonly error: HTMLElement;
+    readonly errors: readonly HTMLElement[];
 }
 
 function tableImageParts(from: EventTarget | null): TableImageParts | null {
     const row = from instanceof Element ? from.closest(".board-image") : null;
     const url = row?.querySelector(".board-image__url");
     const apply = row?.querySelector(".board-image__apply");
-    const error = row?.querySelector(".board-image__error");
-    return url instanceof HTMLInputElement &&
-        apply instanceof HTMLButtonElement &&
-        error instanceof HTMLElement
-        ? { apply, error, url }
+    const errors = row?.querySelectorAll<HTMLElement>(".board-image__error") ?? [];
+    return url instanceof HTMLInputElement && apply instanceof HTMLButtonElement
+        ? { apply, errors: [...errors], url }
         : null;
 }
 
-function showTableImageLoading(parts: TableImageParts, loading: boolean, failed = false): void {
+function showTableImageLoading(
+    parts: TableImageParts,
+    loading: boolean,
+    shown: TableImageError | null = null,
+): void {
     parts.apply.disabled = loading;
-    parts.error.hidden = !failed;
+    for (const error of parts.errors) {
+        error.hidden = error.dataset.error !== shown;
+    }
 }
 
 async function loadTableImage(event: Event, onChange: SetBoardAppearance): Promise<void> {
@@ -213,7 +227,7 @@ async function loadTableImage(event: Event, onChange: SetBoardAppearance): Promi
     showTableImageLoading(parts, true);
     const outcome = await preloadTableImage(parts.url.value);
     if (outcome.kind !== "superseded") {
-        showTableImageLoading(parts, false, outcome.kind === "failed");
+        showTableImageLoading(parts, false, outcome.kind === "failed" ? outcome.error : null);
     }
     if (outcome.kind === "loaded") {
         onChange({ setting: "tableImage", value: outcome.href });
@@ -235,6 +249,11 @@ function removeTableImage(event: Event, onChange: SetBoardAppearance): void {
         parts.url.value = "";
     }
     onChange({ setting: "tableImage", value: null });
+}
+
+function TableImageErrorText(error: TableImageError): TemplateResult {
+    return html`<span class="board-image__error" data-error=${error} role="alert" hidden
+        >${t(TABLE_IMAGE_ERRORS[error])}</span>`;
 }
 
 function TableImageRow(onChange: SetBoardAppearance): TemplateResult {
@@ -279,14 +298,15 @@ function TableImageRow(onChange: SetBoardAppearance): TemplateResult {
                           @click=${(event: Event) => removeTableImage(event, onChange)}
                       >${t("settings.image.remove")}</button>`
             }</span>
-        <span class="board-image__error" role="alert" hidden>${t("settings.image.error")}</span>
+        ${TableImageErrorText("not_https")}${TableImageErrorText("not_image")}
+        <span class="settings__hint">${t("settings.image.hint")}</span>
     </div>`;
 }
 
 function showTableImageBroken(event: Event): void {
     const parts = tableImageParts(event.currentTarget);
     if (parts !== null) {
-        showTableImageLoading(parts, false, true);
+        showTableImageLoading(parts, false, "not_image");
     }
 }
 
