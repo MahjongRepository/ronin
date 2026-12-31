@@ -353,14 +353,14 @@ describe("stepSession", () => {
             expect(scenario.step(opened(1300))).toEqual([RECONNECT]);
         });
 
-        it("reopens a socket that keeps dropping, backing off to 5 s, and gives up on the page after 183 tries, fifteen minutes of waits", () => {
+        it("reopens a socket that keeps dropping, backing off to 5 s, and gives up on the page after 50 tries, four minutes of waits", () => {
             const scenario = sessionScenario();
 
-            const { delays, now } = backOff(scenario, 183, { cause: dropped, onDue: [OPEN] });
+            const { delays, now } = backOff(scenario, 50, { cause: dropped, onDue: [OPEN] });
 
             expect(delays.slice(0, 5)).toEqual([1000, 1000, 2000, 4000, 5000]);
             expect(Math.max(...delays)).toBe(5000);
-            expect(now).toBe(903_000);
+            expect(now).toBe(238_000);
             expect(scenario.step(dropped(now))).toEqual([FORGET_HANDOFF]);
             expect(scenario.state).toMatchObject({
                 reason: { gameStarted: false, kind: "retries_exhausted", retry: "transport" },

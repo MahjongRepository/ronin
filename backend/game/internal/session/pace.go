@@ -141,7 +141,7 @@ func (g *game) dealNextRound(actor play.Option[tile.Seat]) error {
 		return errRefusedDeal
 	}
 
-	g.queueStep(savedStep{Kind: savedDeal})
+	g.saveStep(savedStep{Kind: savedDeal})
 	if _, dealt := next.Awaiting().(play.AwaitingDealt); !dealt {
 		g.engine = next
 		return g.followEngine(deal, actor)
@@ -152,7 +152,7 @@ func (g *game) dealNextRound(actor play.Option[tile.Seat]) error {
 		return errRefusedBegin
 	}
 
-	g.queueStep(savedStep{Kind: savedBegin})
+	g.saveStep(savedStep{Kind: savedBegin})
 	g.engine, g.firstTurnDue = next, true
 	return g.followEngine(slices.Concat(deal, firstDraw), actor)
 }

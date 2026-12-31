@@ -86,8 +86,8 @@ Key facts the diagram cannot show:
   asking the game server over REST; the game server learns who may join from the tickets each game's creation carries.
 * **A live game runs in memory and is saved step by step.** The session layer owns each game's goroutine and
   state; the engine is synchronous and stateless across games and knows nothing of sockets, accounts or time.
-  Every step is committed to a SQLite file of its own before anyone sees it, and a restarted game server reruns the saved steps, so
-  each game goes on from its exact move (Game server: a game's life). Only the same binary does that: another one could deal
+  Every step is written to a SQLite file of its own, and a restarted game server reruns the saved steps, so
+  each game goes on from about the same move, a power cut taking back the last second at most (Game server: a game's life). Only the same build does that: another one could deal
   other tiles from the same steps, so a deploy that changes the game server's binary loses the live games. Pending and
   test games are never saved, and a game whose save failed plays on unsaved.
 * **The engine sits behind one seam.** Everything else reaches the rules engine only through the `backend/game/internal/engine/`
@@ -487,7 +487,7 @@ each missing seat, whose player may still come back. The lobby and the tournamen
 
 A network outage gets the same wait. When the network, not the player, ends the connection of the last player of a game with no server-run bots, and of
 another one within the minute before, the table stands still for those it took, for 10
-minutes at most, and ends as abandoned if nobody is there by then. A live view open at that moment ends, and a new one starts over after the wait, as after a restart.
+minutes at most, and ends as abandoned if nobody is there by then. After such a wait, or a restart, the game can no longer be watched live; its replay is whole.
 
 ## Persistence
 
@@ -626,8 +626,7 @@ honours this contract can replace it.
   (`frontend/game_v2/src/shared/protocol/schemas/observe.ts`), its records in the replay encoding
   (`docs/replay-format.md`). The `next` cursor counts records and stickers alike: a page that lost its
   socket opens it again from there. Close 1000 follows the game's end, 4010 says the game server observes no
-  such game (it never started, or it ended longer ago than the delay plus a minute) or, for a game
-  restored after a restart, that `from` is above what is shown at that moment, which a reload mends; after any other the
+  such game (it never started, it ended longer ago than the delay plus a minute, or it went through a restart or an outage's wait); after any other the
   page comes back. It plays each event on arrival in the replay viewer
   (`frontend/game_v2/src/entities/replay/AGENTS.md`, Observed game).
 * **Language:** the game client follows the lobby's language contract and shares its `lang` cookie

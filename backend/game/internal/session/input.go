@@ -57,7 +57,7 @@ func (g *game) gameAction(conn Connection, message messaging.GameActionMessage) 
 		}
 
 		p.unattended = unattended{}
-		g.queueAct(p.seat, action)
+		g.saveAct(p.seat, action)
 		g.engine = next
 		if action.AnswersCall() {
 			g.hold.until = g.hold.floor

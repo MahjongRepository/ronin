@@ -78,15 +78,12 @@ func (g *game) requireAct(seat tile.Seat, action play.Action) ([]play.Emitted, e
 		return nil, fmt.Errorf("session call refused: %s: %s", refusal.Value.Kind, refusal.Value.Code)
 	}
 
-	g.queueAct(seat, action)
+	g.saveAct(seat, action)
 	g.engine = next
 	return events, nil
 }
 
 func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat]) error {
-	g.stopClosedDecisions(actor)
-	g.saveProgress(events)
-
 	shownAtOnce, err := g.recordReplay(events, heldFrom(events))
 	if err != nil {
 		return err
@@ -106,16 +103,6 @@ func (g *game) followEngine(events []play.Emitted, actor play.Option[tile.Seat])
 	}
 
 	return g.showUpdate(events, actor)
-}
-
-func (g *game) stopClosedDecisions(actor play.Option[tile.Seat]) {
-	awaiting := waitOf(g.engine.Awaiting())
-	for _, seat := range g.wait.seats {
-		answered := actor.OK && actor.Value == seat
-		if answered || awaiting.kind != g.wait.kind || !awaiting.awaits(seat) {
-			g.stopTimerAt(seat)
-		}
-	}
 }
 
 func (g *game) showUpdate(events []play.Emitted, actor play.Option[tile.Seat]) error {
@@ -152,6 +139,12 @@ func (g *game) applyUpdate(events []play.Emitted, actor play.Option[tile.Seat]) 
 		openings, err = g.openings(awaiting)
 		if err != nil {
 			return err
+		}
+	} else {
+		for _, seat := range previous.seats {
+			if !awaiting.awaits(seat) {
+				g.stopTimerAt(seat)
+			}
 		}
 	}
 
@@ -339,10 +332,6 @@ func (g *game) broadcastEvents(events []play.Emitted, openings []messaging.Openi
 		return nil
 	}
 
-	return g.completeGame(events, table)
-}
-
-func (g *game) completeGame(events []play.Emitted, table func() messaging.Table) error {
 	result, ok := gameResult(events, table)
 	if !ok {
 		return errGameOverNoEnd

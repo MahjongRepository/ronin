@@ -16,8 +16,7 @@ import (
 const liveGamesSchemaSQL = `CREATE TABLE IF NOT EXISTS live_games (
     game_id TEXT PRIMARY KEY,
     build TEXT NOT NULL,
-    start BLOB NOT NULL,
-    state BLOB NOT NULL
+    start BLOB NOT NULL
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS live_game_steps (
@@ -29,12 +28,11 @@ CREATE TABLE IF NOT EXISTS live_game_steps (
 `
 
 const (
-	insertLiveGameSQL      = "INSERT INTO live_games (game_id, build, start, state) VALUES (?, ?, ?, ?)"
+	insertLiveGameSQL      = "INSERT INTO live_games (game_id, build, start) VALUES (?, ?, ?)"
 	insertLiveGameStepSQL  = "INSERT INTO live_game_steps (game_id, seq, step) VALUES (?, ?, ?)"
-	updateLiveGameStateSQL = "UPDATE live_games SET state = ? WHERE game_id = ?"
 	deleteLiveGameSQL      = "DELETE FROM live_games WHERE game_id = ?"
 	deleteLiveGameStepsSQL = "DELETE FROM live_game_steps WHERE game_id = ?"
-	selectLiveGamesSQL     = "SELECT game_id, build, start, state FROM live_games ORDER BY game_id"
+	selectLiveGamesSQL     = "SELECT game_id, build, start FROM live_games ORDER BY game_id"
 	selectLiveGameStepsSQL = "SELECT step FROM live_game_steps WHERE game_id = ? ORDER BY seq"
 )
 
@@ -47,7 +45,6 @@ type LiveGame struct {
 	GameID string
 	Build  string
 	Start  []byte
-	State  []byte
 }
 
 type SavedGame struct {
@@ -105,7 +102,7 @@ func (l *LiveGames) Close() error {
 
 func (l *LiveGames) Save(ctx context.Context, game LiveGame) error {
 	err := l.conn.Write(ctx, func(tx *sql.Tx) error {
-		_, insertErr := tx.ExecContext(ctx, insertLiveGameSQL, game.GameID, game.Build, game.Start, game.State)
+		_, insertErr := tx.ExecContext(ctx, insertLiveGameSQL, game.GameID, game.Build, game.Start)
 		return insertErr
 	})
 	if err != nil {
@@ -115,17 +112,10 @@ func (l *LiveGames) Save(ctx context.Context, game LiveGame) error {
 	return nil
 }
 
-func (l *LiveGames) Append(ctx context.Context, gameID string, firstSeq int, steps [][]byte, state []byte) error {
+func (l *LiveGames) Append(ctx context.Context, gameID string, seq int, step []byte) error {
 	err := l.conn.Write(ctx, func(tx *sql.Tx) error {
-		for i, step := range steps {
-			_, insertErr := tx.ExecContext(ctx, insertLiveGameStepSQL, gameID, firstSeq+i, step)
-			if insertErr != nil {
-				return insertErr
-			}
-		}
-
-		_, updateErr := tx.ExecContext(ctx, updateLiveGameStateSQL, state, gameID)
-		return updateErr
+		_, insertErr := tx.ExecContext(ctx, insertLiveGameStepSQL, gameID, seq, step)
+		return insertErr
 	})
 	if err != nil {
 		return fmt.Errorf("append to live game %s: %w", gameID, err)
@@ -203,7 +193,7 @@ func (l *LiveGames) withoutSteps(ctx context.Context) (games []LiveGame, err err
 
 	for rows.Next() {
 		var game LiveGame
-		err = rows.Scan(&game.GameID, &game.Build, &game.Start, &game.State)
+		err = rows.Scan(&game.GameID, &game.Build, &game.Start)
 		if err != nil {
 			return nil, err
 		}

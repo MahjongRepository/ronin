@@ -25,17 +25,6 @@ type savedStart struct {
 	AbsentSeats     []int                       `json:"absent_seats"`
 }
 
-type savedState struct {
-	Participants []savedParticipant `json:"participants"`
-}
-
-type savedParticipant struct {
-	Bank         time.Duration `json:"bank"`
-	WaitID       int           `json:"wait_id"`
-	ClaimOwner   string        `json:"claim_owner"`
-	ClaimVersion int           `json:"claim_version"`
-}
-
 type savedStepKind string
 
 const (

@@ -36,11 +36,9 @@ type ObservedSticker struct {
 }
 
 type observerTimeline struct {
-	started  StartedGame
-	returnBy play.Option[time.Time]
+	started StartedGame
 
 	mu       sync.Mutex
-	replaced bool
 	content  []byte
 	entries  []observedEntry
 	stickers map[int]ObservedSticker
@@ -114,38 +112,6 @@ func (t *observerTimeline) seal(endedAt time.Time) {
 	t.announceLocked()
 }
 
-func (t *observerTimeline) shownLocked(now time.Time) int {
-	shownSinceStart := now.Sub(t.started.StartedAt) - t.started.ObserveDelay
-	return sort.Search(len(t.entries), func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
-}
-
-func (t *observerTimeline) firstEntryDueLocked() time.Time {
-	stamp := t.started.StartedAt
-	switch {
-	case len(t.entries) > 0:
-		stamp = stamp.Add(t.entries[0].sinceStart)
-	case t.returnBy.OK:
-		stamp = t.returnBy.Value
-	}
-
-	return stamp.Add(t.started.ObserveDelay)
-}
-
-func (t *observerTimeline) replace() {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	t.replaced = true
-	t.announceLocked()
-}
-
-func (t *observerTimeline) isFromBeforeRestart(from int, now time.Time) bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	return t.replaced || t.returnBy.OK && from > t.shownLocked(now)
-}
-
 type observedWait struct {
 	due     play.Option[time.Time]
 	changed <-chan struct{}
@@ -157,12 +123,12 @@ func (t *observerTimeline) observe(from int, now time.Time) (Observation, observ
 
 	cutoff := now.Add(-t.started.ObserveDelay)
 	shownSinceStart := cutoff.Sub(t.started.StartedAt)
-	last := t.shownLocked(now)
+	last := sort.Search(len(t.entries), func(i int) bool { return t.entries[i].sinceStart > shownSinceStart })
 	first := min(from, last)
 
 	seen := Observation{
 		Game:        t.started.copied(),
-		AvailableIn: max(0, t.firstEntryDueLocked().Sub(now)),
+		AvailableIn: max(0, -shownSinceStart),
 		Records:     slices.Clip(t.content[t.contentEndLocked(first):t.contentEndLocked(last)]),
 		Next:        last,
 		Ended:       last == len(t.entries) && t.endedAt.OK && !t.endedAt.Value.After(cutoff),
@@ -195,7 +161,7 @@ func (o Observation) brings() bool {
 }
 
 // Observe shows gameID's entries from from on as each gets old enough, or an empty Observation as a
-// heartbeat, until its end is shown or ctx is done; false when the game is not observed or from predates a restart.
+// heartbeat, until its end is shown or ctx is done; false when the game is not observed, or not any more.
 func (m *Manager) Observe(ctx context.Context, gameID string, from int, show func(Observation)) bool {
 	t := m.observedTimeline(gameID, m.cfg.Clock.Now())
 	if t == nil {
@@ -205,7 +171,7 @@ func (m *Manager) Observe(ctx context.Context, gameID string, from int, show fun
 	quietUntil := m.cfg.Clock.Now()
 	for ctx.Err() == nil {
 		now := m.cfg.Clock.Now()
-		if t.isFromBeforeRestart(from, now) {
+		if m.observedTimeline(gameID, now) != t {
 			return false
 		}
 

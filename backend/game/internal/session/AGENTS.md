@@ -223,17 +223,17 @@ order.
 * The saved games are in a file of their own (`Config.LiveGames`), so a move never waits for the lobby's writes. The finish is
   committed to the main file first and the saved rows go after it, so `Manager.Restore` takes only a game whose row there has no
   end, and drops every other one's rows.
-* With `Config.Build` set (`GAME_SAVE_RUNNING_GAMES=on`), a playing game is saved: its start, then every accepted engine call and seat control in order,
-  with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
+* With `Config.LiveGames` set (`GAME_SAVE_RUNNING_GAMES=on`), a playing game is saved: its start, then every accepted engine call and seat control in order,
+  and nothing else. The aim is a table that goes on at about the same move, not an exact copy: after a wait every bank is whole again, and
+  the first page back takes its seat, whichever held it before. Each step is committed in the game's goroutine before any client, bot or
   spectator learns of it, so a killed server takes back nothing they saw. A power cut may take back the last second, which is accepted: a move never waits
   for the disk. Test games are never saved.
 * The engine is a pure function of the ruleset, the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
   build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
   must be saved too, or no game after it can be rebuilt.
-* A seat claim's change is saved without an engine step; a decision's second step and a resync are not saved, so a
-  restored decision is timed from the release. Restored wait ids start `waitIDsSkippedByRestore` above the saved ones, past any id a client saw.
-* A failed save never stops a table: the game plays on unsaved, and one error line tells the failure and whether
-  its live rows could be dropped.
+* Restored wait ids start `waitIDsSkippedByRestore` above the number of saved steps, past any id a client saw.
+* A failed save never stops a table: the game plays on unsaved, with one error line, and its saved rows go.
+* A game that ended before its finish was recorded is not restored and ends as `error`: only a crash within the hold of a game's end does that.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
 * A game without server-run bots whose last player goes waits too, if the network took that player and another one within
@@ -260,11 +260,8 @@ order.
   goroutine. A creation's delay (`GameSettings.ObserveDelay`) of 0 shows the table live, every hand included, on
   purpose, while a `Config.ObserveDelay` of 0 means the default. The timeline outlives the game's release, so
   a spectator follows the game to its end. It lives in memory only.
-* A restored game's timeline starts over, without the stickers sent before the restart, and its past joins it at the
-  release, stamped then. So a request for more entries than are shown is from before the restart and is refused
-  (`Observe` answers false), while any other game shows such a request what it has.
-* An outage's reload ends every open view of the old timeline within a heartbeat (`replace`): the wait may outlast the delay, and a player who is
-  away could else read the hands of the decision the table stands at.
+* A restored or reloaded game is not observed any more: `registerRebuilt` takes its timeline off the registry, which ends every open view within a
+  heartbeat. Its replay is whole.
 * A spectator is never ahead of the players: what the discard hold keeps from them joins the timeline only as
   the hold shows it, or with the game's end.
 * Each value has one lock owner: the timeline's mutex guards its records and its seal, the Manager's

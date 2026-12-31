@@ -23,21 +23,20 @@ func TestLiveGames_ShouldReturnOnlyTheAskedGamesOfTheBuildAndDropTheRest(t *test
 	defer closeChecked(t, live)
 
 	const playing, finished, ofAnotherBuild = "game-playing", "game-finished", "game-of-another-build"
-	saved := store.LiveGame{GameID: playing, Build: "build", Start: []byte("start"), State: []byte("state 0")}
+	saved := store.LiveGame{GameID: playing, Build: "build", Start: []byte("start")}
 	err = errors.Join(
-		live.Save(ctx, store.LiveGame{GameID: finished, Build: "build", Start: []byte("s"), State: []byte("s")}),
-		live.Save(ctx, store.LiveGame{GameID: ofAnotherBuild, Build: "another build", Start: []byte("s"), State: []byte("s")}),
+		live.Save(ctx, store.LiveGame{GameID: finished, Build: "build", Start: []byte("s")}),
+		live.Save(ctx, store.LiveGame{GameID: ofAnotherBuild, Build: "another build", Start: []byte("s")}),
 		live.Save(ctx, saved),
-		live.Append(ctx, finished, 0, [][]byte{[]byte("begin")}, []byte("s")),
-		live.Append(ctx, playing, 0, [][]byte{[]byte("begin"), []byte("act 1")}, []byte("state 1")),
-		live.Append(ctx, playing, 2, [][]byte{[]byte("act 2")}, []byte("state 2")),
-		live.Append(ctx, playing, 3, nil, []byte("state 3")),
+		live.Append(ctx, finished, 0, []byte("begin")),
+		live.Append(ctx, playing, 0, []byte("begin")),
+		live.Append(ctx, playing, 1, []byte("act 1")),
+		live.Append(ctx, playing, 2, []byte("act 2")),
 	)
 	if err != nil {
 		t.Fatalf("save: %v", err)
 	}
 
-	saved.State = []byte("state 3")
 	want := []store.SavedGame{{LiveGame: saved, Steps: [][]byte{[]byte("begin"), []byte("act 1"), []byte("act 2")}}}
 	got, err := live.Saved(ctx, "build", []string{playing, ofAnotherBuild})
 	if err != nil {
@@ -79,8 +78,8 @@ func TestLiveGames_WhenFlushedInTheBackground_ShouldReachTheFileThatOutlivesAPow
 
 	step := []byte("a step to find in the file")
 	err = errors.Join(
-		live.Save(ctx, store.LiveGame{GameID: "game", Build: "build", Start: []byte("s"), State: []byte("s")}),
-		live.Append(ctx, "game", 0, [][]byte{step}, []byte("s")),
+		live.Save(ctx, store.LiveGame{GameID: "game", Build: "build", Start: []byte("s")}),
+		live.Append(ctx, "game", 0, step),
 	)
 	if err != nil {
 		t.Fatalf("save: %v", err)

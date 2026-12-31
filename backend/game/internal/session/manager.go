@@ -384,30 +384,16 @@ func (m *Manager) evictLocked(conn Connection) {
 }
 
 func (m *Manager) Join(conn Connection, ticket string, claim play.Option[messaging.Claim]) {
-	var ended *game
-	for {
-		g, registered := m.pathGame(conn)
-		if !registered {
-			return
-		}
+	g, registered := m.pathGame(conn)
+	if !registered {
+		return
+	}
 
-		switch g {
-		case nil:
-			sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
-			return
-		case ended:
-			sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameAlreadyStarted, "Game is stopping, use RECONNECT")
-			return
-		}
-
-		posted := g.postAndWait(func() {
-			g.serve(conn, "join failed", func() error { return g.join(conn, ticket, claim) })
-		})
-		if posted {
-			return
-		}
-
-		ended = g
+	posted := g != nil && g.postAndWait(func() {
+		g.serve(conn, "join failed", func() error { return g.join(conn, ticket, claim) })
+	})
+	if !posted {
+		sendSessionError(m.connLog(conn), conn, messaging.SessionJoinGameNotFound, "Game not found")
 	}
 }
 
@@ -482,7 +468,6 @@ func (m *Manager) claimLocked(p *participant, entry *connEntry, claim play.Optio
 		return seatBinding{registered: true, participant: p, fenced: true}
 	}
 
-	p.claim = *seat
 	return seatBinding{registered: true, participant: p, claimant: by, replaced: m.bindLocked(p, entry)}
 }
 

@@ -112,9 +112,11 @@ func newHarness(t *testing.T, options ...option) *harness {
 	}
 
 	livePath := filepath.Join(dir, "live.db")
-	sessionCfg.LiveGames, err = store.OpenLiveGames(t.Context(), livePath, logger)
-	if err != nil {
-		t.Fatalf("store.OpenLiveGames error = %v", err)
+	if sessionCfg.Build != "" {
+		sessionCfg.LiveGames, err = store.OpenLiveGames(t.Context(), livePath, logger)
+		if err != nil {
+			t.Fatalf("store.OpenLiveGames error = %v", err)
+		}
 	}
 
 	manager, err := session.New(context.Background(), sessionCfg)
@@ -132,7 +134,10 @@ func newHarness(t *testing.T, options ...option) *harness {
 	t.Cleanup(func() {
 		h.shutdown()
 		h.http.Close()
-		closeErr := errors.Join(db.Close(), sessionCfg.LiveGames.Close())
+		closeErr := db.Close()
+		if sessionCfg.LiveGames != nil {
+			closeErr = errors.Join(closeErr, sessionCfg.LiveGames.Close())
+		}
 		if closeErr != nil {
 			t.Errorf("db.Close error = %v", closeErr)
 		}

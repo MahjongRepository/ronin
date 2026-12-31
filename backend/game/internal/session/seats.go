@@ -70,7 +70,6 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 
 	p := b.participant
 	if b.replaced != nil {
-		g.saveProgress(nil)
 		g.closeReplaced(b, conn)
 		return g.sendSeatState(p, conn)
 	}
@@ -87,7 +86,6 @@ func (g *game) reconnect(conn Connection, ticket string, claim play.Option[messa
 
 func (g *game) takeSeatBack(p *participant) error {
 	if g.holdsGameEnd() {
-		g.saveProgress(nil)
 		return nil
 	}
 

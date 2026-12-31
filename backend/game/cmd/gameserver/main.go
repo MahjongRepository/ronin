@@ -2,12 +2,9 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -197,20 +194,11 @@ func startServer(
 func newServer(
 	storeCtx context.Context, cfg config, db *store.DB, liveGames *store.LiveGames, host *bots.Host, logger *slog.Logger,
 ) (*server.Server, *session.Manager, error) {
-	var build string
-	if liveGames != nil {
-		var err error
-		build, err = runningBuild()
-		if err != nil {
-			return nil, nil, fmt.Errorf("identify the running build: %w", err)
-		}
-	}
-
 	replays := replayfile.New(cfg.replayDir)
 	sessionCfg := session.Config{
 		Timing:    session.DefaultTiming(),
 		Capacity:  cfg.capacity,
-		Build:     build,
+		Build:     cfg.commit,
 		LiveGames: liveGames,
 		DB:        db,
 		Replays:   replays,
@@ -246,27 +234,6 @@ func newServer(
 	}
 
 	return srv, manager, nil
-}
-
-func runningBuild() (build string, err error) {
-	path, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-
-	executable, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer func() { err = errors.Join(err, executable.Close()) }()
-
-	hash := sha256.New()
-	_, err = io.Copy(hash, executable)
-	if err != nil {
-		return "", fmt.Errorf("read %s: %w", path, err)
-	}
-
-	return hex.EncodeToString(hash.Sum(nil)), nil
 }
 
 func serve(

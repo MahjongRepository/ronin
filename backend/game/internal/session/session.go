@@ -193,8 +193,6 @@ func (c Config) validated() (Config, error) {
 	switch {
 	case c.DB == nil || c.Logger == nil:
 		return c, fmt.Errorf("%w: DB and Logger are required", ErrConfig)
-	case c.Build != "" && c.LiveGames == nil:
-		return c, fmt.Errorf("%w: Build needs LiveGames", ErrConfig)
 	case t.BaseTurn < 0 || t.GameStartConfirm < 0 || t.AITurnDelay < 0 || t.DealerFirstTurn < 0:
 		return c, fmt.Errorf("%w: BaseTurn, GameStartConfirm, AITurnDelay and DealerFirstTurn must not be negative", ErrConfig)
 	case t.MaxBank < t.InitialBank:

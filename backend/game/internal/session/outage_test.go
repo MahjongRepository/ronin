@@ -1,13 +1,11 @@
 package session_test
 
 import (
-	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/MahjongRepository/ronin/backend/game/internal/engine/play"
-	"github.com/MahjongRepository/ronin/backend/game/internal/messaging"
 	"github.com/MahjongRepository/ronin/backend/game/internal/session"
 	"github.com/MahjongRepository/ronin/backend/game/internal/wire"
 )
@@ -152,37 +150,22 @@ func TestOutage_WhenItComesInAHeldDiscardOrARoundEndsPause_ShouldGoOnFromThere(t
 	})
 }
 
-func TestOutage_ShouldEndTheOpenLiveViewsAndShowNothingUntilTheTableGoesOn(t *testing.T) {
+func TestOutage_ShouldEndTheOpenLiveViews(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
-		h.act(conns[0], defaultAnswer(t, lastOpening(t, conns[0])))
-		before := h.spectate(t, 0)
+		watching := h.spectate(t, 0)
 		for _, conn := range conns {
 			h.m.Disconnect(conn, session.DropNetworkError)
 		}
 		sleep(20 * time.Second)
 
 		select {
-		case found := <-before.found:
+		case found := <-watching.found:
 			if found {
 				t.Error("Observe from before the outage = true, want false")
 			}
 		default:
 			t.Error("Observe from before the outage goes on, want it ended")
-		}
-
-		watching := h.spectate(t, 0)
-		sleep(session.DefaultReturnWait - time.Minute)
-		h.reconnect("ticket-Alice")
-		h.reconnect("ticket-Bob")
-		sleep(session.DefaultObserveDelay - time.Millisecond)
-		if got := slices.Concat(before.take().Records, watching.take().Records); len(got) != 0 {
-			t.Errorf("%d bytes of records shown before the delay passed, want none", len(got))
-		}
-
-		sleep(time.Millisecond)
-		if got := eventTypes(recordsOf(t, watching.take())); !slices.Contains(got, wire.EventDiscard) {
-			t.Errorf("shown once the delay passed = %v, want alice's discard too", got)
 		}
 	})
 }
@@ -216,20 +199,5 @@ func TestOutage_WhenItComesAsTheServerStops_ShouldKeepTheGameForTheNextStart(t *
 			t.Errorf("end_reason after the stop = %q, want the game open", reason.String)
 		}
 		h.crash()
-	})
-}
-
-func TestOutage_WhenAPageOpensWhileTheTableIsReloaded_ShouldBeSentToReconnect(t *testing.T) {
-	synctest.Test(t, func(t *testing.T) {
-		h, conns := fourSeatsWithoutCalls(t, "Alice", "Bob")
-		h.m.Disconnect(conns[0], session.DropNetworkError)
-		opened := h.connect()
-		h.m.Disconnect(conns[1], session.DropNetworkError)
-		h.m.Join(opened, "ticket-Alice", noClaim)
-		synctest.Wait()
-
-		if got := sessionErrorCode(t, opened); got != wire.Str(messaging.SessionJoinGameAlreadyStarted) {
-			t.Errorf("session error of a page opened during the reload = %v, want %s", got, messaging.SessionJoinGameAlreadyStarted)
-		}
 	})
 }

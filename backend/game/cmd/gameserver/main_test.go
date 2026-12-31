@@ -64,6 +64,7 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 		internalSecret: "internal-secret",
 		socket:         server.DefaultSocketConfig(),
 		saveGames:      true,
+		commit:         "this-build",
 	}
 	base, stop := startLogged(t, cfg)
 	startGame(t, base, cfg)
@@ -88,7 +89,7 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 	} {
 		for _, statement := range []string{
 			"INSERT INTO played_games SELECT ?1, started_at, ended_at, end_reason, data FROM played_games WHERE id = ?2",
-			"INSERT INTO live_games SELECT ?1, build, start, state FROM live_games WHERE game_id = ?2",
+			"INSERT INTO live_games SELECT ?1, build, start FROM live_games WHERE game_id = ?2",
 			damage,
 		} {
 			_, err = conn.ExecContext(t.Context(), statement, id, restorable)

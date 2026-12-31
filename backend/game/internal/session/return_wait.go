@@ -32,15 +32,6 @@ func (w *returnWait) secondsLeft(now time.Time) int {
 	return int(max(0, w.until.Sub(now)) / time.Second)
 }
 
-func (g *game) resumeRebuilt(lastEvents []play.Emitted, returnBy time.Time) error {
-	if g.wait.kind == waitGameOver {
-		g.log.Info("restored game is already over")
-		return g.completeGame(lastEvents, g.lazyTable())
-	}
-
-	return g.waitForReturn(returnBy)
-}
-
 func (g *game) endOrWaitWithout(last *participant) error {
 	lostSince := g.clock.Now().Add(-outageSpread)
 	isLost := func(p *participant) bool { return p.lost && !p.leftAt.Value.Before(lostSince) }
@@ -97,7 +88,6 @@ func (g *game) returnWaitDue(token uint64) error {
 }
 
 func (g *game) seatDuringReturnWait(b seatBinding, conn Connection) error {
-	g.saveProgress(nil)
 	if b.replaced != nil {
 		g.closeReplaced(b, conn)
 	} else {
@@ -125,8 +115,6 @@ func (g *game) releaseTable() error {
 	if err != nil {
 		return err
 	}
-
-	g.showObserversAll()
 
 	if len(g.wait.seats) > 0 {
 		g.openWait(nil, g.wait)

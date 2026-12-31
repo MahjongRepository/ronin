@@ -146,7 +146,7 @@ export interface ReplayDisplay {
     readonly rounds: readonly ReplayRoundRow[];
     /** Why the replay is not the whole game, shown on every stop; null for a whole game read in full. */
     readonly incomplete: ReplayIncompleteness | null;
-    /** Said over the board at the last stop of a replay that is not the whole game, never of a stream live or gone. */
+    /** Said over the board at the last stop of a replay that is not the whole game, never while it is live. */
     readonly endNotice: string | null;
     /** An observed game still live, or gone from the server before its end; null for a recording read whole. */
     readonly stream: ReplayStreamState | null;
@@ -227,7 +227,7 @@ function endNotice(
     stream: ReplayStreamState | null,
 ): string | null {
     const atLast = cursor.stop === source.navigation.stops.length - 1;
-    if (stream !== null || !atLast || incompleteness(source, stream) === null) {
+    if (stream === "live" || !atLast || incompleteness(source, stream) === null) {
         return null;
     }
     return source.damage === null

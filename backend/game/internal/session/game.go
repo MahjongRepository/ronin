@@ -51,7 +51,6 @@ type participant struct {
 	seated         bool
 	log            *slog.Logger
 	conn           Connection
-	claim          seatClaim
 	standIn        play.Option[wire.SeatControlReason]
 	decisionID     int
 	closedCalls    []int

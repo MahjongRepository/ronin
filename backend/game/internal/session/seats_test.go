@@ -351,7 +351,6 @@ func TestReconnect_WhenItCannotTakeASeat_ShouldAnswerWhy(t *testing.T) {
 		synctest.Wait()
 		h.m.KeepSavedGames()
 		duringStop := h.reconnect("ticket-Bob")
-		openedDuringStop := h.join("Bob")
 
 		for _, tc := range []struct {
 			conn *fakeConn
@@ -359,7 +358,6 @@ func TestReconnect_WhenItCannotTakeASeat_ShouldAnswerWhy(t *testing.T) {
 		}{
 			{conn: early, want: messaging.SessionReconnectRetryLater},
 			{conn: duringStop, want: messaging.SessionReconnectRetryLater},
-			{conn: openedDuringStop, want: messaging.SessionJoinGameAlreadyStarted},
 			{conn: stranger, want: messaging.SessionReconnectNoSession},
 			{conn: lost, want: messaging.SessionReconnectGameMismatch},
 			{conn: alice, want: messaging.SessionReconnectAlreadyActive},

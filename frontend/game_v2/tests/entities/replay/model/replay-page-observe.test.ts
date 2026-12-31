@@ -15,7 +15,6 @@ import {
     type ReplayPageInput,
     type ReplayScreen,
     canStep,
-    loadedReplayDisplay,
     replayPageDeadline,
 } from "@/entities/replay";
 import { HELD_PANEL_DELAY_MS, STICKER_MS, readReplayFile } from "@/entities/table";
@@ -358,10 +357,6 @@ describe("stepReplayPage - observe", () => {
 
         expect(loaded(ended).replay.navigation.complete).toBe(true);
         expect(observeOf(gone).gone).toBe(true);
-        expect(loadedReplayDisplay(loaded(gone))).toMatchObject({
-            endNotice: null,
-            stream: "gone",
-        });
         for (const screen of [closed, gone]) {
             expect(cursorOf(screen)).toEqual(lastCursor(screen));
             expect(loaded(screen).autoplay.playing).toBe(false);

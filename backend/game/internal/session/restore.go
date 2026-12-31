@@ -18,14 +18,14 @@ import (
 const waitIDsSkippedByRestore = 1000
 
 var (
-	errSavedParticipants = errors.New("the saved state is not of the game's players")
-	errNotSaved          = errors.New("the game has no saved rows")
+	errNotSaved  = errors.New("the game has no saved rows")
+	errSavedOver = errors.New("the saved game is already over")
 )
 
 // Restore puts the saved games of this build back in play, each waiting for its players, and returns their
 // ids. A game that cannot be rebuilt is logged and left out.
 func (m *Manager) Restore(ctx context.Context) (restored []string, err error) {
-	if m.cfg.Build == "" {
+	if m.cfg.LiveGames == nil {
 		return nil, nil
 	}
 
@@ -71,22 +71,13 @@ func (m *Manager) reload(g *game) error {
 		return errNotSaved
 	}
 
-	err = m.rebuild(games[0], m.cfg.Clock.Now().Add(m.cfg.ReturnWait))
-	if err != nil {
-		return err
-	}
-
-	g.observed.replace()
-	return nil
+	return m.rebuild(games[0], m.cfg.Clock.Now().Add(m.cfg.ReturnWait))
 }
 
 func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
-	var (
-		g          *game
-		lastEvents []play.Emitted
-	)
+	var g *game
 	err := protect(func() (rebuildErr error) {
-		g, lastEvents, rebuildErr = m.rebuiltGame(saved, returnBy)
+		g, rebuildErr = m.rebuiltGame(saved)
 		return rebuildErr
 	})
 	if err != nil {
@@ -97,89 +88,84 @@ func (m *Manager) rebuild(saved store.SavedGame, returnBy time.Time) error {
 		return nil
 	}
 
-	g.guard("resume of a restored game failed", func() error { return g.resumeRebuilt(lastEvents, returnBy) })
+	g.guard("resume of a restored game failed", func() error { return g.waitForReturn(returnBy) })
 	m.wg.Go(g.run)
 	return nil
 }
 
-func (m *Manager) rebuiltGame(
-	saved store.SavedGame, returnBy time.Time,
-) (g *game, lastEvents []play.Emitted, err error) {
+func (m *Manager) rebuiltGame(saved store.SavedGame) (*game, error) {
 	var start savedStart
-	err = json.Unmarshal(saved.Start, &start)
-	if err != nil {
-		return nil, nil, fmt.Errorf("decode the saved start: %w", err)
-	}
-
-	var state savedState
-	err = json.Unmarshal(saved.State, &state)
+	err := json.Unmarshal(saved.Start, &start)
 	switch {
 	case err != nil:
-		return nil, nil, fmt.Errorf("decode the saved state: %w", err)
-	case len(state.Participants) != len(start.Players):
-		return nil, nil, errSavedParticipants
-	case len(start.BotCharacters) != len(start.BotLevels):
-		return nil, nil, errSavedParticipants
+		return nil, fmt.Errorf("decode the saved start: %w", err)
 	case !m.runsBots(start.BotLevels):
-		return nil, nil, ErrBotLevel
+		return nil, ErrBotLevel
 	}
 
-	g = newGame(m, saved.GameID, start.Players, start.BotLevels, start.Seating, start.Ruleset, start.Settings)
+	g := newGame(m, saved.GameID, start.Players, start.BotLevels, start.Seating, start.Ruleset, start.Settings)
 	g.lifecycle = lifecyclePlaying
 	g.ticketExpiry = start.TicketsExpireAt
 	g.botCharacters = start.BotCharacters
 	g.seatAll(start.Seed)
 	g.start, g.startRecorded = g.startRow(start.StartedAt), true
 	g.observed = newObserverTimeline(g.startedGame(start.Seed))
-	g.observed.returnBy = play.Some(returnBy)
 
-	lastEvents, err = g.rerun(start.Seed, start.AbsentSeats, saved.Steps)
+	err = g.rerun(start.Seed, start.AbsentSeats, saved.Steps)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	g.published = g.engine
 	g.wait, g.hasWait = waitOf(g.engine.Awaiting()), true
+	if g.wait.kind == waitGameOver {
+		return nil, errSavedOver
+	}
+
 	g.saving = saving{on: true, nextSeq: len(saved.Steps)}
-	g.restoreParticipants(state.Participants)
-	return g, lastEvents, nil
+	for _, p := range g.participants {
+		p.timer.bank = g.timing.InitialBank
+		p.decisionID = len(saved.Steps) + waitIDsSkippedByRestore
+	}
+
+	return g, nil
 }
 
-func (g *game) rerun(seed engine.Seed, absentSeats []int, steps [][]byte) (lastEvents []play.Emitted, err error) {
+func (g *game) rerun(seed engine.Seed, absentSeats []int, steps [][]byte) error {
 	started, events, err := engine.NewGame(g.m.cfg.Setup(seed, g.ruleset))
 	if err != nil {
-		return nil, fmt.Errorf("start the engine game: %w", err)
+		return fmt.Errorf("start the engine game: %w", err)
 	}
 
 	g.engine = started
 	g.replay = messaging.NewReplayLog(seed, g.roster)
 	_, err = g.recordReplay(events, 0)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	for _, seat := range absentSeats {
 		err = g.rerunSeatControl(seat, play.Some(wire.SeatControlAbsent))
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
 
 	for seq, encoded := range steps {
-		lastEvents, err = g.rerunStep(encoded)
+		err = g.rerunStep(encoded)
 		if err != nil {
-			return nil, fmt.Errorf("rerun saved step %d: %w", seq, err)
+			return fmt.Errorf("rerun saved step %d: %w", seq, err)
 		}
 	}
 
-	return lastEvents, nil
+	return nil
 }
 
-func (g *game) rerunStep(encoded []byte) ([]play.Emitted, error) {
+func (g *game) rerunStep(encoded []byte) error {
 	var step savedStep
 	err := json.Unmarshal(encoded, &step)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	var (
@@ -195,28 +181,28 @@ func (g *game) rerunStep(encoded []byte) ([]play.Emitted, error) {
 	case savedAct:
 		seat, ok := tile.NewSeat(step.Seat)
 		if !ok {
-			return nil, fmt.Errorf("a saved action has no seat %d", step.Seat)
+			return fmt.Errorf("a saved action has no seat %d", step.Seat)
 		}
 
 		action, actionErr := step.Action.action()
 		if actionErr != nil {
-			return nil, actionErr
+			return actionErr
 		}
 
 		next, events, refusal = g.engine.Act(seat, action)
 	case savedSeatControl:
-		return nil, g.rerunSeatControl(step.Seat, step.StandIn)
+		return g.rerunSeatControl(step.Seat, step.StandIn)
 	default:
-		return nil, fmt.Errorf("unknown kind %q", step.Kind)
+		return fmt.Errorf("unknown kind %q", step.Kind)
 	}
 
 	if refusal.OK {
-		return nil, fmt.Errorf("%s refused: %s: %s", step.Kind, refusal.Value.Kind, refusal.Value.Code)
+		return fmt.Errorf("%s refused: %s: %s", step.Kind, refusal.Value.Kind, refusal.Value.Code)
 	}
 
 	g.engine, g.firstTurnDue = next, step.Kind == savedBegin
 	_, err = g.recordReplay(events, 0)
-	return events, err
+	return err
 }
 
 func (g *game) rerunSeatControl(index int, standIn play.Option[wire.SeatControlReason]) error {
@@ -230,14 +216,6 @@ func (g *game) rerunSeatControl(index int, standIn play.Option[wire.SeatControlR
 	return g.replay.AddSeatControl(seat, standIn)
 }
 
-func (g *game) restoreParticipants(saved []savedParticipant) {
-	for i, p := range g.participants {
-		p.timer.bank = saved[i].Bank
-		p.decisionID = saved[i].WaitID + waitIDsSkippedByRestore
-		p.claim = seatClaim{owner: saved[i].ClaimOwner, version: saved[i].ClaimVersion}
-	}
-}
-
 func (m *Manager) registerRebuilt(g *game) (registered bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -246,23 +224,18 @@ func (m *Manager) registerRebuilt(g *game) (registered bool) {
 		return false
 	}
 
-	l := &listing{
+	players := make([]PlayerSpec, 0, len(g.participants))
+	for _, p := range g.participants {
+		players = append(players, p.spec)
+	}
+
+	m.registerLocked(&listing{
 		game:            g,
-		claims:          map[string]*seatClaim{},
+		players:         players,
+		claims:          newSeatClaims(players),
 		started:         play.Some(g.observed.started),
 		ticketsExpireAt: g.ticketExpiry,
-	}
-	for _, p := range g.participants {
-		claim := p.claim
-		l.players = append(l.players, p.spec)
-		l.claims[p.spec.Ticket] = &claim
-	}
-
-	if replaced := m.games[g.id]; replaced != nil {
-		l.claims = replaced.claims
-	}
-
-	m.registerLocked(l)
-	m.observed[g.id] = &observerEntry{timeline: g.observed}
+	})
+	delete(m.observed, g.id)
 	return true
 }

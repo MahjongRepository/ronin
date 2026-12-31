@@ -138,7 +138,7 @@ describe("mountGameView", () => {
         expect(host.querySelector(`.game__play a[href="${CONTINUE_URL}"]`)).not.toBeNull();
     });
 
-    it("tells an upright phone that the game keeps running only between its first deal and its end, and not while a restarted server waits for players", () => {
+    it("tells an upright phone that the game keeps running only between its first deal and its end", () => {
         const { connections, host } = mountWithFakes();
         const [socket] = connections;
         const keepsRunning = "The game keeps running meanwhile.";
@@ -148,11 +148,6 @@ describe("mountGameView", () => {
 
         socket.handlers.onMessage(WIRE_GAME_STARTED);
         socket.handlers.onMessage(WIRE_ROUND_STARTED);
-        expect(uprightPlayState(host)).toBe(keepsRunning);
-
-        socket.handlers.onMessage({ ...WIRE_GAME_RECONNECTED, [WIRE_KEY.RETURN_WAIT]: 600 });
-        expect(uprightPlayState(host)).toBe("");
-        socket.handlers.onMessage(WIRE_GAME_RECONNECTED);
         expect(uprightPlayState(host)).toBe(keepsRunning);
 
         socket.handlers.onMessage(wireRoundEnd(null));

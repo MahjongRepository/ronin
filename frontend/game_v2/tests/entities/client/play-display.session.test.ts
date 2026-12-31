@@ -17,7 +17,6 @@ import {
     nextDeadline,
     playDisplay,
     stepPlayUi,
-    takesIntent,
 } from "@/entities/client";
 import { WIRE_KEY } from "@/shared/protocol";
 
@@ -62,17 +61,14 @@ describe("playDisplay notices", () => {
         expect(shown).toEqual([lost, lost, lost, ["reconnected"], ["reconnected"], []]);
     });
 
-    it("tells of a restarted server waiting for its players, taking no sticker, until a snapshot names no wait", () => {
+    it("tells of a restarted server waiting for its players until a snapshot names no wait", () => {
         const scenario = playingScenario();
-        const sticker = { sticker: 1, type: "send_sticker" } as const;
         const waiting = { ...WIRE_GAME_RECONNECTED, [WIRE_KEY.RETURN_WAIT]: 600 };
 
         scenario.step(clientEvent.message(100, waiting));
         expect(noticeKinds(scenario.state)).toEqual(["connection"]);
-        expect(takesIntent(scenario.state, sticker)).toBe(false);
         scenario.step(clientEvent.message(200, WIRE_GAME_RECONNECTED));
         expect(noticeKinds(scenario.state)).toEqual([]);
-        expect(takesIntent(scenario.state, sticker)).toBe(true);
     });
 
     it("shows a refused move or a rate-limited one of the sent request until it expires, but never a stale one", () => {

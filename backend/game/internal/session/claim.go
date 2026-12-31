@@ -54,7 +54,7 @@ func (c *seatClaim) take(claim play.Option[messaging.Claim], connOrder uint64) b
 	case claim.Value.ID == c.owner:
 		c.newestConnOrder = connOrder
 		return true
-	case claim.Value.SeatVersion != c.version:
+	case c.owner != "" && claim.Value.SeatVersion != c.version:
 		return false
 	}
 

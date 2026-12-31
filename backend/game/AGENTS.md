@@ -337,8 +337,8 @@ formats the lobby reads.
 * At startup, once its listener is bound and before it serves, the server restores the games its own build saved
   (`Manager.Restore`), then closes every other row with no end as `error`, as
   `RecordFailed` would. If the saved games cannot be read, it closes nothing and does not
-  start, so a retry can still restore them; a failed closing stops the start too. The build is the SHA-256 of the running executable, since a local rebuild keeps its version
-  and commit. All this holds only while exactly one game server writes a database
+  start, so a retry can still restore them; a failed closing stops the start too. The build is the commit, so a local rebuild of
+  changed code under one commit restores games it may play on differently. All this holds only while exactly one game server writes a database
   (`AUTH_DATABASE_PATH`): a second server on another address would close the live games of the
   first, or, being the same build, restore them and play the same tables twice. Nothing guards that; the bind only stops a second launch on the same address before the sweep.
 * The live games file (`store.LiveGames`) holds the seeds, tickets and moves of running games: whoever reads it knows every
