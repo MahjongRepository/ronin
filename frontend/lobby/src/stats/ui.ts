@@ -553,10 +553,16 @@ export function listTools(
     { mode, showBots }: { readonly mode: GameMode; readonly showBots: boolean },
     actions: ListFilterActions,
     lengthFilter: TemplateResult | typeof nothing = nothing,
+    seasonNote: TemplateResult | typeof nothing = nothing,
 ): TemplateResult {
     return html`<div class="stats-tools">
-        ${modeSwitchTemplate(mode, actions.selectMode)} ${lengthFilter} ${botsSwitch(showBots, actions.toggleBots)}
+        ${modeSwitchTemplate(mode, actions.selectMode)} ${lengthFilter} ${botsSwitch(showBots, actions.toggleBots)} ${seasonNote}
     </div>`;
+}
+
+function ranksSeasonNote(): TemplateResult {
+    const text = t("stats.players.season", { season: seasonName() });
+    return html`<span class="stats-players-season">${hintedText(text, seasonHint())}</span>`;
 }
 
 function playersTemplate(state: PlayersListState, actions: PlayersListActions): TemplateResult {
@@ -565,6 +571,7 @@ function playersTemplate(state: PlayersListState, actions: PlayersListActions): 
         state,
         actions,
         lengthFilterTemplate(state.length, actions.selectLength),
+        ranksSeasonNote(),
     );
     if (players === null) {
         return html`<section class="lobby-section stats-category">

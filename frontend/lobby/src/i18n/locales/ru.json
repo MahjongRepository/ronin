@@ -637,6 +637,7 @@
     "stats.players.previous": "Назад",
     "stats.players.range": "{first}–{last} из {total}",
     "stats.players.rank": "№",
+    "stats.players.season": "Ранги: {season}",
     "stats.players.show_bots": "Показывать ботов",
     "stats.points_per_round": "Изменение очков за раздачу",
     "stats.ranked.avg_place": "ср. место {place}",

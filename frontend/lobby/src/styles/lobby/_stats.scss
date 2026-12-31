@@ -28,9 +28,24 @@
     margin-bottom: 1.25rem;
 
     @media (width <= breakpoints.$phone) {
+        column-gap: 0.5rem;
+
         > :is(.lobby-table-count, .stats-player-games) {
             line-height: var(--ronin-touch-target);
         }
+    }
+}
+
+.stats-players-season {
+    position: relative;
+    margin-left: auto;
+    color: var(--ronin-text-secondary);
+    font-size: 0.85rem;
+
+    .hint-text {
+        left: auto;
+        width: max-content;
+        max-width: min(20rem, 100vw - 4rem);
     }
 }
 

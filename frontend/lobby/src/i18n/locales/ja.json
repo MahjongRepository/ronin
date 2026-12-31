@@ -580,6 +580,7 @@
     "stats.players.previous": "前へ",
     "stats.players.range": "{total}人中 {first}–{last}",
     "stats.players.rank": "順位",
+    "stats.players.season": "ランク：{season}",
     "stats.players.show_bots": "ボットを表示",
     "stats.points_per_round": "平均局収支",
     "stats.ranked.avg_place": "平均順位 {place}",

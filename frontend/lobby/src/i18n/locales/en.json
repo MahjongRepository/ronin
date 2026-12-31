@@ -599,6 +599,7 @@
     "stats.players.previous": "Previous",
     "stats.players.range": "{first}–{last} of {total}",
     "stats.players.rank": "#",
+    "stats.players.season": "Ranks: {season}",
     "stats.players.show_bots": "Show bots",
     "stats.points_per_round": "Avg points per round",
     "stats.ranked.avg_place": "avg place {place}",
