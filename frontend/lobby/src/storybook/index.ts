@@ -24,8 +24,8 @@ const ONE_DAN: RankedMode = {
 const SEVEN_DAN: RankedMode = {
     progressUnlessGuest: { neededUnlessHighest: null, points: 1250, rank: "7d" },
     scheduleByGameType: new Map([
-        ["sanma_hanchan", [200, 100, -200]],
-        ["sanma_tonpusen", [100, 50, -100]],
+        ["sanma_hanchan", [200, 100, -350]],
+        ["sanma_tonpusen", [100, 50, -175]],
     ]),
 };
 

@@ -28,8 +28,8 @@ func TestRanked_WhenAsked_ShouldTellAnAccountItsProgressAndAGuestOnlyTheSchedule
 				{"game_type": "hanchan", "schedule": [200, 100, 0, -100]},
 				{"game_type": "tonpusen", "schedule": [100, 50, 0, -50]}]},
 			{"seats": 3, "progress": {"rank": "7d", "points": 1350, "needed": null}, "games": [
-				{"game_type": "sanma_hanchan", "schedule": [200, 100, -200]},
-				{"game_type": "sanma_tonpusen", "schedule": [100, 50, -100]}]}]}`},
+				{"game_type": "sanma_hanchan", "schedule": [200, 100, -350]},
+				{"game_type": "sanma_tonpusen", "schedule": [100, 50, -175]}]}]}`},
 		{"a guest", guest, `{"is_guest": true, "modes": [
 			{"seats": 4, "games": [
 				{"game_type": "hanchan", "schedule": [200, 100, 50, 0]},

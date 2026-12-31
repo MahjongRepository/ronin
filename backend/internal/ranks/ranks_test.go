@@ -13,7 +13,7 @@ var (
 	sanmaHanchan = ranks.Game{Seats: 3}
 )
 
-func TestSettle_WhenLastsFollowEachOther_ShouldDropToTheStartOfTheRankBelow(t *testing.T) {
+func TestSettle_WhenLastsFollowEachOther_ShouldDropToTheMiddleOfTheRankBelow(t *testing.T) {
 	newDan1 := ranks.Progress{Rank: ranks.Dan1, Points: 200}
 	newDan4 := ranks.Progress{Rank: ranks.Dan4, Points: 400}
 	for name, tc := range map[string]struct {
@@ -22,8 +22,8 @@ func TestSettle_WhenLastsFollowEachOther_ShouldDropToTheStartOfTheRankBelow(t *t
 		lastsToDrop int
 		want        ranks.Progress
 	}{
-		"1 dan hanchan": {newDan1, hanchan, 3, ranks.Progress{Rank: ranks.Kyu1, Points: 0}},
-		"1 dan tonpuu":  {newDan1, tonpuu, 5, ranks.Progress{Rank: ranks.Kyu1, Points: 0}},
+		"1 dan hanchan": {newDan1, hanchan, 3, ranks.Progress{Rank: ranks.Kyu1, Points: 150}},
+		"1 dan tonpuu":  {newDan1, tonpuu, 5, ranks.Progress{Rank: ranks.Kyu1, Points: 150}},
 		"4 dan hanchan": {newDan4, hanchan, 3, ranks.Progress{Rank: ranks.Dan3, Points: 300}},
 		"4 dan tonpuu":  {newDan4, tonpuu, 5, ranks.Progress{Rank: ranks.Dan3, Points: 300}},
 	} {

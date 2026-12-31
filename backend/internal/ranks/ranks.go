@@ -28,9 +28,9 @@ var rules = [...]struct {
 	Dan2: {code: "2d", needed: 500, start: 250, thirdPays: 0, lastCosts: 100, mediumBots: 2},
 	Dan3: {code: "3d", needed: 600, start: 300, thirdPays: 0, lastCosts: 100, mediumBots: 3},
 	Dan4: {code: "4d", needed: 800, start: 400, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan5: {code: "5d", needed: 1000, start: 500, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan6: {code: "6d", needed: 1200, start: 600, thirdPays: 0, lastCosts: 200, mediumBots: 3},
-	Dan7: {code: "7d", start: 700, thirdPays: 0, lastCosts: 200, mediumBots: 3},
+	Dan5: {code: "5d", needed: 1000, start: 500, thirdPays: 0, lastCosts: 250, mediumBots: 3},
+	Dan6: {code: "6d", needed: 1200, start: 600, thirdPays: 0, lastCosts: 300, mediumBots: 3},
+	Dan7: {code: "7d", start: 700, thirdPays: 0, lastCosts: 350, mediumBots: 3},
 }
 
 func ByCode(code string) (rank Rank, isKnown bool) {
@@ -95,19 +95,23 @@ type Outcome struct {
 func (p Progress) Settle(place int, game Game) Outcome {
 	after := Progress{Rank: p.Rank, Points: p.Points + Schedule(p.Rank, game)[place-1]}
 	if after.Points < 0 {
-		return Outcome{After: entering(p.Rank - 1), Change: Down}
+		return Outcome{After: droppedTo(p.Rank - 1), Change: Down}
 	}
 
 	needed, hasNext := p.Rank.Needed()
 	if hasNext && after.Points >= needed {
-		return Outcome{After: entering(p.Rank + 1), Change: Up}
+		return Outcome{After: raisedTo(p.Rank + 1), Change: Up}
 	}
 
 	return Outcome{After: after}
 }
 
-func entering(rank Rank) Progress {
+func raisedTo(rank Rank) Progress {
 	return Progress{Rank: rank, Points: rules[rank].start}
+}
+
+func droppedTo(rank Rank) Progress {
+	return Progress{Rank: rank, Points: rules[rank].needed / 2}
 }
 
 func (p Progress) Outcomes(game Game) []Outcome {
