@@ -1,5 +1,148 @@
 {{define "title"}}{{.TitleWithPage "Ranked"}}{{end}}
 
 {{define "tab"}}
-    <h2>Ranked</h2>
+    <p class="lobby-rules-intro">Your place in each ranked game adds or takes away points, and points raise your rank. Games for 4 and for 3 players have separate ranks.</p>
+
+    <h2 id="season">Blizzard Season</h2>
+    <p>The first season runs from 1&nbsp;January to 31&nbsp;March 2027.</p>
+
+    <h2 id="how-to-play">How to play</h2>
+    <ol>
+        <li>In the <a href="/">lobby</a>, choose 4 or 3 players and press Hanchan or Tonpuu under Ranked.</li>
+        <li>Wait for opponents. If players take all the seats, the game starts at once.</li>
+        <li>After 5 minutes bots take the open seats. To skip the wait, press Start with bots now.</li>
+    </ol>
+    <p class="lobby-rules-note">You need an account. Only these games change your rank: custom tables, tournaments and ordinary games against bots do not. The <a href="/man">rules</a> are the standard ones. If you leave a game, a bot plays on for you and the result counts. You can return while the game is running.</p>
+
+    <h2 id="rank-points">Points for each place</h2>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Place</th>
+                <th scope="col">2 and 1&nbsp;kyu</th>
+                <th scope="col">1&ndash;3&nbsp;dan</th>
+                <th scope="col">4&ndash;7&nbsp;dan</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">1st</th>
+                <td>+200</td>
+                <td>+200</td>
+                <td>+200</td>
+            </tr>
+            <tr>
+                <th scope="row">2nd</th>
+                <td>+100</td>
+                <td>+100</td>
+                <td>+100</td>
+            </tr>
+            <tr>
+                <th scope="row">3rd</th>
+                <td>+50</td>
+                <td>0</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">4th</th>
+                <td>0</td>
+                <td>&minus;100</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="lobby-rules-note">These are the points for a hanchan. A tonpuu gives and takes half. With 3 players, 3rd is last and counts as 4th here. Your score in the game does not matter, only your place.</p>
+
+    <h2 id="ranks">Ranks</h2>
+    <table>
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Points at the&nbsp;start</th>
+                <th scope="col">Needed for the&nbsp;next</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;kyu</th>
+                <td>0</td>
+                <td>100</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;kyu</th>
+                <td>0</td>
+                <td>300</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;dan</th>
+                <td>200</td>
+                <td>400</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;dan</th>
+                <td>250</td>
+                <td>500</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;dan</th>
+                <td>300</td>
+                <td>600</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;dan</th>
+                <td>400</td>
+                <td>800</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;dan</th>
+                <td>500</td>
+                <td>1,000</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;dan</th>
+                <td>600</td>
+                <td>1,200</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;dan</th>
+                <td>700</td>
+                <td>none</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2 id="rank-changes">How your rank changes</h2>
+    <dl>
+        <div>
+            <dt>Going up</dt>
+            <dd>When you have the points a rank needs, you move up. Extra points are not carried over.</dd>
+        </div>
+        <div>
+            <dt>Going down</dt>
+            <dd>Points never go below 0. You can lose a dan only if you start a game with 0&nbsp;points and finish last for at least the third time in a row. You then begin the rank below with its starting points. A kyu cannot be lost.</dd>
+        </div>
+        <div>
+            <dt>7&nbsp;dan</dt>
+            <dd>This is the highest rank, and its points have no upper limit.</dd>
+        </div>
+    </dl>
+
+    <h2 id="bots">Bots</h2>
+    <p>The lowest rank among the players at the table decides the bots. In kyu all of them are easy. From 1&nbsp;dan there can be one medium bot, from 2&nbsp;dan two, and from 3&nbsp;dan all bots are medium. There are no hard bots in ranked games.</p>
+
+    <h2 id="questions">Questions and answers</h2>
+    <h3>Why ranked games when there are already Tenhou, Mahjong Soul and many others?</h3>
+    <p>They are an attempt to give players one more reason to play and get better at mahjong.</p>
+    <h3>Why do bots play in ranked games?</h3>
+    <p>Unfortunately there are still too few players for ranked games with people only. In time this problem may go away by itself.</p>
+    <h3>Why are there no hard bots in ranked games?</h3>
+    <p>With them, most players would have almost no chance to raise their rank.</p>
+    <h3>Why seasons?</h3>
+    <p>They are an experiment, and we need your feedback to see how it should develop. Write to us through Feedback at the bottom of the page.</p>
+    <h3>What happens to my rank at the end of the season?</h3>
+    <p>Your rank of the first season stays on your profile. It does not carry over to a new season.</p>
+    <h3>What comes next?</h3>
+    <p>Towards the end of the season it will be clear whether the experiment worked. After that there may be ranked games without seasons, or 4 seasons a year.</p>
+    <h3>I just want to play against hard bots</h3>
+    <p>Everything from before is still here. You can play with bots or friends as you always have and never start a ranked game.</p>
 {{end}}
