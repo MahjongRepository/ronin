@@ -484,6 +484,7 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).has("zones")) {
 
 const app = document.getElementById("app");
 if (app && !supportsBoardCss()) {
+    document.getElementById("page-loader")?.remove();
     render(unsupportedBrowserTemplate(getLobbyUrl()), app);
 } else if (app) {
     markPageLoaderMotion();

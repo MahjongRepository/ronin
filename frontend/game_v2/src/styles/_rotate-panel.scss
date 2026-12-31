@@ -193,7 +193,7 @@ a.rotate-panel__leave {
     }
 }
 
-@media (orientation: portrait) and (width < 768px) {
+@media (orientation: portrait) and (width <= 767.98px) {
     .game__rotate,
     .page-rotate {
         display: block;

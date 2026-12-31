@@ -202,7 +202,7 @@ $result-large-panel-width: 47rem;
     }
 
     .seating--end .seating__seat {
-        grid-template-columns: s(1.6) minmax(0, 1fr) auto s(3.2) s(3.4);
+        grid-template-columns: max-content minmax(0, 1fr) auto s(3.2) s(3.4);
     }
 }
 
