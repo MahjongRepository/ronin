@@ -353,7 +353,7 @@
     "ranked.guest_hint": "{register}で昇格を目指せます。",
     "ranked.guest_note": "{register}するとランク戦で対局できます。",
     "ranked.guest_title": "ランク戦にはアカウントが必要です",
-    "ranked.hint": "対局の順位に応じてポイントが増減し、ポイントがたまるとランクが上がります。",
+    "ranked.hint": "対局の順位に応じてランクポイントが増減し、一定数に達するとランクが上がります。",
     "ranked.hint_link": "ランク戦のしくみ",
     "ranked.progress": "{rank}・{points}",
     "ranked.progress_to_next": "{rank}・{points} / {needed}",

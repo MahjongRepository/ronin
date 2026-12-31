@@ -325,7 +325,7 @@
     "ranked.result.awaiting": "Updating your rank…",
     "ranked.result.down": "Down to {rank}",
     "ranked.result.now": "→ {after}",
-    "ranked.result.see_lobby": "See your new rank in the lobby.",
+    "ranked.result.see_lobby": "See your rank in the lobby.",
     "ranked.result.title": "Rank",
     "ranked.result.up": "Up to {rank}",
     "ranked.title": "Ranked",

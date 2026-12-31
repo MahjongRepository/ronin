@@ -317,7 +317,7 @@
     "ranked.result.awaiting": "ランクを更新しています…",
     "ranked.result.down": "{rank}に降格",
     "ranked.result.now": "→ {after}",
-    "ranked.result.see_lobby": "新しいランクはロビーで確認できます。",
+    "ranked.result.see_lobby": "ランクはロビーで確認できます。",
     "ranked.result.title": "ランク",
     "ranked.result.up": "{rank}に昇格",
     "ranked.title": "ランク戦",
