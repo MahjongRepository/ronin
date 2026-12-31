@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sync"
+	"time"
 
 	"github.com/MahjongRepository/ronin/backend/internal/database"
 )
@@ -37,7 +39,8 @@ const (
 )
 
 type LiveGames struct {
-	conn *database.DB
+	conn   *database.DB
+	logger *slog.Logger
 }
 
 type LiveGame struct {
@@ -54,12 +57,46 @@ type SavedGame struct {
 }
 
 func OpenLiveGames(ctx context.Context, path string, logger *slog.Logger) (*LiveGames, error) {
-	conn, err := openWithSchema(ctx, path, liveGamesSchemaSQL, logger)
+	conn, err := database.OpenFlushedByCaller(ctx, path, logger)
 	if err != nil {
 		return nil, err
 	}
 
-	return &LiveGames{conn: conn}, nil
+	err = createSchema(ctx, conn, path, liveGamesSchemaSQL)
+	if err != nil {
+		return nil, err
+	}
+
+	return &LiveGames{conn: conn, logger: logger}, nil
+}
+
+func (l *LiveGames) FlushEvery(ctx context.Context, interval time.Duration) (stop func()) {
+	ctx, cancel := context.WithCancel(ctx)
+	var flushing sync.WaitGroup
+	flushing.Go(func() {
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+
+		failing := false
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+
+			err := l.conn.Flush(ctx)
+			if err != nil && !failing && ctx.Err() == nil {
+				l.logger.Error("saved games are not flushed to disk", "error", err)
+			}
+			failing = err != nil
+		}
+	})
+
+	return func() {
+		cancel()
+		flushing.Wait()
+	}
 }
 
 func (l *LiveGames) Close() error {

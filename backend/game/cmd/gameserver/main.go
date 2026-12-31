@@ -32,6 +32,8 @@ const (
 	readHeaderTimeout = 10 * time.Second
 	idleTimeout       = 5 * time.Second
 	shutdownTimeout   = 14 * time.Second
+
+	savedGamesFlushInterval = time.Second
 )
 
 func main() {
@@ -128,6 +130,7 @@ func runLogged(ctx context.Context, addr string, cfg config, logger *slog.Logger
 			return fmt.Errorf("open live games database: %w", err)
 		}
 		defer func() { err = errors.Join(err, liveGames.Close()) }()
+		defer liveGames.FlushEvery(storeCtx, savedGamesFlushInterval)()
 	}
 
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)

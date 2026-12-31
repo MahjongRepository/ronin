@@ -1,10 +1,13 @@
 package store_test
 
 import (
+	"bytes"
 	"errors"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -61,5 +64,38 @@ func TestLiveGames_ShouldReturnOnlyTheAskedGamesOfTheBuildAndDropTheRest(t *test
 	}
 	if diff := cmp.Diff([]string{playing}, kept); diff != "" {
 		t.Errorf("games left after DropExcept differ (-want +got):\n%s", diff)
+	}
+}
+
+func TestLiveGames_WhenFlushedInTheBackground_ShouldReachTheFileThatOutlivesAPowerCut(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), "live.db")
+	live, err := store.OpenLiveGames(ctx, path, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("OpenLiveGames: %v", err)
+	}
+	defer closeChecked(t, live)
+	defer live.FlushEvery(ctx, time.Millisecond)()
+
+	step := []byte("a step to find in the file")
+	err = errors.Join(
+		live.Save(ctx, store.LiveGame{GameID: "game", Build: "build", Start: []byte("s"), State: []byte("s")}),
+		live.Append(ctx, "game", 0, [][]byte{step}, []byte("s")),
+	)
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
+		content, readErr := os.ReadFile(path)
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if bytes.Contains(content, step) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the step stayed in the write-ahead log")
+		}
 	}
 }

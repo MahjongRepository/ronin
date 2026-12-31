@@ -48,7 +48,8 @@ Each table has one writer:
   `player_achievements` (`game/internal/store`), and creates all four itself, so it may start on a file the lobby has not migrated. The lobby only reads them;
   its migrations keep them as the game server writes them.
 
-With `GAME_SAVE_RUNNING_GAMES=on`, the local default, the game server alone keeps the running games in a second file beside it, named after it with `-live` (`ronin-live.db`). No
+With `GAME_SAVE_RUNNING_GAMES=on`, the local default, the game server alone keeps the running games in a second file beside it, named after it with `-live` (`ronin-live.db`). A commit there does not wait for the
+disk; `LiveGames.FlushEvery` flushes the file every second, so a power cut may take back about the last second of a game, and a killed process nothing. No
 backup holds it. `drop_saved_games` (`bin/local-settings.sh`) deletes it before a local bot or tournament run starts its game server.
 * A time in `played_games` is written and read through `internal/gametime` alone: the columns are compared as
   text, so another spelling of the same instant sorts wrong.

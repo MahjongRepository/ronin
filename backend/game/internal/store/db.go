@@ -49,7 +49,12 @@ type DB struct {
 }
 
 func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
-	conn, err := openWithSchema(ctx, path, schemaSQL, logger)
+	conn, err := database.Open(ctx, path, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	err = createSchema(ctx, conn, path, schemaSQL)
 	if err != nil {
 		return nil, err
 	}
@@ -57,21 +62,16 @@ func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
 	return &DB{conn: conn, logger: logger}, nil
 }
 
-func openWithSchema(ctx context.Context, path, schema string, logger *slog.Logger) (*database.DB, error) {
-	conn, err := database.Open(ctx, path, logger)
-	if err != nil {
-		return nil, err
-	}
-
-	err = conn.Write(ctx, func(tx *sql.Tx) error {
+func createSchema(ctx context.Context, conn *database.DB, path, schema string) error {
+	err := conn.Write(ctx, func(tx *sql.Tx) error {
 		_, schemaErr := tx.ExecContext(ctx, schema)
 		return schemaErr
 	})
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf("create schema in %s: %w", path, err), conn.Close())
+		return errors.Join(fmt.Errorf("create schema in %s: %w", path, err), conn.Close())
 	}
 
-	return conn, nil
+	return nil
 }
 
 // Close waits for the statements already running and closes the database.

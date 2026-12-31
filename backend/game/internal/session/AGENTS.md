@@ -225,7 +225,8 @@ order.
   end, and drops every other one's rows.
 * With `Config.Build` set (`GAME_SAVE_RUNNING_GAMES=on`), a playing game is saved: its start, then every accepted engine call and seat control in order,
   with the seats' banks, wait ids and claims. Each step is committed in the game's goroutine before any client, bot or
-  spectator learns of it, so nobody can use what a power cut would take back. Test games are never saved.
+  spectator learns of it, so a killed server takes back nothing they saw. A power cut may take back the last second, which is accepted: a move never waits
+  for the disk. Test games are never saved.
 * The engine is a pure function of the ruleset, the seed and its calls, so `Manager.Restore` reruns the steps, and only for a game of the same
   build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
   must be saved too, or no game after it can be rebuilt.

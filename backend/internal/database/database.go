@@ -33,6 +33,14 @@ type DB struct {
 }
 
 func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
+	return open(ctx, path, "FULL", logger)
+}
+
+func OpenFlushedByCaller(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
+	return open(ctx, path, "NORMAL", logger)
+}
+
+func open(ctx context.Context, path, synchronous string, logger *slog.Logger) (*DB, error) {
 	if strings.Contains(path, "?") {
 		return nil, fmt.Errorf("open database %s: %w", path, errPath)
 	}
@@ -44,7 +52,7 @@ func Open(ctx context.Context, path string, logger *slog.Logger) (*DB, error) {
 	}
 
 	dsn := fmt.Sprintf("%s?_busy_timeout=%d&_foreign_keys=1", path, busyTimeout.Milliseconds())
-	writer, err := openPool(ctx, dsn+"&_journal_mode=WAL&_synchronous=FULL&_txlock=immediate", 1)
+	writer, err := openPool(ctx, dsn+"&_journal_mode=WAL&_txlock=immediate&_synchronous="+synchronous, 1)
 	if err != nil {
 		return nil, fmt.Errorf("open database %s: %w", path, err)
 	}
@@ -121,6 +129,11 @@ func (db *DB) Write(ctx context.Context, write func(tx *sql.Tx) error) (err erro
 	}
 
 	return tx.Commit()
+}
+
+func (db *DB) Flush(ctx context.Context) error {
+	_, err := db.readers.ExecContext(ctx, "PRAGMA wal_checkpoint(PASSIVE)")
+	return err
 }
 
 func (db *DB) Close() error {
