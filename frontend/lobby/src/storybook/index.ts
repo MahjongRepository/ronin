@@ -35,8 +35,8 @@ function rankedWaitSample(change: Partial<RankedState>): TemplateResult {
         queue: {
             botsAvailable: true,
             botsJoinAt: now + 47_000,
-            players: ["dev", "Nanashi-0421"],
             seats: 4,
+            waiting: 2,
         },
         ...change,
     };

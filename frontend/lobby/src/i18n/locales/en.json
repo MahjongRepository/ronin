@@ -373,8 +373,10 @@
     "ranked.wait.countdown": "Bots take the empty seats in {time}",
     "ranked.wait.full_table_starts": "If players take all the seats, the game starts right away.",
     "ranked.wait.needs_full_table": "No bots are available right now, so a full table is needed.",
+    "ranked.wait.player": "Player",
     "ranked.wait.start_with_bots": "Start with bots now",
     "ranked.wait.starting": "Starting the game…",
+    "ranked.wait.you": "You",
     "ranked.waiting": {
         "one": "{count} waiting",
         "other": "{count} waiting"

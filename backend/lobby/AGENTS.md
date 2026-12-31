@@ -318,8 +318,9 @@ refusals, the table settings and the follow room. The decisions inside `seating`
 * `POST /games` refuses a player whose last ranked game is not stored yet, though the playing lookup no longer names them,
   so a start in that moment fails as `player_in_game`.
 * The tournament page holds no place, so a round may start the game of someone who waits: `createGame` takes them out of
-  the queue as `already_in_game`, only once the game exists.
-* The queue's messages carry names only: ranks are shown at the table.
+  the queue as `already_in_game`, only once the start can no longer fail.
+* The queue's messages say how many wait, never who: a name would let a player leave before a strong opponent and wait
+  for another. Names and ranks are shown at the table.
 
 ## Tournaments
 

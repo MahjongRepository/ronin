@@ -16,7 +16,6 @@ import {
     offersWaitingAgain,
     secondsUntilBots,
 } from "@/ranked/state";
-import { initialOf } from "@/room/ui";
 import { gameLoaderTemplate } from "@/session";
 
 const SECONDS_PER_MINUTE = 60;
@@ -84,20 +83,31 @@ function statusTemplate(state: RankedState, now: number): TemplateResult {
     return html`<p class="ranked-wait-status">${tParts("ranked.wait.countdown", { time })}</p>`;
 }
 
+const PERSON_MARK = html`<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+    <circle cx="8" cy="5" r="3"></circle>
+    <path d="M2.5 14a5.5 5.5 0 0 1 11 0z"></path>
+</svg>`;
+
+function openSeatTemplate(queue: RankedQueue | null): TemplateResult {
+    return html`<li class="room-player-item open">
+        <span class="room-seat-mark open"></span>
+        <span class="room-player-name">${queue === null ? nothing : t("room.seat.open")}</span>
+    </li>`;
+}
+
+function takenSeatTemplate(isViewer: boolean): TemplateResult {
+    return html`<li class="room-player-item ${isViewer ? "me" : ""}">
+        <span class="room-seat-mark person">${PERSON_MARK}</span>
+        <span class="room-player-name">${t(isViewer ? "ranked.wait.you" : "ranked.wait.player")}</span>
+    </li>`;
+}
+
 function seatsTemplate(queue: RankedQueue | null, seats: number): TemplateResult {
+    const waiting = queue?.waiting ?? 0;
     return html`<div class="room-panel room-players-panel"><ul class="room-player-list" aria-busy=${queue === null ? "true" : "false"}>
-        ${Array.from({ length: seats }, (_seat, index) => {
-            const name = queue?.players[index];
-            return name === undefined
-                ? html`<li class="room-player-item open">
-                      <span class="room-seat-mark open"></span>
-                      <span class="room-player-name">${queue === null ? nothing : t("room.seat.open")}</span>
-                  </li>`
-                : html`<li class="room-player-item">
-                      <span class="room-seat-mark person" aria-hidden="true">${initialOf(name)}</span>
-                      <span class="room-player-name">${name}</span>
-                  </li>`;
-        })}
+        ${Array.from({ length: seats }, (_seat, index) =>
+            index < waiting ? takenSeatTemplate(index === 0) : openSeatTemplate(queue),
+        )}
     </ul></div>`;
 }
 

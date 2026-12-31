@@ -84,8 +84,8 @@ func TestRankedQueue_WhenAGuestJoins_ShouldRefuseItAndQueueNobody(t *testing.T) 
 	expectRefused(t, "a guest's ranked join", dialRanked(t, guest, "hanchan"), "guest_account")
 
 	_, state := waitForRanked(t, signedIn(t, lobby, "alice"), "hanchan")
-	if diff := cmp.Diff([]any{"alice"}, state["players"]); diff != "" {
-		t.Errorf("who waits after the refused guest (-want +got):\n%s", diff)
+	if diff := cmp.Diff(float64(1), state["waiting"]); diff != "" {
+		t.Errorf("how many wait after the refused guest (-want +got):\n%s", diff)
 	}
 }
 
@@ -138,8 +138,8 @@ func TestRankedDeadline_WhenTheFirstWaiterLeft_ShouldStillStartWithBotsForTheOne
 		t.Fatal(err)
 	}
 
-	if diff := cmp.Diff([]any{"bob"}, readMessageOfType(t, second, "ranked_queue")["players"]); diff != "" {
-		t.Errorf("who waits once alice left (-want +got):\n%s", diff)
+	if diff := cmp.Diff(float64(1), readMessageOfType(t, second, "ranked_queue")["waiting"]); diff != "" {
+		t.Errorf("how many wait once alice left (-want +got):\n%s", diff)
 	}
 
 	if diff := cmp.Diff(deadline, lobby.App.Seating().RankedDeadline("sanma_hanchan")); diff != "" {
@@ -184,7 +184,7 @@ func TestRankedQueue_WhenTheGameServerRunsNoMediumBots_ShouldStartOnlyFullTables
 	first, _ := waitForRanked(t, alice, "hanchan")
 	second, state := waitForRanked(t, bob, "hanchan")
 	want := map[string]any{
-		"type": "ranked_queue", "game_type": "hanchan", "players": []any{"alice", "bob"}, "seats": float64(4),
+		"type": "ranked_queue", "game_type": "hanchan", "waiting": float64(2), "seats": float64(4),
 		"seconds_left": float64(0), "bots_available": false,
 	}
 	if diff := cmp.Diff(want, state); diff != "" {
@@ -279,7 +279,7 @@ func TestRankedStart_WhenItFailsOrItsGameEnds_ShouldLetEveryWaiterQueueAgain(t *
 	expectRankedQueueOnceReleased(t, bob, "hanchan")
 }
 
-func TestRankedQueue_WhenATournamentStartsAWaitersGame_ShouldLetTheWaiterGoOnlyOnceItIsCreated(t *testing.T) {
+func TestRankedQueue_WhenATournamentStartsAWaitersGame_ShouldLetTheWaiterGoOnlyOnceTheStartCannotFail(t *testing.T) {
 	gameServer := newFakeGameServer()
 	gameServer.runBots("easy", "medium")
 	lobby := lobbytest.New(t, lobbytest.Options{GameServer: gameServer.handler()})
@@ -303,9 +303,17 @@ func TestRankedQueue_WhenATournamentStartsAWaitersGame_ShouldLetTheWaiterGoOnlyO
 	gameServer.nextCreateStatus = http.StatusServiceUnavailable
 	gameServer.mu.Unlock()
 	startRound()
+	lobby.Exec(t, "CREATE TRIGGER fail_insert BEFORE INSERT ON tournament_games BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+	startRound()
+	if created := len(gameServer.creations()); created != 2 {
+		t.Fatalf("creations asked of the game server = %d, want the refused and the unrecorded one", created)
+	}
+
+	gameServer.endGames()
+	lobby.Exec(t, "DROP TRIGGER fail_insert")
 	_, state := waitForRanked(t, signedIn(t, lobby, "bob"), "hanchan")
-	if diff := cmp.Diff([]any{"alice", "bob"}, state["players"]); diff != "" {
-		t.Errorf("who waits after a failed round (-want +got):\n%s", diff)
+	if diff := cmp.Diff(float64(2), state["waiting"]); diff != "" {
+		t.Errorf("how many wait after two failed rounds (-want +got):\n%s", diff)
 	}
 
 	startRound()

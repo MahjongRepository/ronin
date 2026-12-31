@@ -48,12 +48,12 @@ func (q *rankedQueue) gameType() string {
 }
 
 type rankedQueueMessage struct {
-	Type          string   `json:"type"`
-	GameType      string   `json:"game_type"`
-	Players       []string `json:"players"`
-	Seats         int      `json:"seats"`
-	SecondsLeft   int      `json:"seconds_left"`
-	BotsAvailable bool     `json:"bots_available"`
+	Type          string `json:"type"`
+	GameType      string `json:"game_type"`
+	Waiting       int    `json:"waiting"`
+	Seats         int    `json:"seats"`
+	SecondsLeft   int    `json:"seconds_left"`
+	BotsAvailable bool   `json:"bots_available"`
 }
 
 type rankedWaitingMessage struct {
@@ -191,7 +191,7 @@ func (s *Seating) hasRankedBotsLocked() bool {
 
 func (s *Seating) broadcastQueueLocked(q *rankedQueue) {
 	message := rankedQueueMessage{
-		Type: "ranked_queue", GameType: q.gameType(), Players: socket.Usernames(q.waiters), Seats: q.mode.SeatCount(),
+		Type: "ranked_queue", GameType: q.gameType(), Waiting: len(q.waiters), Seats: q.mode.SeatCount(),
 		SecondsLeft:   max(0, int(math.Ceil(time.Until(q.deadline).Seconds()))),
 		BotsAvailable: s.hasRankedBotsLocked(),
 	}

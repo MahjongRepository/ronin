@@ -729,5 +729,5 @@ function renderRoom(page: RoomPage): void {
     scrollChatToLatest(container, state.chatMessages.length);
 }
 
-export { describeStartBlocker, initialOf, renderRoom };
+export { describeStartBlocker, renderRoom };
 export type { RoomPage };

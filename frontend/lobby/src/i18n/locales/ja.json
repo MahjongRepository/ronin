@@ -360,8 +360,10 @@
     "ranked.wait.countdown": "あと{time}で空席にボットが入ります",
     "ranked.wait.full_table_starts": "プレイヤーで満席になると、すぐに対局が始まります。",
     "ranked.wait.needs_full_table": "現在ボットを利用できないため、満席になるまで待つ必要があります。",
+    "ranked.wait.player": "プレイヤー",
     "ranked.wait.start_with_bots": "今すぐボットと始める",
     "ranked.wait.starting": "対局を開始しています…",
+    "ranked.wait.you": "あなた",
     "ranked.waiting": {
         "other": "{count}人が待機中"
     },

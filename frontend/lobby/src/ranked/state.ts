@@ -1,5 +1,4 @@
 import { isCount } from "@/api";
-import { readNames } from "@/current-games";
 import { type GameLength, type GameMode, gameLengthOfType, gameModeOfType } from "@/game-modes";
 import { type ConnectionStatus } from "@/socket-session";
 
@@ -11,8 +10,8 @@ export interface RankedGameType {
 export interface RankedQueue {
     readonly botsAvailable: boolean;
     readonly botsJoinAt: number;
-    readonly players: readonly string[];
     readonly seats: number;
+    readonly waiting: number;
 }
 
 export interface RankedPageError {
@@ -75,17 +74,16 @@ export function parseRankedQueue(
     message: Record<string, unknown>,
     now: number,
 ): RankedQueue | null {
-    const { bots_available: botsAvailable, seats, seconds_left: secondsLeft } = message;
-    const players = readNames(message);
+    const { bots_available: botsAvailable, seats, seconds_left: secondsLeft, waiting } = message;
     if (
-        players === null ||
         typeof botsAvailable !== "boolean" ||
         !isCount(seats) ||
-        !isCount(secondsLeft)
+        !isCount(secondsLeft) ||
+        !isCount(waiting)
     ) {
         return null;
     }
-    return { botsAvailable, botsJoinAt: now + secondsLeft * MS_PER_SECOND, players, seats };
+    return { botsAvailable, botsJoinAt: now + secondsLeft * MS_PER_SECOND, seats, waiting };
 }
 
 export function hasEnded(state: RankedState): boolean {
@@ -111,7 +109,7 @@ export function isStarting({ queue, startIsUnderWay }: RankedState, now: number)
     return (
         startIsUnderWay ||
         (queue !== null &&
-            (queue.players.length >= queue.seats ||
+            (queue.waiting >= queue.seats ||
                 (queue.botsAvailable && secondsUntilBots(queue, now) === 0)))
     );
 }

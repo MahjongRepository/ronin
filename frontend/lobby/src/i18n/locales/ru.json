@@ -399,8 +399,10 @@
     "ranked.wait.countdown": "Боты займут свободные места через {time}",
     "ranked.wait.full_table_starts": "Если все места займут игроки, игра начнётся сразу.",
     "ranked.wait.needs_full_table": "Сейчас боты недоступны, поэтому нужен полный стол.",
+    "ranked.wait.player": "Игрок",
     "ranked.wait.start_with_bots": "Начать с ботами сейчас",
     "ranked.wait.starting": "Игра начинается…",
+    "ranked.wait.you": "Вы",
     "ranked.waiting": {
         "one": "{count} ждёт",
         "few": "{count} ждут",

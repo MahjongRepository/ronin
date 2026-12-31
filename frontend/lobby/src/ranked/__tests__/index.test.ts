@@ -14,10 +14,10 @@ const LAST_TABLE: LastTable = { bots: { easy: 1, medium: 2 }, table: STANDARD_TA
 const WAITING_ALONE = {
     bots_available: true,
     game_type: "hanchan",
-    players: ["dev"],
     seats: 4,
     seconds_left: 47,
     type: "ranked_queue",
+    waiting: 1,
 };
 
 let host = document.createElement("main");
