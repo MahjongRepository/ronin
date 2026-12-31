@@ -31,9 +31,10 @@ in that file).
   recorded game start, which the live parse does not carry. A game's rules parse to `ruleChanges`, what its table
   changed in Ronin's own, from the overrides of a replay's compact rules reference or a live message's `RULE_CHANGES`;
   it is null under a profile that is not one of the live games' own, and what a profile's rules are is never duplicated here.
-- A ranked game's options (`GameOptions.ranked`, null in any other game) and `ranked_settled` carry every rank, its
-  points, what the next rank needs (absent at 7 dan) and every outcome as the server computed it. The client never works
-  one out, not even a price: points of two ranks are not comparable.
+- A ranked game's options (`GameOptions.ranked`, null in any other game) carry the seats' ranks, the viewer's points and
+  the outcome of every place, and `ranked_settled` the rank and points before and after with what the next rank needs
+  (absent at 7 dan), all as the server computed them. The client never works out an outcome. It subtracts points only
+  within one rank, to show a place's change: points of two ranks are not comparable.
 - Live draws and draw notices carry no wall count: the table derives it between round starts and reconnect
   snapshots, which carry it. Recorded draws require their count and parse with their own `source`, so the table does
   not invent replay data.

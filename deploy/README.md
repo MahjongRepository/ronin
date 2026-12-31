@@ -119,7 +119,7 @@ To turn the levels off, remove `/opt/ronin/bots/ronin-bots` and restart the game
 
 ## Saving running games
 
-With `GAME_SAVE_RUNNING_GAMES=on` in `/opt/ronin/.env`, running games survive a restart of the same game server binary and a network outage that takes every player. Unset or `off`, nothing is saved, and both end the games.
+With `GAME_SAVE_RUNNING_GAMES=on` in `/opt/ronin/.env`, running games survive a restart of the same game server binary and a network outage that takes every player. Unset or `off`, nothing is saved: a restart ends every game, and such an outage ends only the unranked games without server-run bots. In the others the absent players' seats play on by themselves, and a ranked game settles its ranks.
 
 **Either change ends every running game**, so make it with no game running. Turn maintenance mode on, then:
 
