@@ -735,7 +735,7 @@ motion; its word is the cog's title. While the server stops answering, the notic
   button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (Standard, or
   Custom at a table that changed any), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole
   time bank give, whether hints are on and, across the full width below them, what a custom ruleset changes.
-  A ranked game's stakes follow them: the viewer's rank points now and after each place. It blocks the board
+  A ranked game's stakes follow them: the viewer's rank points now and how each place changes them. It blocks the board
   as Help does while the game goes on behind it, so it takes the focus itself, its cross one Tab away with no ring
   until then; a click or tap on the board beside it closes it too, and does nothing else. If the next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared

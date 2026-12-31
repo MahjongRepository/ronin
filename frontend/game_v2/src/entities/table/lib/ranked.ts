@@ -90,8 +90,7 @@ function placeStakes({ outcomesByPlace, points }: ViewerStake): PlaceStake[] {
         if (change === "down") {
             return [{ change, place: t(place), result: rankName(rank) }];
         }
-        const result =
-            outcome.points === points ? t("ranked.no_change") : formatNumber(outcome.points);
+        const result = formatNumber(outcome.points - points, { signDisplay: "exceptZero" });
         return [{ change, place: t(place), result }];
     });
     return [...rising, ...others];
