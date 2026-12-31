@@ -49,6 +49,7 @@ import { type HandoffRecovery, type RecoverHandoff, isAbortError } from "@/share
 import { type Clock } from "@/shared/clock";
 import { type Locale, type WindScript } from "@/shared/i18n";
 import {
+    type ConnectedView,
     type DeadlineTimer,
     type LocalStore,
     type SetBoardAppearance,
@@ -327,6 +328,10 @@ class GameViewController {
         this.queue.length = 0;
         this.clacks.cancel();
         this.timer.disarm();
+    }
+
+    hasEnded(): boolean {
+        return hasEnded(this.state.session);
     }
 
     dispose(): void {
@@ -1032,8 +1037,12 @@ class GameViewController {
     }
 }
 
-/** Mount the live game into `host` and return its dispose, which cancels the timer and the socket. */
-export function mountGameView(host: HTMLElement, gameId: string, deps: GameViewDeps): () => void {
+/** Mount the live game into `host`; its dispose cancels the timer and the socket. */
+export function mountGameView(
+    host: HTMLElement,
+    gameId: string,
+    deps: GameViewDeps,
+): ConnectedView {
     const controller = new GameViewController(host, gameId, deps);
-    return () => controller.dispose();
+    return { dispose: () => controller.dispose(), hasEnded: () => controller.hasEnded() };
 }

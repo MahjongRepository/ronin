@@ -24,6 +24,7 @@ import {
     wireSeatDiscard,
     wireSessionError,
 } from "#tests/fixtures/wire";
+import { mountOutsideCache } from "@/shared/lib";
 import {
     type FreezeCause,
     type FreezeLink,
@@ -74,6 +75,59 @@ function uprightPlayState(host: HTMLElement): string | undefined {
 function slowBadge(host: HTMLElement): Element | null {
     return host.querySelector(".game__play .game-menu__slow");
 }
+
+function firePageEvent(type: "pagehide" | "pageshow", persisted: boolean): void {
+    window.dispatchEvent(Object.assign(new Event(type), { persisted }));
+}
+
+function openStorablePage(): ReturnType<typeof mountWithFakes>[] {
+    const mounts: ReturnType<typeof mountWithFakes>[] = [];
+    const unmount = mountOutsideCache(window, () => {
+        const view = mountWithFakes();
+        mounts.push(view);
+        return view;
+    });
+    onTestFinished(unmount);
+    return mounts;
+}
+
+describe("mountOutsideCache", () => {
+    it("lets the seat go only as the browser stores the page, and takes it again once on the way back", () => {
+        const mounts = openStorablePage();
+        const [{ clock, connections }] = mounts;
+        connections[0].handlers.onOpen();
+        seeGameStart(connections[0]);
+
+        firePageEvent("pagehide", false);
+        firePageEvent("pageshow", false);
+        expect(connections[0].disconnected).toBe(false);
+
+        firePageEvent("pagehide", true);
+        clock.advanceTo(60_000);
+        expect(connections[0].disconnected).toBe(true);
+        expect(connections).toHaveLength(1);
+
+        firePageEvent("pageshow", true);
+        firePageEvent("pageshow", true);
+        expect(mounts).toHaveLength(2);
+        mounts[1].connections[0].handlers.onOpen();
+        expect(mounts[1].connections[0].sent).toEqual([JOIN]);
+    });
+
+    it("keeps a finished game's results for the way back", () => {
+        const mounts = openStorablePage();
+        const [{ connections, host }] = mounts;
+        connections[0].handlers.onOpen();
+        seeGameStart(connections[0]);
+        endGame(connections[0]);
+
+        firePageEvent("pagehide", true);
+        firePageEvent("pageshow", true);
+
+        expect(mounts).toHaveLength(1);
+        expect(host.querySelector(".round-end-result__confirm")).not.toBeNull();
+    });
+});
 
 describe("mountGameView", () => {
     it("reopens a dropped socket when its retry comes due and resumes the seat on it", () => {

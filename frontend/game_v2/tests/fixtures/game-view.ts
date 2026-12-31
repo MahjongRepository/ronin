@@ -183,6 +183,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     tileSprite: FakeTileSprite;
     throwOnDraws: (count: number) => void;
     dispose: () => void;
+    hasEnded: () => boolean;
 } {
     const clock = new ManualClock();
     const tileSprite = new FakeTileSprite();
@@ -202,7 +203,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
     };
     const sound: FakeSound = { played: [], setting: overrides.soundSetting ?? { sound_on: true } };
     const host = document.createElement("div");
-    const dispose = mountGameView(host, GAME_ID, {
+    const { dispose, hasEnded } = mountGameView(host, GAME_ID, {
         achievementSetting: overrides.achievementSetting ?? {
             load: () => DEFAULT_ACHIEVEMENT_SETTING,
         },
@@ -272,6 +273,7 @@ export function mountWithFakes(overrides: FakeOverrides = {}): {
         clock,
         connections,
         dispose,
+        hasEnded,
         host,
         page: pages[0],
         sink,

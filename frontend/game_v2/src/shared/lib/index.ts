@@ -13,6 +13,8 @@ export { localStore } from "@ronin/shared/local-store";
 export type { LocalStore } from "@ronin/shared/local-store";
 export { keepPageRested } from "./page-rest";
 export type { PageRest, RestedPage, RestingPage } from "./page-rest";
+export { mountOutsideCache } from "./page-cache";
+export type { ConnectedView } from "./page-cache";
 export { watchPage } from "./page-watch";
 export type { PageHandlers, WatchPage } from "./page-watch";
 export { shortcutKeysOf } from "./shortcut-keys";

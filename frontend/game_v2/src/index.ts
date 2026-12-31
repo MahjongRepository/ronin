@@ -84,6 +84,7 @@ import {
     createSoundPlayer,
     keepPageRested,
     localStore,
+    mountOutsideCache,
     pageTileSet,
     restoreBoardSettings,
     subscribeTileSet,
@@ -328,7 +329,7 @@ function browserBars(): BrowserBars {
     };
 }
 
-function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
+function liveGameDeps(gameId: string, tileSprite: TileSprite, sound: GameSound): GameViewDeps {
     return {
         achievementSetting: achievementSettingStore(),
         autoWinSetting: localStore(
@@ -361,7 +362,7 @@ function liveGameDeps(gameId: string, tileSprite: TileSprite): GameViewDeps {
             reload: () => window.location.reload(),
             storeHandoff,
         },
-        sound: gameSound(),
+        sound,
         stickerSetting: localStore(
             STICKER_SETTING_KEY,
             readStickerSetting,
@@ -499,7 +500,10 @@ if (app && !supportsBoardCss()) {
             {
                 mount: (host, params) => {
                     const gameId = gameIdOf(params);
-                    return mountGameView(host, gameId, liveGameDeps(gameId, tileSprite));
+                    const sound = gameSound();
+                    return mountOutsideCache(window, () =>
+                        mountGameView(host, gameId, liveGameDeps(gameId, tileSprite, sound)),
+                    );
                 },
                 pattern: /^\/play\/(?<gameId>[^/]+)$/,
             },

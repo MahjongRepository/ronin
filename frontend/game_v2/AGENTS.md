@@ -27,6 +27,8 @@ gives way.
 * **Views are controller instances, one per mount.** `index.ts` and the lazy `replay-entry.ts` wire the browser's sources (socket factory,
   loader, clock, storage). A view keeps no module state, looks up no element by id, takes input only through its own
   root, and its dispose cancels every timer, socket, fetch and listener it owns; a callback after dispose is dropped.
+  The live game is mounted through `mountOutsideCache` (`shared/lib`): a page the browser stores for the way back keeps
+  its socket open, so the seat would look held by a player who left.
 * **Components take faces, mappers take ids.** `Hand`, `Discards`, `Meld` take `TileFace`s; `GameBoard` renders a
   `BoardDisplayState` and decides nothing. A new board prop or panel is added to the mappers
   (`tableStateToDisplayState`, `tablePanel`, `playDisplay`, `replayDisplay`), never computed in a view or component.
