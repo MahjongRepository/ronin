@@ -82,6 +82,13 @@ func TestRunLogged_WhenGamesWereLeftUnfinished_ShouldRestoreThisBuildsGameAndClo
 		t.Fatal(err)
 	}
 
+	var leaves int
+	err = conn.QueryRowContext(t.Context(),
+		"SELECT COUNT(*) FROM live_game_steps WHERE CAST(step AS TEXT) LIKE '%seat_control%'").Scan(&leaves)
+	if err != nil || leaves != 0 {
+		t.Errorf("a clean stop saved %d seat changes, %v, want every player still seated", leaves, err)
+	}
+
 	for id, damage := range map[string]string{
 		ofAnotherBuild: "UPDATE live_games SET build = 'another-build' WHERE game_id = ?1",
 		malformed:      "UPDATE live_games SET start = '{' WHERE game_id = ?1",
