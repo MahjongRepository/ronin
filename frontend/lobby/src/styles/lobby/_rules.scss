@@ -12,7 +12,7 @@
     }
 
     h2 {
-        margin: 2.5rem 0 0.625rem;
+        margin: 1.75rem 0 0.5rem;
         font-size: 1.25rem;
         scroll-margin-top: 1rem;
     }
@@ -58,7 +58,11 @@
     }
 
     ol {
-        padding-inline-start: 1.5rem;
+        padding-inline-start: 1.25rem;
+
+        > li {
+            padding-inline-start: 0.25rem;
+        }
     }
 
     code {
@@ -156,4 +160,23 @@
 
 .lobby-rules-note {
     font-size: 0.9375rem;
+}
+
+.lobby-rules .lobby-rules-ranks {
+    tbody td:nth-child(-n + 3) {
+        color: var(--ronin-text-secondary);
+        font-weight: 400;
+    }
+
+    @media (width <= breakpoints.$phone) {
+        --rules-table-inset: 0.25rem;
+
+        table-layout: auto;
+        font-size: 0.8125rem;
+        white-space: nowrap;
+
+        thead th {
+            font-size: 0.8125rem;
+        }
+    }
 }

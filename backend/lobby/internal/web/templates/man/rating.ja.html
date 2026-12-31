@@ -12,54 +12,21 @@
         <li>対戦相手を待ちます。プレイヤーだけで満席になると、すぐに始まります。</li>
         <li>5分たつと、空席にボットが入ります。待たずに始めるには「今すぐボットと始める」を押します。</li>
     </ol>
-    <p class="lobby-rules-note">アカウントが必要です。ランクが変わるのはランク戦だけで、カスタム卓、大会、ボットとの通常の対局では変わりません。<a href="/man">ルール</a>は標準です。途中で離れるとボットが代わりに打ち、結果はそのまま反映されます。対局中なら戻れます。</p>
+    <p class="lobby-rules-note">アカウントが必要です。ランクが変わるのはランク戦だけで、カスタム卓、大会、ボットとの通常の対局では変わりません。<a href="/man">ルール</a>は標準です。途中で離れると自動でツモ切りになり、結果はそのまま反映されます。対局中なら戻れます。</p>
 
-    <h2 id="rank-points">順位ごとのランクポイント</h2>
-    <table>
-        <thead>
-            <tr>
-                <th scope="col">順位</th>
-                <th scope="col">2級・1級</th>
-                <th scope="col">初～三段</th>
-                <th scope="col">四～七段</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <th scope="row">1位</th>
-                <td>+200</td>
-                <td>+200</td>
-                <td>+200</td>
-            </tr>
-            <tr>
-                <th scope="row">2位</th>
-                <td>+100</td>
-                <td>+100</td>
-                <td>+100</td>
-            </tr>
-            <tr>
-                <th scope="row">3位</th>
-                <td>+50</td>
-                <td>0</td>
-                <td>0</td>
-            </tr>
-            <tr>
-                <th scope="row">4位</th>
-                <td>0</td>
-                <td>&minus;100</td>
-                <td>&minus;200</td>
-            </tr>
-        </tbody>
-    </table>
-    <p class="lobby-rules-note">半荘戦のランクポイントです。東風戦では半分になります。三人麻雀では3位が最下位なので、4位と同じポイントになります。対局の点数は関係なく、順位だけで決まります。</p>
-
-    <h2 id="ranks">ランク</h2>
-    <table>
+    <h2 id="ranks">ランクとランクポイント</h2>
+    <p>順位ごとのランクポイントの増減です。対局の点数は関係なく、順位だけで決まります。</p>
+    <h3>四人麻雀・半荘戦</h3>
+    <table class="lobby-rules-ranks">
         <thead>
             <tr>
                 <th scope="col">ランク</th>
-                <th scope="col">開始時</th>
-                <th scope="col">昇格に必要</th>
+                <th scope="col">開始</th>
+                <th scope="col">昇格</th>
+                <th scope="col">1位</th>
+                <th scope="col">2位</th>
+                <th scope="col">3位</th>
+                <th scope="col">4位</th>
             </tr>
         </thead>
         <tbody>
@@ -67,46 +34,353 @@
                 <th scope="row">2級</th>
                 <td>0</td>
                 <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">1級</th>
                 <td>0</td>
                 <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">初段</th>
                 <td>200</td>
                 <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">二段</th>
                 <td>250</td>
                 <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">三段</th>
                 <td>300</td>
                 <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">四段</th>
                 <td>400</td>
                 <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">五段</th>
                 <td>500</td>
                 <td>1,000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">六段</th>
                 <td>600</td>
                 <td>1,200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">七段</th>
                 <td>700</td>
                 <td>なし</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>四人麻雀・東風戦</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">ランク</th>
+                <th scope="col">開始</th>
+                <th scope="col">昇格</th>
+                <th scope="col">1位</th>
+                <th scope="col">2位</th>
+                <th scope="col">3位</th>
+                <th scope="col">4位</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2級</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1級</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">初段</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">二段</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">三段</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">四段</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">五段</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">六段</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">七段</th>
+                <td>700</td>
+                <td>なし</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>三人麻雀・半荘戦</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">ランク</th>
+                <th scope="col">開始</th>
+                <th scope="col">昇格</th>
+                <th scope="col">1位</th>
+                <th scope="col">2位</th>
+                <th scope="col">3位</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2級</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1級</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">初段</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">二段</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">三段</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">四段</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">五段</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">六段</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">七段</th>
+                <td>700</td>
+                <td>なし</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>三人麻雀・東風戦</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">ランク</th>
+                <th scope="col">開始</th>
+                <th scope="col">昇格</th>
+                <th scope="col">1位</th>
+                <th scope="col">2位</th>
+                <th scope="col">3位</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2級</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1級</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">初段</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">二段</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">三段</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">四段</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">五段</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">六段</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">七段</th>
+                <td>700</td>
+                <td>なし</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
             </tr>
         </tbody>
     </table>
@@ -115,11 +389,11 @@
     <dl>
         <div>
             <dt>昇格</dt>
-            <dd>必要なランクポイントに達すると昇格します。余ったポイントは持ち越されません。</dd>
+            <dd>ランクポイントが「昇格」の列の数に達すると昇格します。新しいランクは「開始」の列のポイントから始まり、余ったポイントは持ち越されません。</dd>
         </div>
         <div>
             <dt>降格</dt>
-            <dd>ランクポイントは0より下がりません。段位が下がるのは、ランクポイントが0の状態で始めた対局で最下位になり、それが3回以上連続の最下位だったときだけです。降格すると、下のランクを開始時のポイントから始めます。級から降格することはありません。</dd>
+            <dd>ランクポイントが0を下回ると降格し、下のランクを「開始」の列のポイントから始めます。級から降格することはありません。</dd>
         </div>
         <div>
             <dt>七段</dt>
@@ -132,7 +406,7 @@
 
     <h2 id="questions">よくある質問</h2>
     <h3>天鳳や雀魂などがあるのに、なぜランク戦を始めたのですか？</h3>
-    <p>麻雀を打ち、上達するきっかけを増やすための試みです。</p>
+    <p>対局でランクポイントがもらえるので、打ち続けて上達する励みになります。今後プレイヤーが増えれば、本格的なランク制度になります。</p>
     <h3>なぜランク戦にボットがいるのですか？</h3>
     <p>残念ながらまだプレイヤーが少なく、人だけのランク戦は成り立ちません。いずれ自然に解決するかもしれません。</p>
     <h3>なぜランク戦に上級ボットがいないのですか？</h3>

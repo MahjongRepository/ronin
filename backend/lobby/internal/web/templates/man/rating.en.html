@@ -12,54 +12,21 @@
         <li>Wait for opponents. If players take all the seats, the game starts at once.</li>
         <li>After 5 minutes bots take the open seats. To skip the wait, press Start with bots now.</li>
     </ol>
-    <p class="lobby-rules-note">You need an account. Only these games change your rank: custom tables, tournaments and ordinary games against bots do not. The <a href="/man">rules</a> are the standard ones. If you leave a game, a bot plays on for you and the result counts. You can return while the game is running.</p>
+    <p class="lobby-rules-note">You need an account. Only these games change your rank: custom tables, tournaments and ordinary games against bots do not. The <a href="/man">rules</a> are the standard ones. If you leave a game, every tile you draw is discarded automatically, and the result still counts. You can return while the game is running.</p>
 
-    <h2 id="rank-points">Rank points for each place</h2>
-    <table>
-        <thead>
-            <tr>
-                <th scope="col">Place</th>
-                <th scope="col">2 and 1&nbsp;kyu</th>
-                <th scope="col">1&ndash;3&nbsp;dan</th>
-                <th scope="col">4&ndash;7&nbsp;dan</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <th scope="row">1st</th>
-                <td>+200</td>
-                <td>+200</td>
-                <td>+200</td>
-            </tr>
-            <tr>
-                <th scope="row">2nd</th>
-                <td>+100</td>
-                <td>+100</td>
-                <td>+100</td>
-            </tr>
-            <tr>
-                <th scope="row">3rd</th>
-                <td>+50</td>
-                <td>0</td>
-                <td>0</td>
-            </tr>
-            <tr>
-                <th scope="row">4th</th>
-                <td>0</td>
-                <td>&minus;100</td>
-                <td>&minus;200</td>
-            </tr>
-        </tbody>
-    </table>
-    <p class="lobby-rules-note">These are the rank points for a hanchan. A tonpuu gives and takes half. With 3 players, 3rd is last and counts as 4th here. Your score in the game does not matter, only your place.</p>
-
-    <h2 id="ranks">Ranks</h2>
-    <table>
+    <h2 id="ranks">Ranks and rank points</h2>
+    <p>The tables show how many rank points each place gives or takes. Your score in the game does not matter, only your place.</p>
+    <h3>Hanchan, 4 players</h3>
+    <table class="lobby-rules-ranks">
         <thead>
             <tr>
                 <th scope="col">Rank</th>
-                <th scope="col">Rank points at the&nbsp;start</th>
-                <th scope="col">Needed for the&nbsp;next</th>
+                <th scope="col">Start</th>
+                <th scope="col">Goal</th>
+                <th scope="col">1st</th>
+                <th scope="col">2nd</th>
+                <th scope="col">3rd</th>
+                <th scope="col">4th</th>
             </tr>
         </thead>
         <tbody>
@@ -67,46 +34,353 @@
                 <th scope="row">2&nbsp;kyu</th>
                 <td>0</td>
                 <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">1&nbsp;kyu</th>
                 <td>0</td>
                 <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">1&nbsp;dan</th>
                 <td>200</td>
                 <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">2&nbsp;dan</th>
                 <td>250</td>
                 <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">3&nbsp;dan</th>
                 <td>300</td>
                 <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">4&nbsp;dan</th>
                 <td>400</td>
                 <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">5&nbsp;dan</th>
                 <td>500</td>
                 <td>1,000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">6&nbsp;dan</th>
                 <td>600</td>
                 <td>1,200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">7&nbsp;dan</th>
                 <td>700</td>
                 <td>none</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Tonpuu, 4 players</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Start</th>
+                <th scope="col">Goal</th>
+                <th scope="col">1st</th>
+                <th scope="col">2nd</th>
+                <th scope="col">3rd</th>
+                <th scope="col">4th</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;kyu</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;kyu</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;dan</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;dan</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;dan</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;dan</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;dan</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;dan</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;dan</th>
+                <td>700</td>
+                <td>none</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Hanchan, 3 players</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Start</th>
+                <th scope="col">Goal</th>
+                <th scope="col">1st</th>
+                <th scope="col">2nd</th>
+                <th scope="col">3rd</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;kyu</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;kyu</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;dan</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;dan</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;dan</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;dan</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;dan</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;dan</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;dan</th>
+                <td>700</td>
+                <td>none</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Tonpuu, 3 players</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Rank</th>
+                <th scope="col">Start</th>
+                <th scope="col">Goal</th>
+                <th scope="col">1st</th>
+                <th scope="col">2nd</th>
+                <th scope="col">3rd</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;kyu</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;kyu</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;dan</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;dan</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;dan</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;dan</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;dan</th>
+                <td>500</td>
+                <td>1,000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;dan</th>
+                <td>600</td>
+                <td>1,200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;dan</th>
+                <td>700</td>
+                <td>none</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
             </tr>
         </tbody>
     </table>
@@ -115,11 +389,11 @@
     <dl>
         <div>
             <dt>Going up</dt>
-            <dd>When you have enough rank points for the next rank, you move up. Extra points are not carried over.</dd>
+            <dd>You move up when you reach the points in the Goal column. The new rank begins with the points in the Start column, and extra points are not carried over.</dd>
         </div>
         <div>
             <dt>Going down</dt>
-            <dd>Rank points never go below 0. You can lose a dan only if you start a game with 0&nbsp;rank points and finish last for at least the third time in a row. You then begin the rank below with its starting points. A kyu cannot be lost.</dd>
+            <dd>You move down when your rank points go below 0. The new rank also begins with the points in the Start column. A kyu cannot be lost.</dd>
         </div>
         <div>
             <dt>7&nbsp;dan</dt>
@@ -132,7 +406,7 @@
 
     <h2 id="questions">Questions and answers</h2>
     <h3>Why ranked games when there are already Tenhou, Mahjong Soul and many others?</h3>
-    <p>They are an attempt to give players one more reason to play and get better at mahjong.</p>
+    <p>Games give you rank points, and they can motivate you to keep playing and improve your game. If more people play over time, this will become a full ranking system.</p>
     <h3>Why do bots play in ranked games?</h3>
     <p>Unfortunately there are still too few players for ranked games with people only. In time this problem may go away by itself.</p>
     <h3>Why are there no hard bots in ranked games?</h3>

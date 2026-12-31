@@ -12,54 +12,21 @@
         <li>Подождите соперников. Если все места займут игроки, игра начнётся сразу.</li>
         <li>Через 5 минут свободные места займут боты. Чтобы не ждать, нажмите «Начать с ботами сейчас».</li>
     </ol>
-    <p class="lobby-rules-note">Нужна регистрация. На ранг влияют только эти игры, а столы игроков, турниры и обычные игры с ботами не влияют. <a href="/man">Правила</a> стандартные. Если выйти из игры, за вас доиграет бот, а результат засчитается. Пока игра идёт, в неё можно вернуться.</p>
+    <p class="lobby-rules-note">Нужна регистрация. На ранг влияют только эти игры, а столы игроков, турниры и обычные игры с ботами не влияют. <a href="/man">Правила</a> стандартные. Если выйти из игры, каждый взятый тайл будет сбрасываться автоматически, а результат всё равно засчитается. Пока игра идёт, в неё можно вернуться.</p>
 
-    <h2 id="rank-points">Очки ранга за место</h2>
-    <table>
-        <thead>
-            <tr>
-                <th scope="col">Место</th>
-                <th scope="col">2 и 1&nbsp;кю</th>
-                <th scope="col">1&ndash;3&nbsp;дан</th>
-                <th scope="col">4&ndash;7&nbsp;дан</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <th scope="row">1-е</th>
-                <td>+200</td>
-                <td>+200</td>
-                <td>+200</td>
-            </tr>
-            <tr>
-                <th scope="row">2-е</th>
-                <td>+100</td>
-                <td>+100</td>
-                <td>+100</td>
-            </tr>
-            <tr>
-                <th scope="row">3-е</th>
-                <td>+50</td>
-                <td>0</td>
-                <td>0</td>
-            </tr>
-            <tr>
-                <th scope="row">4-е</th>
-                <td>0</td>
-                <td>&minus;100</td>
-                <td>&minus;200</td>
-            </tr>
-        </tbody>
-    </table>
-    <p class="lobby-rules-note">Это очки ранга за ханчан, за тонпусен их вдвое меньше. В игре втроём 3-е место последнее, и очков за него столько же, сколько за 4-е. Счёт в игре не важен, важно только место.</p>
-
-    <h2 id="ranks">Ранги</h2>
-    <table>
+    <h2 id="ranks">Ранги и очки ранга</h2>
+    <p>В таблицах видно, сколько очков ранга вы получите или потеряете за каждое место. Счёт в игре не важен, важно только место.</p>
+    <h3>Ханчан, 4 игрока</h3>
+    <table class="lobby-rules-ranks">
         <thead>
             <tr>
                 <th scope="col">Ранг</th>
-                <th scope="col">Очки ранга в&nbsp;начале</th>
-                <th scope="col">Для повы&shy;шения</th>
+                <th scope="col">Старт</th>
+                <th scope="col">Цель</th>
+                <th scope="col">1-е</th>
+                <th scope="col">2-е</th>
+                <th scope="col">3-е</th>
+                <th scope="col">4-е</th>
             </tr>
         </thead>
         <tbody>
@@ -67,46 +34,353 @@
                 <th scope="row">2&nbsp;кю</th>
                 <td>0</td>
                 <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">1&nbsp;кю</th>
                 <td>0</td>
                 <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
             </tr>
             <tr>
                 <th scope="row">1&nbsp;дан</th>
                 <td>200</td>
                 <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">2&nbsp;дан</th>
                 <td>250</td>
                 <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">3&nbsp;дан</th>
                 <td>300</td>
                 <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;100</td>
             </tr>
             <tr>
                 <th scope="row">4&nbsp;дан</th>
                 <td>400</td>
                 <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">5&nbsp;дан</th>
                 <td>500</td>
                 <td>1&#8239;000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">6&nbsp;дан</th>
                 <td>600</td>
                 <td>1&#8239;200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
             </tr>
             <tr>
                 <th scope="row">7&nbsp;дан</th>
                 <td>700</td>
                 <td>нет</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Тонпусен, 4 игрока</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Ранг</th>
+                <th scope="col">Старт</th>
+                <th scope="col">Цель</th>
+                <th scope="col">1-е</th>
+                <th scope="col">2-е</th>
+                <th scope="col">3-е</th>
+                <th scope="col">4-е</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;кю</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;кю</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>+25</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;дан</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;дан</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;дан</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;дан</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;дан</th>
+                <td>500</td>
+                <td>1&#8239;000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;дан</th>
+                <td>600</td>
+                <td>1&#8239;200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;дан</th>
+                <td>700</td>
+                <td>нет</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+                <td>&minus;100</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Ханчан, 3 игрока</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Ранг</th>
+                <th scope="col">Старт</th>
+                <th scope="col">Цель</th>
+                <th scope="col">1-е</th>
+                <th scope="col">2-е</th>
+                <th scope="col">3-е</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;кю</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;кю</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;дан</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;дан</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;дан</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;дан</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;дан</th>
+                <td>500</td>
+                <td>1&#8239;000</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;дан</th>
+                <td>600</td>
+                <td>1&#8239;200</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;дан</th>
+                <td>700</td>
+                <td>нет</td>
+                <td>+200</td>
+                <td>+100</td>
+                <td>&minus;200</td>
+            </tr>
+        </tbody>
+    </table>
+    <h3>Тонпусен, 3 игрока</h3>
+    <table class="lobby-rules-ranks">
+        <thead>
+            <tr>
+                <th scope="col">Ранг</th>
+                <th scope="col">Старт</th>
+                <th scope="col">Цель</th>
+                <th scope="col">1-е</th>
+                <th scope="col">2-е</th>
+                <th scope="col">3-е</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th scope="row">2&nbsp;кю</th>
+                <td>0</td>
+                <td>100</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;кю</th>
+                <td>0</td>
+                <td>300</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <th scope="row">1&nbsp;дан</th>
+                <td>200</td>
+                <td>400</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">2&nbsp;дан</th>
+                <td>250</td>
+                <td>500</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">3&nbsp;дан</th>
+                <td>300</td>
+                <td>600</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;50</td>
+            </tr>
+            <tr>
+                <th scope="row">4&nbsp;дан</th>
+                <td>400</td>
+                <td>800</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">5&nbsp;дан</th>
+                <td>500</td>
+                <td>1&#8239;000</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">6&nbsp;дан</th>
+                <td>600</td>
+                <td>1&#8239;200</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
+            </tr>
+            <tr>
+                <th scope="row">7&nbsp;дан</th>
+                <td>700</td>
+                <td>нет</td>
+                <td>+100</td>
+                <td>+50</td>
+                <td>&minus;100</td>
             </tr>
         </tbody>
     </table>
@@ -115,11 +389,11 @@
     <dl>
         <div>
             <dt>Повышение</dt>
-            <dd>Ранг повышается, когда вы набираете нужное число очков ранга. Лишние очки не переносятся.</dd>
+            <dd>Ранг повышается, когда вы набираете очки из столбца «Цель». Новый ранг начинается с очков из столбца «Старт», лишние не переносятся.</dd>
         </div>
         <div>
             <dt>Понижение</dt>
-            <dd>Очки ранга не опускаются ниже 0. Дан можно потерять, только если вы начали игру с 0&nbsp;очков ранга и заняли последнее место как минимум третий раз подряд. Тогда вы опуститесь на ранг ниже и получите его начальные очки. Кю потерять нельзя.</dd>
+            <dd>Ранг понижается, когда очки ранга уходят ниже 0. Новый ранг тоже начинается с очков из столбца «Старт». Кю потерять нельзя.</dd>
         </div>
         <div>
             <dt>7&nbsp;дан</dt>
@@ -132,7 +406,7 @@
 
     <h2 id="questions">Вопросы и ответы</h2>
     <h3>Зачем ранговые игры, если уже есть Tenhou, Mahjong Soul и многие другие?</h3>
-    <p>Это попытка дать игрокам дополнительную мотивацию играть и развиваться в маджонге.</p>
+    <p>За игры даются очки ранга, и они могут мотивировать играть дальше и улучшать свою игру. Если со временем играть станет больше людей, это будет уже полноценная ранговая система.</p>
     <h3>Почему в ранговых играх есть боты?</h3>
     <p>К сожалению, игроков пока мало, и сделать ранговые игры только для людей не получится. Возможно, со временем эта проблема отпадёт сама.</p>
     <h3>Почему в ранговых играх нет сильных ботов?</h3>
