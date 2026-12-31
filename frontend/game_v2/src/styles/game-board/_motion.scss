@@ -32,7 +32,7 @@
 }
 
 .seating--end {
-    animation: match-results 200ms ease-out both;
+    animation: match-results 120ms ease-out both;
 
     @include reduced-motion {
         animation: none;
@@ -41,13 +41,12 @@
 
 @keyframes match-results {
     from {
-        opacity: 0;
+        opacity: 0.6;
     }
 }
 
 .seating--end .seating__placement {
-    transform-origin: left center;
-    animation: placement-accent 400ms ease-out calc(150ms + var(--accent-turn, 0) * 150ms) backwards;
+    animation: placement-accent 160ms ease-out calc(150ms + var(--accent-turn, 0) * 150ms) backwards;
 
     @include reduced-motion {
         animation: none;
@@ -55,15 +54,8 @@
 }
 
 @keyframes placement-accent {
-    0%,
-    12.5% {
+    from {
         opacity: 0.35;
-        transform: none;
-    }
-
-    50% {
-        opacity: 1;
-        transform: scale(1.3);
     }
 }
 

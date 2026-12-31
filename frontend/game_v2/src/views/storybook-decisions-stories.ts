@@ -47,6 +47,7 @@ import {
     atRankedTable,
     endsSettled,
     endsUnsettled,
+    lastResultSettled,
     viewerLast,
 } from "./storybook-decisions-ranked";
 
@@ -153,6 +154,7 @@ export const STORY_KEYS = [
     "last_result",
     "game_end",
     "ranked_end_up",
+    "ranked_end_up_from_result",
     "ranked_end_down",
     "ranked_end_no_change",
     "ranked_end_points",
@@ -458,6 +460,11 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
         ...checkpoint("final_round_seat_1", "game end", "Ranked: up to 4 dan"),
         atTable: atRankedTable("3d", BOTS_FROM_3_DAN, FOURTH_DAN_STAKE),
         followUp: endsSettled("rise"),
+    },
+    ranked_end_up_from_result: {
+        ...checkpoint("final_round_seat_1", "game end", "Ranked: last result, then up to 4 dan"),
+        atTable: atRankedTable("3d", BOTS_FROM_3_DAN, FOURTH_DAN_STAKE),
+        followUp: lastResultSettled("rise"),
     },
     ranked_start: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start"),

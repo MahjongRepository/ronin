@@ -41,10 +41,9 @@ export function GameEndRank(display: GameEndRankDisplay): TemplateResult {
     const progress =
         afterUnlessSame === null
             ? before
-            : tParts("ranked.result.progress", {
+            : html`${before} <span class="rank-result__now">${tParts("ranked.result.now", {
                   after: html`<span class="rank-result__after">${afterUnlessSame}</span>`,
-                  before,
-              });
+              })}</span>`;
     return html`<section class=${classes}>
         <h3 class="rank-result__title">${title}</h3>
         <p class="rank-result__progress">${progress}</p>

@@ -621,6 +621,8 @@ usable beside it.
 - **Leaving.** As the next deal comes in live play or a watched game, the result fades out briefly over the new deal,
   with its final figures, taking no input and delaying nothing. A reconnect, a replay's step and the Animations switch
   off drop it at once, a fade under way included.
+  A panel that takes another's place (the standings after the last result, the new rank's certificate after the
+  standings) replaces it at once and lights up from dim: a fade between two panels full of text mixes their lines.
 - **Game end.** The seating panel again: seats in the server's placement order, table points and adjusted results told
   apart, the leftover riichi sticks, the viewer's seat marked and the ways on: the replay, which a test game has none of, and
   Confirm, the primary one, on to the table's follow room, the tournament or the lobby. It does not name how the game
@@ -631,7 +633,8 @@ usable beside it.
   they are whether or not the server has settled the rank: until then its room is kept, blank. It tells the rank and
   its points before and after, the bar of the points against what the next rank needs, and going up or down in words,
   since each rank counts its own points: going up can show fewer of them and going down more. Going up fills the old
-  bar, names the new rank, then shows the new bar; 7 dan has no bar.
+  bar, names the new rank, then shows the new bar; 7 dan has no bar. The achievements land only after it, so the two
+  never compete.
   Play again, to the lobby's page for the same game type, is there from the start and opens once the rank is settled or
   the socket has closed, since the lobby seats nobody before.
 - **The new rank's certificate.** Decision: after a game that raised the rank, OK opens a diploma in place of the
@@ -640,7 +643,7 @@ usable beside it.
   brush characters, congratulations by name, the rank granted in words, Ronin's seal with the date at the left and the
   button at the right, where every panel has it. That button is in the paper's ink, since the amber one reads as a
   sticker on paper. The characters and the seal are drawn shapes (`brush-strokes.ts`), so they look the same on every
-  device. Only the seal moves, stamped once. The first half second takes no press, so a double press on OK never skips
+  device. The sheet lights up in place, then the seal is stamped once. The first half second takes no press, so a double press on OK never skips
   the sheet.
 - **New achievements.** Decision: the achievements the player unlocked in this game stand in a column to the right of
   the seats, one alone too, and under them only on a desktop board too narrow for both; by name, the total in their

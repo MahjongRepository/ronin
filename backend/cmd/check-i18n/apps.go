@@ -75,7 +75,7 @@ var apps = []app{
 			"game.status.round_trip",
 			"list.separator",
 			"ranked.progress",
-			"ranked.result.progress",
+			"ranked.result.now",
 			"replay.observe.live",
 			"replay.outcome.draw_seats",
 			"replay.outcome.win_separator",

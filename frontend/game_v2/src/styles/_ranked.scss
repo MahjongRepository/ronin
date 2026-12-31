@@ -1,9 +1,12 @@
 @use "@/styles/game-board/queries";
 @use "@/styles/type";
 
-$rank-at: 600ms;
-$old-bar-filled-at: 1050ms;
-$new-bar-at: 1150ms;
+$rank-at: 500ms;
+$bar-fills: 400ms;
+$old-bar-filled-at: $rank-at + $bar-fills;
+$old-bar-leaves-at: $old-bar-filled-at + 80ms;
+$old-bar-leaves: 80ms;
+$new-bar-at: $old-bar-leaves-at + $old-bar-leaves;
 $beside-min-width: 45rem;
 
 @function s($factor) {
@@ -214,23 +217,23 @@ $beside-min-width: 45rem;
 }
 
 .rank-result:not(.rank-result--awaited) {
-    .rank-result__after {
+    .rank-result__now {
         animation: rank-appears 240ms ease-out $rank-at backwards;
     }
 
     .rank-result__track::before {
-        animation: rank-bar-fills 450ms var(--rank-ease) $rank-at backwards;
+        animation: rank-bar-fills $bar-fills var(--rank-ease) $rank-at backwards;
     }
 
     &:is(.rank-result--up, .rank-result--down) {
         .rank-result__title,
-        .rank-result__after,
+        .rank-result__now,
         .rank-result__new-stakes {
             animation: rank-appears 240ms ease-out $old-bar-filled-at backwards;
         }
 
         .rank-result__track:not(.rank-result__track--old) {
-            animation: rank-appears 100ms ease-out $new-bar-at backwards;
+            animation: rank-appears 1ms linear $new-bar-at backwards;
 
             &::before {
                 animation-delay: $new-bar-at;
@@ -238,13 +241,13 @@ $beside-min-width: 45rem;
         }
 
         .rank-result__track--old {
-            animation: rank-old-bar-leaves 100ms ease-in $new-bar-at backwards;
+            animation: rank-old-bar-leaves $old-bar-leaves ease-in $old-bar-leaves-at backwards;
         }
     }
 }
 
 .rank-result .rank-result__title,
-.rank-result .rank-result__after,
+.rank-result .rank-result__now,
 .rank-result .rank-result__new-stakes,
 .rank-result .rank-result__track,
 .rank-result .rank-result__track::before {

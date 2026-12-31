@@ -216,28 +216,32 @@ function unlockedMessage(): WireRecord {
     };
 }
 
-export function endsUnsettled({ now }: LiveClient): readonly LiveEvent[] {
-    const at = now + CALLOUT_MS;
-    return [
-        { at, kind: "tick" },
-        { at, intent: { type: "confirm_result" }, kind: "intent" },
+function resultShown({ now }: LiveClient): LiveEvent {
+    return { at: now + CALLOUT_MS, kind: "tick" };
+}
+
+export function endsUnsettled(state: LiveClient): readonly LiveEvent[] {
+    const shown = resultShown(state);
+    return [shown, { at: shown.at, intent: { type: "confirm_result" }, kind: "intent" }];
+}
+
+function settledMessages(settled: keyof typeof SETTLED, { now }: LiveClient): readonly LiveEvent[] {
+    const story: Settled = SETTLED[settled];
+    const raws = [
+        ...(story.unlocksAchievements === true ? [unlockedMessage()] : []),
+        settledMessage(story),
     ];
+    return raws.map((raw): LiveEvent => ({ at: now, kind: "server_message", raw }));
+}
+
+export function lastResultSettled(
+    settled: keyof typeof SETTLED,
+): (state: LiveClient) => readonly LiveEvent[] {
+    return (state) => [...settledMessages(settled, state), resultShown(state)];
 }
 
 export function endsSettled(
     settled: keyof typeof SETTLED,
 ): (state: LiveClient) => readonly LiveEvent[] {
-    return (state) => {
-        const story: Settled = SETTLED[settled];
-        const raws = [
-            ...(story.unlocksAchievements === true ? [unlockedMessage()] : []),
-            settledMessage(story),
-        ];
-        const messages = raws.map((raw): LiveEvent => ({
-            at: state.now,
-            kind: "server_message",
-            raw,
-        }));
-        return [...messages, ...endsUnsettled(state)];
-    };
+    return (state) => [...settledMessages(settled, state), ...endsUnsettled(state)];
 }

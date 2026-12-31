@@ -322,7 +322,7 @@
     "ranked.play_again": "Play again",
     "ranked.progress": "{rank}, {points}",
     "ranked.result.down": "Down to {rank}",
-    "ranked.result.progress": "{before} → {after}",
+    "ranked.result.now": "→ {after}",
     "ranked.result.reached_1d": "Medium bots can sit down from now on, and last costs 100 in a hanchan.",
     "ranked.result.reached_4d": "From now on, last costs 200 in a hanchan.",
     "ranked.result.title": "Rank",

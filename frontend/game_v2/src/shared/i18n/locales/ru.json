@@ -338,7 +338,7 @@
     "ranked.play_again": "Сыграть ещё раз",
     "ranked.progress": "{rank}, {points}",
     "ranked.result.down": "Понижение: {rank}",
-    "ranked.result.progress": "{before} → {after}",
+    "ranked.result.now": "→ {after}",
     "ranked.result.reached_1d": "Теперь за стол могут сесть средние боты, а последнее место в ханчане стоит 100.",
     "ranked.result.reached_4d": "Теперь последнее место в ханчане стоит 200.",
     "ranked.result.title": "Ранг",

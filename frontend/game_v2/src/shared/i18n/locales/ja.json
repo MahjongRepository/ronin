@@ -314,7 +314,7 @@
     "ranked.play_again": "もう一度対局",
     "ranked.progress": "{rank}・{points}",
     "ranked.result.down": "{rank}に降格",
-    "ranked.result.progress": "{before} → {after}",
+    "ranked.result.now": "→ {after}",
     "ranked.result.reached_1d": "これからは中級ボットとも同卓することがあります。半荘戦の最下位は−100になります。",
     "ranked.result.reached_4d": "これからは半荘戦の最下位が−200になります。",
     "ranked.result.title": "ランク",
