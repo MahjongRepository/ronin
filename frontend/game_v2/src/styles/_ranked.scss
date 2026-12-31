@@ -18,14 +18,6 @@ $beside-min-width: 45rem;
     --stakes-gap: #{s(0.9)};
 
     display: flex;
-    flex-direction: column;
-    gap: s(0.3);
-    min-width: 0;
-    margin: 0;
-}
-
-.ranked-stakes__places {
-    display: flex;
     flex-wrap: wrap;
     gap: s(0.2) var(--stakes-gap);
     margin: 0;
@@ -64,50 +56,13 @@ $beside-min-width: 45rem;
     }
 }
 
-.ranked-stakes__note {
-    margin: 0;
-    font-size: s(0.8);
-    line-height: 1.3;
-    color: var(--ronin-text-secondary);
-    text-wrap: pretty;
-
-    &--warning {
-        color: var(--ronin-warning);
-    }
-}
-
 .board-overlay__panel:has(> .seating--ranked) {
     width: min(var(--panel-room), max(var(--opening-center-width, 0px), #{s(28)}));
 }
 
 :where(.game-board):where(#{queries.$phone-board}) {
-    .board-overlay__panel:has(> .seating--ranked) {
-        width: min(var(--panel-room), #{s(34)});
-    }
-
     .ranked-stakes {
         --stakes-gap: #{s(0.6)};
-    }
-
-    .ranked-stakes__note--warning {
-        font-size: s(0.72);
-    }
-
-    .seating--ranked {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: center;
-        gap: s(0.15) s(0.8);
-
-        > .seating__title,
-        > .seating__seats,
-        .ranked-stakes__note--warning {
-            grid-column: 1 / -1;
-        }
-
-        > div.ranked-stakes {
-            display: contents;
-        }
     }
 }
 
@@ -225,12 +180,6 @@ $beside-min-width: 45rem;
     }
 }
 
-.rank-result__new-stakes {
-    font-size: s(0.8);
-    color: var(--ronin-text);
-    text-wrap: pretty;
-}
-
 .rank-result:not(.rank-result--awaited) {
     .rank-result__now {
         animation: rank-appears 240ms ease-out $rank-at backwards;
@@ -242,8 +191,7 @@ $beside-min-width: 45rem;
 
     &:is(.rank-result--up, .rank-result--down) {
         .rank-result__title,
-        .rank-result__now,
-        .rank-result__new-stakes {
+        .rank-result__now {
             animation: rank-appears 240ms ease-out $old-bar-filled-at backwards;
         }
 
@@ -263,7 +211,6 @@ $beside-min-width: 45rem;
 
 .rank-result .rank-result__title,
 .rank-result .rank-result__now,
-.rank-result .rank-result__new-stakes,
 .rank-result .rank-result__track,
 .rank-result .rank-result__track::before {
     @include queries.reduced-motion {

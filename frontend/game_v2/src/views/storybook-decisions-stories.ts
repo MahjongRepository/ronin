@@ -125,7 +125,6 @@ export const STORY_KEYS = [
     "game_start_waiting",
     "game_resume",
     "ranked_start",
-    "ranked_start_last_drops",
     "chi_offer",
     "red_five_pon_offer",
     "call_prompt",
@@ -469,10 +468,6 @@ export const DECISION_STORIES: Readonly<Record<DecisionStoryKey, DecisionStory>>
     ranked_start: {
         ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start"),
         atTable: atRankedTable("1d", BOTS_AT_1_DAN, RISING_STAKE),
-    },
-    ranked_start_last_drops: {
-        ...checkpoint("call_prompt_seat_1", "dealt", "Ranked: start, last drops a dan"),
-        atTable: atRankedTable("4d", BOTS_FROM_3_DAN, LAST_DROPS_STAKE),
     },
     reconnect_owed: checkpoint("double_ron_seat_1", "reconnected", "Reconnect owed"),
     red_five_pon_offer: checkpoint(

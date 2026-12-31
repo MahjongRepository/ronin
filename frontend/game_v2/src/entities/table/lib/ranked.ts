@@ -42,7 +42,6 @@ export interface PlaceStake {
 export interface RankedStakesDisplay {
     readonly now: string;
     readonly places: readonly PlaceStake[];
-    readonly dropWarning: string | null;
 }
 
 export interface ViewerStake extends RankPoints {
@@ -107,8 +106,6 @@ export function rankedStakesDisplay(
         return null;
     }
     return {
-        dropWarning:
-            stake.outcomesByPlace.at(-1)?.change === "down" ? t("ranked.last_drops") : null,
         now: rankPointsText(stake),
         places: placeStakes(stake),
     };

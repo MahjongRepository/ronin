@@ -6,7 +6,7 @@ import { type GameMode } from "@/shared/game-mode";
 import { type MessageKey, t } from "@/shared/i18n";
 import { GAME_TYPE, type GameType, WIND, seatDistance } from "@/shared/protocol";
 
-import { type RankedStakesDisplay, rankedSeatName, rankedStakesDisplay } from "./ranked";
+import { rankedSeatName } from "./ranked";
 
 const GAME_TYPE_NAMES: Readonly<Record<GameType, MessageKey>> = {
     [GAME_TYPE.HANCHAN]: "game.type.hanchan",
@@ -34,7 +34,6 @@ export interface GameStartDisplayState {
     readonly gameType: string | null;
     readonly round: string;
     readonly seats: readonly GameStartSeat[];
-    readonly rankedStakes: RankedStakesDisplay | null;
 }
 
 /** Whose seating a view reads: the round's dealer (East), the viewer's seat, and whether the scores show. */
@@ -103,7 +102,6 @@ export function tableSeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameTypeName(table),
-        rankedStakes: rankedStakesDisplay(table, viewerSeat),
         round: formatRoundName(table.roundWind, table.roundInWind, table.honbaSticks),
         seats: seatsInWindOrder(table, {
             dealer: table.dealerSeat,
@@ -124,7 +122,6 @@ export function replaySeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameTypeName(table),
-        rankedStakes: null,
         round: roundName(WIND.EAST, 1),
         seats: seatsInWindOrder(table, {
             dealer: table.firstDealerSeat,
@@ -142,7 +139,6 @@ export function observeSeatingDisplay(
 ): GameStartDisplayState {
     return {
         gameType: gameName(mode, gameType),
-        rankedStakes: null,
         round: roundName(WIND.EAST, 1),
         seats: players.map((name, wind) => ({
             isAiPlayer: false,

@@ -8,7 +8,6 @@ import {
     failureDisplay,
 } from "@/entities/client";
 import { type SessionState, describePlayerSessionStatus } from "@/entities/session";
-import { t } from "@/shared/i18n";
 
 import { STORYBOOK_INDEX } from "./storybook-nav";
 
@@ -42,13 +41,11 @@ const RETRIES_SPENT: SessionState = {
 };
 
 /**
- * The rotate panel's stories: a seat waiting on others, one owing the game's start its confirm and one that sent it, one
- * whose decision counts down, one owing a round result's confirm, the edge cases, the question leaving mid-game asks, and an end that stopped the session on the page.
+ * The rotate panel's stories: a seat waiting on others, one whose decision counts down, one owing a round result's
+ * confirm, the edge cases, the question leaving mid-game asks, and an end that stopped the session on the page.
  */
 const ROTATE_STORIES = [
     "waiting",
-    "start",
-    "start_sent",
     "tap_to_play",
     "countdown",
     "result",
@@ -75,7 +72,6 @@ function storyProps(
         gameRuns: true,
         leave,
         offersLandscape: false,
-        opening: null,
         owedCountdown: countdown,
         status: describePlayerSessionStatus(session),
         testPlay: false,
@@ -99,23 +95,6 @@ const STORY_PROPS: Readonly<Record<RotateStory, RotatePanelView>> = {
         move: "result",
         secondsLeft: 8,
     }),
-    start: {
-        ...storyProps(PLAYING, { clock: null, kind: "running", move: "start", secondsLeft: 8 }),
-        opening: {
-            action: {
-                command: { intent: { type: "confirm_opening" }, kind: "intent" },
-                label: t("common.ok"),
-                pressed: null,
-                tiles: [],
-            },
-            secondsLeft: 8,
-            waiting: false,
-        },
-    },
-    start_sent: {
-        ...storyProps(PLAYING, null),
-        opening: { action: null, secondsLeft: 6, waiting: true },
-    },
     tap_to_play: { ...storyProps(PLAYING, null), offersLandscape: true },
     untimed: storyProps(PLAYING, { kind: "untimed", move: "turn" }),
     waiting: storyProps(PLAYING, null),

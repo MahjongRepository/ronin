@@ -42,8 +42,7 @@ Anything else describes the current form.
   A portrait viewport under 768px wide sees the rotate
   panel in the page's place, which says that play goes on (a replay's offers the game history). Where a phone's browser
   can turn the page itself (Android), a live game's panel offers a tap that opens it in full screen, in landscape,
-  which also takes the system's bars and its gesture handle off the hand. Where it cannot (iPhone), the panel has the OK
-  that starts the game. The panel's buttons stand at the screen's
+  which also takes the system's bars and its gesture handle off the hand. The panel's buttons stand at the screen's
   foot, in the thumb's reach, and never move as the turn's countdown comes and goes. A wider viewport, such as
   a tall desktop window, keeps the page. A phone's board ignores the bottom safe inset (the owner's decision), so the
   hand sits on the screen's edge. The page mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.
@@ -572,9 +571,8 @@ usable beside it.
   viewer. Live, it stands over the dealt table until play starts, its one OK the seat's start confirm. A page that joins
   a game in play shows it once, briefly (`OPENING_SCREEN_MS`); a reconnect on a page that already showed it brings none.
   A ranked game says so first in the heading, and each seat shows its person's rank or its bot's level in words in
-  place of the AI mark; the name plates carry neither. Beside OK on a phone, above it elsewhere, stands what each place
-  does for the viewer's own points, a rank within reach first; a last place that costs the rank is a warning of its own
-  above them, saying that several last places in a row are the reason.
+  place of the AI mark; the name plates carry neither. What each place does for the viewer's rank stands only in the
+  game information.
 - **Leave question.** Modal, and asked by the leave button and the settings menu alike, so a stray tap loses nothing:
   staying is the clear default. Its dim covers everything, a replay's controls and a call's word included, since
   nothing but the answer acts under it. Live it says that an AI takes the seat over; a replay's and an observed
@@ -631,8 +629,8 @@ usable beside it.
   place badges are accented in turn, then the player's new achievements land. A game that ended by tobi is never shown
   as a failure.
 - **Rank after a ranked game.** Decision: it heads the achievements' column, so the scores and the buttons stand where
-  they are whether or not the server has settled the rank: until then its room is kept, blank. It tells the rank and
-  its points before and after, the bar of the points against what the next rank needs, and going up or down in words,
+  they are whether or not the server has settled the rank: until then its room is kept, with a line that says so. It
+  tells the rank and its points before and after, the bar of the points against what the next rank needs, and going up or down in words,
   since each rank counts its own points: going up can show fewer of them and going down more. Going up fills the old
   bar, names the new rank, then shows the new bar; 7 dan has no bar. The achievements land only after it, so the two
   never compete.
@@ -737,9 +735,9 @@ motion; its word is the cog's title. While the server stops answering, the notic
   button beside it to copy it and, in its sentence, a link to how to check it. The rules are the ruleset (Standard, or
   Custom at a table that changed any), the length (Hanchan or Tonpuu, in a sanma game too), the seconds a turn and a hand's whole
   time bank give, whether hints are on and, across the full width below them, what a custom ruleset changes.
-  A ranked game's stakes follow them, as on its opening screen. It blocks the board as Help does while the game goes on behind it, so it takes the focus
-  itself, its cross one Tab away with no ring until then; a click or tap on the board beside it closes it too, and does
-  nothing else. If the next deal comes while it is open, it shows the new round's hash.
+  A ranked game's stakes follow them: the viewer's rank points now and after each place. It blocks the board
+  as Help does while the game goes on behind it, so it takes the focus itself, its cross one Tab away with no ring
+  until then; a click or tap on the board beside it closes it too, and does nothing else. If the next deal comes while it is open, it shows the new round's hash.
 - The lobby's settings are the same ones: the header, the tabs, the groups, the colours and the sizes are shared
   (`frontend/shared/src/settings.scss`, `settings-frame.ts`, `game-settings.ts`, `board-settings.ts`), so the menu wears
   the lobby's green, not the board's gold. Only the frame is the game's own: a panel under the cog that leaves the board

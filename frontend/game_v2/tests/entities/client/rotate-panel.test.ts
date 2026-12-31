@@ -1,16 +1,11 @@
 import { render } from "lit-html";
 import { describe, expect, it } from "vitest";
 
-import { checkpointState } from "#tests/fixtures/seat-transcripts";
 import {
     type DecisionCountdown,
     type LeaveControls,
-    NO_PLAY_UI,
-    type PlayCommand,
     RotatePanel,
     type RotatePanelView,
-    playDisplay,
-    stepGameClient,
 } from "@/entities/client";
 import { CONNECTION_STATUS } from "@/shared/protocol";
 
@@ -25,12 +20,12 @@ function inBank(secondsLeft: number): DecisionCountdown {
     return { clock, kind: "running", move: "turn", secondsLeft };
 }
 
-function renderPanel(
-    view: RotatePanelView,
-    onCommand: (command: PlayCommand) => void = () => {},
-): HTMLElement {
+function renderPanel(view: RotatePanelView): HTMLElement {
     const host = document.createElement("div");
-    render(RotatePanel(view, onCommand), host);
+    render(
+        RotatePanel(view, () => {}),
+        host,
+    );
     return host;
 }
 
@@ -47,7 +42,6 @@ describe("RotatePanel", () => {
                     gameRuns: true,
                     leave: LEAVE,
                     offersLandscape: false,
-                    opening: null,
                     owedCountdown: countdown,
                     status,
                     testPlay: false,
@@ -64,26 +58,5 @@ describe("RotatePanel", () => {
             "10 seconds or less left",
             "Time is up",
         ]);
-    });
-
-    it("confirms the game's start where the browser cannot turn the page, then waits, and offers it neither with Tap to play nor once play began", () => {
-        const dealt = checkpointState("own_turn_seat_1", "dealt");
-        const intent = { type: "confirm_opening" } as const;
-        const sent = stepGameClient(dealt, { at: 1000, intent, kind: "intent" }).state;
-        const playing = checkpointState("own_turn_seat_1", "first draw");
-        const commands: PlayCommand[] = [];
-        function startButton(state: typeof dealt, canEnterLandscape = false): Element | null {
-            const view = playDisplay(state, { ...NO_PLAY_UI, canEnterLandscape });
-            return renderPanel(view, (command) => commands.push(command)).querySelector(
-                ".rotate-panel__start",
-            );
-        }
-
-        startButton(dealt)?.dispatchEvent(new MouseEvent("click"));
-
-        expect(commands).toEqual([{ intent, kind: "intent" }]);
-        expect(startButton(sent)?.matches(":disabled")).toBe(true);
-        expect(startButton(dealt, true)).toBeNull();
-        expect(startButton(playing)).toBeNull();
     });
 });

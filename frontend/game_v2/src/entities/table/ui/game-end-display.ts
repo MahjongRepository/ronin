@@ -11,15 +11,9 @@ import { PlayerName } from "./player-name";
 
 const MOST_UNLOCK_ROWS = 4;
 const MOST_UNLOCK_ROWS_BELOW_RANK = 3;
-const MOST_UNLOCK_ROWS_BELOW_NEW_STAKES = 2;
 
 function mostUnlockRows(rank: GameEndRankDisplay | null): number {
-    if (rank === null) {
-        return MOST_UNLOCK_ROWS;
-    }
-    return rank.newStakes === null
-        ? MOST_UNLOCK_ROWS_BELOW_RANK
-        : MOST_UNLOCK_ROWS_BELOW_NEW_STAKES;
+    return rank === null ? MOST_UNLOCK_ROWS : MOST_UNLOCK_ROWS_BELOW_RANK;
 }
 
 function SeatRow(seat: GameEndSeat, accentTurn: number): TemplateResult {

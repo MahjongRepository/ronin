@@ -1,7 +1,7 @@
 import { type RankCode, rankName } from "@ronin/shared/rank-names";
 
 import { type TableState } from "@/entities/table/model/types";
-import { type MessageKey, formatNumber, t } from "@/shared/i18n";
+import { formatNumber, t } from "@/shared/i18n";
 import { type RankedSettledMessage } from "@/shared/protocol";
 
 import { type RankPoints, rankPointsText, viewerRankStake } from "./ranked";
@@ -18,13 +18,7 @@ export interface GameEndRankDisplay {
     readonly afterUnlessSame: string | null;
     readonly barShareBefore: number | null;
     readonly barShareAfter: number | null;
-    readonly newStakes: string | null;
 }
-
-const NEW_STAKES_ON_REACHING: Readonly<Partial<Record<RankCode, MessageKey>>> = {
-    "1d": "ranked.result.reached_1d",
-    "4d": "ranked.result.reached_4d",
-};
 
 function barShare({ needed, points }: RankProgress): number | null {
     return needed === null ? null : points / needed;
@@ -65,14 +59,12 @@ function outcomeDisplay(
     noteUnlessSettled: string | null,
 ): GameEndRankDisplay {
     const tone = rankTone(before, outcome);
-    const newStakes = tone === "up" ? NEW_STAKES_ON_REACHING[outcome.rank] : undefined;
     const after = outcome.change === null ? formatNumber(outcome.points) : rankPointsText(outcome);
     return {
         afterUnlessSame: tone === "no_change" ? null : after,
         barShareAfter: null,
         barShareBefore: null,
         before: rankPointsText(before),
-        newStakes: newStakes === undefined ? null : t(newStakes),
         noteUnlessSettled,
         title: rankTitle(tone, outcome.rank),
         tone,

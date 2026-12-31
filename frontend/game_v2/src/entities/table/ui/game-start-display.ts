@@ -8,7 +8,6 @@ import { t } from "@/shared/i18n";
 
 import { type PanelAction, PanelActions } from "./panel-actions";
 import { PlayerName } from "./player-name";
-import { RankedStakes } from "./ranked-stakes";
 
 /** What a view adds under and to the seating: its own controls, and a replay's pick of the seat to view from. */
 export interface GameStartControls {
@@ -76,18 +75,16 @@ export function GameStartDisplay(
         display.gameType === null
             ? display.round
             : t("game.seating.heading", { round: display.round, type: display.gameType });
-    const { rankedStakes } = display;
     const classes = [
         "seating",
         display.seats.some((seat) => seat.score !== null) ? "seating--scored" : "",
-        rankedStakes === null ? "" : "seating--ranked",
+        display.seats.some((seat) => seat.rankOrBotLevel !== null) ? "seating--ranked" : "",
     ]
         .filter(Boolean)
         .join(" ");
     return html`<section class=${classes} aria-label=${t("game.seating.label")}>
         <h2 class="seating__title">${heading}</h2>
         <ol class="seating__seats">${display.seats.map((seat) => seatRow(seat, onPickSeat))}</ol>
-        ${rankedStakes === null ? nothing : RankedStakes(rankedStakes)}
         ${PanelActions(actions)}${controls ?? nothing}
     </section>`;
 }
