@@ -29,13 +29,16 @@ const (
 const (
 	manualFrame               = "man/frame"
 	manualRulesDocument       = "man/rules"
+	manualRatingDocument      = "man/rating"
 	manualTournamentsDocument = "man/tournaments"
 	manualWallDocument        = "man/wall"
 )
 
 var (
 	legalDocuments  = [...]string{termsDocument, privacyDocument}
-	manualDocuments = [...]string{manualRulesDocument, manualTournamentsDocument, manualWallDocument}
+	manualDocuments = [...]string{
+		manualRulesDocument, manualRatingDocument, manualTournamentsDocument, manualWallDocument,
+	}
 )
 
 func documentPage(document, locale string) string {
@@ -253,6 +256,10 @@ func (s *Site) privacy(w http.ResponseWriter, r *http.Request) {
 
 func (s *Site) manualRules(w http.ResponseWriter, r *http.Request) {
 	s.document(w, r, manualRulesDocument)
+}
+
+func (s *Site) manualRating(w http.ResponseWriter, r *http.Request) {
+	s.document(w, r, manualRatingDocument)
 }
 
 func (s *Site) manualTournaments(w http.ResponseWriter, r *http.Request) {

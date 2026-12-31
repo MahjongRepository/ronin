@@ -1,33 +1,235 @@
 @use "@/styles/breakpoints";
 
 .lobby-actions {
-    margin-block: 0 2.5rem;
+    margin-block: 0 2rem;
 
     .lobby-seated-hint + & {
         margin-top: 1rem;
     }
 
     @media (width <= breakpoints.$phone) {
-        margin-bottom: 2rem;
+        margin-bottom: 1.75rem;
     }
 }
 
-.lobby-actions-intro {
-    margin: 0 0 1.25rem;
-    font-size: 0.875rem;
-    color: var(--ronin-text-secondary);
+.lobby-home-icon {
+    flex: none;
+    width: auto;
+    height: var(--home-icon, 2.25rem);
+    fill: currentcolor;
+}
+
+.lobby-mode-tabs {
+    --home-icon: 3.25rem;
+
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2.5rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 9px;
+
+    .mode-switch {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 18rem;
+        margin-bottom: 0.875rem;
+        padding: 0;
+        border-color: var(--ronin-control-border);
+        background: none;
+    }
+
+    .mode-switch button {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        min-height: 2.875rem;
+        padding: 0;
+        font-size: 1.0625rem;
+    }
+
+    .mode-switch button[aria-pressed="true"] {
+        background: var(--pico-primary);
+        color: #0b1113;
+    }
+
+    .mode-switch button[aria-pressed="false"] {
+        color: var(--ronin-text);
+
+        .lobby-mode-check {
+            display: none;
+        }
+    }
+
+    .lobby-mode-tab-label {
+        line-height: 1.25;
+    }
+
+    .lobby-ranked-waiting {
+        color: var(--ronin-text-secondary);
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+
+    > .lobby-home-icon {
+        color: var(--pico-primary);
+    }
+
+    @media (width < breakpoints.$laptop) {
+        gap: 1.25rem;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        --home-icon: 2.75rem;
+
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.875rem;
+        margin-bottom: 1.25rem;
+
+        .mode-switch {
+            width: 100%;
+            margin-bottom: 0;
+        }
+
+        .mode-switch button {
+            font-size: 1.0625rem;
+        }
+
+        .lobby-road-side {
+            transform: scale(0.85);
+        }
+
+        > .lobby-home-icon {
+            margin-left: 0.75rem;
+        }
+    }
+}
+
+.lobby-mode-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+
+    @media (width < 360px) {
+        gap: 0.25rem;
+    }
+}
+
+.lobby-mode-check {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    @media (width < 360px) {
+        width: 0.8125rem;
+        height: 0.8125rem;
+    }
+}
+
+.lobby-road {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 28px;
+    color: var(--pico-primary);
+    fill: currentcolor;
+    pointer-events: none;
+
+    .lobby-road-side {
+        fill: color-mix(in srgb, currentcolor 50%, var(--pico-background-color));
+    }
+
+    .lobby-road-tuft {
+        transform: translateX(28.75rem);
+    }
+
+    .lobby-road-far path {
+        fill: color-mix(in srgb, currentcolor 15%, var(--pico-background-color));
+    }
+
+    @media (width < breakpoints.$laptop) {
+        .lobby-road-wide,
+        .lobby-road-tuft {
+            display: none;
+        }
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        .lobby-road-middle {
+            display: none;
+        }
+    }
+
+    @media (width > breakpoints.$tablet) {
+        .lobby-road-small {
+            display: none;
+        }
+    }
+
+    @media (width >= breakpoints.$laptop) {
+        .lobby-road-middle {
+            display: none;
+        }
+    }
+
+    &,
+    & svg {
+        .lobby-mode-tabs & {
+            overflow: visible;
+        }
+    }
 }
 
 .lobby-mode {
-    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    column-gap: 1.5rem;
 
-    & + & {
-        margin-top: 1.5rem;
+    > section {
+        margin-bottom: 0;
     }
 
+    > :is(.lobby-bots, .lobby-ranked) {
+        display: grid;
+        grid-row: 1 / span 3;
+        grid-template-rows: subgrid;
+    }
+
+    @media (width <= breakpoints.$tablet) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        row-gap: 1.25rem;
+
+        > :is(.lobby-bots, .lobby-ranked) {
+            grid-row: auto;
+            grid-template-rows: none;
+        }
+    }
+}
+
+.lobby-bots {
     .lobby-section-header {
         position: relative;
-        margin-bottom: 0.5rem;
+        align-items: center;
+        align-self: start;
+        min-height: 1.75rem;
+        margin-bottom: 0.375rem;
+
+        @media (breakpoints.$tablet < width < breakpoints.$laptop) {
+            min-height: 0;
+        }
+    }
+
+    h2 {
+        font-size: 1.125rem;
     }
 
     .hint {
@@ -41,12 +243,6 @@
         box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 40%);
         white-space: pre-line;
     }
-
-    @media (width <= breakpoints.$tablet) {
-        & + & {
-            margin-top: 1.25rem;
-        }
-    }
 }
 
 .lobby-mode-alias {
@@ -56,57 +252,112 @@
 
 .lobby-choices {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     border: 1px solid var(--ronin-edge);
     border-radius: var(--ronin-corner-panel);
     background: var(--ronin-surface);
     overflow: hidden;
+}
 
-    > :nth-child(even) {
-        border-left: 1px solid var(--ronin-border);
-    }
+.lobby-choices {
+    container-type: inline-size;
+    grid-auto-rows: 1fr;
 
-    > :nth-child(n + 3) {
+    > * + .lobby-choice {
         border-top: 1px solid var(--ronin-border);
     }
 
     @media (width <= breakpoints.$tablet) {
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-auto-rows: auto;
+    }
+}
 
-        > :nth-child(n) {
-            border-top: 1px solid var(--ronin-border);
-            border-left: 0;
-        }
+.lobby-choices .lobby-action-hint {
+    text-wrap: balance;
 
-        > :has([data-level="easy"]) {
-            order: -1;
-            border-top: 0;
-        }
+    @container (width < 356px) {
+        font-size: 13px;
+        letter-spacing: -0.02em;
+    }
+}
+
+.lobby-bot-levels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: center;
+    gap: 0.4375rem 0.75rem;
+    padding: 0.9375rem 1.25rem 0.75rem;
+
+    .lobby-action-hint {
+        grid-column: 1 / -1;
+    }
+
+    @media (width < breakpoints.$desktop) {
+        column-gap: 0.5rem;
+        padding-inline: 0.75rem;
+    }
+
+    @container (width < 356px) {
+        column-gap: 0.375rem;
+        padding-inline: 0.625rem;
+    }
+}
+
+.lobby-wind {
+    flex: none;
+    width: 1em;
+    color: var(--ronin-text-secondary);
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1;
+
+    @media (width < breakpoints.$desktop) {
+        font-size: 1.75rem;
+    }
+
+    @container (width < 325px) {
+        display: none;
     }
 }
 
 .lobby-choice {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    gap: 1rem;
     min-height: 5rem;
     margin: 0;
     padding: 0.75rem 1.25rem;
 
-    @media (width < breakpoints.$laptop) {
-        padding-inline: 0.875rem;
+    .lobby-action-text {
+        flex: 1;
     }
 
-    @media (width <= breakpoints.$tablet) {
-        display: grid;
-        grid-column: 1 / -1;
-        grid-template-columns: subgrid;
-        min-height: 3.75rem;
-        padding-block: 0.5rem;
+    @media (width < breakpoints.$desktop) {
+        gap: 0.625rem;
+        padding-inline: 0.75rem;
+    }
 
-        @supports not (grid-template-columns: subgrid) {
-            grid-template-columns: minmax(0, 1fr) auto;
+    @media (width <= breakpoints.$phone) {
+        min-height: 4.25rem;
+        padding: 0.5rem 0.75rem;
+    }
+
+    @container (width < 356px) {
+        gap: 0.5rem;
+        padding-inline: 0.625rem;
+
+        .lobby-choice-btn {
+            min-width: 5.375rem;
+            padding-inline: 0.625rem;
+        }
+    }
+
+    @container (width < 336px) {
+        gap: 0.4375rem;
+
+        .lobby-choice-btn {
+            min-width: 0;
+            padding-inline: 0.4375rem;
         }
     }
 }
@@ -114,6 +365,8 @@
 .lobby-choice-btn {
     flex-shrink: 0;
     width: auto;
+    min-width: 6.625rem;
+    line-height: 1.25;
     min-height: var(--ronin-touch-target);
     margin: 0;
     padding: 0.375rem 1.25rem;
@@ -134,12 +387,24 @@
     }
 
     @media (width < breakpoints.$laptop) {
-        padding-inline: 0.875rem;
+        padding-inline: 0.75rem;
     }
+}
 
-    @media (width <= breakpoints.$tablet) {
-        width: 100%;
-    }
+.lobby-bots-btn.lobby-choice-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0.25rem;
+    line-height: 1.2;
+}
+
+.lobby-bot-rank {
+    font-size: 0.75rem;
+    font-weight: 400;
+    opacity: 0.75;
 }
 
 .lobby-actions--held {

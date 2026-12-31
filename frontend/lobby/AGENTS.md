@@ -237,9 +237,15 @@ height, which keeps the chat's draft, scroll position and auto-scroll without ad
 
 ## Bot shortcut
 
-The home page has one section per mode of `GAME_MODES`, each with the same choices: the bot levels and a custom table.
-Both modes state the same bot ranks, and the ? beside each heading says what they mean and who plays. Only a
-choice's button acts, never its whole cell: solid for the bots, which start at once, secondary for the custom table.
+The home page shows one mode of `GAME_MODES` at a time: the bot levels, Ranked and a custom table. Its switch keeps the
+last pressed mode in this browser (`lobby/shown-mode.ts`), so the page comes back to it after a game; it writes no
+address and no history entry, and an open page never follows another tab's press. The hidden mode's segment says how many
+wait there for a ranked game, since nothing else on the page would. The last table, the open tables and the current games
+always show both modes.
+
+Only the switch carries icons (`lobby/home-icons-ui.ts`), one ronin per seat; a choice's button has none. The road above it
+(`lobby/mode-road-ui.ts`) is the page's one ornament: a tree and a gate, with nothing more added. A bot button says its level and
+the rank the bots play at, the ? beside the heading says who they are, and a line under the buttons that a press starts the game at once.
 
 The bot choices and the last table's "Play again" start the game with one request
 (`POST /api/lobby/bot-games`) and open no room: the click puts the game page's loader over the lobby at once, so the
@@ -257,7 +263,7 @@ user sees lobby, loader, board.
 
 ## Ranked
 
-Under each mode's choices the home page has a Ranked group of its own (`lobby/ranked-ui.ts`): the player's rank and one
+Beside the bots the home page has the shown mode's Ranked group (`lobby/ranked-ui.ts`): the player's rank and one
 choice per game length, each a link to `/ranked/{game type}`, the only way into a ranked game. A guest sees the choices with
 their buttons disabled and a note to register in place of the rank; at the address itself it reads the same and never
 waits.
@@ -296,10 +302,10 @@ waits.
   stored type, the value a room request sends); a view never asks which mode it is. Player
   count and game length are separate facts and never stand in for each other: a game shows its length (南 or 東,
   Hanchan) the same way in both modes, a listed table names it only when it is a tonpusen, and neither carries a mode badge, since its seats already show the count. Where no
-  seats are in sight (the home sections, the last table, an invite's text) the count is written as in the switch.
+  seats are in sight (the last table, an invite's text) the count is written as in the switch.
 * Every page that splits its content by mode draws the one segmented control of `mode-switch.ts`: stats show one mode
   at a time (the profile's Ranked block always shows both), the games history adds All first. A press adds a history entry, so Back undoes it, and the page's tabs
-  keep the mode. The games history never combines the tournament filter with a mode without tournaments: the newer
+  keep the mode; the home page is the exception (Bot shortcut). The games history never combines the tournament filter with a mode without tournaments: the newer
   choice drops the older. A player's name links to their stats in the mode of the row or card it sits on, and a levelled
   bot's seat (`ai-hard-2`) to its level's page (`ai-hard`).
 * A player's stats page also narrows to one kind of opponents (`?opponents=`), which counts in its games, recent games chart and

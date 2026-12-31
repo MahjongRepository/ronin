@@ -16,6 +16,7 @@ import {
 } from "@/lobby/handlers";
 import { type LobbyFeedWatch, watchLobbyFeed } from "@/lobby/lobby-feed";
 import { createReleaseReload } from "@/lobby/release-reload";
+import { shownModeStore } from "@/lobby/shown-mode";
 import { type LobbyState, createLobbyState, noticeFromUrl } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
 import { lastTableStore } from "@/room/last-table";
@@ -164,6 +165,11 @@ export function mountLobbyView(host: HTMLElement, url: URL, deps: LobbyViewDeps)
                 ...context,
                 onGameOver: () => void loadRanked(state, context),
             }),
+        showMode: (mode: GameMode) => {
+            state.shownMode = mode;
+            shownModeStore.save(mode.gameType);
+            render();
+        },
     };
 
     function render(): void {

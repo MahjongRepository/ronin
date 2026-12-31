@@ -4,6 +4,7 @@ import { type CurrentGame } from "@/current-games";
 import { FOUR_PLAYER, type GameMode, SANMA, gameModeOfRoom } from "@/game-modes";
 import { type MessageKey } from "@/i18n";
 import { type RankedModes, type RankedWaiting } from "@/lobby/ranked";
+import { loadShownMode } from "@/lobby/shown-mode";
 import { type LastTable, lastTableStore } from "@/room/last-table";
 import { type BotCounts, readBotCounts } from "@/room/state";
 import { type LiveGameReturn, createLiveGameReturn } from "@/session";
@@ -71,6 +72,7 @@ export interface LobbyState {
     rankedLoadFailed: boolean;
     rankedWaiting: RankedWaiting;
     rooms: LobbyRooms | null;
+    shownMode: GameMode;
 }
 
 const LOBBY_NOTICES: ReadonlyMap<string, MessageKey> = new Map([
@@ -97,6 +99,7 @@ export function createLobbyState(notice: MessageKey | null): LobbyState {
         rankedLoadFailed: false,
         rankedWaiting: {},
         rooms: null,
+        shownMode: loadShownMode(),
     };
 }
 

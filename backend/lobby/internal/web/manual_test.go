@@ -30,7 +30,7 @@ func TestManual_ShouldOpenEachTabByItsAddressAndLeadOnlyToExistingSections(t *te
 
 	for _, locale := range []string{"en", "ja", "ru"} {
 		pages := map[string]string{}
-		for _, address := range []string{"/man", "/man/tournaments", "/man/wall"} {
+		for _, address := range []string{"/man", "/man/rating", "/man/tournaments", "/man/wall"} {
 			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, address, nil)
 			request.AddCookie(&http.Cookie{Name: "lang", Value: locale})
 			recorder := httptest.NewRecorder()

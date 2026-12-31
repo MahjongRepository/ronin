@@ -4,11 +4,13 @@ import { repeat } from "lit-html/directives/repeat.js";
 
 import { characterPickerTemplate } from "@/character/picker";
 import { currentGamesTemplate } from "@/current-games";
-import { BOT_LEVELS, BOT_RANK_NAMES, type BotLevel, GAME_MODES, type GameMode } from "@/game-modes";
+import { BOT_LEVELS, BOT_RANK_NAMES, type BotLevel, type GameMode } from "@/game-modes";
 import { hintControl } from "@/hint";
 import { type MessageKey, t, tParts } from "@/i18n";
 import { loadFailedTemplate } from "@/list-loading";
-import { type RankedModes, type RankedWaiting } from "@/lobby/ranked";
+import { type HomeIcon, homeIcon } from "@/lobby/home-icons-ui";
+import { roadTemplate } from "@/lobby/mode-road-ui";
+import { type RankedModes, type RankedWaiting, countRankedWaiting } from "@/lobby/ranked";
 import { rankedTemplate } from "@/lobby/ranked-ui";
 import {
     type LobbyRoom,
@@ -21,6 +23,7 @@ import {
     seatedTable,
     shownRooms,
 } from "@/lobby/state";
+import { modeSwitchTemplate } from "@/mode-switch";
 import { handOverJoinedMode } from "@/room/joined-mode";
 import { type LastTable, lastTableMode } from "@/room/last-table";
 import { seatNamesTemplate } from "@/seat-names";
@@ -38,6 +41,7 @@ export interface LobbyActions {
     readonly removeLastTable: () => void;
     readonly retryGames: () => void;
     readonly returnToGame: () => void;
+    readonly showMode: (mode: GameMode) => void;
 }
 
 interface ActionsView {
@@ -52,6 +56,7 @@ interface ActionsView {
     readonly rankedWaiting: RankedWaiting;
     readonly returning: boolean;
     readonly seated: boolean;
+    readonly shownMode: GameMode;
 }
 
 function alertTemplate(tone: "error" | "warning", key: MessageKey): TemplateResult {
@@ -100,36 +105,28 @@ function returnToGameTile(view: ActionsView, actions: LobbyActions): TemplateRes
     </button>`;
 }
 
-const MODE_ALIAS: Readonly<Record<GameMode["gameType"], MessageKey>> = {
-    hanchan: "lobby.mode.yonma",
-    sanma_hanchan: "lobby.mode.sanma",
-};
-
-const PLAY_WITH_BOTS_LABEL = {
-    easy: "lobby.action.easy_bots",
-    hard: "lobby.action.hard_bots",
-    medium: "lobby.action.medium_bots",
+const BOT_LEVEL_LABEL = {
+    easy: "lobby.bots.easy",
+    hard: "lobby.bots.hard",
+    medium: "lobby.bots.medium",
 } as const satisfies Readonly<Record<BotLevel, MessageKey>>;
+
+const MODE_ICON: Readonly<Record<GameMode["gameType"], HomeIcon>> = {
+    hanchan: "four-players",
+    sanma_hanchan: "three-players",
+};
 
 const HARD_BOTS_HINT: Readonly<Record<GameMode["gameType"], MessageKey>> = {
     hanchan: "lobby.action.hard_bots_hint",
     sanma_hanchan: "lobby.action.hard_sanma_bots_hint",
 };
 
-function botRanksHint(mode: GameMode): string {
+function botsHint(mode: GameMode): string {
     return [
         t("lobby.action.easy_bots_hint"),
         t("lobby.action.medium_bots_hint"),
         t(HARD_BOTS_HINT[mode.gameType]),
     ].join("\n");
-}
-
-function botsHintParts(level: BotLevel, free: number | null): string[] {
-    const isCounted = free !== null && free !== Infinity;
-    return [
-        t(BOT_RANK_NAMES[level]),
-        ...(isCounted ? [t("lobby.action.bots_free", { free })] : []),
-    ];
 }
 
 function labelPartsTemplate(parts: readonly (string | TemplateResult)[]): TemplateResult {
@@ -142,45 +139,46 @@ function roomLabelTemplate(parts: readonly (string | TemplateResult)[]): Templat
     return html`<span class="lobby-room-label">${labelPartsTemplate(parts)}</span>`;
 }
 
-function choiceTextTemplate(
-    labelId: string,
-    label: string,
-    hint: string | TemplateResult,
-): TemplateResult {
-    return html`<span class="lobby-action-text">
-        <span id=${labelId} class="lobby-action-label">${label}</span>
-        <span class="lobby-action-hint">${hint}</span>
-    </span>`;
-}
+const BOTS_TITLE_ID = "lobby-bots-title";
+const BOTS_START_ID = "lobby-bots-start";
 
-const HOME_BOT_LEVELS = ["medium", "hard", "easy"] as const satisfies readonly BotLevel[];
-
-function playWithBotsChoice(
+function botLevelButton(
     mode: GameMode,
     level: BotLevel,
     view: ActionsView,
     actions: LobbyActions,
 ): TemplateResult {
-    const free = view.botsAvailable?.[mode.gameType][level] ?? null;
-    const closed = view.maintenance || (free ?? 0) < mode.seatCount - 1;
-    const labelId = `${modeTitleId(mode)}-${level}`;
-    return html`<div class="lobby-choice">
-        ${choiceTextTemplate(
-            labelId,
-            t(PLAY_WITH_BOTS_LABEL[level]),
-            labelPartsTemplate(botsHintParts(level, free)),
-        )}
-        <button
-            type="button"
-            class="lobby-choice-btn lobby-bots-btn"
-            data-level=${level}
-            aria-describedby="${labelId} ${modeTitleId(mode)}"
-            ?disabled=${closed || view.creating !== null}
-            @click=${() => actions.playWithBots(mode, level)}
-        >
-            ${t("lobby.action.play")}
-        </button>
-    </div>`;
+    const free = view.botsAvailable?.[mode.gameType][level] ?? 0;
+    const closed = view.maintenance || view.creating !== null || free < mode.seatCount - 1;
+    return html`<button
+        type="button"
+        class="secondary lobby-choice-btn lobby-bots-btn"
+        data-level=${level}
+        aria-describedby="${BOTS_TITLE_ID} ${BOTS_START_ID}"
+        ?disabled=${closed}
+        @click=${() => actions.playWithBots(mode, level)}
+    >
+        <span>${t(BOT_LEVEL_LABEL[level])}</span>
+        <span class="lobby-bot-rank">${t(BOT_RANK_NAMES[level])}</span>
+    </button>`;
+}
+
+function botsTemplate(mode: GameMode, view: ActionsView, actions: LobbyActions): TemplateResult {
+    return html`<section class="lobby-bots" aria-labelledby=${BOTS_TITLE_ID}>
+        <div class="lobby-section-header">
+            <h2 id=${BOTS_TITLE_ID}>${t("lobby.bots.title")} · ${t(mode.playersKey)}</h2>
+            ${hintControl(botsHint(mode))}
+        </div>
+        <div class="lobby-choices">
+            <div class="lobby-bot-levels">
+                ${BOT_LEVELS.map((level) => botLevelButton(mode, level, view, actions))}
+                <span id=${BOTS_START_ID} class="lobby-action-hint"
+                    >${t("lobby.bots.starts_at_once")}</span
+                >
+            </div>
+            ${createTableTemplate(mode, view, actions)}
+        </div>
+    </section>`;
 }
 
 const MIX_PART = {
@@ -237,24 +235,26 @@ function lastTableTemplate(
     </section>`;
 }
 
-function createTableChoice(
+function createTableTemplate(
     mode: GameMode,
     view: ActionsView,
     actions: LobbyActions,
 ): TemplateResult {
     const opening = view.creating === mode;
     const openingOther = view.creating !== null && !opening;
-    const labelId = `${modeTitleId(mode)}-custom`;
-    return html`<div class="lobby-choice">
-        ${choiceTextTemplate(
-            labelId,
-            t("lobby.action.custom_table"),
-            t(opening ? "lobby.action.opening_table" : "lobby.action.custom_table_hint"),
-        )}
+    return html`<div class="lobby-choice lobby-custom">
+        <span class="lobby-action-text">
+            <span id="lobby-custom-label" class="lobby-action-label"
+                >${t("lobby.action.custom_table")}</span
+            >
+            <span id="lobby-custom-hint" class="lobby-action-hint"
+                >${t(opening ? "lobby.action.opening_table" : "lobby.action.custom_table_hint")}</span
+            >
+        </span>
         <button
             type="button"
             class="secondary lobby-choice-btn lobby-create-btn"
-            aria-describedby="${labelId} ${modeTitleId(mode)}"
+            aria-describedby="lobby-custom-label lobby-custom-hint"
             ?disabled=${view.maintenance || openingOther}
             aria-busy=${opening ? "true" : "false"}
             aria-disabled=${opening ? "true" : nothing}
@@ -265,32 +265,21 @@ function createTableChoice(
     </div>`;
 }
 
-function modeTitleId(mode: GameMode): string {
-    return `lobby-mode-${mode.gameType}`;
-}
-
-function modeTemplate(mode: GameMode, view: ActionsView, actions: LobbyActions): TemplateResult {
-    return html`<section
-        class="lobby-mode"
-        data-mode=${mode.gameType}
-        aria-labelledby=${modeTitleId(mode)}
-    >
-        <div class="lobby-section-header">
-            <h2 id=${modeTitleId(mode)}>${t(mode.playersKey)}</h2>
-            <small class="lobby-mode-alias">${t(MODE_ALIAS[mode.gameType])}</small>
-            ${hintControl(botRanksHint(mode))}
-        </div>
-        <div class="lobby-choices">
-            ${HOME_BOT_LEVELS.map((level) => playWithBotsChoice(mode, level, view, actions))}
-            ${createTableChoice(mode, view, actions)}
-        </div>
-        ${rankedTemplate(mode, {
-            closed: view.maintenance || view.creating !== null,
-            isGuest: view.isGuest,
-            modeUnlessLoading: view.ranked?.[mode.gameType] ?? null,
-            waiting: view.rankedWaiting,
-        })}
-    </section>`;
+function modeTabLabel(mode: GameMode, view: ActionsView): TemplateResult {
+    const waiting =
+        mode === view.shownMode || view.isGuest ? 0 : countRankedWaiting(mode, view.rankedWaiting);
+    return html`<span class="lobby-mode-tab-label"
+            ><svg class="lobby-mode-check" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M2.5 8.6 6.3 12.4 13.5 4" /></svg
+            >${t(mode.playersKey)}</span
+        >
+        ${
+            waiting === 0
+                ? nothing
+                : html`<span class="lobby-ranked-waiting"
+                      >${t("ranked.waiting", { count: waiting })}</span
+                  >`
+        }`;
 }
 
 function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResult {
@@ -300,13 +289,21 @@ function actionsTemplate(view: ActionsView, actions: LobbyActions): TemplateResu
             ${returnToGameTile(view, actions)}
         </div>`;
     }
+    const mode = view.shownMode;
     return html`<div class="lobby-actions${state}" ?inert=${view.held}>
-        ${
-            view.maintenance
-                ? nothing
-                : html`<p class="lobby-actions-intro">${t("lobby.action.bots_intro")}</p>`
-        }
-        ${GAME_MODES.map((mode) => modeTemplate(mode, view, actions))}
+        <div class="lobby-mode-tabs">
+            ${modeSwitchTemplate(mode, actions.showMode, (tab) => modeTabLabel(tab, view))}
+            ${homeIcon(MODE_ICON[mode.gameType])}${roadTemplate()}
+        </div>
+        <div class="lobby-mode" data-mode=${mode.gameType}>
+            ${botsTemplate(mode, view, actions)}
+            ${rankedTemplate(mode, {
+                closed: view.maintenance || view.creating !== null,
+                isGuest: view.isGuest,
+                modeUnlessLoading: view.ranked?.[mode.gameType] ?? null,
+                waiting: view.rankedWaiting,
+            })}
+        </div>
         ${view.lastTable === null ? nothing : lastTableTemplate(view.lastTable, view, actions)}
     </div>`;
 }
@@ -470,6 +467,7 @@ function lobbyTemplate(state: LobbyState, actions: LobbyActions): TemplateResult
                 rankedWaiting: state.rankedWaiting,
                 returning: state.liveGame.returning,
                 seated: seated !== null,
+                shownMode: state.shownMode,
             },
             actions,
         )}

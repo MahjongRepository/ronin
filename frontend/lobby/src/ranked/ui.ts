@@ -50,6 +50,7 @@ function endedTemplate(state: RankedState, actions: RankedActions): TemplateResu
             <p>${text}</p>
         </div>
         <div class="ranked-wait-actions">
+            <a href="/" class="lobby-link-btn secondary">${t("common.back_to_lobby")}</a>
             ${
                 offersWaitingAgain(state)
                     ? html`<button type="button" @click=${actions.waitAgain}>${t("ranked.wait.again")}</button>`
@@ -65,7 +66,6 @@ function endedTemplate(state: RankedState, actions: RankedActions): TemplateResu
                     ? nothing
                     : html`<a href="/rooms/${encodeURIComponent(seatedRoomId)}" class="lobby-link-btn">${t("common.go_to_table")}</a>`
             }
-            <a href="/" class="lobby-link-btn secondary">${t("common.back_to_lobby")}</a>
         </div>`;
 }
 
@@ -110,11 +110,11 @@ function waitTemplate(
     return html`${statusTemplate(state, now)}
         ${seatsTemplate(state.queue, seats)}
         <p class="ranked-wait-note">${t("ranked.wait.full_table_starts")}</p>
-        <div class="ranked-wait-actions">
-            <button type="button" class="ranked-wait-start" ?disabled=${!canStartWithBots(state, now)} @click=${actions.startWithBots}>
+        <div class="ranked-wait-answers">
+            <button type="button" class="secondary" ?disabled=${isStarting(state, now)} @click=${actions.cancel}>${t("common.cancel")}</button>
+            <button type="button" ?disabled=${!canStartWithBots(state, now)} @click=${actions.startWithBots}>
                 ${t("ranked.wait.start_with_bots")}
             </button>
-            <button type="button" class="secondary" ?disabled=${isStarting(state, now)} @click=${actions.cancel}>${t("common.cancel")}</button>
         </div>`;
 }
 

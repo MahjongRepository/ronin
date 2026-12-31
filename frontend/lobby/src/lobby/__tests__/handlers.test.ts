@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { FOUR_PLAYER } from "@/game-modes";
+import { FOUR_PLAYER, SANMA } from "@/game-modes";
 import { createRoom } from "@/lobby/handlers";
 import { type LobbyRoom, type LobbyState, createLobbyState } from "@/lobby/state";
 import { renderLobby } from "@/lobby/ui";
@@ -21,6 +21,7 @@ const NO_ACTIONS = {
     removeLastTable: () => {},
     retryGames: () => {},
     returnToGame: () => {},
+    showMode: () => {},
 };
 
 function listedRoom(name: string, roomId: string): LobbyRoom {
@@ -106,21 +107,22 @@ afterEach(() => {
 
 describe("createRoom", () => {
     it.each([
-        { body: {}, tile: '[data-mode="hanchan"] .lobby-create-btn' },
-        { body: { mode: "sanma" }, tile: '[data-mode="sanma_hanchan"] .lobby-create-btn' },
-    ])("asks the server for the table of the pressed tile ($tile)", ({ body, tile }) => {
+        { body: {}, mode: FOUR_PLAYER },
+        { body: { mode: "sanma" }, mode: SANMA },
+    ])("asks the server for a table of the shown mode ($mode.gameType)", ({ body, mode }) => {
         answerCreate();
         const state = createLobbyState(null);
         state.account = { kind: "loaded", user: null };
+        state.shownMode = mode;
         const host = document.createElement("main");
         document.body.append(host);
         const context = { isDisposed: () => false, navigate: vi.fn(), render: () => {} };
         renderLobby(host, state, {
             ...NO_ACTIONS,
-            createRoom: (mode) => void createRoom(state, context, mode),
+            createRoom: (pressed) => void createRoom(state, context, pressed),
         });
 
-        host.querySelector<HTMLButtonElement>(tile)?.click();
+        host.querySelector<HTMLButtonElement>(".lobby-create-btn")?.click();
 
         const [[, request] = []] = vi.mocked(fetch).mock.calls;
         expect(JSON.parse(String(request?.body))).toEqual(body);
@@ -150,7 +152,7 @@ describe("createRoom", () => {
             [...host.querySelectorAll<HTMLButtonElement>(".lobby-choice-btn")].map(
                 (tile) => tile.disabled,
             ),
-        ).toEqual(Array.from({ length: 12 }, () => true));
+        ).toEqual(Array.from({ length: 6 }, () => true));
         expect(navigate).not.toHaveBeenCalled();
     });
 

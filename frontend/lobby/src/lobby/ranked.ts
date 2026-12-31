@@ -21,6 +21,13 @@ export type RankedModes = Readonly<Record<GameMode["gameType"], RankedMode>>;
 
 export type RankedWaiting = Readonly<Record<string, unknown>>;
 
+export function countRankedWaiting(mode: GameMode, waiting: RankedWaiting): number {
+    return Object.values(mode.gameTypes)
+        .map((gameType) => waiting[gameType])
+        .filter(isCount)
+        .reduce((sum, count) => sum + count, 0);
+}
+
 function parseProgress(value: unknown): RankProgress | null {
     const rank = isRecord(value) ? readRank(value.rank) : null;
     return isRecord(value) && rank !== null && isCount(value.points)

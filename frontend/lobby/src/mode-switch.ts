@@ -4,7 +4,7 @@ import { GAME_MODES, type GameMode } from "@/game-modes";
 import { t } from "@/i18n";
 
 export interface Segment {
-    readonly label: string;
+    readonly label: string | TemplateResult;
     readonly press: () => void;
     readonly pressed: boolean;
 }
@@ -33,9 +33,10 @@ function modeSegment(
     mode: GameMode,
     shown: GameMode | null,
     select: (mode: GameMode) => void,
+    label: Segment["label"] = t(mode.playersKey),
 ): Segment {
     return {
-        label: t(mode.playersKey),
+        label,
         press: () => {
             select(mode);
         },
@@ -47,9 +48,10 @@ function modeSegment(
 export function modeSwitchTemplate(
     shown: GameMode,
     select: (mode: GameMode) => void,
+    labelOf?: (mode: GameMode) => Segment["label"],
 ): TemplateResult {
     return segmentsTemplate(
-        GAME_MODES.map((mode) => modeSegment(mode, shown, select)),
+        GAME_MODES.map((mode) => modeSegment(mode, shown, select, labelOf?.(mode))),
         t("game_mode.label"),
     );
 }

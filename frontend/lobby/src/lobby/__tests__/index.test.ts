@@ -143,6 +143,12 @@ async function reconnect(): Promise<void> {
     FakeWebSocket.latest?.dispatchEvent(new Event("open"));
 }
 
+async function openLobbyWithBots(): Promise<void> {
+    mounted = mountLobby();
+    await vi.waitFor(() => expect(showGames).not.toBeNull());
+    showGames?.([], BOTS_AVAILABLE);
+}
+
 beforeEach(async () => {
     lastTableStore.save(LAST_TABLE);
     vi.stubGlobal(
@@ -163,9 +169,7 @@ beforeEach(async () => {
     nav = document.createElement("nav");
     host = document.createElement("main");
     document.body.append(nav, host);
-    mounted = mountLobby();
-    await vi.waitFor(() => expect(showGames).not.toBeNull());
-    showGames?.([], BOTS_AVAILABLE);
+    await openLobbyWithBots();
 });
 
 afterEach(async () => {
@@ -214,16 +218,18 @@ describe("the bot shortcut", () => {
         expect(nav.inert).toBe(false);
     });
 
-    it.each([
-        { body: { level: "medium" }, mode: "hanchan" },
-        { body: { level: "medium", mode: "sanma" }, mode: "sanma_hanchan" },
-    ])("asks for the bots of the pressed tile's mode ($mode)", ({ body, mode }) => {
-        host.querySelector<HTMLButtonElement>(
-            `[data-mode="${mode}"] .lobby-bots-btn[data-level="medium"]`,
-        )?.click();
+    it("asks for bots of the pressed tab's mode, which is still shown when the page is opened again", async () => {
+        host.querySelector<HTMLButtonElement>('.mode-switch [aria-pressed="false"]')?.click();
+        mounted?.unmount();
+        showGames = null;
+        host = document.createElement("main");
+        document.body.append(host);
+        await openLobbyWithBots();
+
+        tile()?.click();
 
         const request = vi.mocked(fetch).mock.lastCall?.[1];
-        expect(JSON.parse(String(request?.body))).toEqual(body);
+        expect(JSON.parse(String(request?.body))).toEqual({ level: "medium", mode: "sanma" });
     });
 
     it.each([
@@ -448,7 +454,7 @@ describe("the tables request", () => {
 
         retriesOfRanks[0]?.click();
         await vi.waitFor(() =>
-            expect(host.querySelectorAll('.lobby-ranked[aria-busy="false"]')).toHaveLength(2),
+            expect(host.querySelectorAll('.lobby-ranked[aria-busy="false"]')).toHaveLength(1),
         );
 
         expect(host.querySelector("[role='alert']")).toBeNull();

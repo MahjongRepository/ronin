@@ -19,6 +19,7 @@ const NO_ACTIONS = {
     removeLastTable: () => {},
     retryGames: () => {},
     returnToGame: () => {},
+    showMode: () => {},
 };
 
 const ACCOUNT: SessionUser = { character: 1, isGuest: false, username: "dev" };
@@ -107,7 +108,7 @@ describe("renderLobby", () => {
         },
     );
 
-    it("offers each mode's bots with their own idle count, only once enough of that mode and level are free, and an unlimited level always and with no count", () => {
+    it("offers the shown mode's bots only once enough of that mode and level are free, and an unlimited level always", () => {
         const playWithBots = vi.fn();
         const state = lobbyStateOf(ACCOUNT);
         state.botsAvailable = {
@@ -116,33 +117,37 @@ describe("renderLobby", () => {
         };
         const host = document.createElement("main");
         document.body.append(host);
-        renderLobby(host, state, { ...NO_ACTIONS, playWithBots });
 
-        const tiles = [...host.querySelectorAll<HTMLButtonElement>(".lobby-bots-btn")];
-        for (const tile of tiles) {
-            tile.click();
+        for (const mode of [FOUR_PLAYER, SANMA]) {
+            state.shownMode = mode;
+            renderLobby(host, state, { ...NO_ACTIONS, playWithBots });
+            for (const button of host.querySelectorAll<HTMLButtonElement>(".lobby-bots-btn")) {
+                button.click();
+            }
         }
 
-        expect(
-            tiles.map((tile) => [
-                tile.closest(".lobby-choice")?.querySelector(".lobby-label-part:last-child")
-                    ?.textContent,
-                tile.disabled,
-            ]),
-        ).toEqual([
-            ["2 available", true],
-            ["3 available", false],
-            [t("lobby.action.easy_bots_rank"), false],
-            ["2 available", false],
-            ["1 available", true],
-            [t("lobby.action.easy_bots_rank"), false],
-        ]);
         expect(playWithBots.mock.calls).toEqual([
-            [FOUR_PLAYER, "hard"],
             [FOUR_PLAYER, "easy"],
-            [SANMA, "medium"],
+            [FOUR_PLAYER, "hard"],
             [SANMA, "easy"],
+            [SANMA, "medium"],
         ]);
+    });
+
+    it("tells an account on the other mode's tab how many wait there for a ranked game, and a guest nothing", () => {
+        const state = lobbyStateOf(ACCOUNT);
+        state.rankedWaiting = { hanchan: 4, sanma_hanchan: 1, sanma_tonpusen: 2 };
+        const host = document.createElement("main");
+        renderLobby(host, state, NO_ACTIONS);
+        const shownToAccount = [...host.querySelectorAll(".mode-switch .lobby-ranked-waiting")].map(
+            (label) => label.textContent,
+        );
+
+        state.account = { kind: "loaded", user: { ...ACCOUNT, isGuest: true } };
+        renderLobby(host, state, NO_ACTIONS);
+
+        expect(shownToAccount).toEqual([t("ranked.waiting", { count: 3 })]);
+        expect(host.querySelector(".mode-switch .lobby-ranked-waiting")).toBeNull();
     });
 
     it("offers no Join on a sanma table once its three seats are taken", () => {
@@ -236,11 +241,11 @@ describe("renderLobby", () => {
             ],
         });
         const host = document.createElement("main");
-        renderLobby(host, state, NO_ACTIONS);
-
-        const shown = [...host.querySelectorAll(".lobby-ranked-rank")].map(
-            (rank) => rank.textContent,
-        );
+        const shown = [FOUR_PLAYER, SANMA].map((mode) => {
+            state.shownMode = mode;
+            renderLobby(host, state, NO_ACTIONS);
+            return host.querySelector(".lobby-ranked-rank")?.textContent;
+        });
         expect(shown).toEqual([
             t("ranked.progress_to_next", { needed: "800", points: "400", rank: rankName("4d") }),
             t("ranked.progress", { points: "1,250", rank: rankName("7d") }),
@@ -257,12 +262,12 @@ describe("renderLobby", () => {
                 .find((link) => link !== null),
         );
 
-        expect(buttons).toHaveLength(4);
+        expect(buttons).toHaveLength(2);
         expect(buttons.every((button) => button.matches(":disabled"))).toBe(true);
         expect(notes).not.toContain(undefined);
         expect(
             renderListedFor(ACCOUNT).querySelectorAll(".lobby-ranked a.lobby-choice-btn"),
-        ).toHaveLength(4);
+        ).toHaveLength(2);
     });
 
     it("shows an account without a character only the picker, and a guest without one the lobby", () => {

@@ -49,8 +49,10 @@ describe("the ranked waiting page", () => {
         lastTableStore.save(LAST_TABLE);
         FakeWebSocket.latest?.receive(WAITING_ALONE);
 
-        host.querySelector<HTMLButtonElement>(".ranked-wait-start")?.click();
-        expect(host.querySelectorAll(".ranked-wait-actions button:not([disabled])")).toHaveLength(
+        host.querySelector<HTMLButtonElement>(
+            ".ranked-wait-answers button:not(.secondary)",
+        )?.click();
+        expect(host.querySelectorAll(".ranked-wait-answers button:not([disabled])")).toHaveLength(
             0,
         );
 

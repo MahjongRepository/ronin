@@ -50,7 +50,11 @@ function showWholeHint(event: Event): void {
 }
 
 function hideOnBlur(event: FocusEvent): void {
-    if (textOf(event) === shownText) {
+    const staysInside =
+        event.relatedTarget instanceof Node &&
+        event.currentTarget instanceof Element &&
+        event.currentTarget.contains(event.relatedTarget);
+    if (!staysInside && textOf(event) === shownText) {
         hideHint();
     }
 }
@@ -71,7 +75,7 @@ let hintCount = 0;
 class HintControl extends Directive {
     private readonly textId = `hint-text-${String(++hintCount)}`;
 
-    render(hint: string): TemplateResult {
+    render(hint: string | TemplateResult): TemplateResult {
         return html`<span
             class="hint-control"
             @click=${showWholeHint}
