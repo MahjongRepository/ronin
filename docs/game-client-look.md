@@ -42,7 +42,8 @@ Anything else describes the current form.
   A portrait viewport under 768px wide sees the rotate
   panel in the page's place, which says that play goes on (a replay's offers the game history). Where a phone's browser
   can turn the page itself (Android), a live game's panel offers a tap that opens it in full screen, in landscape,
-  which also takes the system's bars and its gesture handle off the hand. The panel's buttons stand at the screen's
+  which also takes the system's bars and its gesture handle off the hand. Where it cannot (iPhone), the panel has the OK
+  that starts the game. The panel's buttons stand at the screen's
   foot, in the thumb's reach, and never move as the turn's countdown comes and goes. A wider viewport, such as
   a tall desktop window, keeps the page. A phone's board ignores the bottom safe inset (the owner's decision), so the
   hand sits on the screen's edge. The page mechanics are `frontend/game_v2/src/styles/AGENTS.md`'s.

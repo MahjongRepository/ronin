@@ -6,7 +6,7 @@ import {
     expiryNote,
     moveName,
 } from "@/entities/client/model/countdown-text";
-import { type PlayDisplay } from "@/entities/client/model/play-display";
+import { type OpeningControls, type PlayDisplay } from "@/entities/client/model/play-display";
 import { type PlayCommand } from "@/entities/client/model/play-ui";
 import { formatNumber, t } from "@/shared/i18n";
 import { assertNever } from "@/shared/lib";
@@ -17,7 +17,14 @@ import { FailurePanel, LeaveConfirm } from "./session-panels";
 /** What the rotate panel shows, all of it the live board's display: the status, what is owed, the way back, an end. */
 export type RotatePanelView = Pick<
     PlayDisplay,
-    "failure" | "gameRuns" | "leave" | "offersLandscape" | "owedCountdown" | "status" | "testPlay"
+    | "failure"
+    | "gameRuns"
+    | "leave"
+    | "offersLandscape"
+    | "opening"
+    | "owedCountdown"
+    | "status"
+    | "testPlay"
 >;
 
 function runningClock(countdown: Extract<DecisionCountdown, { kind: "running" }>): TemplateResult {
@@ -71,10 +78,27 @@ function PlayInLandscape(onCommand: (command: PlayCommand) => void): TemplateRes
     >${t("game.rotate.play")}</button>`;
 }
 
+function StartConfirm(
+    { action }: OpeningControls,
+    onCommand: (command: PlayCommand) => void,
+): TemplateResult {
+    return html`<button
+        type="button"
+        class="rotate-panel__start"
+        ?disabled=${action === null}
+        @click=${() => {
+            if (action !== null) {
+                onCommand(action.command);
+            }
+        }}
+    >${action?.label ?? t("game.result.waiting")}</button>`;
+}
+
 /**
  * The full-screen notice the live game shows instead of the table in a portrait viewport,
  * shows the session's status for a player, its way back (asking first mid-game, the button kept but hidden while
- * asking, so focus can return to it), and Tap to play where the browser can turn the page, except while asking. A
+ * asking, so focus can return to it), and Tap to play where the browser can turn the page, except while asking. Where
+ * it cannot, the game's start has its OK here, which stays in place, disabled, while the seat waits for the others. A
  * decision or a round result's confirm that awaits the viewer shows with its time left, or that time is up and what
  * the server does; with none awaited, a running game says that it goes on. An end that stopped the session on the page
  * shows why and the way on instead. Only the status line and the countdown's thresholds are live regions.
@@ -85,6 +109,7 @@ export function RotatePanel(
         gameRuns,
         leave,
         offersLandscape,
+        opening,
         owedCountdown: countdown,
         status,
         testPlay,
@@ -98,6 +123,8 @@ export function RotatePanel(
         </div>`;
     }
     const offersPlay = offersLandscape && !leave.confirming;
+    const startsHere = countdown?.move === "start" || opening?.waiting === true;
+    const start = offersLandscape || leave.confirming || !startsHere ? null : opening;
     const idleNote = gameRuns ? t("game.rotate.game_runs") : "";
     return html`<div class="rotate-panel">
         <div class="rotate-panel__body">
@@ -112,6 +139,7 @@ export function RotatePanel(
         </div>
         <div class="rotate-panel__foot">
             ${offersPlay ? PlayInLandscape(onCommand) : ""}
+            ${start === null ? "" : StartConfirm(start, onCommand)}
             ${leave.confirming ? LeaveConfirm(testPlay, onCommand) : ""}
             <button
                 class="secondary rotate-panel__leave"
