@@ -201,3 +201,40 @@ func TestOutage_WhenItComesAsTheServerStops_ShouldKeepTheGameForTheNextStart(t *
 		h.crash()
 	})
 }
+
+func TestOutage_WhenTheGameIsRanked_ShouldWaitForItsPlayersAndSettleWithoutThem(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		seed := seedSeating(t, 0, 1, 2, 3)
+		h := newHarness(t, withSeed(seed), withWalls(shuffledWall(seed, 0)), withSaving)
+		h.createHumanPlayers(t, "user-Alice", "user-Bob")
+		err := h.m.CreatePendingGame(testGameID, specs("Alice", "Bob"), easyBots(2), session.SeatingShuffled,
+			play.RulesetRonin4P, session.GameSettings{Ranked: true})
+		if err != nil {
+			t.Fatalf("CreatePendingGame error = %v", err)
+		}
+
+		conns := []*fakeConn{h.join("Alice"), h.join("Bob")}
+		for _, conn := range conns {
+			h.confirm(conn)
+		}
+
+		for _, conn := range conns {
+			h.m.Disconnect(conn, session.DropNetworkError)
+		}
+		synctest.Wait()
+
+		_, frozen := h.countLiveRows(t)
+		sleep(session.DefaultReturnWait - time.Minute)
+		if _, steps := h.countLiveRows(t); steps != frozen {
+			t.Errorf("%d steps after 9 minutes without players, want the %d at the outage", steps, frozen)
+		}
+
+		sleep(4 * time.Hour)
+		if reason, _ := h.playedGame(t); reason.String != "completed" {
+			t.Errorf("end_reason with nobody back = %q, want completed", reason.String)
+		}
+		if got := h.rankedAccounts(t); got != 2 {
+			t.Errorf("%d ranks settled, want both players'", got)
+		}
+	})
+}

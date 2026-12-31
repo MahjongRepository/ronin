@@ -338,8 +338,9 @@ and counts on.
   table with the reason.
 * A tournament's start may take someone who waits: once that start can no longer fail they leave the queue as
   `already_in_game`.
-* The game server reads the players' ranks once, at the start, and a game whose ranks it cannot read does not start. Each
-  player gets the table's ranks and bot levels, and their own stakes, in `GAME_OPTIONS`.
+* The game server reads the players' ranks at the start, and again when it puts a saved game back in play; a game whose
+  ranks it cannot read does not start, or is not put back. Each player gets the table's ranks and bot levels, and their
+  own stakes, in `GAME_OPTIONS`.
 * The transaction that stores a completed ranked game also settles it: its first finish changes each registered person's
   row in `player_ranks`, once. Until that write is done or has finally failed, the game server refuses the game's people
   a new game, though it no longer counts them as playing, so no game starts on a rank about to change. `ranked_settled`
@@ -454,7 +455,7 @@ stateDiagram-v2
     PLAYING --> PLAYING: action / timeout / disconnect (seat → AI; the last one too in a ranked game or one with server-run bots) / RECONNECT (seat back, or socket replaced) / RESYNC (state re-sent)
     PLAYING --> ENDING: game completed
     PLAYING --> ENDING: last connected participant leaves an unranked game with no server-run bots (abandoned)
-    PLAYING --> PLAYING: an outage takes the last players of such a game (it waits for them)
+    PLAYING --> PLAYING: an outage takes the last players of such a game or a ranked one (it waits for them)
     PLAYING --> PLAYING: restart of the same binary (saved game restored)
     PLAYING --> ENDING: graceful stop of a game that is not saved (abandoned)
     PLAYING --> ENDING: server fault
@@ -516,11 +517,9 @@ saved, if it runs their bot levels, back in play before it answers anyone. Each 
 went down are all connected, or for 10 minutes from the start; then everyone goes on together, an AI player in
 each missing seat, whose player may still come back. The lobby and the tournament API see one uninterrupted game.
 
-A network outage gets the same wait. When the network, not the player, ends the connection of the last player of an unranked game with no server-run bots, and of
+A network outage gets the same wait. When the network, not the player, ends the connection of the last player of a ranked game or one with no server-run bots, and of
 another one within the minute before, the table stands still for those it took, for 10
-minutes at most, and ends as abandoned if nobody is there by then. After such a wait, or a restart, the game can no longer be watched live; its replay is whole.
-
-A ranked game gets the wait after a restart, but none after an outage: with nobody connected, AI players play it to its end and its ranks settle.
+minutes at most. If nobody is there by then, a ranked game is played on by AI players and settles, and an unranked one ends as abandoned. After such a wait, or a restart, the game can no longer be watched live; its replay is whole.
 
 ## Persistence
 
@@ -533,7 +532,7 @@ A ranked game gets the wait after a restart, but none after an outage: with nobo
 | `live_games`, `live_game_steps` (SQLite, their own file, in no backup) | Game server: a playing game's start (its seed and tickets among it), then every step before it is shown; deleted after the game's finish | Game server, once, when it starts |
 | `played_game_players` (SQLite) | Lobby's triggers on every `played_games` insert, data update and delete | Lobby history filters |
 | `player_stats` (SQLite) | Game server: a completed game's finish, in its transaction; `backend/game/cmd/stats-rebuild`. One row per kind of opponents: people, hard, medium or easy bots, mixed. A bot of a known level counts under the level's id (`ai-easy`, `ai-medium`, `ai-hard`), which has no `players` row | Lobby stats API, which also merges them into the total |
-| `player_ranks` (SQLite) | Game server: a completed ranked game's finish, in its transaction. One row per account and number of seats; no tool can rebuild it | Lobby home page, ranked starts (the lowest rank picks the bots), players list and profile; game server, at a ranked game's start and finish |
+| `player_ranks` (SQLite) | Game server: a completed ranked game's finish, in its transaction. One row per account and number of seats; no tool can rebuild it | Lobby home page, ranked starts (the lowest rank picks the bots), players list and profile; game server, at a ranked game's start, restore and finish |
 | `player_recent_places` (SQLite) | Game server: with `player_stats`, in the same transactions. The places of a player's latest 50 games against each kind of opponents; none for a bot level | Lobby stats API, the recent games chart |
 | `tournament_player_stats` (SQLite) | Game server: with `player_stats`, in the same transactions, none for a bot level; the lobby deletes a tournament's with it | Lobby tournament page, My stats |
 | `player_achievements` (SQLite) | Game server: with `player_stats`, in the same transactions. The counters and the UTC day of each unlock, packed; humans only | Lobby session answer, achievements API and the medals of the stats card |

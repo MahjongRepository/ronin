@@ -509,6 +509,16 @@ func (h *harness) playedGame(t *testing.T) (endReason sql.NullString, data strin
 	return endReason, data
 }
 
+func (h *harness) rankedAccounts(t *testing.T) (count int) {
+	t.Helper()
+	err := h.openDB(t).QueryRowContext(t.Context(), "SELECT count(*) FROM player_ranks").Scan(&count)
+	if err != nil {
+		t.Fatalf("count player_ranks error = %v", err)
+	}
+
+	return count
+}
+
 func (h *harness) hasPlayedGame(t *testing.T) bool {
 	t.Helper()
 	var count int

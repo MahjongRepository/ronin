@@ -327,10 +327,8 @@ func TestRestore_WhenTheGameIsRanked_ShouldKeepTheStakesAndSettleItWithNobodyBac
 			t.Errorf("end_reason = %q, want completed", reason.String)
 		}
 
-		var settled int
-		err = h.openDB(t).QueryRowContext(t.Context(), "SELECT count(*) FROM player_ranks").Scan(&settled)
-		if err != nil || settled != 4 {
-			t.Errorf("%d ranks settled (error %v), want all 4", settled, err)
+		if got := h.rankedAccounts(t); got != 4 {
+			t.Errorf("%d ranks settled, want all 4", got)
 		}
 	})
 }

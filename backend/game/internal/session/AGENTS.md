@@ -242,16 +242,16 @@ order.
   build. A step is saved as the engine took it, after `Disguised` chose the copies. A new engine call from the session
   must be saved too, or no game after it can be rebuilt.
 * A rebuilt ranked game reads its ranks again (`readRankedStart`): they are still those of its start, since only its own finish can change them.
-  With nobody back it plays on to its end and settles, unlike an unranked one.
+  With nobody back it plays on to its end and settles, unlike an unranked one without server-run bots.
 * Restored wait ids start `waitIDsSkippedByRestore` above the number of saved steps, past any id a client saw.
 * A failed save never stops a table: the game plays on unsaved, with one error line, and its saved rows go.
 * A game that ended before its finish was recorded is not restored and ends as `error`: only a crash within the hold of a game's end does that.
 * A clean stop (`KeepSavedGames`) stops the saved playing games in a step, before the sockets close, so no disconnect
   hands a seat over or abandons the game. One whose end is held is finished instead.
-* An unranked game without server-run bots whose last player goes waits too, if the network took that player and another one within
-  `outageSpread` (`endOrWaitWithout`). One lost phone is no outage: waiting for it would keep everyone who left on purpose from a new game. Lost is a missed ping, a blocked send or a socket that ended with no close. A close by the
+* A ranked game, or any without server-run bots, whose last player goes waits too, if the network took that player and another one within
+  `outageSpread` (`waitOutOutage`). One lost phone is no outage: waiting for it would keep everyone who left on purpose from a new game. Lost is a missed ping, a blocked send or a socket that ended with no close. A close by the
   client is a leave. The lost players' seats are saved as their own again, and `Manager.reload` rebuilds the game from its saved rows, as a restore
-  would, in place of the running one, which vanishes: one way back for a table, not two. So a game that is not saved is abandoned instead, and one lost while
+  would, in place of the running one, which vanishes: one way back for a table, not two. So a game that is not saved is abandoned instead, or plays on if ranked, and one lost while
   the server stops (`m.closed`) is not put back but left for the next start.
 * A game stands still in the return wait (`return_wait.go`): no timer, AI player, input, sticker, seat control or end. A
   returning player gets the snapshot with `KeyReturnWait`, the whole seconds left, and no decision.

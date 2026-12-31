@@ -32,29 +32,27 @@ func (w *returnWait) secondsLeft(now time.Time) int {
 	return int(max(0, w.until.Sub(now)) / time.Second)
 }
 
-func (g *game) endOrWaitWithout(last *participant) error {
+func (g *game) waitOutOutage(last *participant) (waits bool, err error) {
 	lostSince := g.clock.Now().Add(-outageSpread)
 	isLost := func(p *participant) bool { return p.lost && !p.leftAt.Value.Before(lostSince) }
 	isOutage := last.lost && slices.ContainsFunc(g.participants, func(p *participant) bool { return p != last && isLost(p) })
 	if !g.saving.on || !isOutage {
-		g.endGame(endAbandoned, play.Option[store.Result]{})
-		return nil
+		return false, nil
 	}
 
-	err := g.handOverChangedSeats(func(p *participant) bool { return !isLost(p) })
+	err = g.handOverChangedSeats(func(p *participant) bool { return !isLost(p) })
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	err = g.m.reload(g)
 	if err != nil {
 		g.log.Error("game without players cannot be reloaded", "error", err)
-		g.endGame(endAbandoned, play.Option[store.Result]{})
-		return nil
+		return false, g.handOverChangedSeats(func(p *participant) bool { return p != last })
 	}
 
 	g.vanish()
-	return nil
+	return true, nil
 }
 
 func (g *game) waitForReturn(returnBy time.Time) error {
