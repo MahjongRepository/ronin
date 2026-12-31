@@ -1,12 +1,6 @@
 @use "@/styles/game-board/grid" as *;
 @use "@/styles/type";
 
-@property --whole-extra {
-    syntax: "<length>";
-    inherits: false;
-    initial-value: 0;
-}
-
 /* The field's slot (`boardGeometry`'s); its height is a length, which the notices' clamp reads as the place's
    `max-height`. */
 .board-notices {
@@ -156,10 +150,11 @@
 
 /* Reload is a 40px target on a line of its own under the words, the room it takes the clamp's `--whole-extra`. */
 .board-notice:has(.board-notice__action) {
-    --whole-extra: calc(40px + 0.3em);
+    --whole-extra: 40px;
+    --whole-extra-ems: 0.3;
 
     @include toast-board {
-        --whole-extra: calc(40px - 1.3em);
+        --whole-extra-ems: -1.3;
     }
 }
 

@@ -64,7 +64,7 @@ type RoomConfigAnswer =
 
 const ROOM_NOT_FOUND = "room_not_found";
 
-const WIDE_ROOM = "(width > 768px)";
+const WIDE_ROOM = "not all and (max-width: 768px)";
 
 const PAGE_ERROR = {
     GAME_START_INVALID: "game_start_invalid",

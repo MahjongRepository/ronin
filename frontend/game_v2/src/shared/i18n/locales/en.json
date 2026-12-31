@@ -7,7 +7,7 @@
     "common.page_failed": "This page failed to load.",
     "common.reload": "Reload",
     "common.try_again": "Try again",
-    "common.unsupported_browser": "Update to Chrome or Edge 108, Firefox 128, Safari 16.4 or newer, then open the game again.",
+    "common.unsupported_browser": "Update to Chrome or Edge 108, Firefox 121, Safari 16 or newer, then open the game again.",
     "common.unsupported_browser_title": "This browser is too old for the game",
     "draw.abortive": "Abortive draw",
     "draw.exhaustive": "Exhaustive draw",

@@ -191,6 +191,21 @@ $result-large-panel-width: 47rem;
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
 }
 
+@supports not (grid-template-columns: subgrid) {
+    .seating__seat {
+        grid-template-columns: s(1.6) minmax(0, 1fr) auto;
+        column-gap: s(0.6);
+    }
+
+    .seating--scored .seating__seat {
+        grid-template-columns: s(1.6) minmax(0, 1fr) auto s(3);
+    }
+
+    .seating--end .seating__seat {
+        grid-template-columns: s(1.6) minmax(0, 1fr) auto s(3.2) s(3.4);
+    }
+}
+
 .seating__seat--head {
     padding-block: 0;
     font-size: s(0.7);

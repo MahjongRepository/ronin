@@ -93,7 +93,7 @@ interface Panels {
     readonly side: TemplateResult;
 }
 
-const WIDE_CHAT = "(width > 768px)";
+const WIDE_CHAT = "not all and (max-width: 768px)";
 
 const TAB_LABELS: Record<TournamentTab, MessageKey> = {
     results: "tournament.tab.results",

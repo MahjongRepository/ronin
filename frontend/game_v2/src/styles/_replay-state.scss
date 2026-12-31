@@ -420,11 +420,15 @@ $mark-corners: (
     @include phone-board {
         --note-edge: calc(0.15em + 2px);
 
-        max-height: calc(
-            var(--note-edge) + round(down, var(--geo-field-height) - var(--note-edge), 1lh)
-        );
+        max-height: var(--geo-field-height);
         overflow: hidden;
         padding: 0.15em 0.3em 0;
+
+        @supports (height: round(down, 1px, 1lh)) {
+            max-height: calc(
+                var(--note-edge) + round(down, var(--geo-field-height) - var(--note-edge), 1lh)
+            );
+        }
     }
 
     &--end {
@@ -857,15 +861,21 @@ $mark-corners: (
 }
 
 .replay-wall__tiles {
-    --board-tile-w: round(1.55rem, 1px);
+    --board-tile-w: 1.55rem;
 
     display: grid;
     grid-template-columns:
         repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
         repeat(3, var(--board-tile-w)) calc(var(--board-tile-w) + #{$wall-group-gap})
         repeat(4, var(--board-tile-w));
-    gap: round(0.15rem, 1px);
+    gap: 0.15rem;
     margin-top: 0.2rem;
+
+    @supports (width: round(1px, 1px)) {
+        --board-tile-w: round(1.55rem, 1px);
+
+        gap: round(0.15rem, 1px);
+    }
 }
 
 .replay-wall__sections {

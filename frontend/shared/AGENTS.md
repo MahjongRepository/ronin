@@ -8,7 +8,9 @@ the lobby's, run from `frontend/lobby`.
 * Run one file's tests with `cd frontend/lobby && npx vitest run --config vitest.shared.config.ts
   <path>`.
 * The Docker builder stages copy only `src/` and `build-plugins/`, so a module in `src/` imports nothing outside it.
-* `build-plugins/` holds the Vite plugins both apps' builds run in Node. They import only Node's own modules, and each
+* `build-plugins/` holds the browser floor (`supported-browsers.mts`) and the Vite plugins both apps' builds run in
+  Node. `media-not-queries.mts` names the media type in the `@media not (...)` the CSS minifier writes, which Safari
+  before 16.4 drops; a script's `matchMedia` is not lowered, so it takes no range (`width > 768px`). They import only Node's own modules, and each
   app typechecks them through its `vite.config.ts`.
 * Shared UI translates through `t` from `shared-i18n.ts` and its own catalogs (`src/locales/`), never
   an app's `t` or catalog (`docs/i18n.md`, In code). The app hands those catalogs over (`provideSharedTexts`) before it

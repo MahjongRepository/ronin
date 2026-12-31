@@ -176,6 +176,7 @@ function solveFrame(frame: BoardFrame, lay: (frame: BoardFrame) => LaidBoard): B
         family,
         gutter: family === "phone" ? 0 : PAGE_GUTTER,
         lengths: Object.freeze({
+            ...(sized ? { "board-w": box.width } : {}),
             ...sizes,
             ...Object.fromEntries(shell?.lengths ?? []),
         }),

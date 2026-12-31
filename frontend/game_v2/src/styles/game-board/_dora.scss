@@ -170,18 +170,24 @@ button.board-dora__tiles {
     }
 
     .board-center__info > .board-dora--compass {
-        --board-tile-w: round(var(--compass-dora-w), 1px);
+        --board-tile-w: var(--compass-dora-w);
         --centred-left: calc(var(--cx) - 2.5 * var(--board-tile-w));
 
         position: relative;
         top: 0;
-        left: calc(round(var(--centred-left), 1px) - var(--centred-left));
+        left: 0;
         width: auto;
         margin-bottom: calc(var(--compass-dora-w) * 0.17);
         height: auto;
         padding: 0;
         background: none;
         box-shadow: none;
+
+        @supports (width: round(1px, 1px)) {
+            --board-tile-w: round(var(--compass-dora-w), 1px);
+
+            left: calc(round(var(--centred-left), 1px) - var(--centred-left));
+        }
 
         > button.board-dora__tiles {
             --dora-hit-above: var(--info-pad);

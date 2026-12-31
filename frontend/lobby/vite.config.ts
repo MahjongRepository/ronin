@@ -4,6 +4,8 @@ import { deprecations } from "sass";
 import { defineConfig } from "vite";
 
 import { brotliCopies } from "../shared/build-plugins/brotli-copies.mts";
+import { mediaNotQueriesForSafari16 } from "../shared/build-plugins/media-not-queries.mts";
+import { SUPPORTED_BROWSERS } from "../shared/build-plugins/supported-browsers.mts";
 
 const activeSassDeprecations = Object.values(deprecations).filter((d) => d.status === "active");
 
@@ -18,6 +20,7 @@ export default defineConfig(({ command }) => ({
                 lobby: resolve(import.meta.dirname, "src/index.ts"),
             },
         },
+        target: SUPPORTED_BROWSERS,
     },
     css: {
         preprocessorOptions: {
@@ -26,7 +29,7 @@ export default defineConfig(({ command }) => ({
             },
         },
     },
-    plugins: [brotliCopies()],
+    plugins: [mediaNotQueriesForSafari16(), brotliCopies()],
     publicDir: "legal",
     resolve: {
         alias: {

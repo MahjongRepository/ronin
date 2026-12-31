@@ -149,7 +149,9 @@ function measureNotice(notice: HTMLElement): NoticeMeasure | null {
     }
     const style = getComputedStyle(notice);
     const clamped = notice.hasAttribute("data-clamped");
-    const wholeExtra = pixels(style.getPropertyValue("--whole-extra"));
+    const wholeExtra =
+        pixels(style.getPropertyValue("--whole-extra")) +
+        pixels(style.getPropertyValue("--whole-extra-ems")) * pixels(style.fontSize);
     const chrome =
         pixels(style.paddingTop) +
         pixels(style.paddingBottom) +

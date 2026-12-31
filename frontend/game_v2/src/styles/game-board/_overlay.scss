@@ -35,7 +35,7 @@ $result-unit-max: 1.15px;
     --panel-right: var(--geo-overlay-right);
     --panel-bottom: var(--geo-overlay-bottom);
     --panel-left: var(--geo-overlay-left);
-    --panel-room: calc(100cqw - var(--panel-left) - var(--panel-right));
+    --panel-room: calc(var(--geo-board-w) - var(--panel-left) - var(--panel-right));
     --board-unit: clamp(
         #{$overlay-unit-min},
         min(

@@ -7,7 +7,7 @@
     "common.page_failed": "Не удалось загрузить страницу.",
     "common.reload": "Обновить",
     "common.try_again": "Попробовать снова",
-    "common.unsupported_browser": "Нужен Chrome или Edge 108, Firefox 128, Safari 16.4 или новее. Обновите браузер и снова откройте игру.",
+    "common.unsupported_browser": "Нужен Chrome или Edge 108, Firefox 121, Safari 16 или новее. Обновите браузер и снова откройте игру.",
     "common.unsupported_browser_title": "Браузер слишком старый для игры",
     "draw.abortive": "Абортивная ничья",
     "draw.exhaustive": "Ничья",

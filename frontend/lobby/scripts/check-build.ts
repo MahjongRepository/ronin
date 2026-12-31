@@ -5,18 +5,30 @@ await build({
     logLevel: "warn",
     plugins: [
         {
-            generateBundle(_options, bundle) {
-                for (const output of Object.values(bundle)) {
-                    if (
-                        output.type === "asset" &&
-                        output.fileName.endsWith(".css") &&
-                        /storybook|footer-dev-links|data-theme=["']?light|prefers-color-scheme|\.(?:contrast|grid|overflow-auto)\b/.test(
-                            String(output.source),
-                        )
-                    ) {
-                        throw new Error(`Development or unused theme CSS in ${output.fileName}`);
+            generateBundle: {
+                handler(_options, bundle) {
+                    const stylesheets = Object.values(bundle)
+                        .filter((output) => output.type === "asset")
+                        .filter((output) => output.fileName.endsWith(".css"));
+                    for (const output of stylesheets) {
+                        const css = String(output.source);
+                        if (
+                            /storybook|footer-dev-links|data-theme=["']?light|prefers-color-scheme|\.(?:contrast|grid|overflow-auto)\b/.test(
+                                css,
+                            )
+                        ) {
+                            throw new Error(
+                                `Development or unused theme CSS in ${output.fileName}`,
+                            );
+                        }
+                        if (/@media[^{]*(?:\bnot\s*\(|[<>])/.test(css)) {
+                            throw new Error(
+                                `A media query Safari 16.0 cannot read in ${output.fileName}`,
+                            );
+                        }
                     }
-                }
+                },
+                order: "post",
             },
             name: "check-production-assets",
         },

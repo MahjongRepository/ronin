@@ -4,6 +4,8 @@ import { deprecations } from "sass";
 import { defineConfig } from "vite";
 
 import { brotliCopies } from "../shared/build-plugins/brotli-copies.mts";
+import { mediaNotQueriesForSafari16 } from "../shared/build-plugins/media-not-queries.mts";
+import { SUPPORTED_BROWSERS } from "../shared/build-plugins/supported-browsers.mts";
 import { inlinePageLoaderStyle } from "./scripts/page-loader-style.ts";
 import { createProductionAssetCheck } from "./scripts/production-assets.ts";
 import { serveTileSpritePreload } from "./scripts/tile-sprite-preload.ts";
@@ -31,7 +33,7 @@ export default defineConfig({
                 },
             },
         },
-        target: ["chrome108", "edge108", "firefox128", "safari16.4", "ios16.4"],
+        target: SUPPORTED_BROWSERS,
     },
     css: {
         preprocessorOptions: {
@@ -44,6 +46,7 @@ export default defineConfig({
         inlinePageLoaderStyle(),
         serveTileSpritePreload(),
         createProductionAssetCheck(),
+        mediaNotQueriesForSafari16(),
         brotliCopies(),
     ],
     publicDir: "legal",

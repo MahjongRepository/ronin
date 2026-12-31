@@ -117,7 +117,7 @@
     "common.page_failed": "This page failed to load.",
     "common.reload": "Reload",
     "common.return_failed": "Couldn't reach your game. Try again.",
-    "common.unsupported_browser": "Your browser is too old to show the game correctly. Update to Chrome or Edge 108, Firefox 128, Safari 16.4 or newer.",
+    "common.unsupported_browser": "Your browser is too old to show the game correctly. Update to Chrome or Edge 108, Firefox 121, Safari 16 or newer.",
     "connection.interrupted": "Connection interrupted",
     "connection.lost": "Connection lost. Reconnecting…",
     "connection.slow": "Slow connection",

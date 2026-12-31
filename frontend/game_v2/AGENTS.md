@@ -70,7 +70,7 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   a running animation when its box is rebuilt, which a change to `body`'s or `#app`'s `display` does, so a mismatch
   makes the page loader (`#page-loader`) restart its tiles when the client's styles land. The loader paints opaque
   from its first frame, moving only its tiles, since the room page hands off showing the same loader.
-* Supported floor: Safari 16.4, Chrome/Edge 108, Firefox 128 (the build's `target` in `vite.config.ts`) and a
+* Supported floor: Safari 16.0, Chrome/Edge 108, Firefox 121 (`SUPPORTED_BROWSERS`, both apps' build `target`) and a
   667x375 landscape phone. That is a display: its
   browser boxes the board shorter while its bars show (how the pages let a swipe collapse the bars and which safe
   insets a phone board honours is `src/styles/AGENTS.md`). The geometry must lay out whole and tappable in the
@@ -78,7 +78,10 @@ the lowest layer allowed to hold it. `src/fixtures/` is generated data; only sto
   `BROWSER_PHONES` (`scripts/visual-check/viewports.ts`), and the floor display's Safari box (667x236) is pinned by
   `tests/entities/table/lib/board-geometry-*.test.ts` alone. The rotate panel is a media query's choice alone; the session runs on under it.
   `supportsBoardCss` checks the CSS features the board cannot lay out without, and a browser lacking one gets a
-  notice instead of any page (the lobby shows a banner). A new CSS feature the layout depends on joins that check.
+  notice instead of any page (the lobby shows a banner). A new CSS feature the layout depends on joins that check,
+  unless a fallback is cheap. The floor lacks `@property` (Firefox before 128, Safari before 16.4), `round()` (Chrome
+  before 125) and `subgrid` (Chrome before 117), so a registration only saves work, and the other two stand in
+  `@supports` over a plain value: a custom property holding `round()` drops whatever reads it, which hid the dora.
 * `npm run sprite` rebuilds each tile set's committed sprite and its settings preview after a tile SVG
   changes; never hand-edit them. The faces are generated outside the repo; they are committed as the art. Each Ronin
   face keeps its art box as drawn: the faces are centred across by their outline when they are made, and centring them

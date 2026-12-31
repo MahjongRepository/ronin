@@ -15,7 +15,7 @@ below).
 - **No `:has()` rule ends in a bare `svg`.** A change its `:has()` watches makes Chrome recheck every svg on the board,
   each tile's included, so such a rule names a class or does without `:has()`.
 - **Branches read the emitted `data-board-*` attributes** through `game-board/_queries.scss`'s mixins, never a CSS query
-  of the board's box, nor `@container style()`, which Safari 16.4 lacks; container queries serve only
+  of the board's box, nor `@container style()`, which Safari before 18 lacks; container queries serve only
   content-responsive rules.
   A nested rule takes the attribute inside `:where()` on its board compound, or behind `:where(.game-board)` where
   it names none, so a branch keeps its rule's specificity ((0,2,0) for the mapped lengths) and place.
@@ -42,7 +42,9 @@ below).
   decisions or a replay's row stands between the bottom river and the own row. `_replay-state.scss` places no slot.
 - A computed length that other computed lengths build on through a long chain is registered with `@property`
   (`<length>`), so it computes once to pixels; an unregistered chain grows with every reference until a browser drops
-  the declaration. A bridged length is px already.
+  the declaration. A bridged length is px already. Browsers on the floor ignore the registration, so such a length must
+  come out the same without it: no `cqw` where a nested container reads it (the board's width is `--geo-board-w`), and
+  a length a script reads is a plain `px`.
 - **The table's pieces are flat.** `.board-surface`, inside `.board-table`, holds the rivers, the centre, the
   opponents' strips and the counters, each under the static transform `tableView` emits for it (one value per resize,
   never per frame; the seam is `entities/table/AGENTS.md`'s). Every piece is shown as laid, so the overlays

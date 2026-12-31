@@ -18,13 +18,21 @@ function withoutSentenceEnd(match: string): string {
     return address;
 }
 
+function isAddress(text: string): boolean {
+    try {
+        return new URL(text).href !== "";
+    } catch {
+        return false;
+    }
+}
+
 /** The text of a user with its web addresses as links that show the whole address; an unsupported one stays plain. */
 export function linkedText(text: string): readonly (TemplateResult | string)[] {
     const parts: (TemplateResult | string)[] = [];
     let end = 0;
     for (const { 0: match, index } of text.matchAll(ADDRESS)) {
         const address = withoutSentenceEnd(match);
-        if (PLAIN_HOST.test(address) && URL.canParse(address)) {
+        if (PLAIN_HOST.test(address) && isAddress(address)) {
             parts.push(
                 text.slice(end, index),
                 html`<a href=${address} target="_blank" rel="noopener noreferrer nofollow ugc">${address}</a>`,
