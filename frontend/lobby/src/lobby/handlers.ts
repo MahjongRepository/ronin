@@ -85,8 +85,9 @@ export async function loadRanked(state: LobbyState, context: LobbyViewContext): 
     if (ranked === null) {
         console.error("ranks not loaded", result.ok ? "invalid answer" : result.error);
         state.rankedLoadFailed = true;
+    } else {
+        state.ranked = ranked;
     }
-    state.ranked = ranked;
     context.render();
 }
 

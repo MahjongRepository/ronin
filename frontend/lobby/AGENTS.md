@@ -271,8 +271,8 @@ waits.
 
 * A rank's points, what the next rank needs (null at 7 dan) and each place's points come from `GET /api/lobby/ranked`;
   no rule of the ranks is in TypeScript.
-  The numbers load again when the player's game ends and, after a failed load, on Try again and on the feed's
-  reconnect. Until they are here, a hidden sample holds their room.
+  The numbers load again when the player's game ends, on the feed's reconnect and, after a failed load, on Try again;
+  a failed load keeps the ones shown. Until they are here, a hidden sample holds their room.
 * The waiting page (`ranked/`) holds a place only while its socket is open, so a lost connection joins again by itself
   and leaving asks nothing. Any error but `match_starting` ends the wait for good; after a failed start the page
   offers to wait again, never by itself.

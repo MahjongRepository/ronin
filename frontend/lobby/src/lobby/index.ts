@@ -65,7 +65,7 @@ function loadLobby(
         feed = watchLobbyFeed(lobbyWsUrl, {
             onReconnected: () => {
                 release.checkSoon();
-                reloadFailedRanked();
+                void loadRanked(state, context);
             },
             showGames: (games, botsAvailable, playing, maintenance) => {
                 state.games = games;

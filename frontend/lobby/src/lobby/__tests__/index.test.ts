@@ -417,6 +417,37 @@ describe("Return to game", () => {
     });
 });
 
+describe("a lobby whose connection came back", () => {
+    it("loads the ranks again, and keeps the ones it shows when that fails", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        const answerLobby = vi.mocked(fetch).getMockImplementation();
+        let points: number | null = 250;
+        vi.mocked(fetch).mockImplementation(async (path, init) => {
+            if (path !== "/api/lobby/ranked") {
+                return answerLobby?.(path, init) ?? Response.error();
+            }
+            const mode = { ...rankedMode(4), progress: { needed: 400, points, rank: "1d" } };
+            return points === null
+                ? Response.error()
+                : Response.json({ is_guest: false, modes: [mode, rankedMode(3)] });
+        });
+        await openOldLobby([same]);
+        FakeWebSocket.latest?.dispatchEvent(new Event("open"));
+        await vi.advanceTimersByTimeAsync(0);
+        expect(host.querySelector(".lobby-ranked")?.textContent).toContain("250");
+
+        points = 350;
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(host.querySelector(".lobby-ranked")?.textContent).toContain("350");
+
+        points = null;
+        await reconnect();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(host.querySelector(".lobby-ranked")?.textContent).toContain("350");
+    });
+});
+
 describe("the tables request", () => {
     it("offers one Try again when it fails, which shows the tables and attaches one feed", async () => {
         vi.spyOn(console, "error").mockImplementation(() => {});

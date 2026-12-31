@@ -84,12 +84,8 @@ $touch-browser-tab: "(hover: none) and (pointer: coarse) and (display-mode: brow
     background: #0c1917;
 }
 
-.game:not(.game--loading) > .game__play {
+.game:not(.game--loading, [data-motion="off"]) > .game__play {
     animation: table-appears 120ms ease-out backwards;
-
-    @include reduced-motion {
-        animation: none;
-    }
 }
 
 @keyframes table-appears {
