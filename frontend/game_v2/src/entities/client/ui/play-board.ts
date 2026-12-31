@@ -25,9 +25,11 @@ import {
     DECISION_ACTION_FOCUS_KEY,
     GAME_END_CONFIRM_FOCUS_KEY,
     GameBoard,
+    NewRankCertificate,
     NoticeSheet,
     PANEL_CONTROL_FOCUS_KEY,
     type PanelAction,
+    type PanelActionLook,
     PanelKeyCap,
     RESULT_CONFIRM_FOCUS_KEY,
     RiichiStickIcon,
@@ -407,7 +409,35 @@ function playAgainAction({ gameType, isOpen }: PlayAgainDisplay): PanelAction {
         : { kind: "not_open_yet", label };
 }
 
-function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[] {
+function confirmLook({ input }: PlayDisplay): Omit<PanelActionLook, "label"> {
+    return {
+        focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
+        keyCap: input.keyHints ? keyCapLabel(SEND_CODE) : undefined,
+        primary: true,
+        takesFocus: true,
+    };
+}
+
+function leaveGameEndAction(label: string, { display, links }: PlayBoardProps): PanelAction {
+    return { ...confirmLook(display), href: links.confirm, kind: "link", label };
+}
+
+function confirmGameEndAction(props: PlayBoardProps): PanelAction {
+    const { display, onCommand } = props;
+    const label = t("common.ok");
+    if (display.newRank === null) {
+        return leaveGameEndAction(label, props);
+    }
+    return {
+        ...confirmLook(display),
+        kind: "button",
+        label,
+        onClick: () => onCommand(SHOW_NEW_RANK),
+    };
+}
+
+function gameEndActions(props: PlayBoardProps): PanelAction[] {
+    const { display, links } = props;
     const replay: PanelAction = {
         href: links.replay,
         kind: "link",
@@ -416,15 +446,7 @@ function gameEndActions(display: PlayDisplay, links: GameEndLinks): PanelAction[
     return [
         ...(display.testPlay ? [] : [replay]),
         ...(display.playAgain === null ? [] : [playAgainAction(display.playAgain)]),
-        {
-            focusKey: `${PANEL_CONTROL_FOCUS_KEY} ${GAME_END_CONFIRM_FOCUS_KEY}`,
-            href: links.confirm,
-            keyCap: display.input.keyHints ? keyCapLabel(SEND_CODE) : undefined,
-            kind: "link",
-            label: t("common.ok"),
-            primary: true,
-            takesFocus: true,
-        },
+        confirmGameEndAction(props),
     ];
 }
 
@@ -435,6 +457,7 @@ const TOGGLE_SOUND: PlayCommand = { kind: "toggle_sound" };
 const TOGGLE_ANIMATIONS: PlayCommand = { kind: "toggle_animations" };
 const TOGGLE_STICKERS_ON: PlayCommand = { kind: "toggle_stickers_on" };
 const SHOW_CONTROLS: PlayCommand = { kind: "show_controls" };
+const SHOW_NEW_RANK: PlayCommand = { kind: "show_new_rank" };
 const SHOW_GAME_INFO: PlayCommand = { kind: "show_game_info" };
 const TOGGLE_STICKERS: PlayCommand = { kind: "toggle_stickers" };
 
@@ -484,12 +507,19 @@ function OverlayPanel(
                 openerId: opener,
             });
         }
+        case "new_rank": {
+            return NewRankCertificate(
+                panel.newRank,
+                new Date(props.clock.now()),
+                leaveGameEndAction(t("ranked.certificate.continue"), props),
+            );
+        }
         case "seating":
         case "result":
         case "game_end": {
             return TablePanelDisplay(panel, {
                 animationsOn: display.animationsOn,
-                endActions: gameEndActions(display, links),
+                endActions: gameEndActions(props),
                 endGains: {
                     rank: display.gameEndRank,
                     unlocks: { allHref: links.achievements, unlocked: display.unlocked },

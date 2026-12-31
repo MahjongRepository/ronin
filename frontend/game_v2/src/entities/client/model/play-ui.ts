@@ -83,6 +83,7 @@ export type PlayCommand =
     | { readonly kind: "close_controls" }
     | { readonly kind: "show_game_info" }
     | { readonly kind: "close_game_info" }
+    | { readonly kind: "show_new_rank" }
     | { readonly kind: "copy_wall_hash"; readonly hash: string }
     | { readonly kind: "toggle_settings" }
     | { readonly kind: "close_settings" }
@@ -159,6 +160,7 @@ export interface PlayUi {
     /** The player opened the controls' help over the board from the settings menu. */
     readonly controlsHelp: boolean;
     readonly gameInfoOpen: boolean;
+    readonly newRankOpen: boolean;
     readonly wallHashCopy: WallHashCopy | null;
     readonly settingsOpen: boolean;
     readonly settingsTab: SettingsTab;
@@ -207,6 +209,7 @@ export const NO_PLAY_UI: PlayUi = {
     keyAction: null,
     linkSlow: false,
     meldPick: null,
+    newRankOpen: false,
     noticeSheet: null,
     plateMenu: null,
     previewOutcome: "none",

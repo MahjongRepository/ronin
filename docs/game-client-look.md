@@ -634,6 +634,14 @@ usable beside it.
   bar, names the new rank, then shows the new bar; 7 dan has no bar.
   Play again, to the lobby's page for the same game type, is there from the start and opens once the rank is settled or
   the socket has closed, since the lobby seats nobody before.
+- **The new rank's certificate.** Decision: after a game that raised the rank, OK opens a diploma in place of the
+  standings, and its one button goes where OK would have. Play again and Replay never pass it, nor does an OK pressed
+  before the rank is settled, so it holds nobody up. It is one light sheet of paper with no panel round it: the rank in
+  brush characters, congratulations by name, the rank granted in words, Ronin's seal with the date at the left and the
+  button at the right, where every panel has it. That button is in the paper's ink, since the amber one reads as a
+  sticker on paper. The characters and the seal are drawn shapes (`brush-strokes.ts`), so they look the same on every
+  device. Only the seal moves, stamped once. The first half second takes no press, so a double press on OK never skips
+  the sheet.
 - **New achievements.** Decision: the achievements the player unlocked in this game stand in a column to the right of
   the seats, one alone too, and under them only on a desktop board too narrow for both; by name, the total in their
   heading: gold first, at most four rows (fewer under a rank), the last one counting the rest. Each row's coin stamps as a result's value

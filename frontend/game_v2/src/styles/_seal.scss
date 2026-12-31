@@ -1,0 +1,23 @@
+@use "@/styles/game-board/queries";
+
+@mixin stamped {
+    flex: none;
+    display: grid;
+    place-items: center;
+    writing-mode: vertical-rl;
+    font-family: var(--ronin-font-mincho);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: var(--ronin-seal-ink);
+    background: var(--ronin-seal);
+    border-radius: 0.3rem 0.18rem 0.34rem 0.22rem;
+    box-shadow:
+        inset 0 0 0 0.12rem var(--ronin-seal),
+        inset 0 0 0 0.2rem var(--ronin-seal-frame);
+    transform: rotate(-5deg);
+
+    @include queries.reduced-motion {
+        animation: none;
+    }
+}

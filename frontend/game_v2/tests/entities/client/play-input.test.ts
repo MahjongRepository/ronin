@@ -1001,6 +1001,38 @@ describe("live board game end keys", () => {
     );
 });
 
+describe("live board new rank", () => {
+    it("leaves the certificate on no press meant for the OK that opened it", () => {
+        const ended = stepGameClient(checkpointState("final_round_seat_1", "game end"), {
+            at: 0,
+            intent: { type: "confirm_result" },
+            kind: "intent",
+        }).state;
+        const { board, host } = mountInput({
+            ...ended,
+            rankedSettled: {
+                after: { needed: 800, points: 400, rank: "4d" },
+                before: { needed: 600, points: 550, rank: "3d" },
+                change: "up",
+                type: "ranked_settled",
+            },
+        });
+        const enter = { code: "Enter", key: "Enter" };
+        passTime(HELD_PANEL_DELAY_MS + 2 * PANEL_NOTICE_MS);
+        key(board, enter);
+        const wayOn = element(host, '.new-rank a[href="/games/g/continue"]');
+        const onward = vi.fn((event: Event) => event.preventDefault());
+        wayOn.addEventListener("click", onward);
+        key(board, enter);
+        pointerClick(wayOn, "mouse");
+        expect(onward).not.toHaveBeenCalled();
+
+        passTime(2 * PANEL_NOTICE_MS);
+        pointerClick(wayOn, "mouse");
+        expect(onward).toHaveBeenCalledOnce();
+    });
+});
+
 describe("live board result keys", () => {
     it.each(["Space", "Enter"])(
         "turns a double ron's page and confirms it on %s from the board, never before the result could be seen",

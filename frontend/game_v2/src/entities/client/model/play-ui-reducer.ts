@@ -396,6 +396,15 @@ function commandedPlayUi(state: LiveClient, ui: PlayUi, command: PlayCommand): P
             const round = resultRound(state.table);
             return { ...ui, resultPage: round === null ? null : { page: command.page, round } };
         }
+        case "show_new_rank": {
+            return {
+                ...ui,
+                newRankOpen: true,
+                plateMenu: null,
+                settingsOpen: false,
+                stickersOpen: false,
+            };
+        }
         case "toggle_switch_names": {
             return { ...ui, switchNames: !ui.switchNames };
         }

@@ -14,6 +14,7 @@ import {
     type GameEndAchievement,
     type GameEndRankDisplay,
     type GameRulesDisplay,
+    type NewRankDisplay,
     type PanelFade,
     type RankedStakesDisplay,
     type ResultPresentation,
@@ -31,6 +32,7 @@ import {
     gameRulesDisplay,
     handAfterDiscard,
     isViewerFuriten,
+    newRankDisplay,
     panelFade,
     rankedGameTypeToPlayAgain,
     rankedStakesDisplay,
@@ -138,6 +140,7 @@ export type PlayPanel =
           readonly wallHash: WallHashDisplay | null;
       }
     | { readonly kind: "notice_sheet"; readonly sheet: NoticeSheetDisplay }
+    | { readonly kind: "new_rank"; readonly newRank: NewRankDisplay }
     | TablePanel;
 
 /**
@@ -232,6 +235,7 @@ export interface PlayDisplay {
     /** What the finished game unlocked for the player; empty while they keep achievements hidden. */
     readonly unlocked: readonly GameEndAchievement[];
     readonly gameEndRank: GameEndRankDisplay | null;
+    readonly newRank: NewRankDisplay | null;
     readonly playAgain: PlayAgainDisplay | null;
     /** The opening screen's controls while it shows; else null. */
     readonly opening: OpeningControls | null;
@@ -244,7 +248,7 @@ export interface PlayDisplay {
     readonly leave: LeaveControls;
     /** What shows over the board, or null while nothing does. */
     readonly overlay: PlayOverlay | null;
-    /** The table's own panel under the leave question, which goes on beneath it; null while nothing is asked. */
+    /** The table's own panel under the leave question, which goes on beneath it, or under the new rank; null with neither. */
     readonly coveredPanel: TablePanel | null;
     /** The session's status, which the board's settings menu and the rotate panel show. */
     readonly status: SessionStatusDisplay;
@@ -532,6 +536,10 @@ function wallHashDisplay({ table }: LiveClient, { wallHashCopy }: PlayUi): WallH
         : { copy: wallHashCopy?.hash === hash ? wallHashCopy.outcome : null, hash };
 }
 
+function viewerNewRank({ rankedSettled, table, viewerSeat }: LiveClient): NewRankDisplay | null {
+    return newRankDisplay(table, viewerSeat, rankedSettled);
+}
+
 /** The panel the player opened over the board, which blocks it: the leave question, the controls' help, the game's info or a notice's sheet. */
 function openedPanel(
     state: LiveClient,
@@ -554,7 +562,11 @@ function openedPanel(
         };
     }
     const sheet = noticeSheet(state, ui, notices);
-    return sheet === null ? null : { kind: "notice_sheet", sheet };
+    if (sheet !== null) {
+        return { kind: "notice_sheet", sheet };
+    }
+    const newRank = ui.newRankOpen ? viewerNewRank(state) : null;
+    return newRank === null ? null : { kind: "new_rank", newRank };
 }
 
 /** The panel over the live board in the overlay's precedence; null while nothing shows over it. */
@@ -851,7 +863,8 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
     };
     const { failure, leave, notices, resultPage } = source;
     const overlay = playOverlay(state, ui, source);
-    const coveredPanel = overlay?.panel.kind === "leave" ? shownTablePanel(state, source) : null;
+    const coversTablePanel = overlay?.panel.kind === "leave" || overlay?.panel.kind === "new_rank";
+    const coveredPanel = coversTablePanel ? shownTablePanel(state, source) : null;
     const { actions, decisionCapacity, shortcuts } = decisionKeys(state, ui, overlay);
     const tileIntents = intentsOf(plays);
     const shown = shownBoard(state, plays, ui);
@@ -875,6 +888,7 @@ export function playDisplay(state: LiveClient, ui: PlayUi): PlayDisplay {
         leave,
         motion: state.boardMotion,
         motionPreview: { id: ui.discardPreview?.waitId ?? null, outcome: ui.previewOutcome },
+        newRank: viewerNewRank(state),
         notices,
         offersGameInfo: table.gameType !== null,
         offersLandscape: ui.canEnterLandscape && !hasEnded(state.session),

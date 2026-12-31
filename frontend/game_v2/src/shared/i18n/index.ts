@@ -22,7 +22,7 @@ function applyPageLocale(locale: Locale): void {
     document.title = t("game.page.title");
 }
 
-export { formatList, formatNumber } from "@ronin/shared/format";
+export { formatDate, formatList, formatNumber } from "@ronin/shared/format";
 export { I18nError, reportI18nError } from "@ronin/shared/i18n";
 export { LANGUAGE_NAMES, LOCALES, isLocale, pageLocale, resolveLocale } from "@ronin/shared/locale";
 export type { Locale } from "@ronin/shared/locale";

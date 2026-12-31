@@ -70,6 +70,13 @@ const DOWN_TO_3_DAN: RankedSettledMessage = {
     type: "ranked_settled",
 };
 
+const UP_TO_4_DAN: RankedSettledMessage = {
+    after: { needed: 800, points: 400, rank: "4d" },
+    before: { needed: 600, points: 550, rank: "3d" },
+    change: "up",
+    type: "ranked_settled",
+};
+
 function rankedGameEnd(): LiveClient {
     const gameEnd = checkpointState("final_round_seat_1", "game end");
     const { state } = stepGameClient(gameEnd, {
@@ -195,6 +202,24 @@ describe("PlayBoard", () => {
         expect(host.querySelector(".rank-result__title")?.textContent).toBe(
             t("ranked.result.down", { rank: rankName("3d") }),
         );
+    });
+
+    it("shows the new rank's certificate on OK only after a game that raised the rank, then goes on where OK does", () => {
+        const wayOn = 'a[href="/games/g/continue"]';
+        const ended = rankedGameEnd();
+        const lowered = document.createElement("div");
+        drawPlay(lowered, { ...ended, rankedSettled: DOWN_TO_3_DAN });
+        const { host } = mountLive({ ...ended, rankedSettled: UP_TO_4_DAN }, NO_PLAY_UI);
+        const waysOnAtOk = host.querySelectorAll(wayOn).length;
+        host.querySelector<HTMLButtonElement>(
+            '.seating--end button[data-focus-key~="game-end-confirm"]',
+        )?.click();
+
+        expect(lowered.querySelector(wayOn)).not.toBeNull();
+        expect(waysOnAtOk).toBe(0);
+        expect(host.querySelector(".new-rank__grant strong")?.textContent).toBe(rankName("4d"));
+        expect(host.querySelectorAll(`.new-rank ${wayOn}`)).toHaveLength(1);
+        host.remove();
     });
 
     it("keeps the focus on the hand's tile as a call offer opens, its controls reachable by Tab without moving it", () => {

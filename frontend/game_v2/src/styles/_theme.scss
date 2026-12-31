@@ -197,6 +197,14 @@
     --ronin-seal-ink: #f1e6cc;
     --ronin-seal-frame: rgb(241 230 204 / 85%);
     --ronin-yakuman-gold: #e2bf72;
+    --ronin-washi: #e6dcc2;
+    --ronin-washi-light: #f3ecd9;
+    --ronin-washi-fibre: url("@/assets/table/washi.svg?no-inline");
+    --ronin-washi-ink: #1c1812;
+    --ronin-washi-ink-raised: #3a3224;
+    --ronin-washi-ink-secondary: #55492f;
+    --ronin-washi-rule: #a98a4e;
+    --ronin-washi-rule-faint: rgb(169 138 78 / 45%);
     --pico-font-family-sans-serif: var(--ronin-font);
     --pico-font-family-monospace: var(--ronin-font-debug);
     --ronin-safe-top: env(safe-area-inset-top, 0px);

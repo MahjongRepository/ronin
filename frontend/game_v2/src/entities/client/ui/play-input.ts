@@ -241,11 +241,11 @@ function inStickerPicker(target: EventTarget | null): boolean {
     return target instanceof Element && target.closest(".board-sticker-picker") !== null;
 }
 
-type NoticedPanel = "result" | "game_end";
+type NoticedPanel = "result" | "game_end" | "new_rank";
 
 function noticedPanel(display: PlayDisplay | null): NoticedPanel | null {
     const kind = display?.overlay?.panel.kind;
-    return kind === "result" || kind === "game_end" ? kind : null;
+    return kind === "result" || kind === "game_end" || kind === "new_rank" ? kind : null;
 }
 
 function panelHold({ overlay }: PlayDisplay, before: PlayDisplay | null): number {
@@ -642,7 +642,8 @@ class PlayInput extends AsyncDirective {
         display: PlayDisplay,
         event: KeyboardEvent,
     ): boolean {
-        if (display.overlay?.panel.kind !== "game_end") {
+        const kind = display.overlay?.panel.kind;
+        if (kind !== "game_end" && kind !== "new_rank") {
             return false;
         }
         consume(event);
@@ -1091,7 +1092,16 @@ class PlayInput extends AsyncDirective {
             this.blockClick = false;
             return true;
         }
-        return this.missesNewControl(event);
+        return this.missesNewControl(event) || this.skipsNewRank(event);
+    }
+
+    private skipsNewRank({ detail, target }: MouseEvent): boolean {
+        return (
+            detail !== 0 &&
+            this.display?.overlay?.panel.kind === "new_rank" &&
+            onPanelConfirm(target) &&
+            this.panelNotice?.noticed(this.pressedAt) === false
+        );
     }
 
     /**

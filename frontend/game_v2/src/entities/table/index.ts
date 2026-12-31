@@ -69,6 +69,8 @@ export { SmileyIcon } from "./ui/smiley-icon";
 export { PanelKeyCap } from "./ui/panel-actions";
 export type { GameEndAchievement } from "./lib/game-end-achievements";
 export { type GameEndRankDisplay, gameEndRankDisplay } from "./lib/game-end-rank";
+export { type NewRankDisplay, newRankDisplay } from "./lib/new-rank";
+export { NewRankCertificate } from "./ui/new-rank";
 export {
     type RankedStakesDisplay,
     rankedGameTypeToPlayAgain,
@@ -148,7 +150,7 @@ export type {
 } from "./lib/round-end-display";
 export { handLimitName } from "./lib/hand-limit";
 export { drawName } from "./lib/draw-name";
-export type { PanelAction } from "./ui/panel-actions";
+export type { PanelAction, PanelActionLook } from "./ui/panel-actions";
 export { GameStartDisplay } from "./ui/game-start-display";
 export type { GameStartDisplayState, GameStartSeat } from "./lib/game-start-display";
 export { type GameRulesDisplay, gameRulesDisplay } from "./lib/game-rules-display";
