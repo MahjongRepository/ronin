@@ -315,7 +315,7 @@ export const PAGES: readonly PageCase[] = [
         content: ".rotate-panel__seconds",
         countdown: true,
         texts: {
-            ".rotate-panel__move": "The round's result awaits your OK",
+            ".rotate-panel__move": "Rotate to confirm the round's result",
             ".rotate-panel__seconds": "8",
         },
     }),
